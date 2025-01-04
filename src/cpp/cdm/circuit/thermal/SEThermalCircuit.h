@@ -21,6 +21,7 @@ public:
   SEThermalCircuitPath& CreatePath(SEThermalCircuitNode& src, SEThermalCircuitNode& tgt, const std::string& name);
 
   void AddCircuit(SEThermalCircuit& circuit);
+  void RemoveCircuit(SEThermalCircuit& circuit);
 
 protected:
   SECircuitManager& m_Mgr;

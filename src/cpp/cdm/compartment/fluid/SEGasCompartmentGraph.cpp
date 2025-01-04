@@ -54,4 +54,24 @@ void SEGasCompartmentGraph::AddGraph(SEGasCompartmentGraph& graph)
     AddLink(*lnk);
 }
 
+void SEGasCompartmentGraph::RemoveGraph(SEGasCompartmentGraph& graph)
+{
+  for (SEGasCompartmentLink* link : graph.GetLinks())
+  {
+    auto it = std::find(m_CompartmentLinks.begin(), m_CompartmentLinks.end(), link);
+    if (it != m_CompartmentLinks.end())
+    {
+      RemoveLink(*link);
+    }
+  }
+  for (SEGasCompartment* cmpt : graph.GetCompartments())
+  {
+    auto it = std::find(m_Compartments.begin(), m_Compartments.end(), cmpt);
+    if (it != m_Compartments.end())
+    {
+      RemoveCompartment(*cmpt);
+    }
+  }
+}
+
 template class SECompartmentGraph<SEGasCompartment, SEGasCompartmentLink>;

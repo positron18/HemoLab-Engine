@@ -22,6 +22,7 @@ public:
   virtual ~SELiquidCompartmentGraph() {}
 
   void AddGraph(SELiquidCompartmentGraph& graph);
+  void RemoveGraph(SELiquidCompartmentGraph& graph);
 
 protected:
   void BalanceByIntensive() override;
