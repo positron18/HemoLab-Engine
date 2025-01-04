@@ -45,30 +45,62 @@ namespace pulse
 
   protected:
     void ComputeExposedModelParameters() override;
-    void DisconnectExtracorporealMembraneOxygenationDevice();
+    void Disconnect();
+    void ApplySettings();
+    void CalculateOutputs();
 
     // Serializable member variables (Set in Initialize and in schema)
 
     // Stateless member variable (Set in SetUp())
-    eExtracorporealMembraneOxygenationDevice_CannulationLocation m_CurrentInflowLocation;
-    eExtracorporealMembraneOxygenationDevice_CannulationLocation m_CurrentOutflowLocation;
+    eExtracorporealMembraneOxygenationDevice_CannulationLocation m_CurrentInletLocation;
+    eExtracorporealMembraneOxygenationDevice_CannulationLocation m_CurrentOutletLocation;
 
-    SELiquidCompartment*     m_InflowCmpt;
-    SELiquidCompartmentLink* m_lVascularToBloodSamplingPort;
-    SELiquidCompartment*     m_cBloodSamplingPort;
-    SELiquidCompartmentLink* m_lBloodSamplingPortToOxygenator;
-    SELiquidCompartment*     m_cOxygenator;
-    SELiquidCompartmentLink* m_lOxygenatorToVascular;
-    SELiquidCompartment*     m_OutflowCmpt;
+    // Compartments
+    SELiquidCompartment* m_cDrainageCannula;
+    SELiquidCompartment* m_cReturnCannula;
+    SELiquidCompartment* m_cDrainageLimb;
+    SELiquidCompartment* m_cReturnLimb;
+    SELiquidCompartment* m_cInfuser;
+    SELiquidCompartment* m_cPump;
+    SELiquidCompartment* m_cOxygenator;
+    SELiquidCompartment* m_cInletProbe;
+    SELiquidCompartment* m_cOutletProbe;
+    SELiquidCompartment* m_cBag;
+    // Dyanmic
+    SELiquidCompartment* m_cInletConnection;
+    SELiquidCompartment* m_cOutletConnection;
 
+    // Links
+    // Dynamic
+    SELiquidCompartmentLink* m_lInletConnection;
+    SELiquidCompartmentLink* m_lOutletConnection;
 
-    SEFluidCircuitNode*      m_InflowNode;
-    SEFluidCircuitPath*      m_pVascularToBloodSamplingPort;
-    SEFluidCircuitNode*      m_nBloodSamplingPort;
-    SEFluidCircuitPath*      m_pBloodSamplingPortToGround;
-    SEFluidCircuitPath*      m_pGroundToOxygenator;
-    SEFluidCircuitNode*      m_nOxygenator;
-    SEFluidCircuitPath*      m_pOxygenatorToVascular;
-    SEFluidCircuitNode*      m_OutflowNode;
+    // Nodes
+    SEFluidCircuitNode* m_nDrainageCannula;
+    SEFluidCircuitNode* m_nReturnCannula;
+    SEFluidCircuitNode* m_nDrainageLimb;
+    SEFluidCircuitNode* m_nReturnLimb;
+    SEFluidCircuitNode* m_nInfuser;
+    SEFluidCircuitNode* m_nPump;
+    SEFluidCircuitNode* m_nOxygenator;
+    SEFluidCircuitNode* m_nInletProbe;
+    SEFluidCircuitNode* m_nOutletProbe;
+    SEFluidCircuitNode* m_nBag;
+    // Dyanmic
+    SEFluidCircuitNode* m_nInletConnection;
+    SEFluidCircuitNode* m_nOutletConnection;
+
+    // Paths
+    SEFluidCircuitPath* m_pDrainageCannulaToDrainageLimb;
+    SEFluidCircuitPath* m_pDrainageLimbToInfuser;
+    SEFluidCircuitPath* m_pInfuserToPump;
+    SEFluidCircuitPath* m_pOxygenatorToOutletProbe;
+    SEFluidCircuitPath* m_pOutletProbeToReturnLimb;
+    SEFluidCircuitPath* m_pReturnLimbToReturnCannula;
+    SEFluidCircuitPath* m_pGroundToBag;
+    SEFluidCircuitPath* m_pBagToInfuser;
+    // Dyanmic
+    SEFluidCircuitPath* m_pInletConnection;
+    SEFluidCircuitPath* m_pOutletConnection;
   };
 END_NAMESPACE

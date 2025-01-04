@@ -35,8 +35,6 @@ def HowTo_ExtracorporealMembraneOxygenationDevice():
         SEDataRequest.create_liquid_compartment_substance_request("Aorta", "CarbonDioxide", "PartialPressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_liquid_compartment_substance_request("Aorta", "Oxygen", "PartialPressure", unit=PressureUnit.mmHg),
         # ECMO Compartments
-        SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "InFlow", unit=VolumePerTimeUnit.mL_Per_s),
-        SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "OutFlow", unit=VolumePerTimeUnit.mL_Per_s),
         SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceOxygenator", "InFlow", unit=VolumePerTimeUnit.mL_Per_s),
         SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceOxygenator", "OutFlow", unit=VolumePerTimeUnit.mL_Per_s),
         SEDataRequest.create_liquid_compartment_substance_request("ExtracorporealMembraneOxygenationDeviceOxygenator", "Sodium", "Concentration", unit=MassPerVolumeUnit.g_Per_dL),
@@ -47,61 +45,49 @@ def HowTo_ExtracorporealMembraneOxygenationDevice():
     data_mgr = SEDataRequestManager(data_requests)
     data_mgr.set_results_filename("./test_results/howto/HowTo_ExtracorporealMembraneOxygenationDevice.py.csv")
 
+    # Load the initial patient state
     if not pulse.serialize_from_file("./states/StandardMale@0s.json", data_mgr):
         print("Unable to load initial state file")
         return
 
-    pulse.advance_time_s(5)
-    # Get the values of the data you requested at this time
+    # Run for 30s to establish baseline
+    pulse.advance_time_s(30)
     results = pulse.pull_data()
-    # And write it out to the console
     data_mgr.to_console(results)
 
-    # Attach ECMO from jugular to left leg
+    # Setup a VV ECMO device for respiratory support
     cfg = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     settings = cfg.get_settings()
-    settings.set_inflow_location(eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular)
-    settings.set_outflow_location(eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular)
-    settings.get_oxygenator_volume().set_value(500, VolumeUnit.mL)
-    settings.get_transfusion_flow().set_value(5, VolumePerTimeUnit.mL_Per_s)
+    settings.set_inlet_location(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightFemoralVein)
+    settings.set_outlet_location(eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular)
+    settings.get_pump_flow().set_value(4.5, VolumePerTimeUnit.L_Per_min)
+    settings.get_oxygen_rate().set_value(250, VolumePerTimeUnit.mL_Per_min)
+    settings.get_carbon_dioxide_rate().set_value(200, VolumePerTimeUnit.mL_Per_min)
+    settings.get_bag_volume().set_value(500, VolumeUnit.mL)
+    settings.set_substance_compound("Blood")
+    
+    pulse.process_action(cfg)
+
+    # Run for 60s with VV ECMO
+    pulse.advance_time_s(60)
+    results = pulse.pull_data()
+    data_mgr.to_console(results)
+
+    # Change to a VA ECMO device for cardiac and respiratory support
+    settings.set_inlet_location(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightFemoralVein)
+    settings.set_outlet_location(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightSubclavianVein)
+    settings.get_pump_flow().set_value(1.0, VolumePerTimeUnit.L_Per_min)
+    settings.get_oxygen_rate().set_value(100, VolumePerTimeUnit.mL_Per_min)
+    settings.get_carbon_dioxide_rate().set_value(50, VolumePerTimeUnit.mL_Per_min)
     settings.set_substance_compound("Saline")
-    # If you provide both, the compound will be added first, then any substance concentrations will be overwritten
+    
     pulse.process_action(cfg)
-    settings.clear() # Clear the settings so we only change the flow
 
-    pulse.advance_time_s(30)
+    # Run for 60s with VA ECMO
+    pulse.advance_time_s(60)
     results = pulse.pull_data()
     data_mgr.to_console(results)
 
-    # What is the current (last value in array) sodium concentration at the vena cava?
-    vcNa = results[26]
-    newNa = vcNa * 0.95
-    print("Vena Cava Na concentration is " + str(vcNa) + ", reducing to " + str(newNa))
-
-
-    # Increase flow
-    settings.get_transfusion_flow().set_value(4, VolumePerTimeUnit.mL_Per_s)
-    settings.get_substance_concentration("Sodium").get_concentration().set_value(newNa, MassPerVolumeUnit.g_Per_dL)
-    pulse.process_action(cfg)
-
-    pulse.advance_time_s(30)
-    results = pulse.pull_data()
-    data_mgr.to_console(results)
-
-    # Further increase flow
-    settings.get_transfusion_flow().set_value(0.8, VolumePerTimeUnit.mL_Per_s)
-    pulse.process_action(cfg)
-
-    pulse.advance_time_s(30)
-    results = pulse.pull_data()
-    data_mgr.to_console(results)
-
-    # Detach ECMO
-    settings.get_transfusion_flow().set_value(0, VolumePerTimeUnit.mL_Per_s)
-    pulse.process_action(cfg)
-
-    pulse.advance_time_s(30)
-    results = pulse.pull_data()
-    data_mgr.to_console(results)
+    print("Finished")
 
 HowTo_ExtracorporealMembraneOxygenationDevice()

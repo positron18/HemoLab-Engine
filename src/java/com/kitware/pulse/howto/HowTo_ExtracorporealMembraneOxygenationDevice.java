@@ -9,6 +9,9 @@ import com.kitware.pulse.cdm.engine.SEDataRequestManager;
 import com.kitware.pulse.cdm.properties.CommonUnits.*;
 import com.kitware.pulse.cdm.system.equipment.extracorporeal_membrane_oxygenation_device.SEExtracorporealMembraneOxygenationDeviceSettings;
 import com.kitware.pulse.cdm.system.equipment.extracorporeal_membrane_oxygenation_device.actions.SEExtracorporealMembraneOxygenationDeviceConfiguration;
+import com.kitware.pulse.cdm.substance.SESubstance;
+import com.kitware.pulse.cdm.substance.SESubstanceCompound;
+import com.kitware.pulse.cdm.substance.SESubstanceManager;
 import com.kitware.pulse.engine.PulseEngine;
 import com.kitware.pulse.utilities.JNIBridge;
 import com.kitware.pulse.utilities.Log;
@@ -53,8 +56,6 @@ public class HowTo_ExtracorporealMembraneOxygenationDevice
     dataRequests.createPhysiologyDataRequest("BloodVolume", VolumeUnit.mL);
     dataRequests.createECGDataRequest("Lead3ElectricPotential", ElectricPotentialUnit.mV);
     // Equipment Data
-    dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "InFlow");
-    dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "OutFlow");
     dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "InFlow");
     dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "OutFlow");
     dataRequests.createLiquidCompartmentDataRequest("RightArmVasculature", "InFlow");
@@ -62,29 +63,50 @@ public class HowTo_ExtracorporealMembraneOxygenationDevice
     
     dataRequests.setResultsFilename("./test_results/howto/HowTo_ExtracorporealMembraneOxygenationDevice.java.csv");
     
+    // Load the initial patient state
     pulse.serializeFromFile("./states/StandardMale@0s.json", dataRequests);
     
-    pulse.advanceTime_s(10);
-    // Get the values of the data you requested at this time
+    // Run for 30s to establish baseline
+    pulse.advanceTime_s(30);
     data_values = pulse.pullData();
-    // And write it out to the console
     dataRequests.writeData(data_values);
 
+    // Setup a VV ECMO device for respiratory support
     SEExtracorporealMembraneOxygenationDeviceConfiguration cfg = new SEExtracorporealMembraneOxygenationDeviceConfiguration();
     SEExtracorporealMembraneOxygenationDeviceSettings settings = cfg.getSettings();
-    settings.setInflowLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation.InternalJugular);
-    settings.setOutflowLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation.RightSubclavianVein);
-    settings.getOxygenatorVolume().setValue(500, VolumeUnit.mL);
-    settings.getTransfusionFlow().setValue(1.0, VolumePerTimeUnit.mL_Per_s);
-    settings.setSubstanceCompound("Saline");
+    settings.setInletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation.RightFemoralVein);
+    settings.setOutletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation.InternalJugular);
+    settings.getPumpFlow().setValue(4.5, VolumePerTimeUnit.L_Per_min);
+    settings.getOxygenRate().setValue(250, VolumePerTimeUnit.mL_Per_min);
+    settings.getCarbonDioxideRate().setValue(200, VolumePerTimeUnit.mL_Per_min);
+    //Aaron - Why won't this compile?
+    //SESubstanceCompound blood = pulse.getSubstanceManager().getCompound("Blood");
+    //settings.setSubstanceCompound(blood);
+    
     pulse.processAction(cfg);
-
-    pulse.advanceTime_s(10);
-    // Get the values of the data you requested at this time
+    
+    // Run for 60s with VV ECMO
+    pulse.advanceTime_s(60);
     data_values = pulse.pullData();
-    // And write it out to the console
+    dataRequests.writeData(data_values);
+
+    // Change to a VA ECMO device for cardiac and respiratory support
+    settings.setInletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation.RightFemoralVein);
+    settings.setOutletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation.RightSubclavianVein);
+    settings.getPumpFlow().setValue(1.0, VolumePerTimeUnit.L_Per_min);
+    settings.getOxygenRate().setValue(100, VolumePerTimeUnit.mL_Per_min);
+    settings.getCarbonDioxideRate().setValue(50, VolumePerTimeUnit.mL_Per_min);
+    //Aaron - Why won't this compile?
+    //SESubstanceCompound saline = pulse.getSubstanceManager().getCompound("Saline");
+    //settings.setSubstanceCompound(saline);
+    
+    pulse.processAction(cfg);
+    
+    // Run for 60s with VA ECMO
+    pulse.advanceTime_s(60);
+    data_values = pulse.pullData();
     dataRequests.writeData(data_values);
     
+    System.out.println("Simulation Completed");
   }
-
 }

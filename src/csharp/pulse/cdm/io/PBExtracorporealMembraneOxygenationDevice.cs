@@ -12,26 +12,68 @@ namespace Pulse.CDM
   }
   public class PBExtracorporealMembraneOxygenationDevice
   {
-    #region SEExtracorporealMembraneOxygenationDevice
-    public static void Load(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceSettingsData src, SEExtracorporealMembraneOxygenationDeviceSettings dst/*, SESubstanceManager subMgr*/)
+    public static void Load(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceSettingsData src, SEExtracorporealMembraneOxygenationDeviceSettings dst)
     {
       Serialize(src, dst);
     }
-    public static void Serialize(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceSettingsData src, SEExtracorporealMembraneOxygenationDeviceSettings dst/*, SESubstanceManager subMgr*/)
+
+    public static void Serialize(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceSettingsData src, SEExtracorporealMembraneOxygenationDeviceSettings dst)
     {
       dst.Clear();
-      dst.SetInflowLocation((eExtracorporealMembraneOxygenationDevice_CannulationLocation)src.InflowLocation);
-      dst.SetOutflowLocation((eExtracorporealMembraneOxygenationDevice_CannulationLocation)src.OutflowLocation);
+      
+      // Locations
+      dst.SetInletLocation((eExtracorporealMembraneOxygenationDevice_CannulationLocation)src.InletLocation);
+      dst.SetOutletLocation((eExtracorporealMembraneOxygenationDevice_CannulationLocation)src.OutletLocation);
+
+      // Pump
+      if (src.PumpFlow != null)
+        PBProperty.Load(src.PumpFlow, dst.GetPumpFlow());
+
+      // Oxygenator
+      if (src.CarbonDioxideRate != null)
+        PBProperty.Load(src.CarbonDioxideRate, dst.GetCarbonDioxideRate());
+      if (src.OxygenRate != null)
+        PBProperty.Load(src.OxygenRate, dst.GetOxygenRate());
+
+      // Fluid Administration
+      if (!string.IsNullOrEmpty(src.BagCompound))
+        dst.SetBagCompound(src.BagCompound);
+      if (src.BagVolume != null)
+        PBProperty.Load(src.BagVolume, dst.GetBagVolume());
+      if (src.InfuserRate != null)
+        PBProperty.Load(src.InfuserRate, dst.GetInfuserRate());
+
+      // Volumes
+      if (src.DrainageCannulaVolume != null)
+        PBProperty.Load(src.DrainageCannulaVolume, dst.GetDrainageCannulaVolume());
+      if (src.DrainageLimbVolume != null)
+        PBProperty.Load(src.DrainageLimbVolume, dst.GetDrainageLimbVolume());
+      if (src.InfuserVolume != null)
+        PBProperty.Load(src.InfuserVolume, dst.GetInfuserVolume());
+      if (src.InletProbeVolume != null)
+        PBProperty.Load(src.InletProbeVolume, dst.GetInletProbeVolume());
+      if (src.OutletProbeVolume != null)
+        PBProperty.Load(src.OutletProbeVolume, dst.GetOutletProbeVolume());
       if (src.OxygenatorVolume != null)
         PBProperty.Load(src.OxygenatorVolume, dst.GetOxygenatorVolume());
-      if (src.TransfusionFlow != null)
-        PBProperty.Load(src.TransfusionFlow, dst.GetTransfusionFlow());
-      dst.SetSubstanceCompound(src.SubstanceCompound);
+      if (src.PumpVolume != null)
+        PBProperty.Load(src.PumpVolume, dst.GetPumpVolume());
+      if (src.ReturnCannulaVolume != null)
+        PBProperty.Load(src.ReturnCannulaVolume, dst.GetReturnCannulaVolume());
+      if (src.ReturnLimbVolume != null)
+        PBProperty.Load(src.ReturnLimbVolume, dst.GetReturnLimbVolume());
 
-      foreach (pulse.cdm.bind.SubstanceConcentrationData sc in src.SubstanceConcentrations)
-      {
-        PBProperty.Load(sc.Concentration, dst.GetSubstanceConcentration(sc.Name).GetConcentration());
-      }
+      // Resistances
+      if (src.DrainageCannulaResistance != null)
+        PBProperty.Load(src.DrainageCannulaResistance, dst.GetDrainageCannulaResistance());
+      if (src.DrainageLimbResistance != null)
+        PBProperty.Load(src.DrainageLimbResistance, dst.GetDrainageLimbResistance());
+      if (src.OxygenatorResistance != null)
+        PBProperty.Load(src.OxygenatorResistance, dst.GetOxygenatorResistance());
+      if (src.ReturnCannulaResistance != null)
+        PBProperty.Load(src.ReturnCannulaResistance, dst.GetReturnCannulaResistance());
+      if (src.ReturnLimbResistance != null)
+        PBProperty.Load(src.ReturnLimbResistance, dst.GetReturnLimbResistance());
     }
 
     public static pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceSettingsData Unload(SEExtracorporealMembraneOxygenationDeviceSettings src)
@@ -40,25 +82,62 @@ namespace Pulse.CDM
       Unload(src, dst);
       return dst;
     }
+
     protected static void Unload(SEExtracorporealMembraneOxygenationDeviceSettings src, pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceSettingsData dst)
     {
-      dst.InflowLocation = (pulse.cdm.bind.eExtracorporealMembraneOxygenationDeviceCannulationLocation)(int)src.GetInflowLocation();
-      dst.OutflowLocation = (pulse.cdm.bind.eExtracorporealMembraneOxygenationDeviceCannulationLocation)(int)src.GetOutflowLocation();
+      // Locations
+      dst.InletLocation = (pulse.cdm.bind.eExtracorporealMembraneOxygenationDeviceCannulationLocation)(int)src.GetInletLocation();
+      dst.OutletLocation = (pulse.cdm.bind.eExtracorporealMembraneOxygenationDeviceCannulationLocation)(int)src.GetOutletLocation();
+
+      // Pump
+      if (src.HasPumpFlow())
+        dst.PumpFlow = PBProperty.Unload(src.GetPumpFlow());
+
+      // Oxygenator
+      if (src.HasCarbonDioxideRate())
+        dst.CarbonDioxideRate = PBProperty.Unload(src.GetCarbonDioxideRate());
+      if (src.HasOxygenRate())
+        dst.OxygenRate = PBProperty.Unload(src.GetOxygenRate());
+
+      // Fluid Administration
+      if (src.HasBagCompound())
+        dst.BagCompound = src.GetBagCompound();
+      if (src.HasBagVolume())
+        dst.BagVolume = PBProperty.Unload(src.GetBagVolume());
+      if (src.HasInfuserRate())
+        dst.InfuserRate = PBProperty.Unload(src.GetInfuserRate());
+
+      // Volumes
+      if (src.HasDrainageCannulaVolume())
+        dst.DrainageCannulaVolume = PBProperty.Unload(src.GetDrainageCannulaVolume());
+      if (src.HasDrainageLimbVolume())
+        dst.DrainageLimbVolume = PBProperty.Unload(src.GetDrainageLimbVolume());
+      if (src.HasInfuserVolume())
+        dst.InfuserVolume = PBProperty.Unload(src.GetInfuserVolume());
+      if (src.HasInletProbeVolume())
+        dst.InletProbeVolume = PBProperty.Unload(src.GetInletProbeVolume());
+      if (src.HasOutletProbeVolume())
+        dst.OutletProbeVolume = PBProperty.Unload(src.GetOutletProbeVolume());
       if (src.HasOxygenatorVolume())
         dst.OxygenatorVolume = PBProperty.Unload(src.GetOxygenatorVolume());
-      if (src.HasTransfusionFlow())
-        dst.TransfusionFlow = PBProperty.Unload(src.GetTransfusionFlow());
-      if (src.HasSubstanceCompound())
-        dst.SubstanceCompound = src.GetSubstanceCompound();
+      if (src.HasPumpVolume())
+        dst.PumpVolume = PBProperty.Unload(src.GetPumpVolume());
+      if (src.HasReturnCannulaVolume())
+        dst.ReturnCannulaVolume = PBProperty.Unload(src.GetReturnCannulaVolume());
+      if (src.HasReturnLimbVolume())
+        dst.ReturnLimbVolume = PBProperty.Unload(src.GetReturnLimbVolume());
 
-      foreach (SESubstanceConcentration c in src.GetSubstanceConcentrations())
-      {
-        pulse.cdm.bind.SubstanceConcentrationData sc = new pulse.cdm.bind.SubstanceConcentrationData();
-        sc.Name = c.GetSubstance();
-        sc.Concentration = PBProperty.Unload(c.GetConcentration());
-        dst.SubstanceConcentrations.Add(sc);
-      }
+      // Resistances
+      if (src.HasDrainageCannulaResistance())
+        dst.DrainageCannulaResistance = PBProperty.Unload(src.GetDrainageCannulaResistance());
+      if (src.HasDrainageLimbResistance())
+        dst.DrainageLimbResistance = PBProperty.Unload(src.GetDrainageLimbResistance());
+      if (src.HasOxygenatorResistance())
+        dst.OxygenatorResistance = PBProperty.Unload(src.GetOxygenatorResistance());
+      if (src.HasReturnCannulaResistance())
+        dst.ReturnCannulaResistance = PBProperty.Unload(src.GetReturnCannulaResistance());
+      if (src.HasReturnLimbResistance())
+        dst.ReturnLimbResistance = PBProperty.Unload(src.GetReturnLimbResistance());
     }
-    #endregion
   }
 }

@@ -35,7 +35,6 @@
 #include "cdm/properties/SEScalarVolumePerTime.h"
 #include "cdm/properties/SEScalarVolumePerTimeArea.h"
 #include "cdm/properties/SEScalarLengthPerTime.h"
-#include "cdm/properties/SEScalar0To1.h"
 
 //--------------------------------------------------------------------------------------------------
 /// \brief
@@ -46,13 +45,11 @@
 //--------------------------------------------------------------------------------------------------
 void HowToExtracorporealMembraneOxygenationDevice()
 {
-  //Note: Setting circuit values (resistance/compliances/etc.) needs to be done in the engine code - they currently are not directly exposed
-  
   std::stringstream ss;
   // Create a Pulse Engine and load the standard patient
   std::unique_ptr<PhysiologyEngine> pe = CreatePulseEngine();
   pe->GetLogger()->SetLogFile("./test_results/HowTo/HowTo_ExtracorporealMembraneOxygenationDevice.cpp.log");
-  
+
   pe->GetLogger()->Info("HowTo_ExtracorporealMembraneOxygenationDevice");
 
   if (!pe->SerializeFromFile("./states/StandardMale@0s.json"))
@@ -92,31 +89,57 @@ void HowToExtracorporealMembraneOxygenationDevice()
   pe->GetEngineTracker()->GetDataRequestManager().CreateSubstanceDataRequest("Urea", "BloodConcentration", MassPerVolumeUnit::g_Per_mL);
   pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
   pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Oxygen", "PartialPressure", PressureUnit::mmHg);
+
   // ECMO Data
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "InFlow");
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "OutFlow");
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Volume", VolumeUnit::mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "PH");
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Albumin", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Bicarbonate", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Calcium", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "CarbonDioxide", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Chloride", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Creatinine", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Glucose", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Lactate", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Oxygen", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Potassium", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Sodium", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Urea", "Concentration", MassPerVolumeUnit::g_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Oxygen", "PartialPressure", PressureUnit::mmHg);
-  // Various Hb concentrations
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Hemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Carbaminohemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Carboxyhemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "OxyCarbaminohemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort, "Oxyhemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("BagVolume", VolumeUnit::mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("BloodFlow", VolumePerTimeUnit::L_Per_s);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("DrainagePressure", PressureUnit::mmHg);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("Hemoglobin", MassUnit::g);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("InletOxygenSaturation");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("InletPressure", PressureUnit::mmHg);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("MembraneLungOxygenContribution", VolumePerTimeUnit::mL_Per_min);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("MembraneLungCarbonDioxideContribution", VolumePerTimeUnit::mL_Per_min);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("OutletOxygenSaturation");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("TransmembranePressureGradient", PressureUnit::mmHg);
+
+  // ECMO Compartment Data
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "InFlow");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "OutFlow");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Volume", VolumeUnit::mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "PH");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Albumin", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Bicarbonate", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Calcium", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "CarbonDioxide", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Chloride", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Creatinine", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Glucose", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Lactate", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Oxygen", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Potassium", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Sodium", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Urea", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Oxygen", "PartialPressure", PressureUnit::mmHg);
+
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "InFlow");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "OutFlow");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Volume", VolumeUnit::mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "PH");
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Albumin", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Bicarbonate", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Calcium", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "CarbonDioxide", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Chloride", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Creatinine", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Glucose", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Lactate", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Oxygen", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Potassium", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Sodium", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Urea", "Concentration", MassPerVolumeUnit::g_Per_mL);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Oxygen", "PartialPressure", PressureUnit::mmHg);
 
   pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator, "InFlow");
   pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator, "OutFlow");
@@ -125,68 +148,69 @@ void HowToExtracorporealMembraneOxygenationDevice()
   pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator, "Oxygen", "Concentration", MassPerVolumeUnit::g_Per_L);
   pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator, "CarbonDioxide", "Concentration", MassPerVolumeUnit::g_Per_L);
 
+  // Various Hb concentrations
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Hemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Carbaminohemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Carboxyhemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "OxyCarbaminohemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Oxyhemoglobin", "Concentration", MassPerVolumeUnit::g_Per_L);
+
   pe->GetEngineTracker()->GetDataRequestManager().SetResultsFilename("./test_results/HowTo/HowTo_ExtracorporealMembraneOxygenationDevice.cpp.csv");
 
   // Let's run for 30s to get a normal baseline
-  AdvanceAndTrackTime_s(3.0, *pe);
+  AdvanceAndTrackTime_s(30, *pe);
   pe->GetEngineTracker()->LogRequestedValues();
 
-  // Start the ECMO with blood
-  // We are NOT changing any values
+  // Setup a VV ECMO device for respiratory support
   SEExtracorporealMembraneOxygenationDeviceConfiguration cfg(pe->GetLogger());
   SEExtracorporealMembraneOxygenationDeviceSettings& settings = cfg.GetSettings();
-  settings.SetInflowLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::InternalJugular);
-  settings.SetOutflowLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::InternalJugular);
-  settings.GetOxygenatorVolume().SetValue(500, VolumeUnit::mL);
-  settings.GetTransfusionFlow().SetValue(250, VolumePerTimeUnit::mL_Per_min);
+  settings.SetInletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightFemoralVein);
+  settings.SetOutletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::InternalJugular);
+  settings.GetPumpFlow().SetValue(4.5, VolumePerTimeUnit::L_Per_min);
+  settings.GetOxygenRate().SetValue(250, VolumePerTimeUnit::L_Per_min);
+  settings.GetCarbonDioxideRate().SetValue(200, VolumePerTimeUnit::L_Per_min);
+  // Provide blood
+  settings.GetBagVolume().SetValue(500, VolumeUnit::mL);
+  settings.GetInfuserRate().SetValue(100.0, VolumePerTimeUnit::mL_Per_hr);
   const SESubstanceCompound* blood = pe->GetSubstanceManager().GetCompound("Blood");
-  settings.SetSubstanceCompound(*blood);
+  settings.SetBagCompound(*blood);
+  // Set volumes
+  settings.GetDrainageCannulaVolume().SetValue(40, VolumeUnit::mL);
+  settings.GetReturnCannulaVolume().SetValue(50, VolumeUnit::mL);
+  settings.GetDrainageLimbVolume().SetValue(100, VolumeUnit::mL);
+  settings.GetReturnLimbVolume().SetValue(120, VolumeUnit::mL);
+  settings.GetInfuserVolume().SetValue(1000, VolumeUnit::mL);
+  settings.GetPumpVolume().SetValue(200, VolumeUnit::mL);
+  settings.GetOxygenatorVolume().SetValue(300, VolumeUnit::mL);
+  settings.GetInletProbeVolume().SetValue(5, VolumeUnit::mL);
+  settings.GetOutletProbeVolume().SetValue(5, VolumeUnit::mL);
+  // Set resistances
+  settings.GetDrainageCannulaResistance().SetValue(1.0, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+  settings.GetDrainageLimbResistance().SetValue(0.5, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+  settings.GetOxygenatorResistance().SetValue(0.1, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+  settings.GetReturnCannulaResistance().SetValue(1.0, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+  settings.GetReturnLimbResistance().SetValue(0.5, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+
   pe->ProcessAction(cfg);
 
-  // Let's run for 30s to get another baseline
-  AdvanceAndTrackTime_s(3.0, *pe);
+  AdvanceAndTrackTime_s(60, *pe);
   pe->GetEngineTracker()->LogRequestedValues();
 
-  // Ok, now lets setup a new substance therapy
+  // Change to a VA ECMO device for cardiac and respiratory support
+  settings.SetInletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightFemoralVein);
+  settings.SetOutletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightSubclavianVein);
+  settings.GetPumpFlow().SetValue(1.0, VolumePerTimeUnit::L_Per_min);
+  settings.GetOxygenRate().SetValue(100, VolumePerTimeUnit::L_Per_min);
+  settings.GetCarbonDioxideRate().SetValue(50, VolumePerTimeUnit::L_Per_min);
+  // Provide saline
+  settings.GetBagVolume().SetValue(500, VolumeUnit::mL);
+  settings.GetInfuserRate().SetValue(100.0, VolumePerTimeUnit::mL_Per_hr);
+  const SESubstanceCompound* saline = pe->GetSubstanceManager().GetCompound("Saline");
+  settings.SetBagCompound(*saline);
 
-  const SESubstance* HCO3 = pe->GetSubstanceManager().GetSubstance("Bicarbonate");
-  const SESubstance* Na = pe->GetSubstanceManager().GetSubstance("Sodium");
-  const SESubstance* K = pe->GetSubstanceManager().GetSubstance("Potassium");
-  const SESubstance* Ca = pe->GetSubstanceManager().GetSubstance("Calcium");
-  //const SESubstance* H = pe->GetSubstanceManager().GetSubstance("Hydrogen");
-  const SESubstance* Cl = pe->GetSubstanceManager().GetSubstance("Chloride");
-
-  const SELiquidCompartment* bsp = pe->GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator);
-  SESubstanceQuantity* bsp_HCO3 = bsp->GetSubstanceQuantity(*HCO3);
-  SESubstanceQuantity* bsp_Na = bsp->GetSubstanceQuantity(*Na);
-  SESubstanceQuantity* bsp_K = bsp->GetSubstanceQuantity(*K);
-  SESubstanceQuantity* bsp_Ca = bsp->GetSubstanceQuantity(*Ca);
-  //SESubstanceQuantity* bsp_H = bsp->GetSubstanceQuantity(*H);
-  SESubstanceQuantity* bsp_Cl = bsp->GetSubstanceQuantity(*Cl);
-
-  double bsp_HCO3_mM = bsp->GetSubstanceQuantity(*HCO3)->GetMass(MassUnit::g) / HCO3->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
-  double bsp_Na_mM   = bsp->GetSubstanceQuantity(*Na)->GetMass(MassUnit::g) / Na->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
-  double bsp_K_mM    = bsp->GetSubstanceQuantity(*K)->GetMass(MassUnit::g) / K->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
-  double bsp_Ca_mM   = bsp->GetSubstanceQuantity(*Ca)->GetMass(MassUnit::g) / Ca->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
-  //double bsp_H_mM    = bsp->GetSubstanceQuantity(*H)->GetMass(MassUnit::g) / H->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
-  double bsp_Cl_mM   = bsp->GetSubstanceQuantity(*Cl)->GetMass(MassUnit::g) / Cl->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
-
-  double new_HCO3_g_Per_mL = bsp_HCO3_mM - 20;
-  double new_Na_g_Per_mL = bsp_Na_mM - 5;
-  double new_K_g_Per_mL = bsp_K_mM - 0.1;
-  double new_Ca_g_Per_mL = bsp_Ca_mM - 0.01;
-  //double new_H_g_Per_mL = bsp_H_mM - 3e-8;
-  double new_Cl_g_Per_mL = bsp_Cl_mM - 20;
-
-  settings.GetSubstanceConcentration(*HCO3).GetConcentration().SetValue(new_HCO3_g_Per_mL, MassPerVolumeUnit::g_Per_mL);
-  settings.GetSubstanceConcentration(*HCO3).GetConcentration().SetValue(new_Na_g_Per_mL, MassPerVolumeUnit::g_Per_mL);
-  settings.GetSubstanceConcentration(*HCO3).GetConcentration().SetValue(new_K_g_Per_mL, MassPerVolumeUnit::g_Per_mL);
-  settings.GetSubstanceConcentration(*HCO3).GetConcentration().SetValue(new_Ca_g_Per_mL, MassPerVolumeUnit::g_Per_mL);
-  //settings.GetSubstanceConcentration(*HCO3).GetConcentration().SetValue(new_H_g_Per_mL, MassPerVolumeUnit::g_Per_mL);
-  settings.GetSubstanceConcentration(*HCO3).GetConcentration().SetValue(new_Cl_g_Per_mL, MassPerVolumeUnit::g_Per_mL);
   pe->ProcessAction(cfg);
 
-  AdvanceAndTrackTime_s(30.0, *pe);
+  AdvanceAndTrackTime_s(60, *pe);
   pe->GetEngineTracker()->LogRequestedValues();
 
   pe->GetLogger()->Info("Finished");

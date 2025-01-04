@@ -29,6 +29,7 @@ namespace pulse
     m_AnesthesiaMachineCircuit = nullptr;
     m_BagValveMaskCircuit = nullptr;
     m_MechanicalVentilatorCircuit = nullptr;
+    m_ExtracorporealMembraneOxygenationDeviceCircuit = nullptr;
     m_CombinedRespiratoryAnesthesiaCircuit = nullptr;
     m_CombinedRespiratoryBagValveMaskCircuit = nullptr;
     m_CombinedRespiratoryInhalerCircuit = nullptr;
@@ -78,6 +79,11 @@ namespace pulse
     if (m_MechanicalVentilatorCircuit == nullptr)
     {
       Error("Could not find circuit : " + std::string(pulse::Circuits::MechanicalVentilator));
+    }
+    m_ExtracorporealMembraneOxygenationDeviceCircuit = GetFluidCircuit(pulse::Circuits::ExtracorporealMembraneOxygenationDevice);
+    if (m_ExtracorporealMembraneOxygenationDeviceCircuit == nullptr)
+    {
+      Error("Could not find circuit : " + std::string(pulse::Circuits::ExtracorporealMembraneOxygenationDevice));
     }
     m_CombinedRespiratoryAnesthesiaCircuit = GetFluidCircuit(pulse::Circuits::RespiratoryAnesthesia);
     if (m_CombinedRespiratoryAnesthesiaCircuit == nullptr)
@@ -225,6 +231,12 @@ namespace pulse
     if (m_MechanicalVentilatorCircuit == nullptr)
       m_MechanicalVentilatorCircuit = &CreateFluidCircuit(pulse::Circuits::MechanicalVentilator);
     return *m_MechanicalVentilatorCircuit;
+  }
+  SEFluidCircuit& CircuitManager::GetExtracorporealMembraneOxygenationDeviceCircuit()
+  {
+    if (m_ExtracorporealMembraneOxygenationDeviceCircuit == nullptr)
+      m_ExtracorporealMembraneOxygenationDeviceCircuit = &CreateFluidCircuit(pulse::Circuits::ExtracorporealMembraneOxygenationDevice);
+    return *m_ExtracorporealMembraneOxygenationDeviceCircuit;
   }
   SEFluidCircuit& CircuitManager::GetRespiratoryAndAnesthesiaMachineCircuit()
   {

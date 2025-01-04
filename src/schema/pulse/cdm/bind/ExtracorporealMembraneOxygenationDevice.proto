@@ -19,15 +19,53 @@ enum eExtracorporealMembraneOxygenationDeviceCannulationLocation
 }
 message ExtracorporealMembraneOxygenationDeviceSettingsData
 {
-  eExtracorporealMembraneOxygenationDeviceCannulationLocation InflowLocation          = 1;/**<< @brief @ref eExtracorporealMembraneOxygenationDeviceCannulationLocation */
-  eExtracorporealMembraneOxygenationDeviceCannulationLocation OutflowLocation         = 2;/**<< @brief @ref eExtracorporealMembraneOxygenationDeviceCannulationLocation */
-  ScalarVolumeData                                            OxygenatorVolume        = 3;/**<< @brief Includes the volume in the device and tubing. */
-  ScalarVolumePerTimeData                                     TransfusionFlow         = 4;/**<< @brief The total blood flow through the device. */
-  string                                                      SubstanceCompound       = 5;/**<< @brief Add the compound substance concentrations to the oxygenator. */
-  repeated SubstanceConcentrationData                         SubstanceConcentrations = 6;/**<< @brief Set specific substance concentrations in the oxygenator. */
+  eExtracorporealMembraneOxygenationDeviceCannulationLocation InletLocation             = 1; /**<< @brief Drainage location. @ref eExtracorporealMembraneOxygenationDeviceCannulationLocation */
+  eExtracorporealMembraneOxygenationDeviceCannulationLocation OutletLocation            = 2; /**<< @brief Return location. @ref eExtracorporealMembraneOxygenationDeviceCannulationLocation */
+
+  // Pump
+  ScalarVolumePerTimeData                                     PumpFlow                  = 3; /**<< @brief Total blood flow through the device. */
+
+  // Oxygenator
+  ScalarVolumePerTimeData                                     CarbonDioxideRate         = 4; /**<< @brief Oxygenator rate of CO2 removal. */
+  ScalarVolumePerTimeData                                     OxygenRate                = 5; /**<< @brief Oxygenator rate of O2 delivery. */
+
+  // Fluid Administration
+  string                                                      BagCompound               = 6; /**<< @brief Fluid administration substance concentration in the bag. */
+  ScalarVolumeData                                            BagVolume                 = 7; /**<< @brief Fluid administration volume of the compound bag. */
+  ScalarVolumePerTimeData                                     InfuserRate               = 8; /**<< @brief Fluid administration flow rate of the infuser. */
+
+  // Volumes
+  ScalarVolumeData                                            DrainageCannulaVolume     = 9; /**<< @brief Volume of the drainage cannula. */
+  ScalarVolumeData                                            DrainageLimbVolume        = 10;/**<< @brief Volume of the drainage limb tubing. */
+  ScalarVolumeData                                            InfuserVolume             = 11;/**<< @brief Volume of the infuser. */
+  ScalarVolumeData                                            InletProbeVolume          = 12;/**<< @brief Volume of the inlet probe. */
+  ScalarVolumeData                                            OutletProbeVolume         = 13;/**<< @brief Volume of the outlet probe. */
+  ScalarVolumeData                                            OxygenatorVolume          = 14;/**<< @brief Volume of the oxygenator. */
+  ScalarVolumeData                                            PumpVolume                = 15;/**<< @brief Volume of the pump. */
+  ScalarVolumeData                                            ReturnCannulaVolume       = 16;/**<< @brief Volume of the return cannula. */
+  ScalarVolumeData                                            ReturnLimbVolume          = 17;/**<< @brief Volume of the return limb tubing. */
+
+  // Resistances
+  ScalarPressureTimePerVolumeData                             DrainageCannulaResistance = 18;/**<< @brief Resistance of the drainage cannula. */
+  ScalarPressureTimePerVolumeData                             DrainageLimbResistance    = 19;/**<< @brief Resistance of the drainage limb tubing. */
+  ScalarPressureTimePerVolumeData                             OxygenatorResistance      = 20;/**<< @brief Resistance of the oxygenator. */
+  ScalarPressureTimePerVolumeData                             ReturnCannulaResistance   = 21;/**<< @brief Resistance of the return cannula. */
+  ScalarPressureTimePerVolumeData                             ReturnLimbResistance      = 22;/**<< @brief Resistance of the return limb tubing. */
 }
 
 message ExtracorporealMembraneOxygenationDeviceData
 {
-  ExtracorporealMembraneOxygenationDeviceSettingsData                      Settings                                  = 1;
+  ScalarVolumeData        BagVolume                             = 1;  /**<< @brief The current volume of fluid remaining in the administration bag. */
+  ScalarVolumePerTimeData BloodFlow                             = 2;  /**<< @brief The total volumetric flow rate of blood passing through the device. */
+  ScalarPressureData      DrainagePressure                      = 3;  /**<< @brief The negative pressure exerted at the inlet to facilitate blood drainage. */
+  ScalarMassData          Hemoglobin                            = 4;  /**<< @brief The total mass of hemoglobin entering the device through the inlet. */
+  Scalar0To1Data          InletOxygenSaturation                 = 5;  /**<< @brief The proportion of hemoglobin saturated with oxygen at the inlet. */
+  ScalarPressureData      InletPressure                         = 6;  /**<< @brief The pre-membrane pressure. */
+  ScalarVolumePerTimeData MembraneLungOxygenContribution        = 7;  /**<< @brief The volumetric rate of oxygen transfer provided by the oxygenator membrane. */
+  ScalarVolumePerTimeData MembraneLungCarbonDioxideContribution = 8;  /**<< @brief The volumetric rate of carbon dioxide removal by the oxygenator membrane. */
+  Scalar0To1Data          OutletOxygenSaturation                = 9;  /**<< @brief The proportion of hemoglobin saturated with oxygen at the outlet. */
+  ScalarPressureData      OutletPressure                        = 10; /**<< @brief The post-membrane pressure. */
+  ScalarPressureData      TransmembranePressureGradient         = 11; /**<< @brief The difference between the post-membrane and pre-membrane pressures. */
+
+  ExtracorporealMembraneOxygenationDeviceSettingsData Settings  = 12;
 }

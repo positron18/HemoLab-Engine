@@ -5,7 +5,6 @@ using System.Collections.Generic;
 
 namespace Pulse.CDM
 {
-  // Keep enums in sync with appropriate schema/cdm/ExtracorporealMembraneOxygenationDevice.proto file !!
   public enum eExtracorporealMembraneOxygenationDevice_CannulationLocation : int
   {
     NullCannulationLocation = 0,
@@ -18,186 +17,277 @@ namespace Pulse.CDM
 
   public class SEExtracorporealMembraneOxygenationDeviceSettings : SEEquipment
   {
-    protected eExtracorporealMembraneOxygenationDevice_CannulationLocation inflow_location;
-    protected eExtracorporealMembraneOxygenationDevice_CannulationLocation outflow_location;
-    protected SEScalarVolume                 oxygenator_volume;
-    protected SEScalarVolumePerTime          transfusion_flow;
-    protected string                         substance_compound;
-    protected List<SESubstanceConcentration> substance_concentrations;
+    protected eExtracorporealMembraneOxygenationDevice_CannulationLocation inlet_location;
+    protected eExtracorporealMembraneOxygenationDevice_CannulationLocation outlet_location;
+    
+    // Pump
+    protected SEScalarVolumePerTime pump_flow;
+    
+    // Oxygenator
+    protected SEScalarVolumePerTime carbon_dioxide_rate;
+    protected SEScalarVolumePerTime oxygen_rate;
+    
+    // Fluid Administration
+    protected string bag_compound;
+    protected SEScalarVolume bag_volume;
+    protected SEScalarVolumePerTime infuser_rate;
+    
+    // Volumes
+    protected SEScalarVolume drainage_cannula_volume;
+    protected SEScalarVolume drainage_limb_volume;
+    protected SEScalarVolume infuser_volume;
+    protected SEScalarVolume inlet_probe_volume;
+    protected SEScalarVolume outlet_probe_volume;
+    protected SEScalarVolume oxygenator_volume;
+    protected SEScalarVolume pump_volume;
+    protected SEScalarVolume return_cannula_volume;
+    protected SEScalarVolume return_limb_volume;
+    
+    // Resistances
+    protected SEScalarPressureTimePerVolume drainage_cannula_resistance;
+    protected SEScalarPressureTimePerVolume drainage_limb_resistance;
+    protected SEScalarPressureTimePerVolume oxygenator_resistance;
+    protected SEScalarPressureTimePerVolume return_cannula_resistance;
+    protected SEScalarPressureTimePerVolume return_limb_resistance;
 
     public SEExtracorporealMembraneOxygenationDeviceSettings()
     {
-      inflow_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
-      outflow_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
+      inlet_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
+      outlet_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
+      
+      pump_flow = null;
+      carbon_dioxide_rate = null;
+      oxygen_rate = null;
+      bag_compound = null;
+      bag_volume = null;
+      infuser_rate = null;
+      
+      drainage_cannula_volume = null;
+      drainage_limb_volume = null;
+      infuser_volume = null;
+      inlet_probe_volume = null;
+      outlet_probe_volume = null;
       oxygenator_volume = null;
-      transfusion_flow = null;
-      substance_compound = null;
-      this.substance_concentrations = new List<SESubstanceConcentration>();
+      pump_volume = null;
+      return_cannula_volume = null;
+      return_limb_volume = null;
+      
+      drainage_cannula_resistance = null;
+      drainage_limb_resistance = null;
+      oxygenator_resistance = null;
+      return_cannula_resistance = null;
+      return_limb_resistance = null;
     }
 
     public override void Clear()
     {
       base.Clear();
-      inflow_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
-      outflow_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
+      inlet_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
+      outlet_location = eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
+      
+      if (pump_flow != null)
+        pump_flow.Invalidate();
+      if (carbon_dioxide_rate != null)
+        carbon_dioxide_rate.Invalidate();
+      if (oxygen_rate != null)
+        oxygen_rate.Invalidate();
+      bag_compound = null;
+      if (bag_volume != null)
+        bag_volume.Invalidate();
+      if (infuser_rate != null)
+        infuser_rate.Invalidate();
+      
+      if (drainage_cannula_volume != null)
+        drainage_cannula_volume.Invalidate();
+      if (drainage_limb_volume != null)
+        drainage_limb_volume.Invalidate();
+      if (infuser_volume != null)
+        infuser_volume.Invalidate();
+      if (inlet_probe_volume != null)
+        inlet_probe_volume.Invalidate();
+      if (outlet_probe_volume != null)
+        outlet_probe_volume.Invalidate();
       if (oxygenator_volume != null)
         oxygenator_volume.Invalidate();
-      if (transfusion_flow != null)
-        transfusion_flow.Invalidate();
-      substance_compound = null;
-      substance_concentrations.Clear();
+      if (pump_volume != null)
+        pump_volume.Invalidate();
+      if (return_cannula_volume != null)
+        return_cannula_volume.Invalidate();
+      if (return_limb_volume != null)
+        return_limb_volume.Invalidate();
+      
+      if (drainage_cannula_resistance != null)
+        drainage_cannula_resistance.Invalidate();
+      if (drainage_limb_resistance != null)
+        drainage_limb_resistance.Invalidate();
+      if (oxygenator_resistance != null)
+        oxygenator_resistance.Invalidate();
+      if (return_cannula_resistance != null)
+        return_cannula_resistance.Invalidate();
+      if (return_limb_resistance != null)
+        return_limb_resistance.Invalidate();
     }
 
     public void Copy(SEExtracorporealMembraneOxygenationDeviceSettings from)
     {
       base.Copy(from);
-      if (from.inflow_location != eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation)
-        this.inflow_location = from.inflow_location;
-      if (from.outflow_location != eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation)
-        this.outflow_location = from.inflow_location;
+      
+      if (from.HasInletLocation())
+        SetInletLocation(from.GetInletLocation());
+      if (from.HasOutletLocation())
+        SetOutletLocation(from.GetOutletLocation());
+      
+      if (from.HasPumpFlow())
+        GetPumpFlow().Set(from.GetPumpFlow());
+      if (from.HasCarbonDioxideRate())
+        GetCarbonDioxideRate().Set(from.GetCarbonDioxideRate());
+      if (from.HasOxygenRate())
+        GetOxygenRate().Set(from.GetOxygenRate());
+      
+      if (from.HasBagCompound())
+        SetBagCompound(from.GetBagCompound());
+      if (from.HasBagVolume())
+        GetBagVolume().Set(from.GetBagVolume());
+      if (from.HasInfuserRate())
+        GetInfuserRate().Set(from.GetInfuserRate());
+      
+      if (from.HasDrainageCannulaVolume())
+        GetDrainageCannulaVolume().Set(from.GetDrainageCannulaVolume());
+      if (from.HasDrainageLimbVolume())
+        GetDrainageLimbVolume().Set(from.GetDrainageLimbVolume());
+      if (from.HasInfuserVolume())
+        GetInfuserVolume().Set(from.GetInfuserVolume());
+      if (from.HasInletProbeVolume())
+        GetInletProbeVolume().Set(from.GetInletProbeVolume());
+      if (from.HasOutletProbeVolume())
+        GetOutletProbeVolume().Set(from.GetOutletProbeVolume());
       if (from.HasOxygenatorVolume())
-        this.GetOxygenatorVolume().Set(from.GetOxygenatorVolume());
-      if (from.HasTransfusionFlow())
-        this.GetTransfusionFlow().Set(from.GetTransfusionFlow());
-      substance_compound = from.substance_compound;
-
-      if (from.substance_concentrations != null)
-      {
-        SESubstanceConcentration mine;
-        foreach (SESubstanceConcentration sc in from.substance_concentrations)
-        {
-          mine = this.CreateSubstanceConcentration(sc.GetSubstance());
-          if (sc.HasConcentration())
-            mine.GetConcentration().Set(sc.GetConcentration());
-        }
-      }
+        GetOxygenatorVolume().Set(from.GetOxygenatorVolume());
+      if (from.HasPumpVolume())
+        GetPumpVolume().Set(from.GetPumpVolume());
+      if (from.HasReturnCannulaVolume())
+        GetReturnCannulaVolume().Set(from.GetReturnCannulaVolume());
+      if (from.HasReturnLimbVolume())
+        GetReturnLimbVolume().Set(from.GetReturnLimbVolume());
+      
+      if (from.HasDrainageCannulaResistance())
+        GetDrainageCannulaResistance().Set(from.GetDrainageCannulaResistance());
+      if (from.HasDrainageLimbResistance())
+        GetDrainageLimbResistance().Set(from.GetDrainageLimbResistance());
+      if (from.HasOxygenatorResistance())
+        GetOxygenatorResistance().Set(from.GetOxygenatorResistance());
+      if (from.HasReturnCannulaResistance())
+        GetReturnCannulaResistance().Set(from.GetReturnCannulaResistance());
+      if (from.HasReturnLimbResistance())
+        GetReturnLimbResistance().Set(from.GetReturnLimbResistance());
     }
 
-    public eExtracorporealMembraneOxygenationDevice_CannulationLocation GetInflowLocation()
-    {
-      return inflow_location;
-    }
-    public void SetInflowLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation c)
-    {
-      inflow_location = c;
-    }
-    public bool HasInflowLocation()
-    {
-      return inflow_location != eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
-    }
+    // Location Getters/Setters
+    public eExtracorporealMembraneOxygenationDevice_CannulationLocation GetInletLocation() { return inlet_location; }
+    public void SetInletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation loc) { inlet_location = loc; }
+    public bool HasInletLocation() { return inlet_location != eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation; }
 
-    public eExtracorporealMembraneOxygenationDevice_CannulationLocation GetOutflowLocation()
-    {
-      return outflow_location;
-    }
-    public void SetOutflowLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation c)
-    {
-      outflow_location = c;
-    }
-    public bool HasOutflowLocation()
-    {
-      return outflow_location != eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation;
-    }
+    public eExtracorporealMembraneOxygenationDevice_CannulationLocation GetOutletLocation() { return outlet_location; }
+    public void SetOutletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation loc) { outlet_location = loc; }
+    public bool HasOutletLocation() { return outlet_location != eExtracorporealMembraneOxygenationDevice_CannulationLocation.NullCannulationLocation; }
 
-    public SEScalarVolume GetOxygenatorVolume()
-    {
-      if (oxygenator_volume == null)
-        oxygenator_volume = new SEScalarVolume();
-      return oxygenator_volume;
-    }
-    public bool HasOxygenatorVolume()
-    {
-      return oxygenator_volume == null ? false : oxygenator_volume.IsValid();
-    }
+    // Pump
+    public SEScalarVolumePerTime GetPumpFlow() { if (pump_flow == null) pump_flow = new SEScalarVolumePerTime(); return pump_flow; }
+    public bool HasPumpFlow() { return pump_flow == null ? false : pump_flow.IsValid(); }
 
-    public SEScalarVolumePerTime GetTransfusionFlow()
-    {
-      if (transfusion_flow == null)
-        transfusion_flow = new SEScalarVolumePerTime();
-      return transfusion_flow;
-    }
-    public bool HasTransfusionFlow()
-    {
-      return transfusion_flow == null ? false : transfusion_flow.IsValid();
-    }
+    // Oxygenator
+    public SEScalarVolumePerTime GetCarbonDioxideRate() { if (carbon_dioxide_rate == null) carbon_dioxide_rate = new SEScalarVolumePerTime(); return carbon_dioxide_rate; }
+    public bool HasCarbonDioxideRate() { return carbon_dioxide_rate == null ? false : carbon_dioxide_rate.IsValid(); }
 
-    public string GetSubstanceCompound()
-    {
-      return substance_compound;
-    }
-    public void SetSubstanceCompound(string c)
-    {
-      substance_compound = c;
-    }
-    public bool HasSubstanceCompound()
-    {
-      return !string.IsNullOrEmpty(substance_compound);
-    }
+    public SEScalarVolumePerTime GetOxygenRate() { if (oxygen_rate == null) oxygen_rate = new SEScalarVolumePerTime(); return oxygen_rate; }
+    public bool HasOxygenRate() { return oxygen_rate == null ? false : oxygen_rate.IsValid(); }
 
-    public SESubstanceConcentration CreateSubstanceConcentration(string substance)
-    {
-      return GetSubstanceConcentration(substance);
-    }
-    public SESubstanceConcentration GetSubstanceConcentration(string substance)
-    {
-      foreach (SESubstanceConcentration sc in substance_concentrations)
-      {
-        if (sc.GetSubstance() == substance)
-        {
-          return sc;
-        }
-      }
-      SESubstanceConcentration nsc = new SESubstanceConcentration(substance);
-      substance_concentrations.Add(nsc);
-      return nsc;
-    }
-    public bool HasSubstanceConcentration()
-    {
-      return substance_concentrations.Count != 0;
-    }
-    public bool HasSubstanceConcentration(string substance)
-    {
-      foreach (SESubstanceConcentration sc in substance_concentrations)
-      {
-        if (sc.GetSubstance() == substance)
-        {
-          return true;
-        }
-      }
-      return false;
-    }
-    public List<SESubstanceConcentration> GetSubstanceConcentrations()
-    {
-      return substance_concentrations;
-    }
-    public void RemoveSubstanceConcentration(string substance)
-    {
-      foreach (SESubstanceConcentration sc in substance_concentrations)
-      {
-        if (sc.GetSubstance() == substance)
-        {
-          substance_concentrations.Remove(sc);
-          return;
-        }
-      }
-    }
-    public void RemoveSubstanceConcentrations()
-    {
-      substance_concentrations.Clear();
-    }
+    // Fluid Administration
+    public string GetBagCompound() { return bag_compound; }
+    public void SetBagCompound(string compound) { bag_compound = compound; }
+    public bool HasBagCompound() { return !string.IsNullOrEmpty(bag_compound); }
+
+    public SEScalarVolume GetBagVolume() { if (bag_volume == null) bag_volume = new SEScalarVolume(); return bag_volume; }
+    public bool HasBagVolume() { return bag_volume == null ? false : bag_volume.IsValid(); }
+
+    public SEScalarVolumePerTime GetInfuserRate() { if (infuser_rate == null) infuser_rate = new SEScalarVolumePerTime(); return infuser_rate; }
+    public bool HasInfuserRate() { return infuser_rate == null ? false : infuser_rate.IsValid(); }
+
+    // Volumes
+    public SEScalarVolume GetDrainageCannulaVolume() { if (drainage_cannula_volume == null) drainage_cannula_volume = new SEScalarVolume(); return drainage_cannula_volume; }
+    public bool HasDrainageCannulaVolume() { return drainage_cannula_volume == null ? false : drainage_cannula_volume.IsValid(); }
+
+    public SEScalarVolume GetDrainageLimbVolume() { if (drainage_limb_volume == null) drainage_limb_volume = new SEScalarVolume(); return drainage_limb_volume; }
+    public bool HasDrainageLimbVolume() { return drainage_limb_volume == null ? false : drainage_limb_volume.IsValid(); }
+
+    public SEScalarVolume GetInfuserVolume() { if (infuser_volume == null) infuser_volume = new SEScalarVolume(); return infuser_volume; }
+    public bool HasInfuserVolume() { return infuser_volume == null ? false : infuser_volume.IsValid(); }
+
+    public SEScalarVolume GetInletProbeVolume() { if (inlet_probe_volume == null) inlet_probe_volume = new SEScalarVolume(); return inlet_probe_volume; }
+    public bool HasInletProbeVolume() { return inlet_probe_volume == null ? false : inlet_probe_volume.IsValid(); }
+
+    public SEScalarVolume GetOutletProbeVolume() { if (outlet_probe_volume == null) outlet_probe_volume = new SEScalarVolume(); return outlet_probe_volume; }
+    public bool HasOutletProbeVolume() { return outlet_probe_volume == null ? false : outlet_probe_volume.IsValid(); }
+
+    public SEScalarVolume GetOxygenatorVolume() { if (oxygenator_volume == null) oxygenator_volume = new SEScalarVolume(); return oxygenator_volume; }
+    public bool HasOxygenatorVolume() { return oxygenator_volume == null ? false : oxygenator_volume.IsValid(); }
+
+    public SEScalarVolume GetPumpVolume() { if (pump_volume == null) pump_volume = new SEScalarVolume(); return pump_volume; }
+    public bool HasPumpVolume() { return pump_volume == null ? false : pump_volume.IsValid(); }
+
+    public SEScalarVolume GetReturnCannulaVolume() { if (return_cannula_volume == null) return_cannula_volume = new SEScalarVolume(); return return_cannula_volume; }
+    public bool HasReturnCannulaVolume() { return return_cannula_volume == null ? false : return_cannula_volume.IsValid(); }
+
+    public SEScalarVolume GetReturnLimbVolume() { if (return_limb_volume == null) return_limb_volume = new SEScalarVolume(); return return_limb_volume; }
+    public bool HasReturnLimbVolume() { return return_limb_volume == null ? false : return_limb_volume.IsValid(); }
+
+    // Resistances
+    public SEScalarPressureTimePerVolume GetDrainageCannulaResistance() { if (drainage_cannula_resistance == null) drainage_cannula_resistance = new SEScalarPressureTimePerVolume(); return drainage_cannula_resistance; }
+    public bool HasDrainageCannulaResistance() { return drainage_cannula_resistance == null ? false : drainage_cannula_resistance.IsValid(); }
+
+    public SEScalarPressureTimePerVolume GetDrainageLimbResistance() { if (drainage_limb_resistance == null) drainage_limb_resistance = new SEScalarPressureTimePerVolume(); return drainage_limb_resistance; }
+    public bool HasDrainageLimbResistance() { return drainage_limb_resistance == null ? false : drainage_limb_resistance.IsValid(); }
+
+    public SEScalarPressureTimePerVolume GetOxygenatorResistance() { if (oxygenator_resistance == null) oxygenator_resistance = new SEScalarPressureTimePerVolume(); return oxygenator_resistance; }
+    public bool HasOxygenatorResistance() { return oxygenator_resistance == null ? false : oxygenator_resistance.IsValid(); }
+
+    public SEScalarPressureTimePerVolume GetReturnCannulaResistance() { if (return_cannula_resistance == null) return_cannula_resistance = new SEScalarPressureTimePerVolume(); return return_cannula_resistance; }
+    public bool HasReturnCannulaResistance() { return return_cannula_resistance == null ? false : return_cannula_resistance.IsValid(); }
+
+    public SEScalarPressureTimePerVolume GetReturnLimbResistance() { if (return_limb_resistance == null) return_limb_resistance = new SEScalarPressureTimePerVolume(); return return_limb_resistance; }
+    public bool HasReturnLimbResistance() { return return_limb_resistance == null ? false : return_limb_resistance.IsValid(); }
 
     public override string ToString()
     {
-      string str = "ECMO Settings"
-      + "\n\tInflowLocation: " + (HasInflowLocation() ? eExtracorporealMembraneOxygenationDevice.CannulationLocation_Name(GetInflowLocation()) : "NotProvided")
-      + "\n\tOutflowLocation: " + (HasOutflowLocation() ? eExtracorporealMembraneOxygenationDevice.CannulationLocation_Name(GetOutflowLocation()) : "NotProvided")
-      + "\n\tOxygenatorVolume: " + (HasOxygenatorVolume() ? GetOxygenatorVolume().ToString() : "Not Provided")
-      + "\n\tTransfusionFlow: " + (HasTransfusionFlow() ? GetTransfusionFlow().ToString() : "Not Provided")
-      + "\n\tSubstanceCompound: " + (HasSubstanceCompound() ? GetSubstanceCompound().ToString() : "Not Provided");
-
-      foreach (SESubstanceConcentration sc in this.substance_concentrations)
-        str += "\n\t" + sc.GetSubstance();
-
+      string str = "ECMO Settings:"
+        + "\n\tInlet Location: " + (HasInletLocation() ? eExtracorporealMembraneOxygenationDevice.CannulationLocation_Name(GetInletLocation()) : "Not Provided")
+        + "\n\tOutlet Location: " + (HasOutletLocation() ? eExtracorporealMembraneOxygenationDevice.CannulationLocation_Name(GetOutletLocation()) : "Not Provided")
+        // Pump
+        + "\n\tPump Flow: " + (HasPumpFlow() ? GetPumpFlow().ToString() : "Not Provided")
+        // Oxygenator
+        + "\n\tCarbon Dioxide Rate: " + (HasCarbonDioxideRate() ? GetCarbonDioxideRate().ToString() : "Not Provided")
+        + "\n\tOxygen Rate: " + (HasOxygenRate() ? GetOxygenRate().ToString() : "Not Provided")
+        // Fluid Administration
+        + "\n\tBag Compound: " + (HasBagCompound() ? GetBagCompound() : "Not Provided")
+        + "\n\tBag Volume: " + (HasBagVolume() ? GetBagVolume().ToString() : "Not Provided")
+        + "\n\tInfuser Rate: " + (HasInfuserRate() ? GetInfuserRate().ToString() : "Not Provided")
+        // Volumes
+        + "\n\tDrainage Cannula Volume: " + (HasDrainageCannulaVolume() ? GetDrainageCannulaVolume().ToString() : "Not Provided")
+        + "\n\tDrainage Limb Volume: " + (HasDrainageLimbVolume() ? GetDrainageLimbVolume().ToString() : "Not Provided")
+        + "\n\tInfuser Volume: " + (HasInfuserVolume() ? GetInfuserVolume().ToString() : "Not Provided")
+        + "\n\tInlet Probe Volume: " + (HasInletProbeVolume() ? GetInletProbeVolume().ToString() : "Not Provided")
+        + "\n\tOutlet Probe Volume: " + (HasOutletProbeVolume() ? GetOutletProbeVolume().ToString() : "Not Provided")
+        + "\n\tOxygenator Volume: " + (HasOxygenatorVolume() ? GetOxygenatorVolume().ToString() : "Not Provided")
+        + "\n\tPump Volume: " + (HasPumpVolume() ? GetPumpVolume().ToString() : "Not Provided")
+        + "\n\tReturn Cannula Volume: " + (HasReturnCannulaVolume() ? GetReturnCannulaVolume().ToString() : "Not Provided")
+        + "\n\tReturn Limb Volume: " + (HasReturnLimbVolume() ? GetReturnLimbVolume().ToString() : "Not Provided")
+        // Resistances
+        + "\n\tDrainage Cannula Resistance: " + (HasDrainageCannulaResistance() ? GetDrainageCannulaResistance().ToString() : "Not Provided")
+        + "\n\tDrainage Limb Resistance: " + (HasDrainageLimbResistance() ? GetDrainageLimbResistance().ToString() : "Not Provided")
+        + "\n\tOxygenator Resistance: " + (HasOxygenatorResistance() ? GetOxygenatorResistance().ToString() : "Not Provided")
+        + "\n\tReturn Cannula Resistance: " + (HasReturnCannulaResistance() ? GetReturnCannulaResistance().ToString() : "Not Provided")
+        + "\n\tReturn Limb Resistance: " + (HasReturnLimbResistance() ? GetReturnLimbResistance().ToString() : "Not Provided");
+      
       return str;
     }
   }

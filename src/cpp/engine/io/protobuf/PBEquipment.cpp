@@ -90,8 +90,8 @@ namespace pulse
   void PBEquipment::Serialize(const PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData& src, ExtracorporealMembraneOxygenationDeviceModel& dst)
   {
     PBExtracorporealMembraneOxygenationDevice::Serialize(src.common(), dst, (SESubstanceManager&)dst.m_data.GetSubstances());
-    dst.m_CurrentInflowLocation = dst.GetSettings().GetInflowLocation();
-    dst.m_CurrentOutflowLocation = dst.GetSettings().GetOutflowLocation();
+    dst.m_CurrentInletLocation = dst.GetSettings().GetInletLocation();
+    dst.m_CurrentOutletLocation = dst.GetSettings().GetOutletLocation();
   }
   PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData* PBEquipment::Unload(const ExtracorporealMembraneOxygenationDeviceModel& src)
   {

@@ -49,6 +49,7 @@
 #include "cdm/system/equipment/electrocardiogram/SEElectroCardioGram.h"
 #include "cdm/system/equipment/inhaler/SEInhaler.h"
 #include "cdm/system/equipment/mechanical_ventilator/SEMechanicalVentilator.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h"
 // Scalars
 #include "cdm/properties/SEScalarPressure.h"
 #include "cdm/properties/SEScalarVolume.h"
@@ -111,6 +112,11 @@ void SEEngineTracker::AddSystem(SESystem& sys)
   if (dynamic_cast<SEMechanicalVentilator*>(&sys) != nullptr)
   {
     m_MechanicalVentilator = dynamic_cast<SEMechanicalVentilator*>(&sys);
+    return;
+  }
+  if (dynamic_cast<SEExtracorporealMembraneOxygenationDevice*>(&sys) != nullptr)
+  {
+    m_ExtracorporealMembraneOxygenationDevice = dynamic_cast<SEExtracorporealMembraneOxygenationDevice*>(&sys);
     return;
   }
   // Not equipment or environment, so it must be a physiology system
@@ -357,6 +363,14 @@ bool SEEngineTracker::ConnectRequest(SEDataRequest& dr, SEDataRequestScalar& ds)
         s = m_MechanicalVentilator->GetScalar(propertyName);
       else
         Error("Cannot track mechanical ventilator data as no mechanical ventilator was provide");
+      break;
+    }
+    case eDataRequest_Category::ExtracorporealMembraneOxygenationDevice:
+    {
+      if (m_ExtracorporealMembraneOxygenationDevice != nullptr)
+        s = m_ExtracorporealMembraneOxygenationDevice->GetScalar(propertyName);
+      else
+        Error("Cannot track ECMO data as no ECMO was provide");
       break;
     }
     case eDataRequest_Category::GasCompartment:

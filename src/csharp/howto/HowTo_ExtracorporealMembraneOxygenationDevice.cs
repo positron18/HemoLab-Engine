@@ -26,47 +26,63 @@ namespace HowTo_ExtracorporealMembraneOxygenationDevice
         SEDataRequest.CreatePhysiologyDataRequest("InspiratoryRespiratoryResistance", PressureTimePerVolumeUnit.cmH2O_s_Per_L),
         SEDataRequest.CreatePhysiologyDataRequest("RespiratoryCompliance", VolumePerPressureUnit.L_Per_cmH2O),
         SEDataRequest.CreatePhysiologyDataRequest("TotalPulmonaryVentilation", VolumePerTimeUnit.L_Per_min),
-        SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "InFlow"),
-        SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "OutFlow"),
         SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "InFlow"),
         SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "OutFlow"),
         SEDataRequest.CreateLiquidCompartmentDataRequest("RightArmVasculature", "InFlow"),
         SEDataRequest.CreateLiquidCompartmentDataRequest("RightArmVasculature", "OutFlow"),
       };
+
       SEDataRequestManager data_mgr = new SEDataRequestManager(data_requests);
       data_mgr.SetResultsFilename("./test_results/howto/HowTo_ExtracorporealMembraneOxygenationDevice.cs.csv");
-      // Create a reference to a double[] that will contain the data returned from Pulse
+
       double[] data_values;
-      // data_values[0] is ALWAYS the simulation time in seconds
-      // The rest of the data values are in order of the data_requests list provided
 
       if (!pulse.SerializeFromFile("./states/StandardMale@0s.json", data_mgr))
       {
         Console.WriteLine("Error Initializing Pulse!");
         return;
       }
-      pulse.AdvanceTime_s(10);
-      // Get the values of the data you requested at this time
+
+      // Let's run for 30s to get a normal baseline
+      pulse.AdvanceTime_s(30);
       data_values = pulse.PullData();
-      // And write it out to the console
       data_mgr.WriteData(data_values);
 
-      // Give the patient Dyspnea
+      // Setup a VV ECMO device for respiratory support
       SEExtracorporealMembraneOxygenationDeviceConfiguration cfg = new SEExtracorporealMembraneOxygenationDeviceConfiguration();
       SEExtracorporealMembraneOxygenationDeviceSettings settings = cfg.GetSettings();
-      settings.SetInflowLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular);
-      settings.SetOutflowLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightSubclavianVein);
-      settings.GetOxygenatorVolume().SetValue(500, VolumeUnit.mL);
-      settings.GetTransfusionFlow().SetValue(1.0, VolumePerTimeUnit.mL_Per_s);
-      settings.SetSubstanceCompound("Saline");
+      settings.SetInletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightFemoralVein);
+      settings.SetOutletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular);
+      settings.GetPumpFlow().SetValue(4.5, VolumePerTimeUnit.L_Per_min);
+      settings.GetOxygenRate().SetValue(250, VolumePerTimeUnit.mL_Per_min);
+      settings.GetCarbonDioxideRate().SetValue(200, VolumePerTimeUnit.mL_Per_min);
+      settings.GetBagVolume().SetValue(500, VolumeUnit.mL);
+      settings.GetInfuserRate().SetValue(100.0, VolumePerTimeUnit.mL_Per_hr);
+      settings.SetSubstanceCompound("Blood");
+
       pulse.ProcessAction(cfg);
 
-      pulse.AdvanceTime_s(10);
-      // Get the values of the data you requested at this time
+      // Advance time for ECMO operation
+      pulse.AdvanceTime_s(60);
       data_values = pulse.PullData();
-      // And write it out to the console
       data_mgr.WriteData(data_values);
 
+      // Change to a VA ECMO device for cardiac and respiratory support
+      settings.SetInletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightFemoralVein);
+      settings.SetOutletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightSubclavianVein);
+      settings.GetPumpFlow().SetValue(1.0, VolumePerTimeUnit.L_Per_min);
+      settings.GetOxygenRate().SetValue(100, VolumePerTimeUnit.mL_Per_min);
+      settings.GetCarbonDioxideRate().SetValue(50, VolumePerTimeUnit.mL_Per_min);
+      settings.SetSubstanceCompound("Saline");
+
+      pulse.ProcessAction(cfg);
+
+      // Advance time for VA ECMO operation
+      pulse.AdvanceTime_s(60);
+      data_values = pulse.PullData();
+      data_mgr.WriteData(data_values);
+
+      Console.WriteLine("Finished");
     }
   }
 }

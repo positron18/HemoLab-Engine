@@ -120,5 +120,6 @@ protected:
   SESystem*                    m_ECG = nullptr;
   SESystem*                    m_Inhaler = nullptr;
   SESystem*                    m_MechanicalVentilator = nullptr;
+  SESystem*                    m_ExtracorporealMembraneOxygenationDevice = nullptr;
   std::map<const SEDataRequest*, SEDataRequestScalar*> m_Request2Scalar;
 };

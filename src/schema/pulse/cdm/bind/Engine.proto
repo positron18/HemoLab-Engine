@@ -46,21 +46,21 @@ message DataRequestData
 {
   enum eCategory
   {
-    Patient              = 0;
-    Physiology           = 1;
-    Environment          = 2;
-    Action               = 3;
-    GasCompartment       = 4;
-    LiquidCompartment    = 5;
-    ThermalCompartment   = 6;
-    TissueCompartment    = 7;
-    Substance            = 8;
-    AnesthesiaMachine    = 9;
-    BagValveMask         = 10;
-    ECG                  = 11;
-    ExtracorporealMembraneOxygenationDevice                 = 12;
-    Inhaler              = 13;
-    MechanicalVentilator = 14;
+    Patient                                 = 0;
+    Physiology                              = 1;
+    Environment                             = 2;
+    Action                                  = 3;
+    GasCompartment                          = 4;
+    LiquidCompartment                       = 5;
+    ThermalCompartment                      = 6;
+    TissueCompartment                       = 7;
+    Substance                               = 8;
+    AnesthesiaMachine                       = 9;
+    BagValveMask                            = 10;
+    ECG                                     = 11;
+    ExtracorporealMembraneOxygenationDevice = 12;
+    Inhaler                                 = 13;
+    MechanicalVentilator                    = 14;
   }
 
   DecimalFormatData                                     DecimalFormat                   = 1;/**<<@brief If writing to a file, specify the decimal formatting */

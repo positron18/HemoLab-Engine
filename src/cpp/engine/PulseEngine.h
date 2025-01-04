@@ -31,6 +31,7 @@ namespace pulse
     DEFINE_STATIC_STRING(ActiveCardiovascular);
     DEFINE_STATIC_STRING(Cardiovascular);
     DEFINE_STATIC_STRING(Renal);
+    DEFINE_STATIC_STRING(ExtracorporealMembraneOxygenationDevice);
     DEFINE_STATIC_STRING(Respiratory);
     DEFINE_STATIC_STRING(RespiratoryAndAnesthesiaMachine);
     DEFINE_STATIC_STRING(RespiratoryAndBagValveMask);
@@ -2241,16 +2242,32 @@ namespace pulse
   class ExtracorporealMembraneOxygenationDeviceCompartment
   {
   public:
+    DEFINE_STATIC_STRING_EX(DrainageCannula, ExtracorporealMembraneOxygenationDeviceDrainageCannula);
+    DEFINE_STATIC_STRING_EX(ReturnCannula, ExtracorporealMembraneOxygenationDeviceReturnCannula);
+    DEFINE_STATIC_STRING_EX(DrainageLimb, ExtracorporealMembraneOxygenationDeviceDrainageLimb);
+    DEFINE_STATIC_STRING_EX(ReturnLimb, ExtracorporealMembraneOxygenationDeviceReturnLimb);
+    DEFINE_STATIC_STRING_EX(Infuser, ExtracorporealMembraneOxygenationDeviceInfuser);
+    DEFINE_STATIC_STRING_EX(Pump, ExtracorporealMembraneOxygenationDevicePump);
     DEFINE_STATIC_STRING_EX(Oxygenator, ExtracorporealMembraneOxygenationDeviceOxygenator);
-    DEFINE_STATIC_STRING_EX(BloodSamplingPort, ExtracorporealMembraneOxygenationDeviceBloodSamplingPort);
+    DEFINE_STATIC_STRING_EX(InletProbe, ExtracorporealMembraneOxygenationDeviceInletProbe);
+    DEFINE_STATIC_STRING_EX(OutletProbe, ExtracorporealMembraneOxygenationDeviceOutletProbe);
+    DEFINE_STATIC_STRING_EX(Bag, ExtracorporealMembraneOxygenationDeviceBag);
 
     static const std::vector<std::string>& GetValues()
     {
       ScopedMutex lock;
       if (_values.empty())
       {
+        _values.push_back(DrainageCannula);
+        _values.push_back(ReturnCannula);
+        _values.push_back(DrainageLimb);
+        _values.push_back(ReturnLimb);
+        _values.push_back(Infuser);
+        _values.push_back(Pump);
         _values.push_back(Oxygenator);
-        _values.push_back(BloodSamplingPort);
+        _values.push_back(InletProbe);
+        _values.push_back(OutletProbe);
+        _values.push_back(Bag);
       }
       return _values;
     }
@@ -2273,18 +2290,32 @@ namespace pulse
   class ExtracorporealMembraneOxygenationDeviceLink
   {
   public:
-    DEFINE_STATIC_STRING(OxygenatorToVasculature);
-    DEFINE_STATIC_STRING(VasculatureToBloodSamplingPort);
-    DEFINE_STATIC_STRING(BloodSamplingPortToOxygenator);
+    DEFINE_STATIC_STRING(DrainageCannulaToDrainageLimb);
+    DEFINE_STATIC_STRING(DrainageLimbToInfuser);
+    DEFINE_STATIC_STRING(InfuserToPump);
+    DEFINE_STATIC_STRING(PumpToInletProbe);
+    DEFINE_STATIC_STRING(InletProbeToOxygenator);
+    DEFINE_STATIC_STRING(OxygenatorToOutletProbe);
+    DEFINE_STATIC_STRING(OutletProbeToReturnLimb);
+    DEFINE_STATIC_STRING(ReturnLimbToReturnCannula);
+    DEFINE_STATIC_STRING(GroundToBag);
+    DEFINE_STATIC_STRING(BagToInfuser);
 
     static const std::vector<std::string>& GetValues()
     {
       ScopedMutex lock;
       if (_values.empty())
       {
-        _values.push_back(OxygenatorToVasculature);
-        _values.push_back(VasculatureToBloodSamplingPort);
-        _values.push_back(BloodSamplingPortToOxygenator);
+        _values.push_back(DrainageCannulaToDrainageLimb);
+        _values.push_back(DrainageLimbToInfuser);
+        _values.push_back(InfuserToPump);
+        _values.push_back(PumpToInletProbe);
+        _values.push_back(InletProbeToOxygenator);
+        _values.push_back(OxygenatorToOutletProbe);
+        _values.push_back(OutletProbeToReturnLimb);
+        _values.push_back(ReturnLimbToReturnCannula);
+        _values.push_back(GroundToBag);
+        _values.push_back(BagToInfuser);
       }
       return _values;
     }
