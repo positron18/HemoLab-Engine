@@ -34,8 +34,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
     PBProperty::Load(src.bloodflow(), dst.GetBloodFlow());
   if (src.has_drainagepressure())
     PBProperty::Load(src.drainagepressure(), dst.GetDrainagePressure());
-  if (src.has_hemoglobin())
-    PBProperty::Load(src.hemoglobin(), dst.GetHemoglobin());
+  if (src.has_hemoglobinconcentration())
+    PBProperty::Load(src.hemoglobinconcentration(), dst.GetHemoglobinConcentration());
   if (src.has_inletoxygensaturation())
     PBProperty::Load(src.inletoxygensaturation(), dst.GetInletOxygenSaturation());
   if (src.has_inletpressure())
@@ -68,8 +68,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const SEExtracorporeal
     dst.set_allocated_bloodflow(PBProperty::Unload(*src.m_BloodFlow));
   if (src.HasDrainagePressure())
     dst.set_allocated_drainagepressure(PBProperty::Unload(*src.m_DrainagePressure));
-  if (src.HasHemoglobin())
-    dst.set_allocated_hemoglobin(PBProperty::Unload(*src.m_Hemoglobin));
+  if (src.HasHemoglobinConcentration())
+    dst.set_allocated_hemoglobinconcentration(PBProperty::Unload(*src.m_HemoglobinConcentration));
   if (src.HasInletOxygenSaturation())
     dst.set_allocated_inletoxygensaturation(PBProperty::Unload(*src.m_InletOxygenSaturation));
   if (src.HasInletPressure())

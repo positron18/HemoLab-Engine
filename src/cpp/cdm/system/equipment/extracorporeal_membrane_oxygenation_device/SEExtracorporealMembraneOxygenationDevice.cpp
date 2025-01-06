@@ -8,14 +8,14 @@
 #include "cdm/properties/SEScalarPressure.h"
 #include "cdm/properties/SEScalarVolume.h"
 #include "cdm/properties/SEScalarVolumePerTime.h"
-#include "cdm/properties/SEScalarMass.h"
+#include "cdm/properties/SEScalarMassPerVolume.h"
 
 SEExtracorporealMembraneOxygenationDevice::SEExtracorporealMembraneOxygenationDevice(Logger* logger) : SEEquipment(logger)
 {
   m_BagVolume = nullptr;
   m_BloodFlow = nullptr;
   m_DrainagePressure = nullptr;
-  m_Hemoglobin = nullptr;
+  m_HemoglobinConcentration = nullptr;
   m_InletOxygenSaturation = nullptr;
   m_InletPressure = nullptr;
   m_MembraneLungOxygenContribution = nullptr;
@@ -32,7 +32,7 @@ SEExtracorporealMembraneOxygenationDevice::~SEExtracorporealMembraneOxygenationD
   SAFE_DELETE(m_BagVolume);
   SAFE_DELETE(m_BloodFlow);
   SAFE_DELETE(m_DrainagePressure);
-  SAFE_DELETE(m_Hemoglobin);
+  SAFE_DELETE(m_HemoglobinConcentration);
   SAFE_DELETE(m_InletOxygenSaturation);
   SAFE_DELETE(m_InletPressure);
   SAFE_DELETE(m_MembraneLungOxygenContribution);
@@ -51,7 +51,7 @@ void SEExtracorporealMembraneOxygenationDevice::Clear()
   INVALIDATE_PROPERTY(m_BagVolume);
   INVALIDATE_PROPERTY(m_BloodFlow);
   INVALIDATE_PROPERTY(m_DrainagePressure);
-  INVALIDATE_PROPERTY(m_Hemoglobin);
+  INVALIDATE_PROPERTY(m_HemoglobinConcentration);
   INVALIDATE_PROPERTY(m_InletOxygenSaturation);
   INVALIDATE_PROPERTY(m_InletPressure);
   INVALIDATE_PROPERTY(m_MembraneLungOxygenContribution);
@@ -69,7 +69,7 @@ void SEExtracorporealMembraneOxygenationDevice::TurnOff()
   ZERO_UNIT_SCALAR(m_BagVolume);
   ZERO_UNIT_SCALAR(m_BloodFlow);
   ZERO_UNIT_SCALAR(m_DrainagePressure);
-  ZERO_UNIT_SCALAR(m_Hemoglobin);
+  ZERO_UNIT_SCALAR(m_HemoglobinConcentration);
   ZERO_SCALAR(m_InletOxygenSaturation);
   ZERO_UNIT_SCALAR(m_InletPressure);
   ZERO_UNIT_SCALAR(m_MembraneLungOxygenContribution);
@@ -90,8 +90,8 @@ const SEScalar* SEExtracorporealMembraneOxygenationDevice::GetScalar(const std::
     return &GetBloodFlow();
   if (name.compare("DrainagePressure") == 0)
     return &GetDrainagePressure();
-  if (name.compare("Hemoglobin") == 0)
-    return &GetHemoglobin();
+  if (name.compare("HemoglobinConcentration") == 0)
+    return &GetHemoglobinConcentration();
   if (name.compare("InletOxygenSaturation") == 0)
     return &GetInletOxygenSaturation();
   if (name.compare("InletPressure") == 0)
@@ -161,21 +161,21 @@ double SEExtracorporealMembraneOxygenationDevice::GetDrainagePressure(const Pres
   return m_DrainagePressure->GetValue(unit);
 }
 
-bool SEExtracorporealMembraneOxygenationDevice::HasHemoglobin() const
+bool SEExtracorporealMembraneOxygenationDevice::HasHemoglobinConcentration() const
 {
-  return m_Hemoglobin == nullptr ? false : m_Hemoglobin->IsValid();
+  return m_HemoglobinConcentration == nullptr ? false : m_HemoglobinConcentration->IsValid();
 }
-SEScalarMass& SEExtracorporealMembraneOxygenationDevice::GetHemoglobin()
+SEScalarMassPerVolume& SEExtracorporealMembraneOxygenationDevice::GetHemoglobinConcentration()
 {
-  if (m_Hemoglobin == nullptr)
-    m_Hemoglobin = new SEScalarMass();
-  return *m_Hemoglobin;
+  if (m_HemoglobinConcentration == nullptr)
+    m_HemoglobinConcentration = new SEScalarMassPerVolume();
+  return *m_HemoglobinConcentration;
 }
-double SEExtracorporealMembraneOxygenationDevice::GetHemoglobin(const MassUnit& unit) const
+double SEExtracorporealMembraneOxygenationDevice::GetHemoglobinConcentration(const MassPerVolumeUnit& unit) const
 {
-  if (m_Hemoglobin == nullptr)
+  if (m_HemoglobinConcentration == nullptr)
     return SEScalar::dNaN();
-  return m_Hemoglobin->GetValue(unit);
+  return m_HemoglobinConcentration->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDevice::HasInletOxygenSaturation() const

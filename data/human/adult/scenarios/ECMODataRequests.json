@@ -1,15 +1,15 @@
 {
   "DataRequest":
   [
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "BagVolume",                             "Unit": "mL"     },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "BloodFlow",                             "Unit": "L/s"    },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "DrainagePressure",                      "Unit": "mmHg"   },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "Hemoglobin",                            "Unit": "g"      },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "InletOxygenSaturation"                                   },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "InletPressure",                         "Unit": "mmHg"   },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungOxygenContribution",        "Unit": "mL/min" },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungCarbonDioxideContribution", "Unit": "mL/min" },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletOxygenSaturation"                                  },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "TransmembranePressureGradient",         "Unit": "mmHg"   }
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "BagVolume",                             "Unit": "mL"        },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "BloodFlow",                             "Unit": "L/min"     },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "DrainagePressure",                      "Unit": "mmHg"      },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "HemoglobinConcentration",               "Unit": "g/dL"      },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "InletOxygenSaturation"                                      },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "InletPressure",                         "Unit": "mmHg"      },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungOxygenContribution",        "Unit": "mL/min"    },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungCarbonDioxideContribution", "Unit": "mL/min"    },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletOxygenSaturation"                                     },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "TransmembranePressureGradient",         "Unit": "mmHg"      }
   ]
 }

@@ -94,7 +94,7 @@ void HowToExtracorporealMembraneOxygenationDevice()
   pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("BagVolume", VolumeUnit::mL);
   pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("BloodFlow", VolumePerTimeUnit::L_Per_s);
   pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("DrainagePressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("Hemoglobin", MassUnit::g);
+  pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("HemoglobinConcentration", MassPerVolumeUnit::g_Per_dL);
   pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("InletOxygenSaturation");
   pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("InletPressure", PressureUnit::mmHg);
   pe->GetEngineTracker()->GetDataRequestManager().CreateExtracorporealMembraneOxygenationDeviceDataRequest("MembraneLungOxygenContribution", VolumePerTimeUnit::mL_Per_min);

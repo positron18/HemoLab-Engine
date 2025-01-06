@@ -41,9 +41,9 @@ public:
   virtual SEScalarPressure& GetDrainagePressure();
   virtual double GetDrainagePressure(const PressureUnit& unit) const;
 
-  virtual bool HasHemoglobin() const;
-  virtual SEScalarMass& GetHemoglobin();
-  virtual double GetHemoglobin(const MassUnit& unit) const;
+  virtual bool HasHemoglobinConcentration() const;
+  virtual SEScalarMassPerVolume& GetHemoglobinConcentration();
+  virtual double GetHemoglobinConcentration(const MassPerVolumeUnit& unit) const;
 
   virtual bool HasInletOxygenSaturation() const;
   virtual SEScalar0To1& GetInletOxygenSaturation();
@@ -83,7 +83,7 @@ protected:
   SEScalarVolume*                    m_BagVolume;
   SEScalarVolumePerTime*             m_BloodFlow;
   SEScalarPressure*                  m_DrainagePressure;
-  SEScalarMass*                      m_Hemoglobin;
+  SEScalarMassPerVolume*             m_HemoglobinConcentration;
   SEScalar0To1*                      m_InletOxygenSaturation;
   SEScalarPressure*                  m_InletPressure;
   SEScalarVolumePerTime*             m_MembraneLungOxygenContribution;

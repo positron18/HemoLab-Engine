@@ -112,7 +112,7 @@ namespace pulse
     GetBagVolume().SetValue(0.0, VolumeUnit::mL);
     GetBloodFlow().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
     GetDrainagePressure().SetValue(0.0, PressureUnit::cmH2O);
-    GetHemoglobin().SetValue(0.0, MassUnit::g);
+    GetHemoglobinConcentration().SetValue(0.0, MassPerVolumeUnit::g_Per_dL);
     GetInletOxygenSaturation().SetValue(0.0);
     GetInletPressure().SetValue(0.0, PressureUnit::cmH2O);
     GetMembraneLungOxygenContribution().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
@@ -548,7 +548,7 @@ namespace pulse
       GetOutletPressure().GetValue(PressureUnit::mmHg), PressureUnit::mmHg);
     GetDrainagePressure().SetValue(m_nDrainageLimb->GetNextPressure(PressureUnit::mmHg) - GetInletPressure().GetValue(PressureUnit::mmHg), PressureUnit::mmHg);
 
-    GetHemoglobin().SetValue(m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHb())->GetMass(MassUnit::g), MassUnit::g);
+    GetHemoglobinConcentration().SetValue(m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHb())->GetConcentration(MassPerVolumeUnit::g_Per_dL), MassPerVolumeUnit::g_Per_dL);
     GetInletOxygenSaturation().SetValue(m_cInletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
     GetOutletOxygenSaturation().SetValue(m_cInletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetSaturation().GetValue());
   }

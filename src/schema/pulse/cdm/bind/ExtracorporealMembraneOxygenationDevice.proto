@@ -58,7 +58,7 @@ message ExtracorporealMembraneOxygenationDeviceData
   ScalarVolumeData        BagVolume                             = 1;  /**<< @brief The current volume of fluid remaining in the administration bag. */
   ScalarVolumePerTimeData BloodFlow                             = 2;  /**<< @brief The total volumetric flow rate of blood passing through the device. */
   ScalarPressureData      DrainagePressure                      = 3;  /**<< @brief The negative pressure exerted at the inlet to facilitate blood drainage. */
-  ScalarMassData          Hemoglobin                            = 4;  /**<< @brief The total mass of hemoglobin entering the device through the inlet. */
+  ScalarMassPerVolumeData HemoglobinConcentration               = 4;  /**<< @brief The concentration of hemoglobin entering the device through the inlet. */
   Scalar0To1Data          InletOxygenSaturation                 = 5;  /**<< @brief The proportion of hemoglobin saturated with oxygen at the inlet. */
   ScalarPressureData      InletPressure                         = 6;  /**<< @brief The pre-membrane pressure. */
   ScalarVolumePerTimeData MembraneLungOxygenContribution        = 7;  /**<< @brief The volumetric rate of oxygen transfer provided by the oxygenator membrane. */

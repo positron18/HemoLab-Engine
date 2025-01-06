@@ -11,7 +11,7 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
   protected SEScalarVolume        bagVolume;
   protected SEScalarVolumePerTime bloodFlow;
   protected SEScalarPressure      drainagePressure;
-  protected SEScalarMass          hemoglobin;
+  protected SEScalarMassPerVolume hemoglobinConcentration;
   protected SEScalar0To1          inletOxygenSaturation;
   protected SEScalarPressure      inletPressure;
   protected SEScalarVolumePerTime membraneLungOxygenContribution;
@@ -27,7 +27,7 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
     bagVolume = null;
     bloodFlow = null;
     drainagePressure = null;
-    hemoglobin = null;
+    hemoglobinConcentration = null;
     inletOxygenSaturation = null;
     inletPressure = null;
     membraneLungOxygenContribution = null;
@@ -48,8 +48,8 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
       bloodFlow.invalidate();
     if (drainagePressure != null)
       drainagePressure.invalidate();
-    if (hemoglobin != null)
-      hemoglobin.invalidate();
+    if (hemoglobinConcentration != null)
+      hemoglobinConcentration.invalidate();
     if (inletOxygenSaturation != null)
       inletOxygenSaturation.invalidate();
     if (inletPressure != null)
@@ -102,15 +102,15 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
     return drainagePressure;
   }
 
-  public boolean hasHemoglobin()
+  public boolean hasHemoglobinConcentration()
   {
-    return hemoglobin == null ? false : hemoglobin.isValid();
+    return hemoglobinConcentration == null ? false : hemoglobinConcentration.isValid();
   }
-  public SEScalarMass getHemoglobin()
+  public SEScalarMassPerVolume getHemoglobinConcentration()
   {
-    if (hemoglobin == null)
-      hemoglobin = new SEScalarMass();
-    return hemoglobin;
+    if (hemoglobinConcentration == null)
+      hemoglobinConcentration = new SEScalarMassPerVolume();
+    return hemoglobinConcentration;
   }
 
   public boolean hasInletOxygenSaturation()
