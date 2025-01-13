@@ -10,6 +10,7 @@
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungOxygenContribution",        "Unit": "mL/min"    },
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungCarbonDioxideContribution", "Unit": "mL/min"    },
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletOxygenSaturation"                                     },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletPressure",                        "Unit": "mmHg"      },
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "TransmembranePressureGradient",         "Unit": "mmHg"      }
   ]
 }

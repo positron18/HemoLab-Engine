@@ -12,7 +12,8 @@ namespace Pulse.CDM
     RightFemoralVein,
     LeftFemoralVein,
     RightSubclavianVein,
-    LeftSubclavianVein
+    LeftSubclavianVein,
+    CarotidArtery
   }
 
   public class SEExtracorporealMembraneOxygenationDeviceSettings : SEEquipment

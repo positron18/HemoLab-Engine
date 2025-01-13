@@ -22,6 +22,7 @@
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarVolume.h"
 #include "cdm/properties/SEScalarMass.h"
+#include "cdm/properties/SEScalarMassPerAmount.h"
 #include "cdm/properties/SEScalarMassPerVolume.h"
 #include "cdm/properties/SEScalarPressure.h"
 #include "cdm/properties/SEScalarPressureTimePerVolume.h"
@@ -181,9 +182,6 @@ namespace pulse
       settings.SetOutletLocation(eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation);
 
       Disconnect();
-      m_data.GetCircuits().GetActiveCardiovascularCircuit().StateChange();
-      m_data.GetCompartments().GetActiveCardiovascularGraph().StateChange();
-
       return;
     }
 
@@ -317,8 +315,12 @@ namespace pulse
         m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightArm2);
         m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
         break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::CarotidArtery:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Aorta1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
+        break;
       case eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation:
-        Error("Cannot connect ECMO to body, in flow location not specified");
+        Error("Cannot connect ECMO to body, inlet location not specified");
         return;
       default:
         Error("Unknown InletLocation not specified");
@@ -347,8 +349,12 @@ namespace pulse
         m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightArm2);
         m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
         break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::CarotidArtery:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Aorta1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
+        break;
       case eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation:
-        Error("Cannot connect ECMO to body, out flow location not specified");
+        Error("Cannot connect ECMO to body, outlet location not specified");
         return;
       default:
         Error("Unknown InletLocation not specified");
@@ -369,6 +375,7 @@ namespace pulse
       m_lOutletConnection->MapPath(*m_pOutletConnection);
       m_data.GetCompartments().GetActiveCardiovascularGraph().AddLink(*m_lOutletConnection);
 
+      m_data.GetCompartments().StateChange();
       m_data.GetCircuits().GetActiveCardiovascularCircuit().StateChange();
       m_data.GetCompartments().GetActiveCardiovascularGraph().StateChange();
 
@@ -458,6 +465,7 @@ namespace pulse
       m_pOutletConnection = nullptr;
     }
 
+    m_data.GetCompartments().StateChange();
     m_data.GetCircuits().GetActiveCardiovascularCircuit().StateChange();
     m_data.GetCompartments().GetActiveCardiovascularGraph().StateChange();
   }
@@ -477,8 +485,6 @@ namespace pulse
     m_pInfuserToPump->GetNextFlowSource().Set(settings.GetPumpFlow());
 
     // Fluid Administration
-    m_pBagToInfuser->GetNextFlowSource().Set(settings.GetInfuserRate());
-
     double bagVolumeIncrement_mL = settings.GetInfuserRate(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s();
     if (bagVolumeIncrement_mL > m_nBag->GetNextVolume(VolumeUnit::mL))
     {
@@ -491,6 +497,7 @@ namespace pulse
       m_nBag->GetNextVolume().Increment(-bagVolumeIncrement_mL, VolumeUnit::mL);
       m_cBag->Balance(BalanceLiquidBy::Concentration);
     }
+    m_pBagToInfuser->GetNextFlowSource().Set(settings.GetInfuserRate());
 
     // Oxygenator
     double O2VolumeRate_mL_Per_s = settings.GetOxygenRate(VolumePerTimeUnit::mL_Per_s);
@@ -504,6 +511,7 @@ namespace pulse
     double CO2CurrentMass_g = m_cOxygenator->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass(MassUnit::g);
     if (CO2MassChange_g > CO2CurrentMass_g)
     {
+      // Prevent it from going negative if there isn't enough mass to take out
       m_cOxygenator->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass().SetValue(0.0, MassUnit::g);
       CO2VolumeRate_mL_Per_s = CO2CurrentMass_g / m_data.GetTimeStep_s() / m_data.GetSubstances().GetCO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
     }
@@ -513,8 +521,6 @@ namespace pulse
     }
 
     m_cOxygenator->Balance(BalanceLiquidBy::Mass);
-    m_cOxygenator->GetPH().Set(m_cInletConnection->GetPH());
-    m_data.GetSaturationCalculator().CalculateBloodGasDistribution(*m_cOxygenator);
 
     // Volumes are updated in StateChange method
 
@@ -546,11 +552,26 @@ namespace pulse
     GetOutletPressure().Set(m_nOutletProbe->GetNextPressure());
     GetTransmembranePressureGradient().SetValue(GetInletPressure().GetValue(PressureUnit::mmHg) -
       GetOutletPressure().GetValue(PressureUnit::mmHg), PressureUnit::mmHg);
-    GetDrainagePressure().SetValue(m_nDrainageLimb->GetNextPressure(PressureUnit::mmHg) - GetInletPressure().GetValue(PressureUnit::mmHg), PressureUnit::mmHg);
+    GetDrainagePressure().Set(m_nDrainageLimb->GetNextPressure());
 
-    GetHemoglobinConcentration().SetValue(m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHb())->GetConcentration(MassPerVolumeUnit::g_Per_dL), MassPerVolumeUnit::g_Per_dL);
     GetInletOxygenSaturation().SetValue(m_cInletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
-    GetOutletOxygenSaturation().SetValue(m_cInletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetSaturation().GetValue());
+    GetOutletOxygenSaturation().SetValue(m_cOutletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
+
+    // This Hemoglobin Content is the mass of the hemoglobin only, not the hemoglobin and bound gas.
+    // So we have to take our 4 Hb species masses and remove the mass of the gas.
+    // Step 1) Get the mass of the bound species, which includes the mass of the bound gas.
+    // Step 2) Convert to moles using the molar weight of the bound species (molar mass of bound species includes the mass of the bound gas and the mass of the unbound species).
+    // Step 3) Covert moles of the bound species to moles of the unbound species. i.e.multiply by 1 (this step is implied)
+    // Step 4) Convert moles of the unbound species to mass in order to get a total mass of hemoglobin (as opposed to a total mass of hemoglobin plus the bound gases).
+    double totalHb_g = m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHb())->GetMass(MassUnit::g);
+    double totalHbO2_g = (m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMass(MassUnit::g) / m_data.GetSubstances().GetHbO2().GetMolarMass(MassPerAmountUnit::g_Per_mol)) * m_data.GetSubstances().GetHb().GetMolarMass(MassPerAmountUnit::g_Per_mol);
+    double totalHbCO2_g = (m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHbCO2())->GetMass(MassUnit::g) / m_data.GetSubstances().GetHbCO2().GetMolarMass(MassPerAmountUnit::g_Per_mol)) * m_data.GetSubstances().GetHb().GetMolarMass(MassPerAmountUnit::g_Per_mol);
+    double totalHBO2CO2_g = (m_cDrainageLimb->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMass(MassUnit::g) / m_data.GetSubstances().GetHbO2CO2().GetMolarMass(MassPerAmountUnit::g_Per_mol)) * m_data.GetSubstances().GetHb().GetMolarMass(MassPerAmountUnit::g_Per_mol);
+    // We're ignoring HBCO
+    double totalHemoglobinO2Hemoglobin_g = totalHb_g + totalHbO2_g + totalHbCO2_g + totalHBO2CO2_g;
+    // Now grab the volume to determine the concentration
+    double drainageLimbVolume_dL = m_cDrainageLimb->GetVolume(VolumeUnit::dL);
+    GetHemoglobinConcentration().SetValue(totalHemoglobinO2Hemoglobin_g / drainageLimbVolume_dL, MassPerVolumeUnit::g_Per_dL);
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -574,6 +595,17 @@ namespace pulse
       settings.GetOutletLocation() != eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation)
     {
       ApplySettings();
+
+      //TODO: Why are these needed? They should be vascular leaf compartments and automatically calculated.
+      for (SELiquidCompartment* cmpt : m_data.GetCompartments().GetExtracorporealMembraneOxygenationDeviceGraph().GetCompartments())
+      {
+        if (cmpt == m_cBag)
+        {
+          continue;
+        }
+        m_data.GetSaturationCalculator().CalculateBloodGasDistribution(*cmpt);
+      }
+
       CalculateOutputs();
     }
   }

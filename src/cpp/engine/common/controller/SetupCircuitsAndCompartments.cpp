@@ -2943,9 +2943,9 @@ namespace pulse
     double pumpVolume_mL = 150.0;
     double bagVolume_mL = 500.0;
 
-    double cannulaResistance_mmHg_s_Per_mL = 0.02;
-    double limbResistance_mmHg_s_Per_mL = 0.03;
-    double oxygenatorResistance_mmHg_s_Per_mL = 0.05;
+    double cannulaResistance_mmHg_s_Per_mL = 1.0;
+    double limbResistance_mmHg_s_Per_mL = 1.0;
+    double oxygenatorResistance_mmHg_s_Per_mL = 1.0;
 
     /////////////
     // Circuit //

@@ -14,11 +14,12 @@ class SEExtracorporealMembraneOxygenationDeviceConfiguration;
 
 // Keep enums in sync with appropriate schema/cdm/ExtracorporealMembraneOxygenationDevice.proto file !!
 enum class eExtracorporealMembraneOxygenationDevice_CannulationLocation { NullCannulationLocation=0,
-                                       InternalJugular,
-                                       RightFemoralVein,
-                                       LeftFemoralVein,
-                                       RightSubclavianVein,
-                                       LeftSubclavianVein };
+                                                                          InternalJugular,
+                                                                          RightFemoralVein,
+                                                                          LeftFemoralVein,
+                                                                          RightSubclavianVein,
+                                                                          LeftSubclavianVein,
+                                                                          CarotidArtery};
 extern CDM_DECL const std::string& eExtracorporealMembraneOxygenationDevice_CannulationLocation_Name(eExtracorporealMembraneOxygenationDevice_CannulationLocation m);
 
 class CDM_DECL SEExtracorporealMembraneOxygenationDeviceSettings : public Loggable

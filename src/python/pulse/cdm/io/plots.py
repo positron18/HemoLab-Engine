@@ -367,6 +367,7 @@ def serialize_monitor_plotter_to_bind(src: SEMonitorPlotter, dst: MonitorPlotter
 
     dst.Vitals = src.get_plot_vitals()
     dst.Ventilator = src.get_plot_ventilator()
+    dst.Landing = src.get_plot_landing()
 
     if src.has_times_s():
         dst.Times_s.extend(src.get_times_s())
@@ -392,6 +393,7 @@ def serialize_monitor_plotter_from_bind(
 
     dst.set_plot_vitals(src.Vitals)
     dst.set_plot_ventilator(src.Ventilator)
+    dst.set_plot_landing(src.Landing)
 
     if src.HasField("Times"):
        dst.set_times_s(src.Times.Times_s)

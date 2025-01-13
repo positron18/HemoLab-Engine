@@ -45,7 +45,7 @@
           "Comment": "En Route Care Validation (Scenario 1) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario1Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario1-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario1-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario1Results-Segments.json"
         }
       }
@@ -91,7 +91,7 @@
           "Comment": "En Route Care Validation (Scenario 2) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario2Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario2-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario2-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario2Results-Segments.json"
         }
       }
@@ -137,7 +137,7 @@
           "Comment": "En Route Care Validation (Scenario 3) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario3Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario3-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario3-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario3Results-Segments.json"
         }
       }
@@ -185,7 +185,7 @@
           "Comment": "En Route Care Validation (Scenario 4) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario4Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario4-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario4-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario4Results-Segments.json"
         }
       }
@@ -233,7 +233,7 @@
           "Comment": "En Route Care Validation (Scenario 5) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario5Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario5-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario5-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario5Results-Segments.json"
         }
       }
@@ -279,7 +279,7 @@
           "Comment": "En Route Care Validation (Scenario 6) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario6Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario6-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario6-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario6Results-Segments.json"
         }
       }
@@ -325,7 +325,7 @@
           "Comment": "En Route Care Validation (Scenario 7) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario7Results.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Scenario7-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Scenario7-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/EnRouteCare/Scenario7Results-Segments.json"
         }
       },

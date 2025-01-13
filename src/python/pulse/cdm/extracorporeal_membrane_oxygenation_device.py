@@ -17,6 +17,7 @@ class eExtracorporealMembraneOxygenationDevice_CannulationLocation(Enum):
     LeftFemoralVein = 3
     RightSubclavianVein = 4
     LeftSubclavianVein = 5
+    CarotidArtery = 6
 
 class SEExtracorporealMembraneOxygenationDeviceSettings(SEEquipment):
     __slots__ = ["_inflow_location",
