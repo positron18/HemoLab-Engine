@@ -53,6 +53,10 @@ public:
   virtual SEScalarPressure& GetInletPressure();
   virtual double GetInletPressure(const PressureUnit& unit) const;
 
+  virtual bool HasHydraulicTransmembranePressureGradient() const;
+  virtual SEScalarPressure& GetHydraulicTransmembranePressureGradient();
+  virtual double GetHydraulicTransmembranePressureGradient(const PressureUnit& unit) const;
+
   virtual bool HasMembraneLungOxygenContribution() const;
   virtual SEScalarVolumePerTime& GetMembraneLungOxygenContribution();
   virtual double GetMembraneLungOxygenContribution(const VolumePerTimeUnit& unit) const;
@@ -86,6 +90,7 @@ protected:
   SEScalarMassPerVolume*             m_HemoglobinConcentration;
   SEScalar0To1*                      m_InletOxygenSaturation;
   SEScalarPressure*                  m_InletPressure;
+  SEScalarPressure*                  m_HydraulicTransmembranePressureGradient;
   SEScalarVolumePerTime*             m_MembraneLungOxygenContribution;
   SEScalarVolumePerTime*             m_MembraneLungCarbonDioxideContribution;
   SEScalar0To1*                      m_OutletOxygenSaturation;

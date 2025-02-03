@@ -36,6 +36,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
     PBProperty::Load(src.drainagepressure(), dst.GetDrainagePressure());
   if (src.has_hemoglobinconcentration())
     PBProperty::Load(src.hemoglobinconcentration(), dst.GetHemoglobinConcentration());
+  if (src.has_hydraulictransmembranepressuregradient())
+    PBProperty::Load(src.hydraulictransmembranepressuregradient(), dst.GetHydraulicTransmembranePressureGradient());
   if (src.has_inletoxygensaturation())
     PBProperty::Load(src.inletoxygensaturation(), dst.GetInletOxygenSaturation());
   if (src.has_inletpressure())
@@ -48,6 +50,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
     PBProperty::Load(src.outletoxygensaturation(), dst.GetOutletOxygenSaturation());
   if (src.has_outletpressure())
     PBProperty::Load(src.outletpressure(), dst.GetOutletPressure());
+  if (src.has_transmembranepressuregradient())
+    PBProperty::Load(src.transmembranepressuregradient(), dst.GetTransmembranePressureGradient());
 
   if (src.has_settings())
     PBExtracorporealMembraneOxygenationDevice::Load(src.settings(), dst.GetSettings(), subMgr);
@@ -70,6 +74,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const SEExtracorporeal
     dst.set_allocated_drainagepressure(PBProperty::Unload(*src.m_DrainagePressure));
   if (src.HasHemoglobinConcentration())
     dst.set_allocated_hemoglobinconcentration(PBProperty::Unload(*src.m_HemoglobinConcentration));
+  if (src.HasHydraulicTransmembranePressureGradient())
+    dst.set_allocated_hydraulictransmembranepressuregradient(PBProperty::Unload(*src.m_HydraulicTransmembranePressureGradient));
   if (src.HasInletOxygenSaturation())
     dst.set_allocated_inletoxygensaturation(PBProperty::Unload(*src.m_InletOxygenSaturation));
   if (src.HasInletPressure())
@@ -107,11 +113,23 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
   if (src.has_pumpflow())
     PBProperty::Load(src.pumpflow(), dst.GetPumpFlow());
 
-  // Oxygenator
+  // Oxygenator Rates
   if (src.has_carbondioxiderate())
     PBProperty::Load(src.carbondioxiderate(), dst.GetCarbonDioxideRate());
   if (src.has_oxygenrate())
     PBProperty::Load(src.oxygenrate(), dst.GetOxygenRate());
+
+  // Oxygenator Diffusion
+  if (src.has_carbondioxidemembranediffusingcapacity())
+    PBProperty::Load(src.carbondioxidemembranediffusingcapacity(), dst.GetCarbonDioxideMembraneDiffusingCapacity());
+  if (src.has_fractionofinspiredoxygen())
+    PBProperty::Load(src.fractionofinspiredoxygen(), dst.GetFractionOfInspiredOxygen());
+  if (src.has_oxygenmembranediffusingcapacity())
+    PBProperty::Load(src.oxygenmembranediffusingcapacity(), dst.GetOxygenMembraneDiffusingCapacity());
+  if (src.has_supplypressure())
+    PBProperty::Load(src.supplypressure(), dst.GetSupplyPressure());
+  if (src.has_sweepgasflow())
+    PBProperty::Load(src.sweepgasflow(), dst.GetSweepGasFlow());
 
   // Fluid Administration
   if (!src.bagcompound().empty())
@@ -138,14 +156,18 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
     PBProperty::Load(src.inletprobevolume(), dst.GetInletProbeVolume());
   if (src.has_outletprobevolume())
     PBProperty::Load(src.outletprobevolume(), dst.GetOutletProbeVolume());
-  if (src.has_oxygenatorvolume())
-    PBProperty::Load(src.oxygenatorvolume(), dst.GetOxygenatorVolume());
+  if (src.has_oxygenatorliquidvolume())
+    PBProperty::Load(src.oxygenatorliquidvolume(), dst.GetOxygenatorLiquidVolume());
   if (src.has_pumpvolume())
     PBProperty::Load(src.pumpvolume(), dst.GetPumpVolume());
   if (src.has_returncannulavolume())
     PBProperty::Load(src.returncannulavolume(), dst.GetReturnCannulaVolume());
   if (src.has_returnlimbvolume())
     PBProperty::Load(src.returnlimbvolume(), dst.GetReturnLimbVolume());
+
+  // Gas Volumes
+  if (src.has_oxygenatorgasvolume())
+    PBProperty::Load(src.oxygenatorgasvolume(), dst.GetOxygenatorGasVolume());
 
   // Resistances
   if (src.has_drainagecannularesistance())
@@ -177,11 +199,23 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const SEExtracorporeal
   if (src.HasPumpFlow())
     dst.set_allocated_pumpflow(PBProperty::Unload(*src.m_PumpFlow));
 
-  // Oxygenator
+  // Oxygenator Rates
   if (src.HasCarbonDioxideRate())
     dst.set_allocated_carbondioxiderate(PBProperty::Unload(*src.m_CarbonDioxideRate));
   if (src.HasOxygenRate())
     dst.set_allocated_oxygenrate(PBProperty::Unload(*src.m_OxygenRate));
+
+  // Oxygenator Diffusing Parameters
+  if (src.HasCarbonDioxideMembraneDiffusingCapacity())
+    dst.set_allocated_carbondioxidemembranediffusingcapacity(PBProperty::Unload(*src.m_CarbonDioxideMembraneDiffusingCapacity));
+  if (src.HasFractionOfInspiredOxygen())
+    dst.set_allocated_fractionofinspiredoxygen(PBProperty::Unload(*src.m_FractionOfInspiredOxygen));
+  if (src.HasOxygenMembraneDiffusingCapacity())
+    dst.set_allocated_oxygenmembranediffusingcapacity(PBProperty::Unload(*src.m_OxygenMembraneDiffusingCapacity));
+  if (src.HasSupplyPressure())
+    dst.set_allocated_supplypressure(PBProperty::Unload(*src.m_SupplyPressure));
+  if (src.HasSweepGasFlow())
+    dst.set_allocated_sweepgasflow(PBProperty::Unload(*src.m_SweepGasFlow));
 
   // Fluid Administration
   if (src.HasBagCompound())
@@ -202,14 +236,18 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const SEExtracorporeal
     dst.set_allocated_inletprobevolume(PBProperty::Unload(*src.m_InletProbeVolume));
   if (src.HasOutletProbeVolume())
     dst.set_allocated_outletprobevolume(PBProperty::Unload(*src.m_OutletProbeVolume));
-  if (src.HasOxygenatorVolume())
-    dst.set_allocated_oxygenatorvolume(PBProperty::Unload(*src.m_OxygenatorVolume));
+  if (src.HasOxygenatorLiquidVolume())
+    dst.set_allocated_oxygenatorliquidvolume(PBProperty::Unload(*src.m_OxygenatorLiquidVolume));
   if (src.HasPumpVolume())
     dst.set_allocated_pumpvolume(PBProperty::Unload(*src.m_PumpVolume));
   if (src.HasReturnCannulaVolume())
     dst.set_allocated_returncannulavolume(PBProperty::Unload(*src.m_ReturnCannulaVolume));
   if (src.HasReturnLimbVolume())
     dst.set_allocated_returnlimbvolume(PBProperty::Unload(*src.m_ReturnLimbVolume));
+
+  // Gas Volumes
+  if (src.HasOxygenatorGasVolume())
+    dst.set_allocated_oxygenatorgasvolume(PBProperty::Unload(*src.m_OxygenatorGasVolume));
 
   // Resistances
   if (src.HasDrainageCannulaResistance())

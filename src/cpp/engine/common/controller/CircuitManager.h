@@ -50,6 +50,7 @@ namespace pulse
     virtual SEFluidCircuit& GetBagValveMaskCircuit();
     virtual SEFluidCircuit& GetMechanicalVentilatorCircuit();
     virtual SEFluidCircuit& GetExtracorporealMembraneOxygenationDeviceCircuit();
+    virtual SEFluidCircuit& GetExtracorporealMembraneOxygenationDeviceGasCircuit();
 
   protected:
 
@@ -74,6 +75,7 @@ namespace pulse
     SEFluidCircuit* m_BagValveMaskCircuit;
     SEFluidCircuit* m_MechanicalVentilatorCircuit;
     SEFluidCircuit* m_ExtracorporealMembraneOxygenationDeviceCircuit;
+    SEFluidCircuit* m_ExtracorporealMembraneOxygenationDeviceGasCircuit;
 
     // Based on if equipment is hooked up, we have to build out the combination of 
     // these 2 circuits and graphs as we don't want to dynamically modify circuits
@@ -111,6 +113,7 @@ namespace pulse
     DEFINE_STATIC_STRING(BagValveMask);
     DEFINE_STATIC_STRING(MechanicalVentilator);
     DEFINE_STATIC_STRING(ExtracorporealMembraneOxygenationDevice);
+    DEFINE_STATIC_STRING(ExtracorporealMembraneOxygenationDeviceGas);
     DEFINE_STATIC_STRING(RespiratoryAnesthesia);
     DEFINE_STATIC_STRING(RespiratoryBagValveMask);
     DEFINE_STATIC_STRING(RespiratoryInhaler);
@@ -1534,23 +1537,31 @@ namespace pulse
   class ExtracorporealMembraneOxygenationDeviceNode
   {
   public:
+    // Liquid
     DEFINE_STATIC_STRING(DrainageCannula);
     DEFINE_STATIC_STRING(ReturnCannula);
     DEFINE_STATIC_STRING(DrainageLimb);
     DEFINE_STATIC_STRING(ReturnLimb);
     DEFINE_STATIC_STRING(Infuser);
     DEFINE_STATIC_STRING(Pump);
-    DEFINE_STATIC_STRING(Oxygenator);
+    DEFINE_STATIC_STRING(OxygenatorLiquid);
     DEFINE_STATIC_STRING(InletProbe);
     DEFINE_STATIC_STRING(OutletProbe);
     DEFINE_STATIC_STRING(Bag);
 
     DEFINE_STATIC_STRING(Ground);
+
+    // Gas
+    DEFINE_STATIC_STRING(Blender);
+    DEFINE_STATIC_STRING(OxygenatorGas);
+
+    DEFINE_STATIC_STRING(Ambient);
   };
 
   class ExtracorporealMembraneOxygenationDevicePath
   {
   public:
+    // Liquid
     DEFINE_STATIC_STRING(DrainageCannulaToDrainageLimb);
     DEFINE_STATIC_STRING(DrainageLimbToInfuser);
     DEFINE_STATIC_STRING(InfuserToPump);
@@ -1561,5 +1572,10 @@ namespace pulse
     DEFINE_STATIC_STRING(ReturnLimbToReturnCannula);
     DEFINE_STATIC_STRING(GroundToBag);
     DEFINE_STATIC_STRING(BagToInfuser);
+
+    // Gas
+    DEFINE_STATIC_STRING(AmbientToBlender);
+    DEFINE_STATIC_STRING(BlenderToOxygenator);
+    DEFINE_STATIC_STRING(AmbientToOxygenator);
   };
 END_NAMESPACE

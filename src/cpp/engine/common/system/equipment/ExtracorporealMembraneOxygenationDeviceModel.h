@@ -5,6 +5,8 @@
 
 #include "engine/common/system/Model.h"
 #include "engine/common/system/Systems.h"
+#include "cdm/circuit/fluid/SEFluidCircuitCalculator.h"
+#include "cdm/compartment/fluid/SEGasCompartmentGraph.h"
 
 class SEEquipmentActionCollection;
 class SEGasCompartment;
@@ -48,6 +50,7 @@ namespace pulse
     void Disconnect();
     void ApplySettings();
     void CalculateOutputs();
+    double MembranePartialPressureGradientDiffusion(SEGasCompartment& pulmonary, SELiquidCompartment& vascular, SESubstance& sub, double diffusingCapacity_mL_Per_s_mmHg, double timestep_s);
 
     // Serializable member variables (Set in Initialize and in schema)
 
@@ -55,14 +58,14 @@ namespace pulse
     eExtracorporealMembraneOxygenationDevice_CannulationLocation m_CurrentInletLocation;
     eExtracorporealMembraneOxygenationDevice_CannulationLocation m_CurrentOutletLocation;
 
-    // Compartments
+    // Liquid Compartments
     SELiquidCompartment* m_cDrainageCannula;
     SELiquidCompartment* m_cReturnCannula;
     SELiquidCompartment* m_cDrainageLimb;
     SELiquidCompartment* m_cReturnLimb;
     SELiquidCompartment* m_cInfuser;
     SELiquidCompartment* m_cPump;
-    SELiquidCompartment* m_cOxygenator;
+    SELiquidCompartment* m_cOxygenatorLiquid;
     SELiquidCompartment* m_cInletProbe;
     SELiquidCompartment* m_cOutletProbe;
     SELiquidCompartment* m_cBag;
@@ -70,10 +73,19 @@ namespace pulse
     SELiquidCompartment* m_cInletConnection;
     SELiquidCompartment* m_cOutletConnection;
 
-    // Links
+    // Gas Compartments
+    SEGasCompartment* m_Environment;
+    SEGasCompartment* m_cBlender;
+    SEGasCompartment* m_cOxygenatorGas;
+
+    // Liquid Links
     // Dynamic
     SELiquidCompartmentLink* m_lInletConnection;
     SELiquidCompartmentLink* m_lOutletConnection;
+
+    // Gas Links
+    SEGasCompartmentLink* m_lBlenderToOxygenator;
+    SEGasCompartmentLink* m_lAmbientToOxygenator;
 
     // Nodes
     SEFluidCircuitNode* m_nDrainageCannula;
@@ -82,7 +94,7 @@ namespace pulse
     SEFluidCircuitNode* m_nReturnLimb;
     SEFluidCircuitNode* m_nInfuser;
     SEFluidCircuitNode* m_nPump;
-    SEFluidCircuitNode* m_nOxygenator;
+    SEFluidCircuitNode* m_nOxygenatorLiquid;
     SEFluidCircuitNode* m_nInletProbe;
     SEFluidCircuitNode* m_nOutletProbe;
     SEFluidCircuitNode* m_nBag;
@@ -90,7 +102,11 @@ namespace pulse
     SEFluidCircuitNode* m_nInletConnection;
     SEFluidCircuitNode* m_nOutletConnection;
 
-    // Paths
+    // Gas Nodes
+    SEFluidCircuitNode* m_nBlender;
+    SEFluidCircuitNode* m_nOxygenatorGas;
+
+    // Liquid Paths
     SEFluidCircuitPath* m_pDrainageCannulaToDrainageLimb;
     SEFluidCircuitPath* m_pDrainageLimbToInfuser;
     SEFluidCircuitPath* m_pInfuserToPump;
@@ -102,5 +118,13 @@ namespace pulse
     // Dyanmic
     SEFluidCircuitPath* m_pInletConnection;
     SEFluidCircuitPath* m_pOutletConnection;
+
+    // Gas Paths
+    SEFluidCircuitPath* m_pBlenderToOxygenator;
+    SEFluidCircuitPath* m_pAmbientToOxygenator;
+
+    // Solvers
+    SEFluidCircuitCalculator* m_Calculator;
+    SEGasTransporter* m_GasTransporter;
   };
 END_NAMESPACE

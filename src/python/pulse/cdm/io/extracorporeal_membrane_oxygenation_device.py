@@ -14,11 +14,23 @@ def serialize_extracorporeal_membrane_oxygenation_device_settings_to_bind(src: S
     if src.has_pump_flow():
         serialize_scalar_volume_per_time_to_bind(src.get_pump_flow(), dst.PumpFlow)
     
-    # Oxygenator
+    # Oxygenator Rates
     if src.has_carbon_dioxide_rate():
         serialize_scalar_volume_per_time_to_bind(src.get_carbon_dioxide_rate(), dst.CarbonDioxideRate)
     if src.has_oxygen_rate():
         serialize_scalar_volume_per_time_to_bind(src.get_oxygen_rate(), dst.OxygenRate)
+    
+    # Oxygenator Diffusing Parameters
+    if src.has_carbon_dioxide_membrane_diffusing_capacity():
+        serialize_scalar_volume_per_time_pressure_to_bind(src.get_carbon_dioxide_membrane_diffusing_capacity(), dst.CarbonDioxideMembraneDiffusingCapacity)
+    if src.has_fraction_of_inspired_oxygen():
+        serialize_scalar_0to1_to_bind(src.get_fraction_of_inspired_oxygen(), dst.FractionOfInspiredOxygen)
+    if src.has_oxygen_membrane_diffusing_capacity():
+        serialize_scalar_volume_per_time_pressure_to_bind(src.get_oxygen_membrane_diffusing_capacity(), dst.OxygenMembraneDiffusingCapacity)
+    if src.has_supply_pressure():
+        serialize_scalar_pressure_to_bind(src.get_supply_pressure(), dst.SupplyPressure)
+    if src.has_sweep_gas_flow():
+        serialize_scalar_volume_per_time_to_bind(src.get_sweep_gas_flow(), dst.SweepGasFlow)
     
     # Fluid Administration
     if src.has_bag_compound():
@@ -40,13 +52,17 @@ def serialize_extracorporeal_membrane_oxygenation_device_settings_to_bind(src: S
     if src.has_outlet_probe_volume():
         serialize_scalar_volume_to_bind(src.get_outlet_probe_volume(), dst.OutletProbeVolume)
     if src.has_oxygenator_volume():
-        serialize_scalar_volume_to_bind(src.get_oxygenator_volume(), dst.OxygenatorVolume)
+        serialize_scalar_volume_to_bind(src.get_oxygenator_volume(), dst.OxygenatorLiquidVolume)
     if src.has_pump_volume():
         serialize_scalar_volume_to_bind(src.get_pump_volume(), dst.PumpVolume)
     if src.has_return_cannula_volume():
         serialize_scalar_volume_to_bind(src.get_return_cannula_volume(), dst.ReturnCannulaVolume)
     if src.has_return_limb_volume():
         serialize_scalar_volume_to_bind(src.get_return_limb_volume(), dst.ReturnLimbVolume)
+    
+    # Gas Volumes
+    if src.has_oxygenator_gas_volume():
+        serialize_scalar_volume_to_bind(src.get_oxygenator_gas_volume(), dst.OxygenatorGasVolume)
     
     # Resistances
     if src.has_drainage_cannula_resistance():
@@ -73,11 +89,23 @@ def serialize_extracorporeal_membrane_oxygenation_device_from_bind(src: Extracor
     if src.HasField('PumpFlow'):
         serialize_scalar_volume_per_time_from_bind(src.PumpFlow, dst.get_pump_flow())
     
-    # Oxygenator
+    # Oxygenator Rates
     if src.HasField('CarbonDioxideRate'):
         serialize_scalar_volume_per_time_from_bind(src.CarbonDioxideRate, dst.get_carbon_dioxide_rate())
     if src.HasField('OxygenRate'):
         serialize_scalar_volume_per_time_from_bind(src.OxygenRate, dst.get_oxygen_rate())
+    
+    # Oxygenator Diffusing Parameters
+    if src.HasField('CarbonDioxideMembraneDiffusingCapacity'):
+        serialize_scalar_volume_per_time_pressure_from_bind(src.CarbonDioxideMembraneDiffusingCapacity, dst.get_carbon_dioxide_membrane_diffusing_capacity())
+    if src.HasField('FractionOfInspiredOxygen'):
+        serialize_scalar_0to1_from_bind(src.FractionOfInspiredOxygen, dst.get_fraction_of_inspired_oxygen())
+    if src.HasField('OxygenMembraneDiffusingCapacity'):
+        serialize_scalar_volume_per_time_pressure_from_bind(src.OxygenMembraneDiffusingCapacity, dst.get_oxygen_membrane_diffusing_capacity())
+    if src.HasField('SupplyPressure'):
+        serialize_scalar_pressure_from_bind(src.SupplyPressure, dst.get_supply_pressure())
+    if src.HasField('SweepGasFlow'):
+        serialize_scalar_volume_per_time_from_bind(src.SweepGasFlow, dst.get_sweep_gas_flow())
     
     # Fluid Administration
     if src.HasField('BagCompound'):
@@ -98,14 +126,18 @@ def serialize_extracorporeal_membrane_oxygenation_device_from_bind(src: Extracor
         serialize_scalar_volume_from_bind(src.InletProbeVolume, dst.get_inlet_probe_volume())
     if src.HasField('OutletProbeVolume'):
         serialize_scalar_volume_from_bind(src.OutletProbeVolume, dst.get_outlet_probe_volume())
-    if src.HasField('OxygenatorVolume'):
-        serialize_scalar_volume_from_bind(src.OxygenatorVolume, dst.get_oxygenator_volume())
+    if src.HasField('OxygenatorLiquidVolume'):
+        serialize_scalar_volume_from_bind(src.OxygenatorLiquidVolume, dst.get_oxygenator_volume())
     if src.HasField('PumpVolume'):
         serialize_scalar_volume_from_bind(src.PumpVolume, dst.get_pump_volume())
     if src.HasField('ReturnCannulaVolume'):
         serialize_scalar_volume_from_bind(src.ReturnCannulaVolume, dst.get_return_cannula_volume())
     if src.HasField('ReturnLimbVolume'):
         serialize_scalar_volume_from_bind(src.ReturnLimbVolume, dst.get_return_limb_volume())
+    
+    # Gas Volumes
+    if src.HasField('OxygenatorGasVolume'):
+        serialize_scalar_volume_from_bind(src.OxygenatorGasVolume, dst.get_oxygenator_gas_volume())
     
     # Resistances
     if src.HasField('DrainageCannulaResistance'):

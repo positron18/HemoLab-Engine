@@ -21,9 +21,16 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
   // Pump
   protected SEScalarVolumePerTime pumpFlow;
   
-  // Oxygenator
+  // Oxygenator Rates
   protected SEScalarVolumePerTime carbonDioxideRate;
   protected SEScalarVolumePerTime oxygenRate;
+  
+  // Oxygenator Diffusing Parameters
+  protected SEScalarVolumePerTimePressure carbonDioxideMembraneDiffusingCapacity;
+  protected SEScalar0To1 fractionOfInspiredOxygen;
+  protected SEScalarVolumePerTimePressure oxygenMembraneDiffusingCapacity;
+  protected SEScalarPressure supplyPressure;
+  protected SEScalarVolumePerTime sweepGasFlow;
   
   // Fluid Administration
   protected String bagCompound;
@@ -36,10 +43,13 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
   protected SEScalarVolume infuserVolume;
   protected SEScalarVolume inletProbeVolume;
   protected SEScalarVolume outletProbeVolume;
-  protected SEScalarVolume oxygenatorVolume;
+  protected SEScalarVolume oxygenatorLiquidVolume;
   protected SEScalarVolume pumpVolume;
   protected SEScalarVolume returnCannulaVolume;
   protected SEScalarVolume returnLimbVolume;
+  
+  // Gas Volumes
+  protected SEScalarVolume oxygenatorGasVolume;
   
   // Resistances
   protected SEScalarPressureTimePerVolume drainageCannulaResistance;
@@ -58,6 +68,12 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     carbonDioxideRate = null;
     oxygenRate = null;
     
+    carbonDioxideMembraneDiffusingCapacity = null;
+    fractionOfInspiredOxygen = null;
+    oxygenMembraneDiffusingCapacity = null;
+    supplyPressure = null;
+    sweepGasFlow = null;
+    
     bagCompound = null;
     bagVolume = null;
     infuserRate = null;
@@ -67,10 +83,12 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     infuserVolume = null;
     inletProbeVolume = null;
     outletProbeVolume = null;
-    oxygenatorVolume = null;
+    oxygenatorLiquidVolume = null;
     pumpVolume = null;
     returnCannulaVolume = null;
     returnLimbVolume = null;
+    
+    oxygenatorGasVolume = null;
     
     drainageCannulaResistance = null;
     drainageLimbResistance = null;
@@ -92,6 +110,17 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     if (oxygenRate != null)
       oxygenRate.invalidate();
     
+    if (carbonDioxideMembraneDiffusingCapacity != null)
+      carbonDioxideMembraneDiffusingCapacity.invalidate();
+    if (fractionOfInspiredOxygen != null)
+      fractionOfInspiredOxygen.invalidate();
+    if (oxygenMembraneDiffusingCapacity != null)
+      oxygenMembraneDiffusingCapacity.invalidate();
+    if (supplyPressure != null)
+      supplyPressure.invalidate();
+    if (sweepGasFlow != null)
+      sweepGasFlow.invalidate();
+    
     bagCompound = null;
     if (bagVolume != null)
       bagVolume.invalidate();
@@ -108,14 +137,17 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       inletProbeVolume.invalidate();
     if (outletProbeVolume != null)
       outletProbeVolume.invalidate();
-    if (oxygenatorVolume != null)
-      oxygenatorVolume.invalidate();
+    if (oxygenatorLiquidVolume != null)
+      oxygenatorLiquidVolume.invalidate();
     if (pumpVolume != null)
       pumpVolume.invalidate();
     if (returnCannulaVolume != null)
       returnCannulaVolume.invalidate();
     if (returnLimbVolume != null)
       returnLimbVolume.invalidate();
+    
+    if (oxygenatorGasVolume != null)
+      oxygenatorGasVolume.invalidate();
     
     if (drainageCannulaResistance != null)
       drainageCannulaResistance.invalidate();
@@ -146,6 +178,17 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       this.getOxygenRate().set(from.getOxygenRate());
     
     bagCompound = from.bagCompound;
+    if(from.hasCarbonDioxideMembraneDiffusingCapacity())
+      this.getCarbonDioxideMembraneDiffusingCapacity().set(from.getCarbonDioxideMembraneDiffusingCapacity());
+    if(from.hasFractionOfInspiredOxygen())
+      this.getFractionOfInspiredOxygen().set(from.getFractionOfInspiredOxygen());
+    if(from.hasOxygenMembraneDiffusingCapacity())
+      this.getOxygenMembraneDiffusingCapacity().set(from.getOxygenMembraneDiffusingCapacity());
+    if(from.hasSupplyPressure())
+      this.getSupplyPressure().set(from.getSupplyPressure());
+    if(from.hasSweepGasFlow())
+      this.getSweepGasFlow().set(from.getSweepGasFlow());
+    
     if(from.hasBagVolume())
       this.getBagVolume().set(from.getBagVolume());
     if(from.hasInfuserRate())
@@ -161,14 +204,17 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       this.getInletProbeVolume().set(from.getInletProbeVolume());
     if(from.hasOutletProbeVolume())
       this.getOutletProbeVolume().set(from.getOutletProbeVolume());
-    if(from.hasOxygenatorVolume())
-      this.getOxygenatorVolume().set(from.getOxygenatorVolume());
+    if(from.hasOxygenatorLiquidVolume())
+      this.getOxygenatorLiquidVolume().set(from.getOxygenatorLiquidVolume());
     if(from.hasPumpVolume())
       this.getPumpVolume().set(from.getPumpVolume());
     if(from.hasReturnCannulaVolume())
       this.getReturnCannulaVolume().set(from.getReturnCannulaVolume());
     if(from.hasReturnLimbVolume())
       this.getReturnLimbVolume().set(from.getReturnLimbVolume());
+    
+    if(from.hasOxygenatorGasVolume())
+      this.getOxygenatorGasVolume().set(from.getOxygenatorGasVolume());
     
     if(from.hasDrainageCannulaResistance())
       this.getDrainageCannulaResistance().set(from.getDrainageCannulaResistance());
@@ -198,6 +244,17 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     if (src.hasOxygenRate())
       SEScalarVolumePerTime.load(src.getOxygenRate(), dst.getOxygenRate());
     
+    if (src.hasCarbonDioxideMembraneDiffusingCapacity())
+      SEScalarVolumePerTimePressure.load(src.getCarbonDioxideMembraneDiffusingCapacity(), dst.getCarbonDioxideMembraneDiffusingCapacity());
+    if (src.hasFractionOfInspiredOxygen())
+      SEScalar0To1.load(src.getFractionOfInspiredOxygen(), dst.getFractionOfInspiredOxygen());
+    if (src.hasOxygenMembraneDiffusingCapacity())
+      SEScalarVolumePerTimePressure.load(src.getOxygenMembraneDiffusingCapacity(), dst.getOxygenMembraneDiffusingCapacity());
+    if (src.hasSupplyPressure())
+      SEScalarPressure.load(src.getSupplyPressure(), dst.getSupplyPressure());
+    if (src.hasSweepGasFlow())
+      SEScalarVolumePerTime.load(src.getSweepGasFlow(), dst.getSweepGasFlow());
+    
     dst.bagCompound = src.getBagCompound();
     if (src.hasBagVolume())
       SEScalarVolume.load(src.getBagVolume(), dst.getBagVolume());
@@ -214,8 +271,8 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       SEScalarVolume.load(src.getInletProbeVolume(), dst.getInletProbeVolume());
     if (src.hasOutletProbeVolume())
       SEScalarVolume.load(src.getOutletProbeVolume(), dst.getOutletProbeVolume());
-    if (src.hasOxygenatorVolume())
-      SEScalarVolume.load(src.getOxygenatorVolume(), dst.getOxygenatorVolume());
+    if (src.hasOxygenatorLiquidVolume())
+      SEScalarVolume.load(src.getOxygenatorLiquidVolume(), dst.getOxygenatorLiquidVolume());
     if (src.hasPumpVolume())
       SEScalarVolume.load(src.getPumpVolume(), dst.getPumpVolume());
     if (src.hasReturnCannulaVolume())
@@ -233,6 +290,9 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       SEScalarPressureTimePerVolume.load(src.getReturnCannulaResistance(), dst.getReturnCannulaResistance());
     if (src.hasReturnLimbResistance())
       SEScalarPressureTimePerVolume.load(src.getReturnLimbResistance(), dst.getReturnLimbResistance());
+    
+    if (src.hasOxygenatorGasVolume())
+      SEScalarVolume.load(src.getOxygenatorGasVolume(), dst.getOxygenatorGasVolume());
   }
 
   public static ExtracorporealMembraneOxygenationDeviceSettingsData unload(SEExtracorporealMembraneOxygenationDeviceSettings src)
@@ -257,6 +317,17 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     if (src.hasOxygenRate())
       dst.setOxygenRate(SEScalarVolumePerTime.unload(src.getOxygenRate()));
     
+    if (src.hasCarbonDioxideMembraneDiffusingCapacity())
+      dst.setCarbonDioxideMembraneDiffusingCapacity(SEScalarVolumePerTimePressure.unload(src.getCarbonDioxideMembraneDiffusingCapacity()));
+    if (src.hasFractionOfInspiredOxygen())
+      dst.setFractionOfInspiredOxygen(SEScalar0To1.unload(src.getFractionOfInspiredOxygen()));
+    if (src.hasOxygenMembraneDiffusingCapacity())
+      dst.setOxygenMembraneDiffusingCapacity(SEScalarVolumePerTimePressure.unload(src.getOxygenMembraneDiffusingCapacity()));
+    if (src.hasSupplyPressure())
+      dst.setSupplyPressure(SEScalarPressure.unload(src.getSupplyPressure()));
+    if (src.hasSweepGasFlow())
+      dst.setSweepGasFlow(SEScalarVolumePerTime.unload(src.getSweepGasFlow()));
+    
     dst.setBagCompound(src.bagCompound);
     if (src.hasBagVolume())
       dst.setBagVolume(SEScalarVolume.unload(src.getBagVolume()));
@@ -273,8 +344,8 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       dst.setInletProbeVolume(SEScalarVolume.unload(src.getInletProbeVolume()));
     if (src.hasOutletProbeVolume())
       dst.setOutletProbeVolume(SEScalarVolume.unload(src.getOutletProbeVolume()));
-    if (src.hasOxygenatorVolume())
-      dst.setOxygenatorVolume(SEScalarVolume.unload(src.getOxygenatorVolume()));
+    if (src.hasOxygenatorLiquidVolume())
+      dst.setOxygenatorLiquidVolume(SEScalarVolume.unload(src.getOxygenatorLiquidVolume()));
     if (src.hasPumpVolume())
       dst.setPumpVolume(SEScalarVolume.unload(src.getPumpVolume()));
     if (src.hasReturnCannulaVolume())
@@ -292,288 +363,305 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
       dst.setReturnCannulaResistance(SEScalarPressureTimePerVolume.unload(src.getReturnCannulaResistance()));
     if (src.hasReturnLimbResistance())
       dst.setReturnLimbResistance(SEScalarPressureTimePerVolume.unload(src.getReturnLimbResistance()));
+    
+    if (src.hasOxygenatorGasVolume())
+      dst.setOxygenatorGasVolume(SEScalarVolume.unload(src.getOxygenatorGasVolume()));
   }
   
   // Location properties
-  public eExtracorporealMembraneOxygenationDeviceCannulationLocation getInletLocation()
-  {
+  public eExtracorporealMembraneOxygenationDeviceCannulationLocation getInletLocation() {
     return inletLocation;
   }
-  public void setInletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation c)
-  {
+  public void setInletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation c) {
     inletLocation = (c == eExtracorporealMembraneOxygenationDeviceCannulationLocation.UNRECOGNIZED) ? null : c;
   }
-  public boolean hasInletLocation()
-  {
+  public boolean hasInletLocation() {
     return inletLocation != null && inletLocation != eExtracorporealMembraneOxygenationDeviceCannulationLocation.UNRECOGNIZED;
   }
   
-  public eExtracorporealMembraneOxygenationDeviceCannulationLocation getOutletLocation()
-  {
+  public eExtracorporealMembraneOxygenationDeviceCannulationLocation getOutletLocation() {
     return outletLocation;
   }
-  public void setOutletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation c)
-  {
+  public void setOutletLocation(eExtracorporealMembraneOxygenationDeviceCannulationLocation c) {
     outletLocation = (c == eExtracorporealMembraneOxygenationDeviceCannulationLocation.UNRECOGNIZED) ? null : c;
   }
-  public boolean hasOutletLocation()
-  {
+  public boolean hasOutletLocation() {
     return outletLocation != null && outletLocation != eExtracorporealMembraneOxygenationDeviceCannulationLocation.UNRECOGNIZED;
   }
   
   // Pump
-  public SEScalarVolumePerTime getPumpFlow()
-  {
+  public SEScalarVolumePerTime getPumpFlow() {
     if (pumpFlow == null)
       pumpFlow = new SEScalarVolumePerTime();
     return pumpFlow;
   }
-  public boolean hasPumpFlow()
-  {
+  public boolean hasPumpFlow() {
     return pumpFlow == null ? false : pumpFlow.isValid();
   }
   
-  // Oxygenator
-  public SEScalarVolumePerTime getCarbonDioxideRate()
-  {
+  // Oxygenator Rates
+  public SEScalarVolumePerTime getCarbonDioxideRate() {
     if (carbonDioxideRate == null)
       carbonDioxideRate = new SEScalarVolumePerTime();
     return carbonDioxideRate;
   }
-  public boolean hasCarbonDioxideRate()
-  {
+  public boolean hasCarbonDioxideRate() {
     return carbonDioxideRate == null ? false : carbonDioxideRate.isValid();
   }
   
-  public SEScalarVolumePerTime getOxygenRate()
-  {
+  public SEScalarVolumePerTime getOxygenRate() {
     if (oxygenRate == null)
       oxygenRate = new SEScalarVolumePerTime();
     return oxygenRate;
   }
-  public boolean hasOxygenRate()
-  {
+  public boolean hasOxygenRate() {
     return oxygenRate == null ? false : oxygenRate.isValid();
   }
   
+  // Oxygenator Diffusing Parameters
+  public SEScalarVolumePerTimePressure getCarbonDioxideMembraneDiffusingCapacity() {
+    if (carbonDioxideMembraneDiffusingCapacity == null)
+      carbonDioxideMembraneDiffusingCapacity = new SEScalarVolumePerTimePressure();
+    return carbonDioxideMembraneDiffusingCapacity;
+  }
+  public boolean hasCarbonDioxideMembraneDiffusingCapacity() {
+    return carbonDioxideMembraneDiffusingCapacity == null ? false : carbonDioxideMembraneDiffusingCapacity.isValid();
+  }
+  
+  public SEScalar0To1 getFractionOfInspiredOxygen() {
+    if (fractionOfInspiredOxygen == null)
+      fractionOfInspiredOxygen = new SEScalar0To1();
+    return fractionOfInspiredOxygen;
+  }
+  public boolean hasFractionOfInspiredOxygen() {
+    return fractionOfInspiredOxygen == null ? false : fractionOfInspiredOxygen.isValid();
+  }
+  
+  public SEScalarVolumePerTimePressure getOxygenMembraneDiffusingCapacity() {
+    if (oxygenMembraneDiffusingCapacity == null)
+      oxygenMembraneDiffusingCapacity = new SEScalarVolumePerTimePressure();
+    return oxygenMembraneDiffusingCapacity;
+  }
+  public boolean hasOxygenMembraneDiffusingCapacity() {
+    return oxygenMembraneDiffusingCapacity == null ? false : oxygenMembraneDiffusingCapacity.isValid();
+  }
+  
+  public SEScalarPressure getSupplyPressure() {
+    if (supplyPressure == null)
+      supplyPressure = new SEScalarPressure();
+    return supplyPressure;
+  }
+  public boolean hasSupplyPressure() {
+    return supplyPressure == null ? false : supplyPressure.isValid();
+  }
+  
+  public SEScalarVolumePerTime getSweepGasFlow() {
+    if (sweepGasFlow == null)
+      sweepGasFlow = new SEScalarVolumePerTime();
+    return sweepGasFlow;
+  }
+  public boolean hasSweepGasFlow() {
+    return sweepGasFlow == null ? false : sweepGasFlow.isValid();
+  }
+  
   // Fluid Administration
-  public String getBagCompound()
-  {
+  public String getBagCompound() {
     return bagCompound;
   }
-  public void setBagCompound(String c)
-  {
+  public void setBagCompound(String c) {
     bagCompound = c;
   }
-  public boolean hasBagCompound()
-  {
+  public boolean hasBagCompound() {
     return bagCompound != null;
   }
   
-  public SEScalarVolume getBagVolume()
-  {
+  public SEScalarVolume getBagVolume() {
     if (bagVolume == null)
       bagVolume = new SEScalarVolume();
     return bagVolume;
   }
-  public boolean hasBagVolume()
-  {
+  public boolean hasBagVolume() {
     return bagVolume == null ? false : bagVolume.isValid();
   }
   
-  public SEScalarVolumePerTime getInfuserRate()
-  {
+  public SEScalarVolumePerTime getInfuserRate() {
     if (infuserRate == null)
       infuserRate = new SEScalarVolumePerTime();
     return infuserRate;
   }
-  public boolean hasInfuserRate()
-  {
+  public boolean hasInfuserRate() {
     return infuserRate == null ? false : infuserRate.isValid();
   }
   
   // Volumes
-  public SEScalarVolume getDrainageCannulaVolume()
-  {
+  public SEScalarVolume getDrainageCannulaVolume() {
     if (drainageCannulaVolume == null)
       drainageCannulaVolume = new SEScalarVolume();
     return drainageCannulaVolume;
   }
-  public boolean hasDrainageCannulaVolume()
-  {
+  public boolean hasDrainageCannulaVolume() {
     return drainageCannulaVolume == null ? false : drainageCannulaVolume.isValid();
   }
   
-  public SEScalarVolume getDrainageLimbVolume()
-  {
+  public SEScalarVolume getDrainageLimbVolume() {
     if (drainageLimbVolume == null)
       drainageLimbVolume = new SEScalarVolume();
     return drainageLimbVolume;
   }
-  public boolean hasDrainageLimbVolume()
-  {
+  public boolean hasDrainageLimbVolume() {
     return drainageLimbVolume == null ? false : drainageLimbVolume.isValid();
   }
   
-  public SEScalarVolume getInfuserVolume()
-  {
+  public SEScalarVolume getInfuserVolume() {
     if (infuserVolume == null)
       infuserVolume = new SEScalarVolume();
     return infuserVolume;
   }
-  public boolean hasInfuserVolume()
-  {
+  public boolean hasInfuserVolume() {
     return infuserVolume == null ? false : infuserVolume.isValid();
   }
   
-  public SEScalarVolume getInletProbeVolume()
-  {
+  public SEScalarVolume getInletProbeVolume() {
     if (inletProbeVolume == null)
       inletProbeVolume = new SEScalarVolume();
     return inletProbeVolume;
   }
-  public boolean hasInletProbeVolume()
-  {
+  public boolean hasInletProbeVolume() {
     return inletProbeVolume == null ? false : inletProbeVolume.isValid();
   }
   
-  public SEScalarVolume getOutletProbeVolume()
-  {
+  public SEScalarVolume getOutletProbeVolume() {
     if (outletProbeVolume == null)
       outletProbeVolume = new SEScalarVolume();
     return outletProbeVolume;
   }
-  public boolean hasOutletProbeVolume()
-  {
+  public boolean hasOutletProbeVolume() {
     return outletProbeVolume == null ? false : outletProbeVolume.isValid();
   }
   
-  public SEScalarVolume getOxygenatorVolume()
-  {
-    if (oxygenatorVolume == null)
-      oxygenatorVolume = new SEScalarVolume();
-    return oxygenatorVolume;
+  public SEScalarVolume getOxygenatorLiquidVolume() {
+    if (oxygenatorLiquidVolume == null)
+      oxygenatorLiquidVolume = new SEScalarVolume();
+    return oxygenatorLiquidVolume;
   }
-  public boolean hasOxygenatorVolume()
-  {
-    return oxygenatorVolume == null ? false : oxygenatorVolume.isValid();
+  public boolean hasOxygenatorLiquidVolume() {
+    return oxygenatorLiquidVolume == null ? false : oxygenatorLiquidVolume.isValid();
   }
   
-  public SEScalarVolume getPumpVolume()
-  {
+  public SEScalarVolume getPumpVolume() {
     if (pumpVolume == null)
       pumpVolume = new SEScalarVolume();
     return pumpVolume;
   }
-  public boolean hasPumpVolume()
-  {
+  public boolean hasPumpVolume() {
     return pumpVolume == null ? false : pumpVolume.isValid();
   }
   
-  public SEScalarVolume getReturnCannulaVolume()
-  {
+  public SEScalarVolume getReturnCannulaVolume() {
     if (returnCannulaVolume == null)
       returnCannulaVolume = new SEScalarVolume();
     return returnCannulaVolume;
   }
-  public boolean hasReturnCannulaVolume()
-  {
+  public boolean hasReturnCannulaVolume() {
     return returnCannulaVolume == null ? false : returnCannulaVolume.isValid();
   }
   
-  public SEScalarVolume getReturnLimbVolume()
-  {
+  public SEScalarVolume getReturnLimbVolume() {
     if (returnLimbVolume == null)
       returnLimbVolume = new SEScalarVolume();
     return returnLimbVolume;
   }
-  public boolean hasReturnLimbVolume()
-  {
+  public boolean hasReturnLimbVolume() {
     return returnLimbVolume == null ? false : returnLimbVolume.isValid();
   }
   
+  // Gas Volumes
+  public SEScalarVolume getOxygenatorGasVolume() {
+    if (oxygenatorGasVolume == null)
+      oxygenatorGasVolume = new SEScalarVolume();
+    return oxygenatorGasVolume;
+  }
+  public boolean hasOxygenatorGasVolume() {
+    return oxygenatorGasVolume == null ? false : oxygenatorGasVolume.isValid();
+  }
+  
   // Resistances
-  public SEScalarPressureTimePerVolume getDrainageCannulaResistance()
-  {
+  public SEScalarPressureTimePerVolume getDrainageCannulaResistance() {
     if (drainageCannulaResistance == null)
       drainageCannulaResistance = new SEScalarPressureTimePerVolume();
     return drainageCannulaResistance;
   }
-  public boolean hasDrainageCannulaResistance()
-  {
+  public boolean hasDrainageCannulaResistance() {
     return drainageCannulaResistance == null ? false : drainageCannulaResistance.isValid();
   }
   
-  public SEScalarPressureTimePerVolume getDrainageLimbResistance()
-  {
+  public SEScalarPressureTimePerVolume getDrainageLimbResistance() {
     if (drainageLimbResistance == null)
       drainageLimbResistance = new SEScalarPressureTimePerVolume();
     return drainageLimbResistance;
   }
-  public boolean hasDrainageLimbResistance()
-  {
+  public boolean hasDrainageLimbResistance() {
     return drainageLimbResistance == null ? false : drainageLimbResistance.isValid();
   }
   
-  public SEScalarPressureTimePerVolume getOxygenatorResistance()
-  {
+  public SEScalarPressureTimePerVolume getOxygenatorResistance() {
     if (oxygenatorResistance == null)
       oxygenatorResistance = new SEScalarPressureTimePerVolume();
     return oxygenatorResistance;
   }
-  public boolean hasOxygenatorResistance()
-  {
+  public boolean hasOxygenatorResistance() {
     return oxygenatorResistance == null ? false : oxygenatorResistance.isValid();
   }
   
-  public SEScalarPressureTimePerVolume getReturnCannulaResistance()
-  {
+  public SEScalarPressureTimePerVolume getReturnCannulaResistance() {
     if (returnCannulaResistance == null)
       returnCannulaResistance = new SEScalarPressureTimePerVolume();
     return returnCannulaResistance;
   }
-  public boolean hasReturnCannulaResistance()
-  {
+  public boolean hasReturnCannulaResistance() {
     return returnCannulaResistance == null ? false : returnCannulaResistance.isValid();
   }
   
-  public SEScalarPressureTimePerVolume getReturnLimbResistance()
-  {
+  public SEScalarPressureTimePerVolume getReturnLimbResistance() {
     if (returnLimbResistance == null)
       returnLimbResistance = new SEScalarPressureTimePerVolume();
     return returnLimbResistance;
   }
-  public boolean hasReturnLimbResistance()
-  {
+  public boolean hasReturnLimbResistance() {
     return returnLimbResistance == null ? false : returnLimbResistance.isValid();
   }
 
   @Override
-  public String toString()
-  {
-    String str = "ECMO Settings:"
-        + "\n\tInlet Location: " + (hasInletLocation() ? getInletLocation() : "Not Provided")
-        + "\n\tOutlet Location: " + (hasOutletLocation() ? getOutletLocation() : "Not Provided")
-        + "\n\tPump Flow: " + (hasPumpFlow() ? getPumpFlow().toString() : "Not Provided")
-        + "\n\tCarbon Dioxide Rate: " + (hasCarbonDioxideRate() ? getCarbonDioxideRate().toString() : "Not Provided")
-        + "\n\tOxygen Rate: " + (hasOxygenRate() ? getOxygenRate().toString() : "Not Provided")
-        + "\n\tBag Compound: " + (hasBagCompound() ? getBagCompound() : "Not Provided")
-        + "\n\tBag Volume: " + (hasBagVolume() ? getBagVolume().toString() : "Not Provided")
-        + "\n\tInfuser Rate: " + (hasInfuserRate() ? getInfuserRate().toString() : "Not Provided")
-        + "\n\tDrainage Cannula Volume: " + (hasDrainageCannulaVolume() ? getDrainageCannulaVolume().toString() : "Not Provided")
-        + "\n\tDrainage Limb Volume: " + (hasDrainageLimbVolume() ? getDrainageLimbVolume().toString() : "Not Provided")
-        + "\n\tInfuser Volume: " + (hasInfuserVolume() ? getInfuserVolume().toString() : "Not Provided")
-        + "\n\tInlet Probe Volume: " + (hasInletProbeVolume() ? getInletProbeVolume().toString() : "Not Provided")
-        + "\n\tOutlet Probe Volume: " + (hasOutletProbeVolume() ? getOutletProbeVolume().toString() : "Not Provided")
-        + "\n\tOxygenator Volume: " + (hasOxygenatorVolume() ? getOxygenatorVolume().toString() : "Not Provided")
-        + "\n\tPump Volume: " + (hasPumpVolume() ? getPumpVolume().toString() : "Not Provided")
-        + "\n\tReturn Cannula Volume: " + (hasReturnCannulaVolume() ? getReturnCannulaVolume().toString() : "Not Provided")
-        + "\n\tReturn Limb Volume: " + (hasReturnLimbVolume() ? getReturnLimbVolume().toString() : "Not Provided")
-        + "\n\tDrainage Cannula Resistance: " + (hasDrainageCannulaResistance() ? getDrainageCannulaResistance().toString() : "Not Provided")
-        + "\n\tDrainage Limb Resistance: " + (hasDrainageLimbResistance() ? getDrainageLimbResistance().toString() : "Not Provided")
-        + "\n\tOxygenator Resistance: " + (hasOxygenatorResistance() ? getOxygenatorResistance().toString() : "Not Provided")
-        + "\n\tReturn Cannula Resistance: " + (hasReturnCannulaResistance() ? getReturnCannulaResistance().toString() : "Not Provided")
-        + "\n\tReturn Limb Resistance: " + (hasReturnLimbResistance() ? getReturnLimbResistance().toString() : "Not Provided");
+  public String toString() {
+    String str = "ECMO Settings:" +
+        "\n\tInlet Location: " + (hasInletLocation() ? getInletLocation().toString() : "Not Provided") +
+        "\n\tOutlet Location: " + (hasOutletLocation() ? getOutletLocation().toString() : "Not Provided") +
+        "\n\tPump Flow: " + (hasPumpFlow() ? getPumpFlow().toString() : "Not Provided") +
+        "\n\tCarbon Dioxide Rate: " + (hasCarbonDioxideRate() ? getCarbonDioxideRate().toString() : "Not Provided") +
+        "\n\tOxygen Rate: " + (hasOxygenRate() ? getOxygenRate().toString() : "Not Provided") +
+        "\n\tCarbon Dioxide Membrane Diffusing Capacity: " + (hasCarbonDioxideMembraneDiffusingCapacity() ? getCarbonDioxideMembraneDiffusingCapacity().toString() : "Not Provided") +
+        "\n\tFraction Of Inspired Oxygen: " + (hasFractionOfInspiredOxygen() ? getFractionOfInspiredOxygen().toString() : "Not Provided") +
+        "\n\tOxygen Membrane Diffusing Capacity: " + (hasOxygenMembraneDiffusingCapacity() ? getOxygenMembraneDiffusingCapacity().toString() : "Not Provided") +
+        "\n\tSupply Pressure: " + (hasSupplyPressure() ? getSupplyPressure().toString() : "Not Provided") +
+        "\n\tSweep Gas Flow: " + (hasSweepGasFlow() ? getSweepGasFlow().toString() : "Not Provided") +
+        "\n\tBag Compound: " + (hasBagCompound() ? getBagCompound() : "Not Provided") +
+        "\n\tBag Volume: " + (hasBagVolume() ? getBagVolume().toString() : "Not Provided") +
+        "\n\tInfuser Rate: " + (hasInfuserRate() ? getInfuserRate().toString() : "Not Provided") +
+        "\n\tDrainage Cannula Volume: " + (hasDrainageCannulaVolume() ? getDrainageCannulaVolume().toString() : "Not Provided") +
+        "\n\tDrainage Limb Volume: " + (hasDrainageLimbVolume() ? getDrainageLimbVolume().toString() : "Not Provided") +
+        "\n\tInfuser Volume: " + (hasInfuserVolume() ? getInfuserVolume().toString() : "Not Provided") +
+        "\n\tInlet Probe Volume: " + (hasInletProbeVolume() ? getInletProbeVolume().toString() : "Not Provided") +
+        "\n\tOutlet Probe Volume: " + (hasOutletProbeVolume() ? getOutletProbeVolume().toString() : "Not Provided") +
+        "\n\tOxygenator Liquid Volume: " + (hasOxygenatorLiquidVolume() ? getOxygenatorLiquidVolume().toString() : "Not Provided") +
+        "\n\tPump Volume: " + (hasPumpVolume() ? getPumpVolume().toString() : "Not Provided") +
+        "\n\tReturn Cannula Volume: " + (hasReturnCannulaVolume() ? getReturnCannulaVolume().toString() : "Not Provided") +
+        "\n\tReturn Limb Volume: " + (hasReturnLimbVolume() ? getReturnLimbVolume().toString() : "Not Provided") +
+        "\n\tOxygenator Gas Volume: " + (hasOxygenatorGasVolume() ? getOxygenatorGasVolume().toString() : "Not Provided") +
+        "\n\tDrainage Cannula Resistance: " + (hasDrainageCannulaResistance() ? getDrainageCannulaResistance().toString() : "Not Provided") +
+        "\n\tDrainage Limb Resistance: " + (hasDrainageLimbResistance() ? getDrainageLimbResistance().toString() : "Not Provided") +
+        "\n\tOxygenator Resistance: " + (hasOxygenatorResistance() ? getOxygenatorResistance().toString() : "Not Provided") +
+        "\n\tReturn Cannula Resistance: " + (hasReturnCannulaResistance() ? getReturnCannulaResistance().toString() : "Not Provided") +
+        "\n\tReturn Limb Resistance: " + (hasReturnLimbResistance() ? getReturnLimbResistance().toString() : "Not Provided");
     return str;
   }
 }

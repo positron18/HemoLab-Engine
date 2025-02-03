@@ -8,6 +8,9 @@
 #include "cdm/properties/SEScalarVolumePerTime.h"
 #include "cdm/properties/SEScalarVolume.h"
 #include "cdm/properties/SEScalarPressureTimePerVolume.h"
+#include "cdm/properties/SEScalarVolumePerTimePressure.h"
+#include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarPressure.h"
 #include "cdm/engine/SEAction.h"
 
 class SEExtracorporealMembraneOxygenationDeviceConfiguration;
@@ -64,6 +67,27 @@ public:
   virtual SEScalarVolumePerTime& GetOxygenRate();
   virtual double GetOxygenRate(const VolumePerTimeUnit& unit) const;
 
+  // Oxygenator Diffusing Parameters
+  virtual bool HasCarbonDioxideMembraneDiffusingCapacity() const;
+  virtual SEScalarVolumePerTimePressure& GetCarbonDioxideMembraneDiffusingCapacity();
+  virtual double GetCarbonDioxideMembraneDiffusingCapacity(const VolumePerTimePressureUnit& unit) const;
+
+  virtual bool HasFractionOfInspiredOxygen() const;
+  virtual SEScalar0To1& GetFractionOfInspiredOxygen();
+  virtual double GetFractionOfInspiredOxygen() const;
+
+  virtual bool HasOxygenMembraneDiffusingCapacity() const;
+  virtual SEScalarVolumePerTimePressure& GetOxygenMembraneDiffusingCapacity();
+  virtual double GetOxygenMembraneDiffusingCapacity(const VolumePerTimePressureUnit& unit) const;
+
+  virtual bool HasSupplyPressure() const;
+  virtual SEScalarPressure& GetSupplyPressure();
+  virtual double GetSupplyPressure(const PressureUnit& unit) const;
+
+  virtual bool HasSweepGasFlow() const;
+  virtual SEScalarVolumePerTime& GetSweepGasFlow();
+  virtual double GetSweepGasFlow(const VolumePerTimeUnit& unit) const;
+
   // Fluid Administration
   virtual bool HasBagCompound() const;
   virtual void SetBagCompound(const SESubstanceCompound& c);
@@ -99,9 +123,9 @@ public:
   virtual SEScalarVolume& GetOutletProbeVolume();
   virtual double GetOutletProbeVolume(const VolumeUnit& unit) const;
 
-  virtual bool HasOxygenatorVolume() const;
-  virtual SEScalarVolume& GetOxygenatorVolume();
-  virtual double GetOxygenatorVolume(const VolumeUnit& unit) const;
+  virtual bool HasOxygenatorLiquidVolume() const;
+  virtual SEScalarVolume& GetOxygenatorLiquidVolume();
+  virtual double GetOxygenatorLiquidVolume(const VolumeUnit& unit) const;
 
   virtual bool HasPumpVolume() const;
   virtual SEScalarVolume& GetPumpVolume();
@@ -114,6 +138,11 @@ public:
   virtual bool HasReturnLimbVolume() const;
   virtual SEScalarVolume& GetReturnLimbVolume();
   virtual double GetReturnLimbVolume(const VolumeUnit& unit) const;
+
+  // Gas Volumes
+  virtual bool HasOxygenatorGasVolume() const;
+  virtual SEScalarVolume& GetOxygenatorGasVolume();
+  virtual double GetOxygenatorGasVolume(const VolumeUnit& unit) const;
 
   // Resistances
   virtual bool HasDrainageCannulaResistance() const;
@@ -147,6 +176,13 @@ protected:
   SEScalarVolumePerTime* m_CarbonDioxideRate;
   SEScalarVolumePerTime* m_OxygenRate;
   
+  // Oxygenator Diffusing Parameters
+  SEScalarVolumePerTimePressure* m_CarbonDioxideMembraneDiffusingCapacity;
+  SEScalar0To1* m_FractionOfInspiredOxygen;
+  SEScalarVolumePerTimePressure* m_OxygenMembraneDiffusingCapacity;
+  SEScalarPressure* m_SupplyPressure;
+  SEScalarVolumePerTime* m_SweepGasFlow;
+  
   // Fluid Administration
   const SESubstanceCompound* m_BagCompound;
   SEScalarVolume* m_BagVolume;
@@ -158,10 +194,13 @@ protected:
   SEScalarVolume* m_InfuserVolume;
   SEScalarVolume* m_InletProbeVolume;
   SEScalarVolume* m_OutletProbeVolume;
-  SEScalarVolume* m_OxygenatorVolume;
+  SEScalarVolume* m_OxygenatorLiquidVolume;
   SEScalarVolume* m_PumpVolume;
   SEScalarVolume* m_ReturnCannulaVolume;
   SEScalarVolume* m_ReturnLimbVolume;
+  
+  // Gas Volumes
+  SEScalarVolume* m_OxygenatorGasVolume;
   
   // Resistances
   SEScalarPressureTimePerVolume* m_DrainageCannulaResistance;

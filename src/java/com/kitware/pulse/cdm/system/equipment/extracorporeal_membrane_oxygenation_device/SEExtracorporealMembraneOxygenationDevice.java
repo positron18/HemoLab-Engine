@@ -14,6 +14,7 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
   protected SEScalarMassPerVolume hemoglobinConcentration;
   protected SEScalar0To1          inletOxygenSaturation;
   protected SEScalarPressure      inletPressure;
+  protected SEScalarPressure      hydraulicTransmembranePressureGradient;
   protected SEScalarVolumePerTime membraneLungOxygenContribution;
   protected SEScalarVolumePerTime membraneLungCarbonDioxideContribution;
   protected SEScalar0To1          outletOxygenSaturation;
@@ -30,6 +31,7 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
     hemoglobinConcentration = null;
     inletOxygenSaturation = null;
     inletPressure = null;
+    hydraulicTransmembranePressureGradient = null;
     membraneLungOxygenContribution = null;
     membraneLungCarbonDioxideContribution = null;
     outletOxygenSaturation = null;
@@ -54,6 +56,8 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
       inletOxygenSaturation.invalidate();
     if (inletPressure != null)
       inletPressure.invalidate();
+    if (hydraulicTransmembranePressureGradient != null)
+      hydraulicTransmembranePressureGradient.invalidate();
     if (membraneLungOxygenContribution != null)
       membraneLungOxygenContribution.invalidate();
     if (membraneLungCarbonDioxideContribution != null)
@@ -133,6 +137,17 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
     if (inletPressure == null)
       inletPressure = new SEScalarPressure();
     return inletPressure;
+  }
+
+  public boolean hasHydraulicTransmembranePressureGradient()
+  {
+    return hydraulicTransmembranePressureGradient == null ? false : hydraulicTransmembranePressureGradient.isValid();
+  }
+  public SEScalarPressure getHydraulicTransmembranePressureGradient()
+  {
+    if (hydraulicTransmembranePressureGradient == null)
+      hydraulicTransmembranePressureGradient = new SEScalarPressure();
+    return hydraulicTransmembranePressureGradient;
   }
 
   public boolean hasMembraneLungOxygenContribution()

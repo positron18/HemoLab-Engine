@@ -38,12 +38,18 @@ namespace pulse
   */
   ExtracorporealMembraneOxygenationDeviceModel::ExtracorporealMembraneOxygenationDeviceModel(Data& data) : ExtracorporealMembraneOxygenationDeviceSystem(data.GetLogger()), Model(data)
   {
+    m_Calculator = new SEFluidCircuitCalculator(VolumePerPressureUnit::L_Per_cmH2O, VolumePerTimeUnit::L_Per_s, PressureTimeSquaredPerVolumeUnit::cmH2O_s2_Per_L, PressureUnit::cmH2O, VolumeUnit::L, PressureTimePerVolumeUnit::cmH2O_s_Per_L, GetLogger());
+    m_GasTransporter = new SEGasTransporter(VolumePerTimeUnit::L_Per_s, VolumeUnit::L, VolumeUnit::L, NoUnit::unitless, GetLogger());
+
     Clear();
   }
 
   ExtracorporealMembraneOxygenationDeviceModel::~ExtracorporealMembraneOxygenationDeviceModel()
   {
     Clear();
+
+    delete m_Calculator;
+    delete m_GasTransporter;
   }
 
   void ExtracorporealMembraneOxygenationDeviceModel::Clear()
@@ -52,14 +58,14 @@ namespace pulse
     m_CurrentInletLocation = eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation;
     m_CurrentOutletLocation = eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation;
 
-    // Compartments
+    // Liquid Compartments
     m_cDrainageCannula = nullptr;
     m_cReturnCannula = nullptr;
     m_cDrainageLimb = nullptr;
     m_cReturnLimb = nullptr;
     m_cInfuser = nullptr;
     m_cPump = nullptr;
-    m_cOxygenator = nullptr;
+    m_cOxygenatorLiquid = nullptr;
     m_cInletProbe = nullptr;
     m_cOutletProbe = nullptr;
     m_cBag = nullptr;
@@ -67,19 +73,28 @@ namespace pulse
     m_cInletConnection = nullptr;
     m_cOutletConnection = nullptr;
 
-    // Links
+    // Gas Compartments
+    m_Environment = nullptr;
+    m_cBlender = nullptr;
+    m_cOxygenatorGas = nullptr;
+
+    // Liquid Links
     // Dynamic
     m_lInletConnection = nullptr;
     m_lOutletConnection = nullptr;
 
-    // Nodes
+    // Gas Links
+    m_lBlenderToOxygenator = nullptr;
+    m_lAmbientToOxygenator = nullptr;
+
+    // Liquid Nodes
     m_nDrainageCannula = nullptr;
     m_nReturnCannula = nullptr;
     m_nDrainageLimb = nullptr;
     m_nReturnLimb = nullptr;
     m_nInfuser = nullptr;
     m_nPump = nullptr;
-    m_nOxygenator = nullptr;
+    m_nOxygenatorLiquid = nullptr;
     m_nInletProbe = nullptr;
     m_nOutletProbe = nullptr;
     m_nBag = nullptr;
@@ -87,7 +102,11 @@ namespace pulse
     m_nInletConnection = nullptr;
     m_nOutletConnection = nullptr;
 
-    // Paths
+    // Gas Nodes
+    SEFluidCircuitNode* m_nBlender;
+    SEFluidCircuitNode* m_nOxygenatorGas;
+
+    // Liquid Paths
     m_pDrainageCannulaToDrainageLimb = nullptr;
     m_pDrainageLimbToInfuser = nullptr;
     m_pInfuserToPump = nullptr;
@@ -99,6 +118,10 @@ namespace pulse
     // Dyanmic
     m_pInletConnection = nullptr;
     m_pOutletConnection = nullptr;
+
+    // Gas Paths
+    m_pBlenderToOxygenator = nullptr;
+    m_pAmbientToOxygenator = nullptr;
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -121,6 +144,7 @@ namespace pulse
     GetOutletOxygenSaturation().SetValue(0.0);
     GetOutletPressure().SetValue(0.0, PressureUnit::cmH2O);
     GetTransmembranePressureGradient().SetValue(0.0, PressureUnit::cmH2O);
+    GetHydraulicTransmembranePressureGradient().SetValue(0.0, PressureUnit::cmH2O);
 
     //StateChange(); // TODO should not need, even when serializing a state with ExtracorporealMembraneOxygenationDevice on
   }
@@ -141,10 +165,14 @@ namespace pulse
     m_cReturnLimb = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::ReturnLimb);
     m_cInfuser = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Infuser);
     m_cPump = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Pump);
-    m_cOxygenator = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator);
+    m_cOxygenatorLiquid = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid);
     m_cInletProbe = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe);
     m_cOutletProbe = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe);
     m_cBag = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Bag);
+
+    m_Environment = m_data.GetCompartments().GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
+    m_cBlender = m_data.GetCompartments().GetGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Blender);
+    m_cOxygenatorGas = m_data.GetCompartments().GetGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorGas);
 
     // Nodes
     m_nDrainageCannula = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::DrainageCannula);
@@ -153,10 +181,13 @@ namespace pulse
     m_nReturnLimb = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ReturnLimb);
     m_nInfuser = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Infuser);
     m_nPump = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Pump);
-    m_nOxygenator = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Oxygenator);
+    m_nOxygenatorLiquid = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OxygenatorLiquid);
     m_nInletProbe = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::InletProbe);
     m_nOutletProbe = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OutletProbe);
     m_nBag = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Bag);
+
+    m_nBlender = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceGasCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Blender);
+    m_nOxygenatorGas = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceGasCircuit().GetNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OxygenatorGas);
 
     // Paths
     m_pDrainageCannulaToDrainageLimb = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetPath(pulse::ExtracorporealMembraneOxygenationDevicePath::DrainageCannulaToDrainageLimb);
@@ -167,6 +198,9 @@ namespace pulse
     m_pReturnLimbToReturnCannula = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetPath(pulse::ExtracorporealMembraneOxygenationDevicePath::ReturnLimbToReturnCannula);
     m_pGroundToBag = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetPath(pulse::ExtracorporealMembraneOxygenationDevicePath::GroundToBag);
     m_pBagToInfuser = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceCircuit().GetPath(pulse::ExtracorporealMembraneOxygenationDevicePath::BagToInfuser);
+
+    m_pBlenderToOxygenator = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceGasCircuit().GetPath(pulse::ExtracorporealMembraneOxygenationDevicePath::BlenderToOxygenator);
+    m_pAmbientToOxygenator = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceGasCircuit().GetPath(pulse::ExtracorporealMembraneOxygenationDevicePath::AmbientToOxygenator);
   }
 
   void ExtracorporealMembraneOxygenationDeviceModel::StateChange()
@@ -188,23 +222,13 @@ namespace pulse
     // Update these settings if we are connected or not
     if (!settings.HasPumpFlow())
     {
-      settings.GetPumpFlow().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
-      Warning("PumpFlow not provided an initial value, defaulting to 0.0 mL/s");
-    }
-    if (!settings.HasCarbonDioxideRate())
-    {
-      settings.GetCarbonDioxideRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
-      Warning("CarbonDioxideRate not provided an initial value, defaulting to 0.0 mL/s");
-    }
-    if (!settings.HasOxygenRate())
-    {
-      settings.GetOxygenRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
-      Warning("OxygenRate not provided an initial value, defaulting to 0.0 mL/s");
+      settings.GetPumpFlow().SetValue(3.0, VolumePerTimeUnit::L_Per_min);
+      Warning("PumpFlow not provided an initial value, defaulting to 3 L/min");
     }
     if (!settings.HasBagCompound())
     {
       settings.SetBagCompound(*m_data.GetSubstances().GetCompound("Blood"));
-      Warning("BagComppount not provided an initial value, defaulting to blood");
+      Warning("BagCompound not provided an initial value, defaulting to blood");
     }
     if (!settings.HasBagVolume())
     {
@@ -213,9 +237,11 @@ namespace pulse
     }
     if (!settings.HasInfuserRate())
     {
-      settings.GetInfuserRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
+      settings.GetInfuserRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_s); // No infusion
       Warning("InfuserRate not provided an initial value, defaulting to 0.0 mL/s");
     }
+
+    // Volumes
     if (!settings.HasDrainageCannulaVolume())
     {
       settings.GetDrainageCannulaVolume().Set(m_nDrainageCannula->GetVolumeBaseline());
@@ -241,10 +267,10 @@ namespace pulse
       settings.GetOutletProbeVolume().Set(m_nOutletProbe->GetVolumeBaseline());
       Warning("OutletProbeVolume not provided an initial volume, defaulting to " + m_nOutletProbe->GetVolumeBaseline().ToString());
     }
-    if (!settings.HasOxygenatorVolume())
+    if (!settings.HasOxygenatorLiquidVolume())
     {
-      settings.GetOxygenatorVolume().Set(m_nOxygenator->GetVolumeBaseline());
-      Warning("OxygenatorVolume not provided an initial volume, defaulting to " + m_nOxygenator->GetVolumeBaseline().ToString());
+      settings.GetOxygenatorLiquidVolume().Set(m_nOxygenatorLiquid->GetVolumeBaseline());
+      Warning("OxygenatorLiquidVolume not provided an initial volume, defaulting to " + m_nOxygenatorLiquid->GetVolumeBaseline().ToString());
     }
     if (!settings.HasPumpVolume())
     {
@@ -261,6 +287,8 @@ namespace pulse
       settings.GetReturnLimbVolume().Set(m_nReturnLimb->GetVolumeBaseline());
       Warning("ReturnLimbVolume not provided an initial volume, defaulting to " + m_nReturnLimb->GetVolumeBaseline().ToString());
     }
+
+    // Resistances
     if (!settings.HasDrainageCannulaResistance())
     {
       settings.GetDrainageCannulaResistance().Set(m_pDrainageCannulaToDrainageLimb->GetResistanceBaseline());
@@ -285,6 +313,110 @@ namespace pulse
     {
       settings.GetReturnLimbResistance().Set(m_pOutletProbeToReturnLimb->GetResistanceBaseline());
       Warning("ReturnLimbResistance not provided an initial resistance, defaulting to " + m_pOutletProbeToReturnLimb->GetResistanceBaseline().ToString());
+    }
+
+    // Things that can't be set together
+    bool usingRates = false;
+    if (settings.HasCarbonDioxideRate() || settings.HasOxygenRate())
+    {
+      usingRates = true;
+      if (!settings.HasCarbonDioxideRate())
+      {
+        settings.GetCarbonDioxideRate().SetValue(150.0, VolumePerTimeUnit::mL_Per_s);
+        Warning("CarbonDioxideRate not provided an initial value, defaulting to 200.0 mL/s");
+      }
+      if (!settings.HasOxygenRate())
+      {
+        settings.GetOxygenRate().SetValue(200.0, VolumePerTimeUnit::mL_Per_s);
+        Warning("OxygenRate not provided an initial value, defaulting to 1000.0 mL/s");
+      }
+    }
+
+    if (usingRates && settings.HasFractionOfInspiredOxygen())
+    {
+      Fatal("Cannot set FractionOfInspiredOxygen and OxygenRate at the same time");
+    }
+    else if (!settings.HasFractionOfInspiredOxygen())
+    {
+      settings.GetFractionOfInspiredOxygen().SetValue(1.0); // ECMO often provides 100% O2
+      Warning("FractionOfInspiredOxygen not provided an initial value, defaulting to 1.0 (100%)");
+    }
+
+    if (usingRates && settings.HasOxygenMembraneDiffusingCapacity())
+    {
+      Fatal("Cannot set OxygenMembraneDiffusingCapacity and OxygenRate at the same time");
+    }
+    else if (!settings.HasOxygenMembraneDiffusingCapacity())
+    {
+      settings.GetOxygenMembraneDiffusingCapacity().SetValue(5.0, VolumePerTimePressureUnit::mL_Per_s_mmHg);
+      Warning("OxygenMembraneDiffusingCapacity not provided an initial value, defaulting to 5.0 mL/s/mmHg");
+    }
+
+    if (usingRates && settings.HasCarbonDioxideMembraneDiffusingCapacity())
+    {
+      Fatal("Cannot set CarbonDioxideMembraneDiffusingCapacity and CarbonDioxideRate at the same time");
+    }
+    else if (!settings.HasCarbonDioxideMembraneDiffusingCapacity())
+    {
+      settings.GetCarbonDioxideMembraneDiffusingCapacity().SetValue(10.0, VolumePerTimePressureUnit::mL_Per_s_mmHg);
+      Warning("CarbonDioxideMembraneDiffusingCapacity not provided an initial value, defaulting to 10.0 mL/s/mmHg");
+    }
+
+    if (!usingRates && !settings.HasSupplyPressure())
+    {
+      settings.GetSupplyPressure().SetValue(30.0, PressureUnit::cmH2O); // Typical pressure for sweep gas
+      Warning("SupplyPressure not provided an initial value, defaulting to 30.0 cmH2O");
+    }
+    if (!usingRates && !settings.HasSweepGasFlow())
+    {
+      settings.GetSweepGasFlow().SetValue(1.0, VolumePerTimeUnit::L_Per_s); // 1-10 L/min is typical
+      Warning("SweepGasFlow not provided an initial value, defaulting to 1.0 L/s (60 L/min)");
+    }
+    if (!usingRates && !settings.HasSupplyPressure())
+    {
+      settings.GetSupplyPressure().SetValue(30.0, PressureUnit::cmH2O); // Common pressure range for ECMO circuits
+      Warning("SupplyPressure not provided an initial value, defaulting to 30.0 cmH2O");
+    }
+    if (!usingRates && !settings.HasOxygenatorGasVolume())
+    {
+      settings.GetOxygenatorGasVolume().Set(m_nOxygenatorGas->GetVolumeBaseline());
+      Warning("OxygenatorGasVolume not provided an initial volume, defaulting to " + m_nOxygenatorGas->GetVolumeBaseline().ToString());
+    }
+
+    // Set blender substances
+    if (!usingRates)
+    {
+      //Reset the substance quantities
+      for (SEGasSubstanceQuantity* subQ : m_cBlender->GetSubstanceQuantities())
+      {
+        subQ->SetToZero();
+      }
+      for (SEGasSubstanceQuantity* subQ : m_cOxygenatorGas->GetSubstanceQuantities())
+      {
+        subQ->SetToZero();
+      }
+
+      SESubstance O2 = m_data.GetSubstances().GetO2();
+      SESubstance CO2 = m_data.GetSubstances().GetCO2();
+      SESubstance N2 = m_data.GetSubstances().GetN2();
+
+      double CO2Fraction = m_Environment->GetSubstanceQuantity(CO2)->GetVolumeFraction().GetValue();
+      double O2Fraction = settings.GetFractionOfInspiredOxygen().GetValue();
+      if (O2Fraction + CO2Fraction > 1.0)
+      {
+        O2Fraction = 1.0 - CO2Fraction;
+      }
+      double N2Fraction = 1.0 - O2Fraction - CO2Fraction;
+
+      m_cBlender->GetSubstanceQuantity(O2)->GetVolumeFraction().SetValue(O2Fraction);
+      m_cOxygenatorGas->GetSubstanceQuantity(O2)->GetVolumeFraction().SetValue(O2Fraction);
+      m_cBlender->GetSubstanceQuantity(CO2)->GetVolumeFraction().SetValue(CO2Fraction);
+      m_cOxygenatorGas->GetSubstanceQuantity(CO2)->GetVolumeFraction().SetValue(CO2Fraction);
+      m_cBlender->GetSubstanceQuantity(N2)->GetVolumeFraction().SetValue(N2Fraction);
+      m_cOxygenatorGas->GetSubstanceQuantity(N2)->GetVolumeFraction().SetValue(N2Fraction);
+
+      m_cBlender->Balance(BalanceGasBy::VolumeFraction);
+      m_cOxygenatorGas->Balance(BalanceGasBy::VolumeFraction);
     }
 
     // Connect to the circuit/graph
@@ -387,7 +519,7 @@ namespace pulse
       m_nReturnLimb->GetNextVolume().Set(settings.GetReturnLimbVolume());
       m_nInfuser->GetNextVolume().Set(settings.GetInfuserVolume());
       m_nPump->GetNextVolume().Set(settings.GetPumpVolume());
-      m_nOxygenator->GetNextVolume().Set(settings.GetOxygenatorVolume());
+      m_nOxygenatorLiquid->GetNextVolume().Set(settings.GetOxygenatorLiquidVolume());
       m_nInletProbe->GetNextVolume().Set(settings.GetInletProbeVolume());
       m_nOutletProbe->GetNextVolume().Set(settings.GetOutletProbeVolume());
 
@@ -499,29 +631,6 @@ namespace pulse
     }
     m_pBagToInfuser->GetNextFlowSource().Set(settings.GetInfuserRate());
 
-    // Oxygenator
-    double O2VolumeRate_mL_Per_s = settings.GetOxygenRate(VolumePerTimeUnit::mL_Per_s);
-    double O2MassRate_g_Per_s = O2VolumeRate_mL_Per_s * m_data.GetSubstances().GetO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
-    double O2MassChange_g = O2MassRate_g_Per_s * m_data.GetTimeStep_s();
-    m_cOxygenator->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetMass().Increment(O2MassChange_g, MassUnit::g);
-
-    double CO2VolumeRate_mL_Per_s = settings.GetCarbonDioxideRate(VolumePerTimeUnit::mL_Per_s);
-    double CO2MassRate_g_Per_s = CO2VolumeRate_mL_Per_s * m_data.GetSubstances().GetCO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
-    double CO2MassChange_g = CO2MassRate_g_Per_s * m_data.GetTimeStep_s();
-    double CO2CurrentMass_g = m_cOxygenator->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass(MassUnit::g);
-    if (CO2MassChange_g > CO2CurrentMass_g)
-    {
-      // Prevent it from going negative if there isn't enough mass to take out
-      m_cOxygenator->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass().SetValue(0.0, MassUnit::g);
-      CO2VolumeRate_mL_Per_s = CO2CurrentMass_g / m_data.GetTimeStep_s() / m_data.GetSubstances().GetCO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
-    }
-    else
-    {
-      m_cOxygenator->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass().Increment(-CO2MassChange_g, MassUnit::g);
-    }
-
-    m_cOxygenator->Balance(BalanceLiquidBy::Mass);
-
     // Volumes are updated in StateChange method
 
     // Resistances
@@ -531,9 +640,71 @@ namespace pulse
     m_pReturnLimbToReturnCannula->GetNextResistance().Set(settings.GetReturnCannulaResistance());
     m_pOutletProbeToReturnLimb->GetNextResistance().Set(settings.GetReturnLimbResistance());
 
-    // We'll set this output here instead of CalculateOutputs so we don't have to use member variables
-    GetMembraneLungOxygenContribution().SetValue(O2VolumeRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
-    GetMembraneLungCarbonDioxideContribution().SetValue(CO2VolumeRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
+    // Oxygenator
+    if (settings.HasCarbonDioxideRate() || settings.HasOxygenRate())
+    {
+      // Use the rates
+      double O2VolumeRate_mL_Per_s = settings.GetOxygenRate(VolumePerTimeUnit::mL_Per_s);
+      double O2MassRate_g_Per_s = O2VolumeRate_mL_Per_s * m_data.GetSubstances().GetO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
+      double O2MassChange_g = O2MassRate_g_Per_s * m_data.GetTimeStep_s();
+      m_cOxygenatorLiquid->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetMass().Increment(O2MassChange_g, MassUnit::g);
+
+      double CO2VolumeRate_mL_Per_s = settings.GetCarbonDioxideRate(VolumePerTimeUnit::mL_Per_s);
+      double CO2MassRate_g_Per_s = CO2VolumeRate_mL_Per_s * m_data.GetSubstances().GetCO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
+      double CO2MassChange_g = CO2MassRate_g_Per_s * m_data.GetTimeStep_s();
+      double CO2CurrentMass_g = m_cOxygenatorLiquid->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass(MassUnit::g);
+      if (CO2MassChange_g > CO2CurrentMass_g)
+      {
+        // Prevent it from going negative if there isn't enough mass to take out
+        m_cOxygenatorLiquid->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass().SetValue(0.0, MassUnit::g);
+        CO2VolumeRate_mL_Per_s = CO2CurrentMass_g / m_data.GetTimeStep_s() / m_data.GetSubstances().GetCO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
+      }
+      else
+      {
+        m_cOxygenatorLiquid->GetSubstanceQuantity(m_data.GetSubstances().GetCO2())->GetMass().Increment(-CO2MassChange_g, MassUnit::g);
+      }
+
+      m_cOxygenatorLiquid->Balance(BalanceLiquidBy::Mass);
+
+      // We'll set this output here instead of CalculateOutputs so we don't have to use member variables
+      GetMembraneLungOxygenContribution().SetValue(O2VolumeRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
+      GetMembraneLungCarbonDioxideContribution().SetValue(CO2VolumeRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
+    }
+    else
+    {
+      // Use partial pressure diffusion
+
+      // Set gas circuit parameters
+      double sweepGasFlow_mL_Per_s = settings.GetSweepGasFlow(VolumePerTimeUnit::mL_Per_s);
+      m_pBlenderToOxygenator->GetNextFlowSource().SetValue(sweepGasFlow_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
+      double supplyPressure_mmHg = settings.GetSupplyPressure(PressureUnit::mmHg);
+      m_pAmbientToOxygenator->GetNextPressureSource().SetValue(supplyPressure_mmHg, PressureUnit::mmHg);
+
+      // Blender substances are set in StateChange method
+
+      // Perform diffusion
+      SESubstance* subO2 = &m_data.GetSubstances().GetO2();
+      double diffusingCapacityOfOxygen_mL_Per_s_mmHg = settings.GetOxygenMembraneDiffusingCapacity(VolumePerTimePressureUnit::mL_Per_s_mmHg);
+      double diffusedVolumeO2_mL = MembranePartialPressureGradientDiffusion(*m_cOxygenatorGas, *m_cOxygenatorLiquid, *subO2, diffusingCapacityOfOxygen_mL_Per_s_mmHg, m_data.GetTimeStep_s());
+      if (m_cOxygenatorGas->GetSubstanceQuantity(*subO2)->GetVolume(VolumeUnit::mL) < 0.0 || m_cOxygenatorLiquid->GetSubstanceQuantity(*subO2)->GetMass(MassUnit::ug) < 0.0)
+      {
+        Fatal("Diffusion mass cannot be negative");
+      }
+
+      SESubstance* subCO2 = &m_data.GetSubstances().GetCO2();
+      double diffusingCapacityOfCarbonDioxide_mL_Per_s_mmHg = settings.GetCarbonDioxideMembraneDiffusingCapacity(VolumePerTimePressureUnit::mL_Per_s_mmHg);
+      double diffusedVolumeCO2_mL = MembranePartialPressureGradientDiffusion(*m_cOxygenatorGas, *m_cOxygenatorLiquid, *subCO2, diffusingCapacityOfCarbonDioxide_mL_Per_s_mmHg, m_data.GetTimeStep_s());
+      if (m_cOxygenatorGas->GetSubstanceQuantity(*subCO2)->GetVolume(VolumeUnit::mL) < 0.0 || m_cOxygenatorLiquid->GetSubstanceQuantity(*subCO2)->GetMass(MassUnit::ug) < 0.0)
+      {
+        Fatal("Diffusion mass cannot be negative");
+      }
+
+      m_cOxygenatorGas->Balance(BalanceGasBy::Volume);
+
+      // We'll set this output here instead of CalculateOutputs so we don't have to use member variables
+      GetMembraneLungOxygenContribution().SetValue(diffusedVolumeO2_mL / m_data.GetTimeStep_s(), VolumePerTimeUnit::mL_Per_s);
+      GetMembraneLungCarbonDioxideContribution().SetValue(-diffusedVolumeCO2_mL / m_data.GetTimeStep_s(), VolumePerTimeUnit::mL_Per_s);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -557,6 +728,10 @@ namespace pulse
     GetInletOxygenSaturation().SetValue(m_cInletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
     GetOutletOxygenSaturation().SetValue(m_cOutletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
 
+    double oxygenatorLiquidPressure_mmHg = m_nOxygenatorLiquid->GetNextPressure(PressureUnit::mmHg);
+    double oxygenatorGasPressure_mmHg = m_nOxygenatorGas->GetNextPressure(PressureUnit::mmHg);
+    GetHydraulicTransmembranePressureGradient().SetValue(oxygenatorGasPressure_mmHg - oxygenatorLiquidPressure_mmHg, PressureUnit::mmHg);
+
     // This Hemoglobin Content is the mass of the hemoglobin only, not the hemoglobin and bound gas.
     // So we have to take our 4 Hb species masses and remove the mass of the gas.
     // Step 1) Get the mass of the bound species, which includes the mass of the bound gas.
@@ -572,6 +747,64 @@ namespace pulse
     // Now grab the volume to determine the concentration
     double drainageLimbVolume_dL = m_cDrainageLimb->GetVolume(VolumeUnit::dL);
     GetHemoglobinConcentration().SetValue(totalHemoglobinO2Hemoglobin_g / drainageLimbVolume_dL, MassPerVolumeUnit::g_Per_dL);
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Perform partial pressure diffusion across the membrane.
+  ///
+  /// \details
+  /// This only handles the diffusion of a single substance. This method is called twice, once for O2 
+  /// and once for CO2.
+  //--------------------------------------------------------------------------------------------------
+  double ExtracorporealMembraneOxygenationDeviceModel::MembranePartialPressureGradientDiffusion(SEGasCompartment& pulmonary, SELiquidCompartment& vascular, SESubstance& sub, double diffusingCapacity_mL_Per_s_mmHg, double timestep_s)
+  {
+    SEGasSubstanceQuantity* pSubQ = pulmonary.GetSubstanceQuantity(sub);
+    SELiquidSubstanceQuantity* vSubQ = vascular.GetSubstanceQuantity(sub);
+    if (pSubQ == nullptr || vSubQ == nullptr)
+      throw CommonDataModelException("No Substance Quantity found for substance " + sub.GetName());
+
+    double PressureGradient_mmHg = pSubQ->GetPartialPressure(PressureUnit::mmHg) - vSubQ->GetPartialPressure(PressureUnit::mmHg);
+
+    double DiffusedVolume_mL = PressureGradient_mmHg * diffusingCapacity_mL_Per_s_mmHg * timestep_s;
+    double DiffusedMass_ug = DiffusedVolume_mL * sub.GetDensity(MassPerVolumeUnit::ug_Per_mL);
+
+    //Check to make sure we're not moving more than exists
+    if (SEScalar::IsZero(DiffusedVolume_mL, ZERO_APPROX))
+    {
+      DiffusedVolume_mL = 0.0;
+      DiffusedMass_ug = 0.0;
+    }
+    else if (DiffusedVolume_mL > 0)
+    {
+      //It's moving from pulmonary to vascular
+      double pVolume_mL = pSubQ->GetVolume(VolumeUnit::mL);
+      if (DiffusedVolume_mL > pVolume_mL)
+      {
+        //Move all we can
+        DiffusedVolume_mL = pVolume_mL;
+        DiffusedVolume_mL *= 0.99; //Prevent numerical issues
+        DiffusedMass_ug = DiffusedVolume_mL * sub.GetDensity(MassPerVolumeUnit::ug_Per_mL);
+      }
+    }
+    else
+    {
+      //It's moving from vascular to pulmonary
+      double vMass_ug = vSubQ->GetMass(MassUnit::ug);
+      if (-DiffusedMass_ug > vMass_ug)
+      {
+        //Move all we can
+        DiffusedMass_ug = -vMass_ug;
+        DiffusedMass_ug *= 0.99; //Prevent numerical issues
+        DiffusedVolume_mL = DiffusedMass_ug / sub.GetDensity(MassPerVolumeUnit::ug_Per_mL);
+      }
+    }
+
+    pSubQ->GetVolume().Increment(-DiffusedVolume_mL, VolumeUnit::mL);
+    vSubQ->GetMass().Increment(DiffusedMass_ug, MassUnit::ug);
+    vSubQ->Balance(BalanceLiquidBy::Mass);
+
+    return DiffusedVolume_mL;
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -618,8 +851,20 @@ namespace pulse
   /// The current Pulse implementation has no specific process functionality for the ECMO device.
   /// ECMO processing is currently done as part of the combined circuit methodology.
   //--------------------------------------------------------------------------------------------------
-  void ExtracorporealMembraneOxygenationDeviceModel::Process(bool /*solve_and_transport*/)
+  void ExtracorporealMembraneOxygenationDeviceModel::Process(bool solve_and_transport)
   {
+    // The gas circuit stands alone, the liquid circuit is calculated as part of the cardiovascular circuit
+    if (solve_and_transport)
+    {
+      // Calculate the circuit
+      SEFluidCircuit& ECMOGasCircuit = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceGasCircuit();
+      m_Calculator->Process(ECMOGasCircuit, m_data.GetTimeStep_s());
+
+      // Transport the substances
+      SEGasCompartmentGraph& ECMOGasGraph = m_data.GetCompartments().GetExtracorporealMembraneOxygenationDeviceGasGraph();
+      m_GasTransporter->Transport(ECMOGasGraph, m_data.GetTimeStep_s());
+    }
+
     ComputeExposedModelParameters();
   }
 
@@ -633,8 +878,13 @@ namespace pulse
   /// The ECMO volumes are updated based on the previously calculated nodal analysis.
   /// ECMO postprocessing is currently done as part of the combined circuit methodology.
   //--------------------------------------------------------------------------------------------------
-  void ExtracorporealMembraneOxygenationDeviceModel::PostProcess(bool /*solve_and_transport*/)
+  void ExtracorporealMembraneOxygenationDeviceModel::PostProcess(bool solve_and_transport)
   {
+    if (solve_and_transport)
+    {
+      SEFluidCircuit& ECMOGasCircuit = m_data.GetCircuits().GetExtracorporealMembraneOxygenationDeviceGasCircuit();
+      m_Calculator->PostProcess(ECMOGasCircuit);
+    }
   }
 
   void ExtracorporealMembraneOxygenationDeviceModel::ComputeExposedModelParameters()

@@ -7,6 +7,10 @@
 #include "cdm/properties/SEScalarPressureTimePerVolume.h"
 #include "cdm/properties/SEScalarVolume.h"
 #include "cdm/properties/SEScalarVolumePerTime.h"
+#include "cdm/properties/SEScalarVolumePerTimePressure.h"
+#include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarPressure.h"
+
 #include "cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.h"
 
 SEExtracorporealMembraneOxygenationDeviceSettings::SEExtracorporealMembraneOxygenationDeviceSettings(Logger* logger) : Loggable(logger)
@@ -19,6 +23,13 @@ SEExtracorporealMembraneOxygenationDeviceSettings::SEExtracorporealMembraneOxyge
   m_CarbonDioxideRate = nullptr;
   m_OxygenRate = nullptr;
   
+  // Oxygenator Diffusing Parameters
+  m_CarbonDioxideMembraneDiffusingCapacity = nullptr;
+  m_FractionOfInspiredOxygen = nullptr;
+  m_OxygenMembraneDiffusingCapacity = nullptr;
+  m_SupplyPressure = nullptr;
+  m_SweepGasFlow = nullptr;
+
   m_BagCompound = nullptr;
   m_BagVolume = nullptr;
   m_InfuserRate = nullptr;
@@ -28,10 +39,13 @@ SEExtracorporealMembraneOxygenationDeviceSettings::SEExtracorporealMembraneOxyge
   m_InfuserVolume = nullptr;
   m_InletProbeVolume = nullptr;
   m_OutletProbeVolume = nullptr;
-  m_OxygenatorVolume = nullptr;
+  m_OxygenatorLiquidVolume = nullptr;
   m_PumpVolume = nullptr;
   m_ReturnCannulaVolume = nullptr;
   m_ReturnLimbVolume = nullptr;
+
+  // Gas Volumes
+  m_OxygenatorGasVolume = nullptr;
 
   m_DrainageCannulaResistance = nullptr;
   m_DrainageLimbResistance = nullptr;
@@ -48,6 +62,11 @@ SEExtracorporealMembraneOxygenationDeviceSettings::~SEExtracorporealMembraneOxyg
   SAFE_DELETE(m_PumpFlow)
   SAFE_DELETE(m_CarbonDioxideRate)
   SAFE_DELETE(m_OxygenRate)
+  SAFE_DELETE(m_CarbonDioxideMembraneDiffusingCapacity)
+  SAFE_DELETE(m_FractionOfInspiredOxygen)
+  SAFE_DELETE(m_OxygenMembraneDiffusingCapacity)
+  SAFE_DELETE(m_SupplyPressure)
+  SAFE_DELETE(m_SweepGasFlow)
 
   m_BagCompound = nullptr;
   SAFE_DELETE(m_BagVolume)
@@ -58,10 +77,12 @@ SEExtracorporealMembraneOxygenationDeviceSettings::~SEExtracorporealMembraneOxyg
   SAFE_DELETE(m_InfuserVolume)
   SAFE_DELETE(m_InletProbeVolume)
   SAFE_DELETE(m_OutletProbeVolume)
-  SAFE_DELETE(m_OxygenatorVolume)
+  SAFE_DELETE(m_OxygenatorLiquidVolume)
   SAFE_DELETE(m_PumpVolume)
   SAFE_DELETE(m_ReturnCannulaVolume)
   SAFE_DELETE(m_ReturnLimbVolume)
+
+  SAFE_DELETE(m_OxygenatorGasVolume)
 
   SAFE_DELETE(m_DrainageCannulaResistance)
   SAFE_DELETE(m_DrainageLimbResistance)
@@ -78,6 +99,11 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Clear()
   INVALIDATE_PROPERTY(m_PumpFlow);
   INVALIDATE_PROPERTY(m_CarbonDioxideRate);
   INVALIDATE_PROPERTY(m_OxygenRate);
+  INVALIDATE_PROPERTY(m_CarbonDioxideMembraneDiffusingCapacity);
+  INVALIDATE_PROPERTY(m_FractionOfInspiredOxygen);
+  INVALIDATE_PROPERTY(m_OxygenMembraneDiffusingCapacity);
+  INVALIDATE_PROPERTY(m_SupplyPressure);
+  INVALIDATE_PROPERTY(m_SweepGasFlow);
 
   m_BagCompound = nullptr;
   INVALIDATE_PROPERTY(m_BagVolume);
@@ -88,10 +114,12 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Clear()
   INVALIDATE_PROPERTY(m_InfuserVolume);
   INVALIDATE_PROPERTY(m_InletProbeVolume);
   INVALIDATE_PROPERTY(m_OutletProbeVolume);
-  INVALIDATE_PROPERTY(m_OxygenatorVolume);
+  INVALIDATE_PROPERTY(m_OxygenatorLiquidVolume);
   INVALIDATE_PROPERTY(m_PumpVolume);
   INVALIDATE_PROPERTY(m_ReturnCannulaVolume);
   INVALIDATE_PROPERTY(m_ReturnLimbVolume);
+
+  INVALIDATE_PROPERTY(m_OxygenatorGasVolume);
 
   INVALIDATE_PROPERTY(m_DrainageCannulaResistance);
   INVALIDATE_PROPERTY(m_DrainageLimbResistance);
@@ -126,6 +154,11 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Merge(const SEExtracorpo
   COPY_PROPERTY(PumpFlow);  
   COPY_PROPERTY(CarbonDioxideRate);
   COPY_PROPERTY(OxygenRate);
+  COPY_PROPERTY(CarbonDioxideMembraneDiffusingCapacity);
+  COPY_PROPERTY(FractionOfInspiredOxygen);
+  COPY_PROPERTY(OxygenMembraneDiffusingCapacity);
+  COPY_PROPERTY(SupplyPressure);
+  COPY_PROPERTY(SweepGasFlow);
   
   // I am assuming the from object is coming from within the engine
   // And hence has the same substance manager as this object
@@ -140,10 +173,12 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Merge(const SEExtracorpo
   COPY_PROPERTY(InfuserVolume);
   COPY_PROPERTY(InletProbeVolume);
   COPY_PROPERTY(OutletProbeVolume);
-  COPY_PROPERTY(OxygenatorVolume);
+  COPY_PROPERTY(OxygenatorLiquidVolume);
   COPY_PROPERTY(PumpVolume);
   COPY_PROPERTY(ReturnCannulaVolume);
   COPY_PROPERTY(ReturnLimbVolume);
+
+  COPY_PROPERTY(OxygenatorGasVolume);
 
   COPY_PROPERTY(DrainageCannulaResistance);
   COPY_PROPERTY(DrainageLimbResistance);
@@ -177,6 +212,16 @@ const SEScalar* SEExtracorporealMembraneOxygenationDeviceSettings::GetScalar(con
     return &GetCarbonDioxideRate();
   if (name == "OxygenRate")
     return &GetOxygenRate();
+  if (name == "CarbonDioxideMembraneDiffusingCapacity")
+    return &GetCarbonDioxideMembraneDiffusingCapacity();
+  if (name == "FractionOfInspiredOxygen")
+    return &GetFractionOfInspiredOxygen();
+  if (name == "OxygenMembraneDiffusingCapacity")
+    return &GetOxygenMembraneDiffusingCapacity();
+  if (name == "SupplyPressure")
+    return &GetSupplyPressure();
+  if (name == "SweepGasFlow")
+    return &GetSweepGasFlow();
   if (name == "BagVolume")
     return &GetBagVolume();
   if (name == "InfuserRate")
@@ -191,14 +236,16 @@ const SEScalar* SEExtracorporealMembraneOxygenationDeviceSettings::GetScalar(con
     return &GetInletProbeVolume();
   if (name == "OutletProbeVolume")
     return &GetOutletProbeVolume();
-  if (name == "OxygenatorVolume")
-    return &GetOxygenatorVolume();
+  if (name == "OxygenatorLiquidVolume")
+    return &GetOxygenatorLiquidVolume();
   if (name == "PumpVolume")
     return &GetPumpVolume();
   if (name == "ReturnCannulaVolume")
     return &GetReturnCannulaVolume();
   if (name == "ReturnLimbVolume")
     return &GetReturnLimbVolume();
+  if (name == "OxygenatorGasVolume")
+    return &GetOxygenatorGasVolume();
   if (name == "DrainageCannulaResistance")
     return &GetDrainageCannulaResistance();
   if (name == "DrainageLimbResistance")
@@ -210,7 +257,6 @@ const SEScalar* SEExtracorporealMembraneOxygenationDeviceSettings::GetScalar(con
   if (name == "ReturnLimbResistance")
     return &GetReturnLimbResistance();
 
-  // I did not support for getting a specific concentration scalars due to lack of coffee
   return nullptr;
 }
 
@@ -289,6 +335,91 @@ double SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenRate(const Vo
   if (m_OxygenRate == nullptr)
     return SEScalar::dNaN();
   return m_OxygenRate->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasCarbonDioxideMembraneDiffusingCapacity() const
+{
+  return m_CarbonDioxideMembraneDiffusingCapacity == nullptr ? false : m_CarbonDioxideMembraneDiffusingCapacity->IsValid();
+}
+SEScalarVolumePerTimePressure& SEExtracorporealMembraneOxygenationDeviceSettings::GetCarbonDioxideMembraneDiffusingCapacity()
+{
+  if (m_CarbonDioxideMembraneDiffusingCapacity == nullptr)
+    m_CarbonDioxideMembraneDiffusingCapacity = new SEScalarVolumePerTimePressure();
+  return *m_CarbonDioxideMembraneDiffusingCapacity;
+}
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetCarbonDioxideMembraneDiffusingCapacity(const VolumePerTimePressureUnit& unit) const
+{
+  if (m_CarbonDioxideMembraneDiffusingCapacity == nullptr)
+    return SEScalar::dNaN();
+  return m_CarbonDioxideMembraneDiffusingCapacity->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasFractionOfInspiredOxygen() const
+{
+  return m_FractionOfInspiredOxygen == nullptr ? false : m_FractionOfInspiredOxygen->IsValid();
+}
+SEScalar0To1& SEExtracorporealMembraneOxygenationDeviceSettings::GetFractionOfInspiredOxygen()
+{
+  if (m_FractionOfInspiredOxygen == nullptr)
+    m_FractionOfInspiredOxygen = new SEScalar0To1();
+  return *m_FractionOfInspiredOxygen;
+}
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetFractionOfInspiredOxygen() const
+{
+  if (m_FractionOfInspiredOxygen == nullptr)
+    return SEScalar::dNaN();
+  return m_FractionOfInspiredOxygen->GetValue();
+}
+
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasOxygenMembraneDiffusingCapacity() const
+{
+  return m_OxygenMembraneDiffusingCapacity == nullptr ? false : m_OxygenMembraneDiffusingCapacity->IsValid();
+}
+SEScalarVolumePerTimePressure& SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenMembraneDiffusingCapacity()
+{
+  if (m_OxygenMembraneDiffusingCapacity == nullptr)
+    m_OxygenMembraneDiffusingCapacity = new SEScalarVolumePerTimePressure();
+  return *m_OxygenMembraneDiffusingCapacity;
+}
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenMembraneDiffusingCapacity(const VolumePerTimePressureUnit& unit) const
+{
+  if (m_OxygenMembraneDiffusingCapacity == nullptr)
+    return SEScalar::dNaN();
+  return m_OxygenMembraneDiffusingCapacity->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasSupplyPressure() const
+{
+  return m_SupplyPressure == nullptr ? false : m_SupplyPressure->IsValid();
+}
+SEScalarPressure& SEExtracorporealMembraneOxygenationDeviceSettings::GetSupplyPressure()
+{
+  if (m_SupplyPressure == nullptr)
+    m_SupplyPressure = new SEScalarPressure();
+  return *m_SupplyPressure;
+}
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetSupplyPressure(const PressureUnit& unit) const
+{
+  if (m_SupplyPressure == nullptr)
+    return SEScalar::dNaN();
+  return m_SupplyPressure->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasSweepGasFlow() const
+{
+  return m_SweepGasFlow == nullptr ? false : m_SweepGasFlow->IsValid();
+}
+SEScalarVolumePerTime& SEExtracorporealMembraneOxygenationDeviceSettings::GetSweepGasFlow()
+{
+  if (m_SweepGasFlow == nullptr)
+    m_SweepGasFlow = new SEScalarVolumePerTime();
+  return *m_SweepGasFlow;
+}
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetSweepGasFlow(const VolumePerTimeUnit& unit) const
+{
+  if (m_SweepGasFlow == nullptr)
+    return SEScalar::dNaN();
+  return m_SweepGasFlow->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDeviceSettings::HasBagCompound() const
@@ -427,21 +558,21 @@ double SEExtracorporealMembraneOxygenationDeviceSettings::GetOutletProbeVolume(c
   return m_OutletProbeVolume->GetValue(unit);
 }
 
-bool SEExtracorporealMembraneOxygenationDeviceSettings::HasOxygenatorVolume() const
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasOxygenatorLiquidVolume() const
 {
-  return m_OxygenatorVolume == nullptr ? false : m_OxygenatorVolume->IsValid();
+  return m_OxygenatorLiquidVolume == nullptr ? false : m_OxygenatorLiquidVolume->IsValid();
 }
-SEScalarVolume& SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenatorVolume()
+SEScalarVolume& SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenatorLiquidVolume()
 {
-  if (m_OxygenatorVolume == nullptr)
-    m_OxygenatorVolume = new SEScalarVolume();
-  return *m_OxygenatorVolume;
+  if (m_OxygenatorLiquidVolume == nullptr)
+    m_OxygenatorLiquidVolume = new SEScalarVolume();
+  return *m_OxygenatorLiquidVolume;
 }
-double SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenatorVolume(const VolumeUnit& unit) const
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenatorLiquidVolume(const VolumeUnit& unit) const
 {
-  if (m_OxygenatorVolume == nullptr)
+  if (m_OxygenatorLiquidVolume == nullptr)
     return SEScalar::dNaN();
-  return m_OxygenatorVolume->GetValue(unit);
+  return m_OxygenatorLiquidVolume->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDeviceSettings::HasPumpVolume() const
@@ -493,6 +624,23 @@ double SEExtracorporealMembraneOxygenationDeviceSettings::GetReturnLimbVolume(co
   if (m_ReturnLimbVolume == nullptr)
     return SEScalar::dNaN();
   return m_ReturnLimbVolume->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasOxygenatorGasVolume() const
+{
+  return m_OxygenatorGasVolume == nullptr ? false : m_OxygenatorGasVolume->IsValid();
+}
+SEScalarVolume& SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenatorGasVolume()
+{
+  if (m_OxygenatorGasVolume == nullptr)
+    m_OxygenatorGasVolume = new SEScalarVolume();
+  return *m_OxygenatorGasVolume;
+}
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenatorGasVolume(const VolumeUnit& unit) const
+{
+  if (m_OxygenatorGasVolume == nullptr)
+    return SEScalar::dNaN();
+  return m_OxygenatorGasVolume->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDeviceSettings::HasDrainageCannulaResistance() const
@@ -579,4 +727,3 @@ double SEExtracorporealMembraneOxygenationDeviceSettings::GetReturnLimbResistanc
     return SEScalar::dNaN();
   return m_ReturnLimbResistance->GetValue(unit);
 }
-

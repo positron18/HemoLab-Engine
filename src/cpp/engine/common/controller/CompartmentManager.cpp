@@ -77,6 +77,7 @@ namespace pulse
     m_CardiovascularGraph = nullptr;
     m_RenalGraph = nullptr;
     m_ExtracorporealMembraneOxygenationDeviceGraph = nullptr;
+    m_ExtracorporealMembraneOxygenationDeviceGasGraph = nullptr;
     m_RespiratoryGraph = nullptr;
     m_AnesthesiaMachineGraph = nullptr;
     m_BagValveMaskGraph = nullptr;
@@ -359,6 +360,11 @@ for (const std::string& name : pulse::bin##Compartment::GetValues()) \
     {
       Error("Could not find required Graph " + std::string(pulse::Graph::ExtracorporealMembraneOxygenationDevice));
     }
+    m_ExtracorporealMembraneOxygenationDeviceGasGraph = GetGasGraph(pulse::Graph::ExtracorporealMembraneOxygenationDeviceGas);
+    if (m_ExtracorporealMembraneOxygenationDeviceGasGraph == nullptr)
+    {
+      Error("Could not find required Graph " + std::string(pulse::Graph::ExtracorporealMembraneOxygenationDeviceGas));
+    }
     m_RespiratoryGraph = GetGasGraph(pulse::Graph::Respiratory);
     if (m_RespiratoryGraph == nullptr)
     {
@@ -506,6 +512,12 @@ for (const std::string& name : pulse::bin##Compartment::GetValues()) \
     if (m_ExtracorporealMembraneOxygenationDeviceGraph == nullptr)
       m_ExtracorporealMembraneOxygenationDeviceGraph = &CreateLiquidGraph(pulse::Graph::ExtracorporealMembraneOxygenationDevice);
     return *m_ExtracorporealMembraneOxygenationDeviceGraph;
+  }
+  SEGasCompartmentGraph& CompartmentManager::GetExtracorporealMembraneOxygenationDeviceGasGraph()
+  {
+    if (m_ExtracorporealMembraneOxygenationDeviceGasGraph == nullptr)
+      m_ExtracorporealMembraneOxygenationDeviceGasGraph = &CreateGasGraph(pulse::Graph::ExtracorporealMembraneOxygenationDeviceGas);
+    return *m_ExtracorporealMembraneOxygenationDeviceGasGraph;
   }
   SEGasCompartmentGraph& CompartmentManager::GetActiveRespiratoryGraph()
   {

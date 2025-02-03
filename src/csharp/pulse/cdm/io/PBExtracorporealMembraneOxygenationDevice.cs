@@ -29,11 +29,23 @@ namespace Pulse.CDM
       if (src.PumpFlow != null)
         PBProperty.Load(src.PumpFlow, dst.GetPumpFlow());
 
-      // Oxygenator
+      // Oxygenator Rates
       if (src.CarbonDioxideRate != null)
         PBProperty.Load(src.CarbonDioxideRate, dst.GetCarbonDioxideRate());
       if (src.OxygenRate != null)
         PBProperty.Load(src.OxygenRate, dst.GetOxygenRate());
+
+      // Oxygenator Diffusing Parameters
+      if (src.CarbonDioxideMembraneDiffusingCapacity != null)
+        PBProperty.Load(src.CarbonDioxideMembraneDiffusingCapacity, dst.GetCarbonDioxideMembraneDiffusingCapacity());
+      if (src.FractionOfInspiredOxygen != null)
+        PBProperty.Load(src.FractionOfInspiredOxygen, dst.GetFractionOfInspiredOxygen());
+      if (src.OxygenMembraneDiffusingCapacity != null)
+        PBProperty.Load(src.OxygenMembraneDiffusingCapacity, dst.GetOxygenMembraneDiffusingCapacity());
+      if (src.SupplyPressure != null)
+        PBProperty.Load(src.SupplyPressure, dst.GetSupplyPressure());
+      if (src.SweepGasFlow != null)
+        PBProperty.Load(src.SweepGasFlow, dst.GetSweepGasFlow());
 
       // Fluid Administration
       if (!string.IsNullOrEmpty(src.BagCompound))
@@ -54,14 +66,18 @@ namespace Pulse.CDM
         PBProperty.Load(src.InletProbeVolume, dst.GetInletProbeVolume());
       if (src.OutletProbeVolume != null)
         PBProperty.Load(src.OutletProbeVolume, dst.GetOutletProbeVolume());
-      if (src.OxygenatorVolume != null)
-        PBProperty.Load(src.OxygenatorVolume, dst.GetOxygenatorVolume());
+      if (src.OxygenatorLiquidVolume != null)
+        PBProperty.Load(src.OxygenatorLiquidVolume, dst.GetOxygenatorLiquidVolume());
       if (src.PumpVolume != null)
         PBProperty.Load(src.PumpVolume, dst.GetPumpVolume());
       if (src.ReturnCannulaVolume != null)
         PBProperty.Load(src.ReturnCannulaVolume, dst.GetReturnCannulaVolume());
       if (src.ReturnLimbVolume != null)
         PBProperty.Load(src.ReturnLimbVolume, dst.GetReturnLimbVolume());
+
+      // Gas Volumes
+      if (src.OxygenatorGasVolume != null)
+        PBProperty.Load(src.OxygenatorGasVolume, dst.GetOxygenatorGasVolume());
 
       // Resistances
       if (src.DrainageCannulaResistance != null)
@@ -93,11 +109,23 @@ namespace Pulse.CDM
       if (src.HasPumpFlow())
         dst.PumpFlow = PBProperty.Unload(src.GetPumpFlow());
 
-      // Oxygenator
+      // Oxygenator Rates
       if (src.HasCarbonDioxideRate())
         dst.CarbonDioxideRate = PBProperty.Unload(src.GetCarbonDioxideRate());
       if (src.HasOxygenRate())
         dst.OxygenRate = PBProperty.Unload(src.GetOxygenRate());
+
+      // Oxygenator Diffusing Parameters
+      if (src.HasCarbonDioxideMembraneDiffusingCapacity())
+        dst.CarbonDioxideMembraneDiffusingCapacity = PBProperty.Unload(src.GetCarbonDioxideMembraneDiffusingCapacity());
+      if (src.HasFractionOfInspiredOxygen())
+        dst.FractionOfInspiredOxygen = PBProperty.Unload(src.GetFractionOfInspiredOxygen());
+      if (src.HasOxygenMembraneDiffusingCapacity())
+        dst.OxygenMembraneDiffusingCapacity = PBProperty.Unload(src.GetOxygenMembraneDiffusingCapacity());
+      if (src.HasSupplyPressure())
+        dst.SupplyPressure = PBProperty.Unload(src.GetSupplyPressure());
+      if (src.HasSweepGasFlow())
+        dst.SweepGasFlow = PBProperty.Unload(src.GetSweepGasFlow());
 
       // Fluid Administration
       if (src.HasBagCompound())
@@ -118,14 +146,18 @@ namespace Pulse.CDM
         dst.InletProbeVolume = PBProperty.Unload(src.GetInletProbeVolume());
       if (src.HasOutletProbeVolume())
         dst.OutletProbeVolume = PBProperty.Unload(src.GetOutletProbeVolume());
-      if (src.HasOxygenatorVolume())
-        dst.OxygenatorVolume = PBProperty.Unload(src.GetOxygenatorVolume());
+      if (src.HasOxygenatorLiquidVolume())
+        dst.OxygenatorLiquidVolume = PBProperty.Unload(src.GetOxygenatorLiquidVolume());
       if (src.HasPumpVolume())
         dst.PumpVolume = PBProperty.Unload(src.GetPumpVolume());
       if (src.HasReturnCannulaVolume())
         dst.ReturnCannulaVolume = PBProperty.Unload(src.GetReturnCannulaVolume());
       if (src.HasReturnLimbVolume())
         dst.ReturnLimbVolume = PBProperty.Unload(src.GetReturnLimbVolume());
+
+      // Gas Volumes
+      if (src.HasOxygenatorGasVolume())
+        dst.OxygenatorGasVolume = PBProperty.Unload(src.GetOxygenatorGasVolume());
 
       // Resistances
       if (src.HasDrainageCannulaResistance())

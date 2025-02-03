@@ -18,6 +18,7 @@ SEExtracorporealMembraneOxygenationDevice::SEExtracorporealMembraneOxygenationDe
   m_HemoglobinConcentration = nullptr;
   m_InletOxygenSaturation = nullptr;
   m_InletPressure = nullptr;
+  m_HydraulicTransmembranePressureGradient = nullptr;
   m_MembraneLungOxygenContribution = nullptr;
   m_MembraneLungCarbonDioxideContribution = nullptr;
   m_OutletOxygenSaturation = nullptr;
@@ -35,6 +36,7 @@ SEExtracorporealMembraneOxygenationDevice::~SEExtracorporealMembraneOxygenationD
   SAFE_DELETE(m_HemoglobinConcentration);
   SAFE_DELETE(m_InletOxygenSaturation);
   SAFE_DELETE(m_InletPressure);
+  SAFE_DELETE(m_HydraulicTransmembranePressureGradient);
   SAFE_DELETE(m_MembraneLungOxygenContribution);
   SAFE_DELETE(m_MembraneLungCarbonDioxideContribution);
   SAFE_DELETE(m_OutletOxygenSaturation);
@@ -54,6 +56,7 @@ void SEExtracorporealMembraneOxygenationDevice::Clear()
   INVALIDATE_PROPERTY(m_HemoglobinConcentration);
   INVALIDATE_PROPERTY(m_InletOxygenSaturation);
   INVALIDATE_PROPERTY(m_InletPressure);
+  INVALIDATE_PROPERTY(m_HydraulicTransmembranePressureGradient);
   INVALIDATE_PROPERTY(m_MembraneLungOxygenContribution);
   INVALIDATE_PROPERTY(m_MembraneLungCarbonDioxideContribution);
   INVALIDATE_PROPERTY(m_OutletOxygenSaturation);
@@ -72,6 +75,7 @@ void SEExtracorporealMembraneOxygenationDevice::TurnOff()
   ZERO_UNIT_SCALAR(m_HemoglobinConcentration);
   ZERO_SCALAR(m_InletOxygenSaturation);
   ZERO_UNIT_SCALAR(m_InletPressure);
+  ZERO_UNIT_SCALAR(m_HydraulicTransmembranePressureGradient);
   ZERO_UNIT_SCALAR(m_MembraneLungOxygenContribution);
   ZERO_UNIT_SCALAR(m_MembraneLungCarbonDioxideContribution);
   ZERO_SCALAR(m_OutletOxygenSaturation);
@@ -96,6 +100,8 @@ const SEScalar* SEExtracorporealMembraneOxygenationDevice::GetScalar(const std::
     return &GetInletOxygenSaturation();
   if (name.compare("InletPressure") == 0)
     return &GetInletPressure();
+  if (name.compare("HydraulicTransmembranePressureGradient") == 0)
+    return &GetHydraulicTransmembranePressureGradient();
   if (name.compare("MembraneLungOxygenContribution") == 0)
     return &GetMembraneLungOxygenContribution();
   if (name.compare("MembraneLungCarbonDioxideContribution") == 0)
@@ -210,6 +216,23 @@ double SEExtracorporealMembraneOxygenationDevice::GetInletPressure(const Pressur
   if (m_InletPressure == nullptr)
     return SEScalar::dNaN();
   return m_InletPressure->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDevice::HasHydraulicTransmembranePressureGradient() const
+{
+  return m_HydraulicTransmembranePressureGradient == nullptr ? false : m_HydraulicTransmembranePressureGradient->IsValid();
+}
+SEScalarPressure& SEExtracorporealMembraneOxygenationDevice::GetHydraulicTransmembranePressureGradient()
+{
+  if (m_HydraulicTransmembranePressureGradient == nullptr)
+    m_HydraulicTransmembranePressureGradient = new SEScalarPressure();
+  return *m_HydraulicTransmembranePressureGradient;
+}
+double SEExtracorporealMembraneOxygenationDevice::GetHydraulicTransmembranePressureGradient(const PressureUnit& unit) const
+{
+  if (m_HydraulicTransmembranePressureGradient == nullptr)
+    return SEScalar::dNaN();
+  return m_HydraulicTransmembranePressureGradient->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDevice::HasMembraneLungOxygenContribution() const
