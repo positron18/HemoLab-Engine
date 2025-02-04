@@ -336,7 +336,7 @@ namespace pulse
     {
       Fatal("Cannot set FractionOfInspiredOxygen and OxygenRate at the same time");
     }
-    else if (!settings.HasFractionOfInspiredOxygen())
+    else if (!usingRates && !settings.HasFractionOfInspiredOxygen())
     {
       settings.GetFractionOfInspiredOxygen().SetValue(1.0); // ECMO often provides 100% O2
       Warning("FractionOfInspiredOxygen not provided an initial value, defaulting to 1.0 (100%)");
@@ -346,7 +346,7 @@ namespace pulse
     {
       Fatal("Cannot set OxygenMembraneDiffusingCapacity and OxygenRate at the same time");
     }
-    else if (!settings.HasOxygenMembraneDiffusingCapacity())
+    else if (!usingRates && !settings.HasOxygenMembraneDiffusingCapacity())
     {
       settings.GetOxygenMembraneDiffusingCapacity().SetValue(5.0, VolumePerTimePressureUnit::mL_Per_s_mmHg);
       Warning("OxygenMembraneDiffusingCapacity not provided an initial value, defaulting to 5.0 mL/s/mmHg");
@@ -356,7 +356,7 @@ namespace pulse
     {
       Fatal("Cannot set CarbonDioxideMembraneDiffusingCapacity and CarbonDioxideRate at the same time");
     }
-    else if (!settings.HasCarbonDioxideMembraneDiffusingCapacity())
+    else if (!usingRates && !settings.HasCarbonDioxideMembraneDiffusingCapacity())
     {
       settings.GetCarbonDioxideMembraneDiffusingCapacity().SetValue(10.0, VolumePerTimePressureUnit::mL_Per_s_mmHg);
       Warning("CarbonDioxideMembraneDiffusingCapacity not provided an initial value, defaulting to 10.0 mL/s/mmHg");
