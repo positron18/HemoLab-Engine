@@ -153,15 +153,41 @@
       "ExtracorporealMembraneOxygenationDeviceConfiguration": {
         "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
               "Comment": "Attach the ECMO device from right to left leg" }}} ,
+        "MergeType": "Append",
         "Settings": {
           "InletLocation": "RightFemoralVein",
-          "OutletLocation": "LeftFemoralVein",
+          "OutletLocation": "LeftFemoralVein"
+        }
+      }
+    }
+  }, {
+    "AdvanceTime": {
+      "Time": {
+        "ScalarTime": {
+          "Value": 5.0,
+          "Unit": "s"
+        }
+      }
+    }
+  }, {
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "" }}} ,
+        "MergeType": "Append",
+        "Settings": {
+          "InletLocation": "LeftSubclavianVein",
+          "OutletLocation": "CarotidArtery",
           "BagCompound": "Saline",
           "BagVolume": { "ScalarVolume": { "Value": 500.0, "Unit": "mL" } },
           "PumpFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "mL/s" } },
-          "CarbonDioxideRate": { "ScalarVolumePerTime": { "Value": 150, "Unit": "mL/min" } },
-          "OxygenRate": { "ScalarVolumePerTime": { "Value": 200, "Unit": "mL/min" } },
-          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.2, "Unit": "L/min" } }
+          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.2, "Unit": "L/min" } },
+          "FractionOfInspiredOxygen": { "Scalar0To1": { "Value": 0.8 } },
+          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 3.0, "Unit": "L/s mmHg" } },
+          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "L/s mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 20.0, "Unit": "cmH2O" } },
+          "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 0.5, "Unit": "L/s" } },
+          "OxygenatorGasVolume": { "ScalarVolume": { "Value": 1.0, "Unit": "L" } }
         }
       }
     }
@@ -179,6 +205,7 @@
       "ExtracorporealMembraneOxygenationDeviceConfiguration": {
         "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
               "Comment": "Attach the ECMO device from right leg to jugular" }}} ,
+        "MergeType": "Replace",
         "Settings": {
           "InletLocation": "RightFemoralVein",
           "OutletLocation": "InternalJugular",

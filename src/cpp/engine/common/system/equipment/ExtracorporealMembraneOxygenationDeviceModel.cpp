@@ -103,8 +103,8 @@ namespace pulse
     m_nOutletConnection = nullptr;
 
     // Gas Nodes
-    SEFluidCircuitNode* m_nBlender;
-    SEFluidCircuitNode* m_nOxygenatorGas;
+    m_nBlender = nullptr;
+    m_nOxygenatorGas = nullptr;
 
     // Liquid Paths
     m_pDrainageCannulaToDrainageLimb = nullptr;
@@ -396,24 +396,28 @@ namespace pulse
         subQ->SetToZero();
       }
 
-      SESubstance O2 = m_data.GetSubstances().GetO2();
-      SESubstance CO2 = m_data.GetSubstances().GetCO2();
-      SESubstance N2 = m_data.GetSubstances().GetN2();
+      SESubstance* O2 = &m_data.GetSubstances().GetO2();
+      SESubstance* CO2 = &m_data.GetSubstances().GetCO2();
+      SESubstance* N2 = &m_data.GetSubstances().GetN2();
 
-      double CO2Fraction = m_Environment->GetSubstanceQuantity(CO2)->GetVolumeFraction().GetValue();
+      double CO2Fraction = m_Environment->GetSubstanceQuantity(*CO2)->GetVolumeFraction().GetValue();
       double O2Fraction = settings.GetFractionOfInspiredOxygen().GetValue();
       if (O2Fraction + CO2Fraction > 1.0)
       {
         O2Fraction = 1.0 - CO2Fraction;
       }
-      double N2Fraction = 1.0 - O2Fraction - CO2Fraction;
+      O2Fraction = LIMIT(O2Fraction, 0.0, 1.0);
+      CO2Fraction = LIMIT(CO2Fraction, 0.0, 1.0);
 
-      m_cBlender->GetSubstanceQuantity(O2)->GetVolumeFraction().SetValue(O2Fraction);
-      m_cOxygenatorGas->GetSubstanceQuantity(O2)->GetVolumeFraction().SetValue(O2Fraction);
-      m_cBlender->GetSubstanceQuantity(CO2)->GetVolumeFraction().SetValue(CO2Fraction);
-      m_cOxygenatorGas->GetSubstanceQuantity(CO2)->GetVolumeFraction().SetValue(CO2Fraction);
-      m_cBlender->GetSubstanceQuantity(N2)->GetVolumeFraction().SetValue(N2Fraction);
-      m_cOxygenatorGas->GetSubstanceQuantity(N2)->GetVolumeFraction().SetValue(N2Fraction);
+      double N2Fraction = 1.0 - O2Fraction - CO2Fraction;
+      N2Fraction = LIMIT(N2Fraction, 0.0, 1.0);
+
+      m_cBlender->GetSubstanceQuantity(*O2)->GetVolumeFraction().SetValue(O2Fraction);
+      m_cOxygenatorGas->GetSubstanceQuantity(*O2)->GetVolumeFraction().SetValue(O2Fraction);
+      m_cBlender->GetSubstanceQuantity(*CO2)->GetVolumeFraction().SetValue(CO2Fraction);
+      m_cOxygenatorGas->GetSubstanceQuantity(*CO2)->GetVolumeFraction().SetValue(CO2Fraction);
+      m_cBlender->GetSubstanceQuantity(*N2)->GetVolumeFraction().SetValue(N2Fraction);
+      m_cOxygenatorGas->GetSubstanceQuantity(*N2)->GetVolumeFraction().SetValue(N2Fraction);
 
       m_cBlender->Balance(BalanceGasBy::VolumeFraction);
       m_cOxygenatorGas->Balance(BalanceGasBy::VolumeFraction);
