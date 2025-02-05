@@ -56,9 +56,9 @@ namespace HowTo_ExtracorporealMembraneOxygenationDevice
       settings.GetPumpFlow().SetValue(4.5, VolumePerTimeUnit.L_Per_min);
       settings.GetOxygenRate().SetValue(250, VolumePerTimeUnit.mL_Per_min);
       settings.GetCarbonDioxideRate().SetValue(200, VolumePerTimeUnit.mL_Per_min);
+      settings.SetBagCompound("Blood");
       settings.GetBagVolume().SetValue(500, VolumeUnit.mL);
       settings.GetInfuserRate().SetValue(100.0, VolumePerTimeUnit.mL_Per_hr);
-      settings.SetSubstanceCompound("Blood");
 
       pulse.ProcessAction(cfg);
 
@@ -73,7 +73,7 @@ namespace HowTo_ExtracorporealMembraneOxygenationDevice
       settings.GetPumpFlow().SetValue(1.0, VolumePerTimeUnit.L_Per_min);
       settings.GetOxygenRate().SetValue(100, VolumePerTimeUnit.mL_Per_min);
       settings.GetCarbonDioxideRate().SetValue(50, VolumePerTimeUnit.mL_Per_min);
-      settings.SetSubstanceCompound("Saline");
+      settings.SetBagCompound("Saline");
 
       pulse.ProcessAction(cfg);
 

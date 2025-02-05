@@ -72,22 +72,30 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
     # Make sure destination dir exists
     dest_dir.mkdir(parents=True, exist_ok=True)
 
+    # The maximum amount of time for each monitor type
+    # If we reset the start time to 0 (which should only be for the landing monitor)
+    # That's fine, we will just plot what we have (i.e. the full scenario data)
     vitals_monitor_timeframe_s = 15.
     ventilator_timeframe_s = 15.
-    landing_monitor_timeframe_s = 2. * 60. * 60. #2 hours
+    landing_monitor_timeframe_s = 2. * 60. * 60.  # 2 hours
     for idx, end_time_s in enumerate(times_s):
         if vitals:
+            out_file = dest_dir / f"{filename_prefix}vitals_monitor_{idx + 1}.jpg"
             start_time_s = end_time_s - vitals_monitor_timeframe_s
             if start_time_s < 0:
-                _pulse_logger.warning("Full vitals monitor timeframe not possible, restricting start time to 0")
+                _pulse_logger.warning(f"Full vitals monitor timeframe ({vitals_monitor_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
                 start_time_s = 0.
-            out_file = dest_dir / f"{filename_prefix}vitals_monitor_{idx+1}.jpg"
             create_vitals_monitor_image(csv_file, start_time_s, end_time_s, out_file)
 
         if ventilator:
+            out_file = dest_dir / f"{filename_prefix}ventilator_monitor_{idx + 1}.jpg"
             start_time_s = end_time_s - ventilator_timeframe_s
             if start_time_s < 0:
-                _pulse_logger.warning("Full ventilator monitor timeframe not possible, restricting start time to 0")
+                _pulse_logger.warning(f"Full ventilator monitor timeframe ({ventilator_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
                 start_time_s = 0.
             
             # Create temporary files for individual components
@@ -110,11 +118,13 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
             temp_loops_file.unlink(missing_ok=True)
 
         if landing:
+            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
             start_time_s = end_time_s - landing_monitor_timeframe_s
             if start_time_s < 0:
-                _pulse_logger.warning("Full landing monitor timeframe not possible, restricting start time to 0")
+                _pulse_logger.warning(f"Full landing monitor timeframe ({landing_monitor_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
                 start_time_s = 0.
-            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx+1}.jpg"
             create_landing_monitor_image(csv_file, start_time_s, end_time_s, out_file)
 
     if benchmark:
