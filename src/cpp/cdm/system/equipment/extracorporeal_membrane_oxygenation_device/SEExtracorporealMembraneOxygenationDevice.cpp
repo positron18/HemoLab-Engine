@@ -23,6 +23,7 @@ SEExtracorporealMembraneOxygenationDevice::SEExtracorporealMembraneOxygenationDe
   m_MembraneLungCarbonDioxideContribution = nullptr;
   m_OutletOxygenSaturation = nullptr;
   m_OutletPressure = nullptr;
+  m_SweepGasFlow = nullptr;
   m_TransmembranePressureGradient = nullptr;
 
   m_Settings = nullptr;
@@ -41,6 +42,7 @@ SEExtracorporealMembraneOxygenationDevice::~SEExtracorporealMembraneOxygenationD
   SAFE_DELETE(m_MembraneLungCarbonDioxideContribution);
   SAFE_DELETE(m_OutletOxygenSaturation);
   SAFE_DELETE(m_OutletPressure);
+  SAFE_DELETE(m_SweepGasFlow);
   SAFE_DELETE(m_TransmembranePressureGradient);
 
   SAFE_DELETE(m_Settings);
@@ -61,6 +63,7 @@ void SEExtracorporealMembraneOxygenationDevice::Clear()
   INVALIDATE_PROPERTY(m_MembraneLungCarbonDioxideContribution);
   INVALIDATE_PROPERTY(m_OutletOxygenSaturation);
   INVALIDATE_PROPERTY(m_OutletPressure);
+  INVALIDATE_PROPERTY(m_SweepGasFlow);
   INVALIDATE_PROPERTY(m_TransmembranePressureGradient);
 
   if (m_Settings)
@@ -80,6 +83,7 @@ void SEExtracorporealMembraneOxygenationDevice::TurnOff()
   ZERO_UNIT_SCALAR(m_MembraneLungCarbonDioxideContribution);
   ZERO_SCALAR(m_OutletOxygenSaturation);
   ZERO_UNIT_SCALAR(m_OutletPressure);
+  ZERO_UNIT_SCALAR(m_SweepGasFlow);
   ZERO_UNIT_SCALAR(m_TransmembranePressureGradient);
 
   if (m_Settings)
@@ -110,6 +114,8 @@ const SEScalar* SEExtracorporealMembraneOxygenationDevice::GetScalar(const std::
     return &GetOutletOxygenSaturation();
   if (name.compare("OutletPressure") == 0)
     return &GetOutletPressure();
+  if (name.compare("SweepGasFlow") == 0)
+    return &GetSweepGasFlow();
   if (name.compare("TransmembranePressureGradient") == 0)
     return &GetTransmembranePressureGradient();
 
@@ -301,6 +307,23 @@ double SEExtracorporealMembraneOxygenationDevice::GetOutletPressure(const Pressu
   if (m_OutletPressure == nullptr)
     return SEScalar::dNaN();
   return m_OutletPressure->GetValue(unit);
+}
+
+bool SEExtracorporealMembraneOxygenationDevice::HasSweepGasFlow() const
+{
+  return m_SweepGasFlow == nullptr ? false : m_SweepGasFlow->IsValid();
+}
+SEScalarVolumePerTime& SEExtracorporealMembraneOxygenationDevice::GetSweepGasFlow()
+{
+  if (m_SweepGasFlow == nullptr)
+    m_SweepGasFlow = new SEScalarVolumePerTime();
+  return *m_SweepGasFlow;
+}
+double SEExtracorporealMembraneOxygenationDevice::GetSweepGasFlow(const VolumePerTimeUnit& unit) const
+{
+  if (m_SweepGasFlow == nullptr)
+    return SEScalar::dNaN();
+  return m_SweepGasFlow->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDevice::HasTransmembranePressureGradient() const

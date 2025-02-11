@@ -15,6 +15,7 @@
   },
   "DataRequestFile": [
     "StandardDataRequests.json",
+    "RespiratoryDataRequests.json",
     "ECMODataRequests.json"
   ],
   "DataRequestManager": {
@@ -53,12 +54,25 @@
       { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
       { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
 
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "InFlow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "OutFlow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "Volume", "Unit": "mL" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "Pressure", "Unit": "mmHg" },
-      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
-      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "SubstanceName": "Oxygen", "PropertyName": "VolumeFraction" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBlender", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBlender", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBlender", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBlender", "SubstanceName": "Oxygen", "PropertyName": "VolumeFraction" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBlender", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction" },
 
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "InFlow", "Unit": "mL/s" },
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "OutFlow", "Unit": "mL/s" },
@@ -149,20 +163,47 @@
       }
     }
   }, {
-   "EquipmentAction": {
+    "EquipmentAction": {
       "ExtracorporealMembraneOxygenationDeviceConfiguration": {
         "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
-        "Comment": "Attach the VA ECMO device." }}},
-        "Settings":
-        {
+              "Comment": "" }}} ,
+        "MergeType": "Append",
+        "Settings": {
           "InletLocation": "LeftFemoralVein",
           "OutletLocation": "InternalJugular",
-          "PumpFlow": { "ScalarVolumePerTime": { "Value": 3, "Unit": "L/min" } },
-          "CarbonDioxideRate": { "ScalarVolumePerTime": { "Value": 150, "Unit": "mL/min" } },
-          "OxygenRate": { "ScalarVolumePerTime": { "Value": 200, "Unit": "mL/min" } },
-          "BagCompound": "Saline" ,
-          "BagVolume": { "ScalarVolume": { "Value": 500, "Unit": "mL" } },
-          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.0, "Unit": "L/min" } }
+          "PumpFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } },
+          "FractionOfInspiredOxygen": { "Scalar0To1": { "Value": 1.0 } },
+          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
+          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "mL/min mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 50.0, "Unit": "mmHg" } },
+          "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "L/min" } }
+        }
+      }
+    }
+  }, {
+    "AdvanceTime": {
+      "Time": {
+        "ScalarTime": {
+          "Value": 10.0,
+          "Unit": "min"
+        }
+      }
+    }
+  }, {
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "" }}} ,
+        "MergeType": "Append",
+        "Settings": {
+          "InletLocation": "LeftFemoralVein",
+          "OutletLocation": "InternalJugular",
+          "PumpFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } },
+          "FractionOfInspiredOxygen": { "Scalar0To1": { "Value": 1.0 } },
+          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 30.0, "Unit": "mL/min mmHg" } },
+          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 8.0, "Unit": "mL/min mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 50.0, "Unit": "mmHg" } },
+          "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 6.0, "Unit": "L/min" } }
         }
       }
     }

@@ -12,6 +12,12 @@
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "MembraneLungCarbonDioxideContribution",  "Unit": "mL/min" },
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletOxygenSaturation"                                   },
     { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletPressure",                         "Unit": "mmHg"   },
-    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "TransmembranePressureGradient",          "Unit": "mmHg"   }
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "SweepGasFlow",                           "Unit": "L/min"  },
+    { "DecimalFormat": { "Precision": 6 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "TransmembranePressureGradient",          "Unit": "mmHg"   },
+
+    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction", "Unit": "unitless" },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "SubstanceName": "Oxygen", "PropertyName": "VolumeFraction", "Unit": "unitless" },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "Alveoli", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction", "Unit": "unitless" },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "Alveoli", "SubstanceName": "Oxygen", "PropertyName": "VolumeFraction", "Unit": "unitless" }
   ]
 }

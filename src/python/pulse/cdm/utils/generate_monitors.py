@@ -779,8 +779,8 @@ def create_landing_monitor_image(csv_file: Path, start_time_s: float, end_time_s
     Hb = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-HemoglobinConcentration(g/dL)", decimal_places=1)
 
     # Gray/Green box values
-    GFML = "--" #jbw - Figure out how to determine this
-    CO2ML = "--" #jbw - Figure out how to determine this
+    GFML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-SweepGasFlow(L/min)", decimal_places=1)
+    CO2ML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDeviceOxygenatorGas-CarbonDioxide-VolumeFraction", decimal_places=2, as_percentage=True, average_window_s=averagingTimeWindow_s)
 
     # Pressure box values
     PIN = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-InletPressure(mmHg)", average_window_s=averagingTimeWindow_s)
@@ -789,8 +789,8 @@ def create_landing_monitor_image(csv_file: Path, start_time_s: float, end_time_s
     PDRAIN = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-DrainagePressure(mmHg)", average_window_s=averagingTimeWindow_s)
 
     # Yellow box values
-    GFNL = "--" #jbw - Figure out how to determine this
-    CO2NL = "--" #jbw - Figure out how to determine this
+    GFNL = extract_value(filtered_data, "TotalAlveolarVentilation(L/min)", decimal_places=1)
+    CO2NL = extract_value(filtered_data, "Alveoli-CarbonDioxide-VolumeFraction", decimal_places=2, as_percentage=True, average_window_s=averagingTimeWindow_s)
 
     # Bottom box values
     VO2ML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-MembraneLungOxygenContribution(mL/min)")

@@ -75,7 +75,8 @@ message ExtracorporealMembraneOxygenationDeviceData
   ScalarVolumePerTimeData MembraneLungCarbonDioxideContribution  = 9;  /**<< @brief The volumetric rate of carbon dioxide removal by the oxygenator membrane. */
   Scalar0To1Data          OutletOxygenSaturation                 = 10; /**<< @brief The proportion of hemoglobin saturated with oxygen at the outlet. */
   ScalarPressureData      OutletPressure                         = 11; /**<< @brief The post-membrane pressure. */
-  ScalarPressureData      TransmembranePressureGradient          = 12; /**<< @brief The difference between the post-membrane and pre-membrane pressures. */
+  ScalarVolumePerTimeData SweepGasFlow                           = 12; /**<< @brief Flow rate of the sweep gas through the oxygenator. */
+  ScalarPressureData      TransmembranePressureGradient          = 13; /**<< @brief The difference between the post-membrane and pre-membrane pressures. */
 
-  ExtracorporealMembraneOxygenationDeviceSettingsData Settings   = 13;
+  ExtracorporealMembraneOxygenationDeviceSettingsData Settings   = 14;
 }

@@ -29,6 +29,8 @@
 #include "cdm/properties/SEScalarVolumePerTime.h"
 #include "cdm/properties/SEScalarTime.h"
 
+#include "cdm/utils/DataTrack.h"
+
 namespace pulse
 {
   /*
@@ -144,6 +146,7 @@ namespace pulse
     GetOutletOxygenSaturation().SetValue(0.0);
     GetOutletPressure().SetValue(0.0, PressureUnit::cmH2O);
     GetTransmembranePressureGradient().SetValue(0.0, PressureUnit::cmH2O);
+    GetSweepGasFlow().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
     GetHydraulicTransmembranePressureGradient().SetValue(0.0, PressureUnit::cmH2O);
 
     //StateChange(); // TODO should not need, even when serializing a state with ExtracorporealMembraneOxygenationDevice on
@@ -689,7 +692,7 @@ namespace pulse
       // Perform diffusion
       SESubstance* subO2 = &m_data.GetSubstances().GetO2();
       double diffusingCapacityOfOxygen_mL_Per_s_mmHg = settings.GetOxygenMembraneDiffusingCapacity(VolumePerTimePressureUnit::mL_Per_s_mmHg);
-      double diffusedVolumeO2_mL = MembranePartialPressureGradientDiffusion(*m_cOxygenatorGas, *m_cOxygenatorLiquid, *subO2, diffusingCapacityOfOxygen_mL_Per_s_mmHg, m_data.GetTimeStep_s());
+      double diffusedMassO2_ug = MembranePartialPressureGradientDiffusion(*m_cOxygenatorGas, *m_cOxygenatorLiquid, *subO2, diffusingCapacityOfOxygen_mL_Per_s_mmHg, m_data.GetTimeStep_s());
       if (m_cOxygenatorGas->GetSubstanceQuantity(*subO2)->GetVolume(VolumeUnit::mL) < 0.0 || m_cOxygenatorLiquid->GetSubstanceQuantity(*subO2)->GetMass(MassUnit::ug) < 0.0)
       {
         Fatal("Diffusion mass cannot be negative");
@@ -697,7 +700,7 @@ namespace pulse
 
       SESubstance* subCO2 = &m_data.GetSubstances().GetCO2();
       double diffusingCapacityOfCarbonDioxide_mL_Per_s_mmHg = settings.GetCarbonDioxideMembraneDiffusingCapacity(VolumePerTimePressureUnit::mL_Per_s_mmHg);
-      double diffusedVolumeCO2_mL = MembranePartialPressureGradientDiffusion(*m_cOxygenatorGas, *m_cOxygenatorLiquid, *subCO2, diffusingCapacityOfCarbonDioxide_mL_Per_s_mmHg, m_data.GetTimeStep_s());
+      double diffusedMassCO2_ug = MembranePartialPressureGradientDiffusion(*m_cOxygenatorGas, *m_cOxygenatorLiquid, *subCO2, diffusingCapacityOfCarbonDioxide_mL_Per_s_mmHg, m_data.GetTimeStep_s());
       if (m_cOxygenatorGas->GetSubstanceQuantity(*subCO2)->GetVolume(VolumeUnit::mL) < 0.0 || m_cOxygenatorLiquid->GetSubstanceQuantity(*subCO2)->GetMass(MassUnit::ug) < 0.0)
       {
         Fatal("Diffusion mass cannot be negative");
@@ -706,8 +709,8 @@ namespace pulse
       m_cOxygenatorGas->Balance(BalanceGasBy::Volume);
 
       // We'll set this output here instead of CalculateOutputs so we don't have to use member variables
-      GetMembraneLungOxygenContribution().SetValue(diffusedVolumeO2_mL / m_data.GetTimeStep_s(), VolumePerTimeUnit::mL_Per_s);
-      GetMembraneLungCarbonDioxideContribution().SetValue(-diffusedVolumeCO2_mL / m_data.GetTimeStep_s(), VolumePerTimeUnit::mL_Per_s);
+      GetMembraneLungOxygenContribution().SetValue(diffusedMassO2_ug / subO2->GetDensity(MassPerVolumeUnit::ug_Per_mL) / m_data.GetTimeStep_s(), VolumePerTimeUnit::mL_Per_s);
+      GetMembraneLungCarbonDioxideContribution().SetValue(-diffusedMassCO2_ug / subCO2->GetDensity(MassPerVolumeUnit::ug_Per_mL) / m_data.GetTimeStep_s(), VolumePerTimeUnit::mL_Per_s);
     }
   }
 
@@ -732,9 +735,11 @@ namespace pulse
     GetInletOxygenSaturation().SetValue(m_cInletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
     GetOutletOxygenSaturation().SetValue(m_cOutletProbe->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetSaturation().GetValue());
 
+    GetSweepGasFlow().Set(m_pBlenderToOxygenator->GetNextFlow());
+
     double oxygenatorLiquidPressure_mmHg = m_nOxygenatorLiquid->GetNextPressure(PressureUnit::mmHg);
     double oxygenatorGasPressure_mmHg = m_nOxygenatorGas->GetNextPressure(PressureUnit::mmHg);
-    GetHydraulicTransmembranePressureGradient().SetValue(oxygenatorGasPressure_mmHg - oxygenatorLiquidPressure_mmHg, PressureUnit::mmHg);
+    GetHydraulicTransmembranePressureGradient().SetValue(oxygenatorLiquidPressure_mmHg - oxygenatorGasPressure_mmHg, PressureUnit::mmHg);
 
     // This Hemoglobin Content is the mass of the hemoglobin only, not the hemoglobin and bound gas.
     // So we have to take our 4 Hb species masses and remove the mass of the gas.
@@ -808,7 +813,7 @@ namespace pulse
     vSubQ->GetMass().Increment(DiffusedMass_ug, MassUnit::ug);
     vSubQ->Balance(BalanceLiquidBy::Mass);
 
-    return DiffusedVolume_mL;
+    return DiffusedMass_ug;
   }
 
   //--------------------------------------------------------------------------------------------------

@@ -2960,24 +2960,34 @@ namespace pulse
 
     SEFluidCircuitNode& nDrainageCannula = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::DrainageCannula);
     nDrainageCannula.GetVolumeBaseline().SetValue(cannulaVolume_mL, VolumeUnit::mL);
+    nDrainageCannula.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nReturnCannula = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ReturnCannula);
     nReturnCannula.GetVolumeBaseline().SetValue(cannulaVolume_mL, VolumeUnit::mL);
+    nReturnCannula.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nDrainageLimb = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::DrainageLimb);
     nDrainageLimb.GetVolumeBaseline().SetValue(limbVolume_mL, VolumeUnit::mL);
+    nDrainageLimb.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nReturnLimb = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ReturnLimb);
     nReturnLimb.GetVolumeBaseline().SetValue(limbVolume_mL, VolumeUnit::mL);
+    nReturnLimb.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nInfuser = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Infuser);
     nInfuser.GetVolumeBaseline().SetValue(infuserVolume_mL, VolumeUnit::mL);
+    nInfuser.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nPump = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Pump);
     nPump.GetVolumeBaseline().SetValue(pumpVolume_mL, VolumeUnit::mL);
+    nPump.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nOxygenatorLiquid = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OxygenatorLiquid);
     nOxygenatorLiquid.GetVolumeBaseline().SetValue(oxygenatorBloodVolume_mL, VolumeUnit::mL);
+    nOxygenatorLiquid.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nInletProbe = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::InletProbe);
     nInletProbe.GetVolumeBaseline().SetValue(probeVolume_m, VolumeUnit::mL);
+    nInletProbe.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nOutletProbe = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OutletProbe);
     nOutletProbe.GetVolumeBaseline().SetValue(probeVolume_m, VolumeUnit::mL);
+    nOutletProbe.GetNextPressure().Set(nGround.GetPressure());
     SEFluidCircuitNode& nBag = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Bag);
     nBag.GetVolumeBaseline().SetValue(bagVolume_mL, VolumeUnit::mL);
+    nBag.GetNextPressure().Set(nGround.GetPressure());
 
     // Paths
     SEFluidCircuitPath& pDrainageCannulaToDrainageLimb = cECMO.CreatePath(nDrainageCannula, nDrainageLimb, pulse::ExtracorporealMembraneOxygenationDevicePath::DrainageCannulaToDrainageLimb);
@@ -3076,14 +3086,16 @@ namespace pulse
     SEFluidCircuit& cECMOGas = m_Circuits->GetExtracorporealMembraneOxygenationDeviceGasCircuit();
 
     // Nodes
-    SEFluidCircuitNode& nAmbient = *m_Circuits->GetFluidNode(pulse::EnvironmentNode::Ambient);
-    cECMOGas.AddNode(nAmbient);
-
+    SEFluidCircuitNode& nAmbient = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ECMOAmbient);
+    nAmbient.SetAsReferenceNode();
+    nAmbient.GetPressure().SetValue(0.0, PressureUnit::mmHg);
+    nAmbient.GetNextPressure().SetValue(0.0, PressureUnit::mmHg);
+    nAmbient.GetVolumeBaseline().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::mL);
     SEFluidCircuitNode& nBlender = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Blender);
-    nBlender.GetPressure().Set(nAmbient.GetNextPressure());
+    nBlender.GetNextPressure().Set(nAmbient.GetPressure());
     nBlender.GetVolumeBaseline().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::mL);
     SEFluidCircuitNode& nOxygenatorGas = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OxygenatorGas);
-    nOxygenatorGas.GetPressure().Set(nAmbient.GetNextPressure());
+    nOxygenatorGas.GetNextPressure().Set(nAmbient.GetPressure());
     nOxygenatorGas.GetVolumeBaseline().SetValue(oxygenatorAirVolume_mL, VolumeUnit::mL);
 
     // Paths
@@ -3099,8 +3111,8 @@ namespace pulse
     ///////////
     // Graph //
     // Compartments
-    SEGasCompartment& cAmbient = *m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
-
+    SEGasCompartment& cAmbient = m_Compartments->CreateGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Ambient);
+    cAmbient.MapNode(nAmbient);
     SEGasCompartment& cBlender = m_Compartments->CreateGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Blender);
     cBlender.MapNode(nBlender);
     SEGasCompartment& cOxygenatorGas = m_Compartments->CreateGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorGas);

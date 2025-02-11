@@ -50,6 +50,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
     PBProperty::Load(src.outletoxygensaturation(), dst.GetOutletOxygenSaturation());
   if (src.has_outletpressure())
     PBProperty::Load(src.outletpressure(), dst.GetOutletPressure());
+  if (src.has_sweepgasflow())
+    PBProperty::Load(src.sweepgasflow(), dst.GetSweepGasFlow());
   if (src.has_transmembranepressuregradient())
     PBProperty::Load(src.transmembranepressuregradient(), dst.GetTransmembranePressureGradient());
 
@@ -88,6 +90,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const SEExtracorporeal
     dst.set_allocated_outletoxygensaturation(PBProperty::Unload(*src.m_OutletOxygenSaturation));
   if (src.HasOutletPressure())
     dst.set_allocated_outletpressure(PBProperty::Unload(*src.m_OutletPressure));
+  if (src.HasSweepGasFlow())
+    dst.set_allocated_sweepgasflow(PBProperty::Unload(*src.m_SweepGasFlow));
   if (src.HasTransmembranePressureGradient())
     dst.set_allocated_transmembranepressuregradient(PBProperty::Unload(*src.m_TransmembranePressureGradient));
 

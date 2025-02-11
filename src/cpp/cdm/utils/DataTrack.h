@@ -51,6 +51,7 @@ public:
   void Probe(const SEFluidCircuit& c);
   void Probe(const SEElectricalCircuit& c);
   void Probe(const SEThermalCircuit& c);
+  void Probe(const SEGasCompartmentGraph& graph);
   void Probe(const SELiquidCompartmentGraph& graph);
 
   double GetProbe(size_t idx);

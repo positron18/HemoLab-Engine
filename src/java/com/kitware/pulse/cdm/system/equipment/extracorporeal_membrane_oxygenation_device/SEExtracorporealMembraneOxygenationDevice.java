@@ -19,6 +19,7 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
   protected SEScalarVolumePerTime membraneLungCarbonDioxideContribution;
   protected SEScalar0To1          outletOxygenSaturation;
   protected SEScalarPressure      outletPressure;
+  protected SEScalarVolumePerTime sweepGasFlow;
   protected SEScalarPressure      transmembranePressureGradient;
   
   protected SEExtracorporealMembraneOxygenationDeviceSettings settings;
@@ -36,6 +37,7 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
     membraneLungCarbonDioxideContribution = null;
     outletOxygenSaturation = null;
     outletPressure = null;
+    sweepGasFlow = null;
     transmembranePressureGradient = null;
     
     settings = null;
@@ -66,6 +68,8 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
       outletOxygenSaturation.invalidate();
     if (outletPressure != null)
       outletPressure.invalidate();
+    if (sweepGasFlow != null)
+      sweepGasFlow.invalidate();
     if (transmembranePressureGradient != null)
       transmembranePressureGradient.invalidate();
 
@@ -192,6 +196,17 @@ public class SEExtracorporealMembraneOxygenationDevice implements SEEquipment
     if (outletPressure == null)
       outletPressure = new SEScalarPressure();
     return outletPressure;
+  }
+  
+  public boolean hasSweepGasFlow()
+  {
+    return sweepGasFlow == null ? false : sweepGasFlow.isValid();
+  }
+  public SEScalarVolumePerTime getSweepGasFlow()
+  {
+    if (sweepGasFlow == null)
+      sweepGasFlow = new SEScalarVolumePerTime();
+    return sweepGasFlow;
   }
 
   public boolean hasTransmembranePressureGradient()

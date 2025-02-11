@@ -73,6 +73,10 @@ public:
   virtual SEScalarPressure& GetOutletPressure();
   virtual double GetOutletPressure(const PressureUnit& unit) const;
 
+  virtual bool HasSweepGasFlow() const;
+  virtual SEScalarVolumePerTime& GetSweepGasFlow();
+  virtual double GetSweepGasFlow(const VolumePerTimeUnit& unit) const;
+
   virtual bool HasTransmembranePressureGradient() const;
   virtual SEScalarPressure& GetTransmembranePressureGradient();
   virtual double GetTransmembranePressureGradient(const PressureUnit& unit) const;
@@ -95,6 +99,7 @@ protected:
   SEScalarVolumePerTime*             m_MembraneLungCarbonDioxideContribution;
   SEScalar0To1*                      m_OutletOxygenSaturation;
   SEScalarPressure*                  m_OutletPressure;
+  SEScalarVolumePerTime*             m_SweepGasFlow;
   SEScalarPressure*                  m_TransmembranePressureGradient;
 
   SEExtracorporealMembraneOxygenationDeviceSettings*    m_Settings;

@@ -2258,6 +2258,7 @@ namespace pulse
     // Gas
     DEFINE_STATIC_STRING_EX(Blender, ExtracorporealMembraneOxygenationDeviceBlender);
     DEFINE_STATIC_STRING_EX(OxygenatorGas, ExtracorporealMembraneOxygenationDeviceOxygenatorGas);
+    DEFINE_STATIC_STRING_EX(Ambient, ExtracorporealMembraneOxygenationDeviceAmbient);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2279,6 +2280,7 @@ namespace pulse
         // Gas
         _values.push_back(Blender);
         _values.push_back(OxygenatorGas);
+        _values.push_back(Ambient);
       }
       return _values;
     }
