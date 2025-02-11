@@ -739,7 +739,7 @@ namespace pulse
 
     double oxygenatorLiquidPressure_mmHg = m_nOxygenatorLiquid->GetNextPressure(PressureUnit::mmHg);
     double oxygenatorGasPressure_mmHg = m_nOxygenatorGas->GetNextPressure(PressureUnit::mmHg);
-    GetHydraulicTransmembranePressureGradient().SetValue(oxygenatorLiquidPressure_mmHg - oxygenatorGasPressure_mmHg, PressureUnit::mmHg);
+    GetHydraulicTransmembranePressureGradient().SetValue(oxygenatorGasPressure_mmHg - oxygenatorLiquidPressure_mmHg, PressureUnit::mmHg);
 
     // This Hemoglobin Content is the mass of the hemoglobin only, not the hemoglobin and bound gas.
     // So we have to take our 4 Hb species masses and remove the mass of the gas.

@@ -173,9 +173,9 @@
           "OutletLocation": "InternalJugular",
           "PumpFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } },
           "FractionOfInspiredOxygen": { "Scalar0To1": { "Value": 1.0 } },
-          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
-          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "mL/min mmHg" } },
-          "SupplyPressure": { "ScalarPressure": { "Value": 50.0, "Unit": "mmHg" } },
+          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "mL/min mmHg" } },
+          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 250.0, "Unit": "mmHg" } },
           "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "L/min" } }
         }
       }
@@ -200,10 +200,10 @@
           "OutletLocation": "InternalJugular",
           "PumpFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } },
           "FractionOfInspiredOxygen": { "Scalar0To1": { "Value": 1.0 } },
-          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 30.0, "Unit": "mL/min mmHg" } },
-          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 8.0, "Unit": "mL/min mmHg" } },
-          "SupplyPressure": { "ScalarPressure": { "Value": 50.0, "Unit": "mmHg" } },
-          "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 6.0, "Unit": "L/min" } }
+          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
+          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 20.0, "Unit": "mL/min mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 500.0, "Unit": "mmHg" } },
+          "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } }
         }
       }
     }
