@@ -552,6 +552,78 @@
                 "Y2Label": "Validation Normalized Mean Arterial Pressure" }
           ]
         }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Treml Et Al",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "TremlEtAl_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "TremlEtAl_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "TremlEtAl_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "TremlEtAl_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "TremlEtAl_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "TremlEtAl_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "TremlEtAl_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "TremlEtAl_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "TremlEtAl_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "TremlEtAl_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "Hemorrhage Validation (Hemorrhagic Schock - Frankel et al) Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults.csv" },
+          "Vitals": true, "Ventilator": false, "OutputPrefix": "TremlEtAl -",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhages - Hemorrhagic Schock for a Physiologic 20 minute hemorrhage - Frankel et al",
+          "PlotConfig":
+          {
+            "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Hemorrhage"
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults.csv" }
+          ],
+          "Series":
+          [
+            { "Title": "Mean Arterial Pressure", "OutputFilename": "TremlEtAl_MAP",
+                "YHeader": [ "MeanArterialPressure(mmHg)" ], "YLabel": "Mean Arterial Pressure (mmHg",
+                "YBounds": { "LowerBound": 0, "UpperBound": 105 } },
+            { "Title": "Heart Rate", "OutputFilename": "TremlEtAl_HR", 
+                "YHeader": [ "HeartRate(1/min)" ], "YLabel": "Heart Rate (beats/min)" },
+            { "Title": "Total Blood Loss (mL)", "OutputFilename": "TremlEtAl_BL", 
+                "YHeader": [ "TotalHemorrhagedVolume(mL)" ], "YLabel": "Total Blood Loss (mL)" },
+            { "Title": "Total Blood Volume (L)", "OutputFilename": "TremlEtAl_BV", 
+                "YHeader": [ "BloodVolume(L)" ], "YLabel": "Total Blood Volume (L)" },
+            { "OutputFilename": "TremlEtAl_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }  
+          ]
+        }
       }
     ]
   },
