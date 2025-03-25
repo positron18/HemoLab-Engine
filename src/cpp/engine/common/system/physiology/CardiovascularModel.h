@@ -65,7 +65,6 @@ namespace pulse
     // Initialize
     void TuneCircuit();
     /**/void TunePaths(double systemicResistanceScale, double systemicComplianceScale, double aortaResistanceScale, double aortaComplianceScale, double rightHeartResistanceScale, double venaCavaComplianceScale);
-    /**/void TuneTissue(double time_s, DataTrack& track, std::ofstream& circuitFile);
 
     //Condition Methods
     void ChronicRenalStenosis();

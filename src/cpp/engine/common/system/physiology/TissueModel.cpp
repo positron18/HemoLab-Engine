@@ -276,7 +276,7 @@ namespace pulse
       }
     }
 
-    // Collect the vascular to tissue paths to tune druing cardiac arrest
+    // Collect the vascular to tissue paths
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BoneT2ToBoneT1));
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BrainT2ToBrainT1));
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT2ToFatT1));
@@ -296,7 +296,8 @@ namespace pulse
   void TissueModel::AtSteadyState()
   {
     if (m_data.GetState() == EngineState::AtInitialStableState)
-    {// Apply our conditions
+    {
+      // Apply our conditions
       if (m_data.GetConditions().HasConsumeMeal())
       {
         SEScalarMass mass;
@@ -402,6 +403,14 @@ namespace pulse
     }
     CalculateVitals();
     ComputeExposedModelParameters();
+
+    //for (auto path : m_VascularResistances)
+    //{
+    //  m_data.GetDataTrack().Probe(path->GetName() + "Flow_mL_Per_min", path->GetFlow(VolumePerTimeUnit::mL_Per_min));
+    //  m_data.GetDataTrack().Probe(path->GetName() + "Resistance_mmHg_s_Per_mL", path->GetResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL));
+    //  m_data.GetDataTrack().Probe(path->GetName() + "SourcePressure_mmmHg", path->GetSourceNode().GetPressure(PressureUnit::mmHg));
+    //  m_data.GetDataTrack().Probe(path->GetName() + "TargetPressure_mmmHg", path->GetTargetNode().GetPressure(PressureUnit::mmHg));
+    //}
   }
 
   //--------------------------------------------------------------------------------------------------

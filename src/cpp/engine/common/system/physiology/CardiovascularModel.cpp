@@ -3427,23 +3427,6 @@ namespace pulse
       m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
       m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
 
-      // Now tune the tissue nodes
-      if (m_data.GetConfiguration().IsTissueEnabled())
-      {
-        TuneTissue(time_s, circuitTrk, circuitFile);
-        m_ss << "Successfully tuned circuit with tissue resistances. Final values : HeartRate(bpm):" << GetHeartRate(FrequencyUnit::Per_min) <<
-          " Systolic(mmHg):" << GetSystolicArterialPressure(PressureUnit::mmHg) <<
-          " Diastolic(mmHg):" << GetDiastolicArterialPressure(PressureUnit::mmHg) <<
-          " Cardiac Output(mL/min):" << GetCardiacOutput(VolumePerTimeUnit::mL_Per_min) <<
-          " Mean CVP(mmHg):" << GetMeanCentralVenousPressure(PressureUnit::mmHg) <<
-          " MAP(mmHg):" << GetMeanArterialPressure(PressureUnit::mmHg) <<
-          " BloodVolume(mL): " << GetBloodVolume(VolumeUnit::mL);
-        Info(m_ss);
-        m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
-        m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());
-        m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
-        m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
-      }
       // Reset our substance masses to the new volumes
       for (SELiquidCompartment* c : m_data.GetCompartments().GetVascularLeafCompartments())
       {
