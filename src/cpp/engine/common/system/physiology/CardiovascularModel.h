@@ -105,6 +105,7 @@ namespace pulse
     bool   m_FullyCompressedHeart;
     double m_StabilizedHeartRateBaseline_Per_min; // store for moving between arrhytmias
     double m_StabilizedMeanArterialPressureBaseline_mmHg; // store for moving between arrhytmias
+    double m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg;
     double m_CurrentDriverCycleTime_s;
     double m_DriverCyclePeriod_s;
     double m_LeftHeartElastanceModifier;// from Heart Failure and such

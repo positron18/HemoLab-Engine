@@ -1,6 +1,7 @@
 The hemorrhage action is further tested using several scenarios:
 
 @secreflist
+  @refitem HemorrhageTremlEtAl "Hemorrhagic Shock with Gas Exchange Information"
   @refitem HemorrhageClass1Femoral "Class 1 Hemorrhage from the Femoral Artery Validation"
   @refitem HemorrhageClass2Brachial "Class 2 Hemorrhage from the Brachial Artery Validation"
   @refitem HemorrhageClass2Blood "Class 2 Hemorrhage with Whole Blood Administration Validation"
