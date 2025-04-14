@@ -18,7 +18,7 @@ set(ENGINE_H_FILES
   engine/common/system/environment/EnvironmentModel.h
   engine/common/system/equipment/AnesthesiaMachineModel.h
   engine/common/system/equipment/BagValveMaskModel.h
-  engine/common/system/equipment/ECMOModel.h
+  engine/common/system/equipment/ExtracorporealMembraneOxygenationDeviceModel.h
   engine/common/system/equipment/ElectroCardioGramModel.h
   engine/common/system/equipment/InhalerModel.h
   engine/common/system/equipment/MechanicalVentilatorModel.h
@@ -45,7 +45,7 @@ set(ENGINE_H_FILES
   engine/human_adult/whole_body/system/environment/EnvironmentModel.h
   engine/human_adult/whole_body/system/equipment/AnesthesiaMachineModel.h
   engine/human_adult/whole_body/system/equipment/BagValveMaskModel.h
-  engine/human_adult/whole_body/system/equipment/ECMOModel.h
+  engine/human_adult/whole_body/system/equipment/ExtracorporealMembraneOxygenationDeviceModel.h
   engine/human_adult/whole_body/system/equipment/ElectroCardioGramModel.h
   engine/human_adult/whole_body/system/equipment/InhalerModel.h
   engine/human_adult/whole_body/system/equipment/MechanicalVentilatorModel.h
@@ -97,7 +97,7 @@ set(ENGINE_CPP_FILES
   engine/common/system/environment/EnvironmentModel.cpp
   engine/common/system/equipment/AnesthesiaMachineModel.cpp
   engine/common/system/equipment/BagValveMaskModel.cpp
-  engine/common/system/equipment/ECMOModel.cpp
+  engine/common/system/equipment/ExtracorporealMembraneOxygenationDeviceModel.cpp
   engine/common/system/equipment/ElectroCardioGramModel.cpp
   engine/common/system/equipment/InhalerModel.cpp
   engine/common/system/equipment/MechanicalVentilatorModel.cpp

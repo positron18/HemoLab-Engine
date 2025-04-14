@@ -41,7 +41,7 @@ namespace pulse
 
   class AnesthesiaMachineModel;
   class BagValveMaskModel;
-  class ECMOModel;
+  class ExtracorporealMembraneOxygenationDeviceModel;
   class ElectroCardioGramModel;
   class InhalerModel;
   class MechanicalVentilatorModel;
@@ -130,8 +130,8 @@ namespace pulse
     virtual SEBagValveMask&               GetBagValveMask() const;
     virtual bool                          HasECG() const;
     virtual SEElectroCardioGram&          GetECG() const;
-    virtual bool                          HasECMO() const;
-    virtual SEECMO&                       GetECMO() const;
+    virtual bool                          HasExtracorporealMembraneOxygenationDevice() const;
+    virtual SEExtracorporealMembraneOxygenationDevice& GetExtracorporealMembraneOxygenationDevice() const;
     virtual bool                          HasInhaler() const;
     virtual SEInhaler&                    GetInhaler() const;
     virtual bool                          HasMechanicalVentilator() const;
@@ -210,7 +210,7 @@ namespace pulse
 
     AnesthesiaMachineModel*               m_AnesthesiaMachineModel = nullptr;
     BagValveMaskModel*                    m_BagValveMaskModel = nullptr;
-    ECMOModel*                            m_ECMOModel = nullptr;
+    ExtracorporealMembraneOxygenationDeviceModel* m_ExtracorporealMembraneOxygenationDeviceModel = nullptr;
     ElectroCardioGramModel*               m_ElectroCardioGramModel = nullptr;
     InhalerModel*                         m_InhalerModel = nullptr;
     MechanicalVentilatorModel*            m_MechanicalVentilatorModel = nullptr;
@@ -302,7 +302,7 @@ namespace pulse
     // Default/Optimal Equipment
     virtual void SetupAnesthesiaMachine();
     virtual void SetupBagValveMask();
-    virtual void SetupECMO();
+    virtual void SetupExtracorporealMembraneOxygenationDevice();
     virtual void SetupInhaler();
     virtual void SetupMechanicalVentilation();
     virtual void SetupMechanicalVentilator();

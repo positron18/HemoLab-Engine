@@ -25,8 +25,8 @@
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskAutomated.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h"
-#include "cdm/system/equipment/ecmo/SEECMO.h"
-#include "cdm/system/equipment/ecmo/actions/SEECMOConfiguration.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h"
 #include "cdm/system/equipment/inhaler/SEInhaler.h"
 #include "cdm/system/equipment/inhaler/actions/SEInhalerConfiguration.h"
 #include "cdm/system/equipment/mechanical_ventilator/SEMechanicalVentilator.h"
@@ -46,7 +46,7 @@ SEEquipmentActionCollection::SEEquipmentActionCollection(SESubstanceManager& sub
 {
   m_AnesthesiaMachineConfiguration = nullptr;
   m_BagValveMaskConfiguration = nullptr;
-  m_ECMOConfiguration = nullptr;
+  m_ExtracorporealMembraneOxygenationDeviceConfiguration = nullptr;
   m_InhalerConfiguration = nullptr;
   m_MechanicalVentilatorConfiguration = nullptr;
 
@@ -83,7 +83,7 @@ void SEEquipmentActionCollection::Clear()
 {
   // State
   RemoveAnesthesiaMachineConfiguration();
-  RemoveECMOConfiguration();
+  RemoveExtracorporealMembraneOxygenationDeviceConfiguration();
   RemoveInhalerConfiguration();
   RemoveMechanicalVentilatorConfiguration();
   RemoveBagValveMaskConfiguration();
@@ -490,16 +490,16 @@ bool SEEquipmentActionCollection::ProcessAction(const SEEquipmentAction& action)
     }
   }
 
-  const SEECMOAction* ea = dynamic_cast<const SEECMOAction*>(&action);
+  const SEExtracorporealMembraneOxygenationDeviceAction* ea = dynamic_cast<const SEExtracorporealMembraneOxygenationDeviceAction*>(&action);
   if (ea != nullptr)
   {
-    const SEECMOConfiguration* config = dynamic_cast<const SEECMOConfiguration*>(&action);
+    const SEExtracorporealMembraneOxygenationDeviceConfiguration* config = dynamic_cast<const SEExtracorporealMembraneOxygenationDeviceConfiguration*>(&action);
     if (config != nullptr)
     {
-      GetECMOConfiguration().Copy(*config, m_SubMgr, true);
-      m_ECMOConfiguration->Activate();
-      if (!m_ECMOConfiguration->IsActive())
-        RemoveECMOConfiguration();
+      GetExtracorporealMembraneOxygenationDeviceConfiguration().Copy(*config, m_SubMgr, true);
+      m_ExtracorporealMembraneOxygenationDeviceConfiguration->Activate();
+      if (!m_ExtracorporealMembraneOxygenationDeviceConfiguration->IsActive())
+        RemoveExtracorporealMembraneOxygenationDeviceConfiguration();
       return true;
     }
   }
@@ -867,24 +867,24 @@ void SEEquipmentActionCollection::RemoveBagValveMaskSqueeze()
     m_BagValveMaskSqueeze->Deactivate();
 }
 
-bool SEEquipmentActionCollection::HasECMOConfiguration() const
+bool SEEquipmentActionCollection::HasExtracorporealMembraneOxygenationDeviceConfiguration() const
 {
-  return m_ECMOConfiguration == nullptr ? false : m_ECMOConfiguration->IsActive();
+  return m_ExtracorporealMembraneOxygenationDeviceConfiguration == nullptr ? false : m_ExtracorporealMembraneOxygenationDeviceConfiguration->IsActive();
 }
-SEECMOConfiguration& SEEquipmentActionCollection::GetECMOConfiguration()
+SEExtracorporealMembraneOxygenationDeviceConfiguration& SEEquipmentActionCollection::GetExtracorporealMembraneOxygenationDeviceConfiguration()
 {
-  if (m_ECMOConfiguration == nullptr)
-    m_ECMOConfiguration = new SEECMOConfiguration(GetLogger());
-  return *m_ECMOConfiguration;
+  if (m_ExtracorporealMembraneOxygenationDeviceConfiguration == nullptr)
+    m_ExtracorporealMembraneOxygenationDeviceConfiguration = new SEExtracorporealMembraneOxygenationDeviceConfiguration(GetLogger());
+  return *m_ExtracorporealMembraneOxygenationDeviceConfiguration;
 }
-const SEECMOConfiguration* SEEquipmentActionCollection::GetECMOConfiguration() const
+const SEExtracorporealMembraneOxygenationDeviceConfiguration* SEEquipmentActionCollection::GetExtracorporealMembraneOxygenationDeviceConfiguration() const
 {
-  return m_ECMOConfiguration;
+  return m_ExtracorporealMembraneOxygenationDeviceConfiguration;
 }
-void SEEquipmentActionCollection::RemoveECMOConfiguration()
+void SEEquipmentActionCollection::RemoveExtracorporealMembraneOxygenationDeviceConfiguration()
 {
-  if (m_ECMOConfiguration)
-    m_ECMOConfiguration->Deactivate();
+  if (m_ExtracorporealMembraneOxygenationDeviceConfiguration)
+    m_ExtracorporealMembraneOxygenationDeviceConfiguration->Deactivate();
 }
 
 bool SEEquipmentActionCollection::HasInhalerConfiguration() const
@@ -1065,8 +1065,8 @@ void SEEquipmentActionCollection::GetAllActions(std::vector<const SEAction*>& ac
   if (HasBagValveMaskSqueeze())
     actions.push_back(GetBagValveMaskSqueeze());
 
-  if (HasECMOConfiguration())
-    actions.push_back(GetECMOConfiguration());
+  if (HasExtracorporealMembraneOxygenationDeviceConfiguration())
+    actions.push_back(GetExtracorporealMembraneOxygenationDeviceConfiguration());
 
   if(HasInhalerConfiguration())
     actions.push_back(GetInhalerConfiguration());
@@ -1123,8 +1123,8 @@ const SEScalar* SEEquipmentActionCollection::GetScalar(const std::string& action
   if (actionName == "BagValveMaskSqueeze")
     return GetBagValveMaskSqueeze().GetScalar(property);
 
-  if (actionName == "ECMOConfiguration")
-    return GetECMOConfiguration().GetScalar(property);
+  if (actionName == "ExtracorporealMembraneOxygenationDeviceConfiguration")
+    return GetExtracorporealMembraneOxygenationDeviceConfiguration().GetScalar(property);
 
   if (actionName == "InhalerConfiguration")
     return GetInhalerConfiguration().GetScalar(property);

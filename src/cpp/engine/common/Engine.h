@@ -75,7 +75,7 @@ namespace pulse
     const SETissueSystem* GetTissueSystem() const override;
     const SEAnesthesiaMachine* GetAnesthesiaMachine() const override;
     const SEBagValveMask* GetBagValveMask() const override;
-    const SEECMO* GetECMO() const override;
+    const SEExtracorporealMembraneOxygenationDevice* GetExtracorporealMembraneOxygenationDevice() const override;
     const SEElectroCardioGram* GetElectroCardioGram() const override;
     const SEInhaler* GetInhaler() const override;
     const SEMechanicalVentilator* GetMechanicalVentilator() const override;

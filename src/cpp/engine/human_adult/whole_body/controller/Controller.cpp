@@ -10,7 +10,7 @@
 #include "engine/human_adult/whole_body/system/environment/EnvironmentModel.h"
 #include "engine/human_adult/whole_body/system/equipment/AnesthesiaMachineModel.h"
 #include "engine/human_adult/whole_body/system/equipment/BagValveMaskModel.h"
-#include "engine/human_adult/whole_body/system/equipment/ECMOModel.h"
+#include "engine/human_adult/whole_body/system/equipment/ExtracorporealMembraneOxygenationDeviceModel.h"
 #include "engine/human_adult/whole_body/system/equipment/ElectroCardioGramModel.h"
 #include "engine/human_adult/whole_body/system/equipment/InhalerModel.h"
 #include "engine/human_adult/whole_body/system/equipment/MechanicalVentilatorModel.h"
@@ -96,7 +96,7 @@ namespace pulse { namespace human_adult_whole_body
 
     m_AnesthesiaMachineModel = new AnesthesiaMachineModel(*this);
     m_BagValveMaskModel = new BagValveMaskModel(*this);
-    m_ECMOModel = new ECMOModel(*this);
+    m_ExtracorporealMembraneOxygenationDeviceModel = new ExtracorporealMembraneOxygenationDeviceModel(*this);
     m_ElectroCardioGramModel = new ElectroCardioGramModel(*this);
     m_InhalerModel = new InhalerModel(*this);
     m_MechanicalVentilatorModel = new MechanicalVentilatorModel(*this);
@@ -119,7 +119,7 @@ namespace pulse { namespace human_adult_whole_body
     m_Models.push_back(m_BloodChemistryModel);
     m_Models.push_back(m_TissueModel);
     m_Models.push_back(m_ElectroCardioGramModel);
-    m_Models.push_back(m_ECMOModel);
+    m_Models.push_back(m_ExtracorporealMembraneOxygenationDeviceModel);
 
     // Call this after models are setup
     SetupTracker();

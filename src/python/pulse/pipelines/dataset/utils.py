@@ -87,7 +87,7 @@ def generate_data_request(request_type: str, property_name: str, unit_str: str, 
         property = property_name
     elif category == eDataRequest_category.ECG:
         property = property_name
-    elif category == eDataRequest_category.ECMO:
+    elif category == eDataRequest_category.ExtracorporealMembraneOxygenationDevice:
         property = property_name
     elif category == eDataRequest_category.Inhaler:
         property = property_name

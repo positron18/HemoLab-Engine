@@ -58,7 +58,7 @@ message DataRequestData
     AnesthesiaMachine    = 9;
     BagValveMask         = 10;
     ECG                  = 11;
-    ECMO                 = 12;
+    ExtracorporealMembraneOxygenationDevice                 = 12;
     Inhaler              = 13;
     MechanicalVentilator = 14;
   }

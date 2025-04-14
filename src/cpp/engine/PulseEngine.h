@@ -2238,11 +2238,11 @@ namespace pulse
     static std::vector<std::string> _values;
   };
 
-  class ECMOCompartment
+  class ExtracorporealMembraneOxygenationDeviceCompartment
   {
   public:
-    DEFINE_STATIC_STRING_EX(Oxygenator, ECMOOxygenator);
-    DEFINE_STATIC_STRING_EX(BloodSamplingPort, ECMOBloodSamplingPort);
+    DEFINE_STATIC_STRING_EX(Oxygenator, ExtracorporealMembraneOxygenationDeviceOxygenator);
+    DEFINE_STATIC_STRING_EX(BloodSamplingPort, ExtracorporealMembraneOxygenationDeviceBloodSamplingPort);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2270,7 +2270,7 @@ namespace pulse
     static std::vector<std::string> _values;
   };
 
-  class ECMOLink
+  class ExtracorporealMembraneOxygenationDeviceLink
   {
   public:
     DEFINE_STATIC_STRING(OxygenatorToVasculature);

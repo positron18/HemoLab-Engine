@@ -98,7 +98,7 @@ set(CDM_H_FILES
   cdm/io/protobuf/PBCircuit.h
   cdm/io/protobuf/PBCompartment.h
   cdm/io/protobuf/PBConditions.h
-  cdm/io/protobuf/PBECMO.h
+  cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.h
   cdm/io/protobuf/PBElectroCardioGram.h
   cdm/io/protobuf/PBEngine.h
   cdm/io/protobuf/PBEnvironment.h
@@ -319,10 +319,10 @@ set(CDM_H_FILES
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskConfiguration.h
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h
-  cdm/system/equipment/ecmo/SEECMO.h
-  cdm/system/equipment/ecmo/SEECMOSettings.h
-  cdm/system/equipment/ecmo/actions/SEECMOAction.h
-  cdm/system/equipment/ecmo/actions/SEECMOConfiguration.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDeviceSettings.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceAction.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h
   cdm/system/equipment/electrocardiogram/SEElectroCardioGram.h
   cdm/system/equipment/electrocardiogram/SEElectroCardioGramWaveform.h
   cdm/system/equipment/inhaler/SEInhaler.h
@@ -465,7 +465,7 @@ set(CDM_CPP_FILES
   cdm/io/protobuf/PBCompartment.cpp
   cdm/io/protobuf/PBCompartmentEnums.cpp
   cdm/io/protobuf/PBConditions.cpp
-  cdm/io/protobuf/PBECMO.cpp
+  cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.cpp
   cdm/io/protobuf/PBElectroCardioGram.cpp
   cdm/io/protobuf/PBElectroCardioGramEnums.cpp
   cdm/io/protobuf/PBEngine.cpp
@@ -696,10 +696,10 @@ set(CDM_CPP_FILES
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskConfiguration.cpp
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.cpp
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.cpp
-  cdm/system/equipment/ecmo/SEECMO.cpp
-  cdm/system/equipment/ecmo/SEECMOSettings.cpp
-  cdm/system/equipment/ecmo/actions/SEECMOAction.cpp
-  cdm/system/equipment/ecmo/actions/SEECMOConfiguration.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDeviceSettings.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceAction.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.cpp
   cdm/system/equipment/electrocardiogram/SEElectroCardioGram.cpp
   cdm/system/equipment/electrocardiogram/SEElectroCardioGramWaveform.cpp
   cdm/system/equipment/inhaler/SEInhaler.cpp

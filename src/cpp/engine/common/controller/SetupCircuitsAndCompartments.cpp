@@ -73,7 +73,7 @@ namespace pulse
     }
 
     SetupGastrointestinal();
-    SetupECMO();
+    SetupExtracorporealMembraneOxygenationDevice();
 
     ///////////////////////////////////////////////////////////////////
     // Create abd Combine External and Internal Temperature Circuits //
@@ -2930,35 +2930,35 @@ namespace pulse
     gCombinedCardiovascular.StateChange();
   }
 
-  void Controller::SetupECMO()
+  void Controller::SetupExtracorporealMembraneOxygenationDevice()
   {
     Info("Setting Up ECMO");
 
     /////////////
     // Circuit //
     // Nodes
-    SEFluidCircuitNode& nBloodSamplingPort = m_Circuits->CreateFluidNode(pulse::ECMONode::BloodSamplingPort);
+    SEFluidCircuitNode& nBloodSamplingPort = m_Circuits->CreateFluidNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::BloodSamplingPort);
     nBloodSamplingPort.GetVolumeBaseline().SetValue(5, VolumeUnit::mL); // User cannot change
-    SEFluidCircuitNode& nOxygenator = m_Circuits->CreateFluidNode(pulse::ECMONode::Oxygenator);
+    SEFluidCircuitNode& nOxygenator = m_Circuits->CreateFluidNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Oxygenator);
     nOxygenator.GetVolumeBaseline().SetValue(5, VolumeUnit::mL); // User can change
     //Paths
     SEFluidCircuitNode* nGround = m_Circuits->GetActiveCardiovascularCircuit().GetNode(pulse::CardiovascularNode::Ground);
-    m_Circuits->CreateFluidPath(nBloodSamplingPort, *nGround, pulse::ECMOPath::BloodSamplingPortToGround);
-    m_Circuits->CreateFluidPath(*nGround, nOxygenator, pulse::ECMOPath::GroundToOxygenator);
+    m_Circuits->CreateFluidPath(nBloodSamplingPort, *nGround, pulse::ExtracorporealMembraneOxygenationDevicePath::BloodSamplingPortToGround);
+    m_Circuits->CreateFluidPath(*nGround, nOxygenator, pulse::ExtracorporealMembraneOxygenationDevicePath::GroundToOxygenator);
 
     /////////////////////////
     // LIQUID COMPARTMENTS //
-    SELiquidCompartment& cBloodSamplingPort = m_Compartments->CreateLiquidCompartment(pulse::ECMOCompartment::BloodSamplingPort);
+    SELiquidCompartment& cBloodSamplingPort = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::BloodSamplingPort);
     cBloodSamplingPort.MapNode(nBloodSamplingPort);
-    SELiquidCompartment& cOxygenator = m_Compartments->CreateLiquidCompartment(pulse::ECMOCompartment::Oxygenator);
+    SELiquidCompartment& cOxygenator = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Oxygenator);
     cOxygenator.MapNode(nOxygenator);
     // Setup Links //
-    m_Compartments->CreateLiquidLink(cBloodSamplingPort, cOxygenator, pulse::ECMOLink::BloodSamplingPortToOxygenator);
+    m_Compartments->CreateLiquidLink(cBloodSamplingPort, cOxygenator, pulse::ExtracorporealMembraneOxygenationDeviceLink::BloodSamplingPortToOxygenator);
 
-    // Will dynamically add/remove nodes/paths and compartments/links to ciruict/graph on ECMOModel::StateChange
-    // This will also include creating/deleting paths from vasculature to/from the ECMO machine
+    // Will dynamically add/remove nodes/paths and compartments/links to ciruict/graph on ExtracorporealMembraneOxygenationDeviceModel::StateChange
+    // This will also include creating/deleting paths from vasculature to/from the ECMO device
 
-    // We intentionally have the circuit going to/from ground to preserve volume, while the link stay in the machine to preserve substance values
+    // We intentionally have the circuit going to/from ground to preserve volume, while the link stay in the device to preserve substance values
   }
 
 

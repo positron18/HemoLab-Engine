@@ -19,7 +19,7 @@ See accompanying NOTICE file for details.*/
 #include "cdm/system/environment/SEEnvironment.h"
 #include "cdm/system/equipment/anesthesia_machine/SEAnesthesiaMachine.h"
 #include "cdm/system/equipment/bag_valve_mask/SEBagValveMask.h"
-#include "cdm/system/equipment/ecmo/SEECMO.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h"
 #include "cdm/system/equipment/electrocardiogram/SEElectroCardioGram.h"
 #include "cdm/system/equipment/inhaler/SEInhaler.h"
 #include "cdm/system/equipment/mechanical_ventilator/SEMechanicalVentilator.h"
@@ -408,20 +408,20 @@ namespace pulse
     //SEScalar m_ModelParameter;
   };
 
-  class PULSE_DECL ECMOSystem : public SEECMO
+  class PULSE_DECL ExtracorporealMembraneOxygenationDeviceSystem : public SEExtracorporealMembraneOxygenationDevice
   {
   public:
-    ECMOSystem(Logger* logger=nullptr) : SEECMO(logger) {}
-    virtual ~ECMOSystem() = default;
+    ExtracorporealMembraneOxygenationDeviceSystem(Logger* logger=nullptr) : SEExtracorporealMembraneOxygenationDevice(logger) {}
+    virtual ~ExtracorporealMembraneOxygenationDeviceSystem() = default;
 
     void Clear() override
     {
-      SEECMO::Clear();
+      SEExtracorporealMembraneOxygenationDevice::Clear();
     }
 
     virtual const SEScalar* GetScalar(const std::string & name) override
     {
-      const SEScalar* s = SEECMO::GetScalar(name);
+      const SEScalar* s = SEExtracorporealMembraneOxygenationDevice::GetScalar(name);
       if (s != nullptr)
         return s;
       // Check to see if this a model specific request

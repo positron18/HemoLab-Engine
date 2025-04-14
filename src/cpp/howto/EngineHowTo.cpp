@@ -34,7 +34,7 @@ int main()
   //HowToCOVID19Ventilated();
   //HowToCPR();
   //HowToDehydration();
-  //HowToECMO();
+  //HowToExtracorporealMembraneOxygenationDevice();
   //HowToEnvironmentChange();
   //HowToExercise();
   //HowToHemorrhage();

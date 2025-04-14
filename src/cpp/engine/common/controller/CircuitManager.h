@@ -1528,14 +1528,14 @@ namespace pulse
     DEFINE_STATIC_STRING(GutChymeToSmallIntestineVascular);
   };
 
-  class ECMONode
+  class ExtracorporealMembraneOxygenationDeviceNode
   {
   public:
     DEFINE_STATIC_STRING(BloodSamplingPort);
     DEFINE_STATIC_STRING(Oxygenator);
   };
 
-  class ECMOPath
+  class ExtracorporealMembraneOxygenationDevicePath
   {
   public:
     DEFINE_STATIC_STRING(VascularToBloodSamplingPort);

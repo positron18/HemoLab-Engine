@@ -1,6 +1,6 @@
 {
   "Name": "ECMOVariedConfiguration",
-  "Description": "Connect the ECMO machine to a patient.",
+  "Description": "Connect the ECMO device to a patient.",
   "PatientConfiguration": { "PatientFile": "StandardMale.json" },
   "DataRequestFile": [
     "StandardDataRequests.json"
@@ -8,15 +8,15 @@
   "DataRequestManager": {
     "DataRequest":
     [
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "PropertyName": "InFlow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "PropertyName": "OutFlow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceBloodSamplingPort", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
 
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "PropertyName": "InFlow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "PropertyName": "OutFlow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
 
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "InFlow", "Unit": "mL/s" },
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "OutFlow", "Unit": "mL/s" },
@@ -59,9 +59,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right to left leg" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right to left leg" }}},
         "Settings":
         {
           "InflowLocation": "InternalJugular",
@@ -87,9 +87,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right leg to jugular" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right leg to jugular" }}},
         "Settings":
         {
           "InflowLocation": "InternalJugular",
@@ -108,9 +108,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right leg to jugular" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right leg to jugular" }}},
         "Settings":
         {
           "InflowLocation": "InternalJugular",
@@ -129,9 +129,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from jugular to jugular" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from jugular to jugular" }}},
         "Settings":
         {
           "InflowLocation": "InternalJugular",
@@ -150,9 +150,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right arm to jugular" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right arm to jugular" }}},
         "Settings":
         {
           "InflowLocation": "InternalJugular",
@@ -172,9 +172,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right arm to jugular" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right arm to jugular" }}},
         "Settings":
         {
           "InflowLocation": "RightFemoralVein",
@@ -194,9 +194,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right arm to jugular" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right arm to jugular" }}},
         "Settings":
         {
           "InflowLocation": "LeftFemoralVein",
@@ -216,9 +216,9 @@
     }
   }, {
    "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Detach the ECMO machine" }}},
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Detach the ECMO device" }}},
         "Settings":
         {
           "TransfusionFlow": { "ScalarVolumePerTime": { "Value": 0, "Unit": "mL/s" } }

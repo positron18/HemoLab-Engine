@@ -6,7 +6,7 @@ option optimize_for = SPEED;
 
 import "pulse/cdm/bind/AnesthesiaMachine.proto";
 import "pulse/cdm/bind/BagValveMask.proto";
-import "pulse/cdm/bind/ECMO.proto";
+import "pulse/cdm/bind/ExtracorporealMembraneOxygenationDevice.proto";
 import "pulse/cdm/bind/ElectroCardioGram.proto";
 import "pulse/cdm/bind/Inhaler.proto";
 import "pulse/cdm/bind/MechanicalVentilator.proto";
@@ -30,9 +30,9 @@ message BagValveMaskData
   double                                           SqueezePressure_cmH2O          = 4;
 }
 
-message ECMOData
+message ExtracorporealMembraneOxygenationDeviceData
 {
-  pulse.cdm.bind.ECMOData                          Common                                 = 1;
+  pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceData                          Common                                 = 1;
 }
 
 message ElectroCardioGramData
