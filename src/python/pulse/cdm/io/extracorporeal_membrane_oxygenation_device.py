@@ -51,8 +51,8 @@ def serialize_extracorporeal_membrane_oxygenation_device_settings_to_bind(src: S
         serialize_scalar_volume_to_bind(src.get_inlet_probe_volume(), dst.InletProbeVolume)
     if src.has_outlet_probe_volume():
         serialize_scalar_volume_to_bind(src.get_outlet_probe_volume(), dst.OutletProbeVolume)
-    if src.has_oxygenator_volume():
-        serialize_scalar_volume_to_bind(src.get_oxygenator_volume(), dst.OxygenatorLiquidVolume)
+    if src.has_oxygenator_liquid_volume():
+        serialize_scalar_volume_to_bind(src.get_oxygenator_liquid_volume(), dst.OxygenatorLiquidVolume)
     if src.has_pump_volume():
         serialize_scalar_volume_to_bind(src.get_pump_volume(), dst.PumpVolume)
     if src.has_return_cannula_volume():
@@ -127,7 +127,7 @@ def serialize_extracorporeal_membrane_oxygenation_device_from_bind(src: Extracor
     if src.HasField('OutletProbeVolume'):
         serialize_scalar_volume_from_bind(src.OutletProbeVolume, dst.get_outlet_probe_volume())
     if src.HasField('OxygenatorLiquidVolume'):
-        serialize_scalar_volume_from_bind(src.OxygenatorLiquidVolume, dst.get_oxygenator_volume())
+        serialize_scalar_volume_from_bind(src.OxygenatorLiquidVolume, dst.get_oxygenator_liquid_volume())
     if src.HasField('PumpVolume'):
         serialize_scalar_volume_from_bind(src.PumpVolume, dst.get_pump_volume())
     if src.HasField('ReturnCannulaVolume'):
