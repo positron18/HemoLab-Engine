@@ -38,8 +38,8 @@ namespace Pulse.CDM
       // Oxygenator Diffusing Parameters
       if (src.CarbonDioxideMembraneDiffusingCapacity != null)
         PBProperty.Load(src.CarbonDioxideMembraneDiffusingCapacity, dst.GetCarbonDioxideMembraneDiffusingCapacity());
-      if (src.FractionOfInspiredOxygen != null)
-        PBProperty.Load(src.FractionOfInspiredOxygen, dst.GetFractionOfInspiredOxygen());
+      if (src.FractionOfSweepGasOxygen != null)
+        PBProperty.Load(src.FractionOfSweepGasOxygen, dst.GetFractionOfSweepGasOxygen());
       if (src.OxygenMembraneDiffusingCapacity != null)
         PBProperty.Load(src.OxygenMembraneDiffusingCapacity, dst.GetOxygenMembraneDiffusingCapacity());
       if (src.SupplyPressure != null)
@@ -118,8 +118,8 @@ namespace Pulse.CDM
       // Oxygenator Diffusing Parameters
       if (src.HasCarbonDioxideMembraneDiffusingCapacity())
         dst.CarbonDioxideMembraneDiffusingCapacity = PBProperty.Unload(src.GetCarbonDioxideMembraneDiffusingCapacity());
-      if (src.HasFractionOfInspiredOxygen())
-        dst.FractionOfInspiredOxygen = PBProperty.Unload(src.GetFractionOfInspiredOxygen());
+      if (src.HasFractionOfSweepGasOxygen())
+        dst.FractionOfSweepGasOxygen = PBProperty.Unload(src.GetFractionOfSweepGasOxygen());
       if (src.HasOxygenMembraneDiffusingCapacity())
         dst.OxygenMembraneDiffusingCapacity = PBProperty.Unload(src.GetOxygenMembraneDiffusingCapacity());
       if (src.HasSupplyPressure())

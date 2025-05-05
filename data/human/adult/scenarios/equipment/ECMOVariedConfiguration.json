@@ -182,7 +182,7 @@
           "BagVolume": { "ScalarVolume": { "Value": 500.0, "Unit": "mL" } },
           "PumpFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "mL/s" } },
           "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.2, "Unit": "L/min" } },
-          "FractionOfInspiredOxygen": { "Scalar0To1": { "Value": 0.8 } },
+          "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 0.8 } },
           "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 3.0, "Unit": "L/s mmHg" } },
           "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "L/s mmHg" } },
           "SupplyPressure": { "ScalarPressure": { "Value": 20.0, "Unit": "cmH2O" } },

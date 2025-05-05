@@ -24,7 +24,7 @@ def serialize_extracorporeal_membrane_oxygenation_device_settings_to_bind(src: S
     if src.has_carbon_dioxide_membrane_diffusing_capacity():
         serialize_scalar_volume_per_time_pressure_to_bind(src.get_carbon_dioxide_membrane_diffusing_capacity(), dst.CarbonDioxideMembraneDiffusingCapacity)
     if src.has_fraction_of_inspired_oxygen():
-        serialize_scalar_0to1_to_bind(src.get_fraction_of_inspired_oxygen(), dst.FractionOfInspiredOxygen)
+        serialize_scalar_0to1_to_bind(src.get_fraction_of_inspired_oxygen(), dst.FractionOfSweepGasOxygen)
     if src.has_oxygen_membrane_diffusing_capacity():
         serialize_scalar_volume_per_time_pressure_to_bind(src.get_oxygen_membrane_diffusing_capacity(), dst.OxygenMembraneDiffusingCapacity)
     if src.has_supply_pressure():
@@ -98,8 +98,8 @@ def serialize_extracorporeal_membrane_oxygenation_device_from_bind(src: Extracor
     # Oxygenator Diffusing Parameters
     if src.HasField('CarbonDioxideMembraneDiffusingCapacity'):
         serialize_scalar_volume_per_time_pressure_from_bind(src.CarbonDioxideMembraneDiffusingCapacity, dst.get_carbon_dioxide_membrane_diffusing_capacity())
-    if src.HasField('FractionOfInspiredOxygen'):
-        serialize_scalar_0to1_from_bind(src.FractionOfInspiredOxygen, dst.get_fraction_of_inspired_oxygen())
+    if src.HasField('FractionOfSweepGasOxygen'):
+        serialize_scalar_0to1_from_bind(src.FractionOfSweepGasOxygen, dst.get_fraction_of_inspired_oxygen())
     if src.HasField('OxygenMembraneDiffusingCapacity'):
         serialize_scalar_volume_per_time_pressure_from_bind(src.OxygenMembraneDiffusingCapacity, dst.get_oxygen_membrane_diffusing_capacity())
     if src.HasField('SupplyPressure'):

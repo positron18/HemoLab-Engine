@@ -72,9 +72,9 @@ public:
   virtual SEScalarVolumePerTimePressure& GetCarbonDioxideMembraneDiffusingCapacity();
   virtual double GetCarbonDioxideMembraneDiffusingCapacity(const VolumePerTimePressureUnit& unit) const;
 
-  virtual bool HasFractionOfInspiredOxygen() const;
-  virtual SEScalar0To1& GetFractionOfInspiredOxygen();
-  virtual double GetFractionOfInspiredOxygen() const;
+  virtual bool HasFractionOfSweepGasOxygen() const;
+  virtual SEScalar0To1& GetFractionOfSweepGasOxygen();
+  virtual double GetFractionOfSweepGasOxygen() const;
 
   virtual bool HasOxygenMembraneDiffusingCapacity() const;
   virtual SEScalarVolumePerTimePressure& GetOxygenMembraneDiffusingCapacity();
@@ -178,7 +178,7 @@ protected:
   
   // Oxygenator Diffusing Parameters
   SEScalarVolumePerTimePressure* m_CarbonDioxideMembraneDiffusingCapacity;
-  SEScalar0To1* m_FractionOfInspiredOxygen;
+  SEScalar0To1* m_FractionOfSweepGasOxygen;
   SEScalarVolumePerTimePressure* m_OxygenMembraneDiffusingCapacity;
   SEScalarPressure* m_SupplyPressure;
   SEScalarVolumePerTime* m_SweepGasFlow;

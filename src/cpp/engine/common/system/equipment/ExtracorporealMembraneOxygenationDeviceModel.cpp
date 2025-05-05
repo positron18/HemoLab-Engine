@@ -335,14 +335,14 @@ namespace pulse
       }
     }
 
-    if (usingRates && settings.HasFractionOfInspiredOxygen())
+    if (usingRates && settings.HasFractionOfSweepGasOxygen())
     {
-      Fatal("Cannot set FractionOfInspiredOxygen and OxygenRate at the same time");
+      Fatal("Cannot set FractionOfSweepGasOxygen and OxygenRate at the same time");
     }
-    else if (!usingRates && !settings.HasFractionOfInspiredOxygen())
+    else if (!usingRates && !settings.HasFractionOfSweepGasOxygen())
     {
-      settings.GetFractionOfInspiredOxygen().SetValue(1.0); // ECMO often provides 100% O2
-      Warning("FractionOfInspiredOxygen not provided an initial value, defaulting to 1.0 (100%)");
+      settings.GetFractionOfSweepGasOxygen().SetValue(1.0); // ECMO often provides 100% O2
+      Warning("FractionOfSweepGasOxygen not provided an initial value, defaulting to 1.0 (100%)");
     }
 
     if (usingRates && settings.HasOxygenMembraneDiffusingCapacity())
@@ -389,7 +389,7 @@ namespace pulse
     // Set blender substances
     if (!usingRates)
     {
-      //Reset the substance quantities
+      // Reset the substance quantities
       for (SEGasSubstanceQuantity* subQ : m_cBlender->GetSubstanceQuantities())
       {
         subQ->SetToZero();
@@ -404,7 +404,14 @@ namespace pulse
       SESubstance* N2 = &m_data.GetSubstances().GetN2();
 
       double CO2Fraction = m_Environment->GetSubstanceQuantity(*CO2)->GetVolumeFraction().GetValue();
-      double O2Fraction = settings.GetFractionOfInspiredOxygen().GetValue();
+      double O2Fraction = settings.GetFractionOfSweepGasOxygen().GetValue();
+      if (O2Fraction == 1.0)
+      {
+        // Pure medical-grade oxygen, so no CO2 at all
+        // Otherwise, it's blended air and used the ambient value
+        CO2Fraction = 0.0;
+      }
+
       if (O2Fraction + CO2Fraction > 1.0)
       {
         O2Fraction = 1.0 - CO2Fraction;

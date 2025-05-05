@@ -25,7 +25,7 @@ SEExtracorporealMembraneOxygenationDeviceSettings::SEExtracorporealMembraneOxyge
   
   // Oxygenator Diffusing Parameters
   m_CarbonDioxideMembraneDiffusingCapacity = nullptr;
-  m_FractionOfInspiredOxygen = nullptr;
+  m_FractionOfSweepGasOxygen = nullptr;
   m_OxygenMembraneDiffusingCapacity = nullptr;
   m_SupplyPressure = nullptr;
   m_SweepGasFlow = nullptr;
@@ -63,7 +63,7 @@ SEExtracorporealMembraneOxygenationDeviceSettings::~SEExtracorporealMembraneOxyg
   SAFE_DELETE(m_CarbonDioxideRate)
   SAFE_DELETE(m_OxygenRate)
   SAFE_DELETE(m_CarbonDioxideMembraneDiffusingCapacity)
-  SAFE_DELETE(m_FractionOfInspiredOxygen)
+  SAFE_DELETE(m_FractionOfSweepGasOxygen)
   SAFE_DELETE(m_OxygenMembraneDiffusingCapacity)
   SAFE_DELETE(m_SupplyPressure)
   SAFE_DELETE(m_SweepGasFlow)
@@ -100,7 +100,7 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Clear()
   INVALIDATE_PROPERTY(m_CarbonDioxideRate);
   INVALIDATE_PROPERTY(m_OxygenRate);
   INVALIDATE_PROPERTY(m_CarbonDioxideMembraneDiffusingCapacity);
-  INVALIDATE_PROPERTY(m_FractionOfInspiredOxygen);
+  INVALIDATE_PROPERTY(m_FractionOfSweepGasOxygen);
   INVALIDATE_PROPERTY(m_OxygenMembraneDiffusingCapacity);
   INVALIDATE_PROPERTY(m_SupplyPressure);
   INVALIDATE_PROPERTY(m_SweepGasFlow);
@@ -155,7 +155,7 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Merge(const SEExtracorpo
   COPY_PROPERTY(CarbonDioxideRate);
   COPY_PROPERTY(OxygenRate);
   COPY_PROPERTY(CarbonDioxideMembraneDiffusingCapacity);
-  COPY_PROPERTY(FractionOfInspiredOxygen);
+  COPY_PROPERTY(FractionOfSweepGasOxygen);
   COPY_PROPERTY(OxygenMembraneDiffusingCapacity);
   COPY_PROPERTY(SupplyPressure);
   COPY_PROPERTY(SweepGasFlow);
@@ -214,8 +214,8 @@ const SEScalar* SEExtracorporealMembraneOxygenationDeviceSettings::GetScalar(con
     return &GetOxygenRate();
   if (name == "CarbonDioxideMembraneDiffusingCapacity")
     return &GetCarbonDioxideMembraneDiffusingCapacity();
-  if (name == "FractionOfInspiredOxygen")
-    return &GetFractionOfInspiredOxygen();
+  if (name == "FractionOfSweepGasOxygen")
+    return &GetFractionOfSweepGasOxygen();
   if (name == "OxygenMembraneDiffusingCapacity")
     return &GetOxygenMembraneDiffusingCapacity();
   if (name == "SupplyPressure")
@@ -354,21 +354,21 @@ double SEExtracorporealMembraneOxygenationDeviceSettings::GetCarbonDioxideMembra
   return m_CarbonDioxideMembraneDiffusingCapacity->GetValue(unit);
 }
 
-bool SEExtracorporealMembraneOxygenationDeviceSettings::HasFractionOfInspiredOxygen() const
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasFractionOfSweepGasOxygen() const
 {
-  return m_FractionOfInspiredOxygen == nullptr ? false : m_FractionOfInspiredOxygen->IsValid();
+  return m_FractionOfSweepGasOxygen == nullptr ? false : m_FractionOfSweepGasOxygen->IsValid();
 }
-SEScalar0To1& SEExtracorporealMembraneOxygenationDeviceSettings::GetFractionOfInspiredOxygen()
+SEScalar0To1& SEExtracorporealMembraneOxygenationDeviceSettings::GetFractionOfSweepGasOxygen()
 {
-  if (m_FractionOfInspiredOxygen == nullptr)
-    m_FractionOfInspiredOxygen = new SEScalar0To1();
-  return *m_FractionOfInspiredOxygen;
+  if (m_FractionOfSweepGasOxygen == nullptr)
+    m_FractionOfSweepGasOxygen = new SEScalar0To1();
+  return *m_FractionOfSweepGasOxygen;
 }
-double SEExtracorporealMembraneOxygenationDeviceSettings::GetFractionOfInspiredOxygen() const
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetFractionOfSweepGasOxygen() const
 {
-  if (m_FractionOfInspiredOxygen == nullptr)
+  if (m_FractionOfSweepGasOxygen == nullptr)
     return SEScalar::dNaN();
-  return m_FractionOfInspiredOxygen->GetValue();
+  return m_FractionOfSweepGasOxygen->GetValue();
 }
 
 bool SEExtracorporealMembraneOxygenationDeviceSettings::HasOxygenMembraneDiffusingCapacity() const

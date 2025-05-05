@@ -27,7 +27,7 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
   
   // Oxygenator Diffusing Parameters
   protected SEScalarVolumePerTimePressure carbonDioxideMembraneDiffusingCapacity;
-  protected SEScalar0To1 fractionOfInspiredOxygen;
+  protected SEScalar0To1 fractionOfSweepGasOxygen;
   protected SEScalarVolumePerTimePressure oxygenMembraneDiffusingCapacity;
   protected SEScalarPressure supplyPressure;
   protected SEScalarVolumePerTime sweepGasFlow;
@@ -69,7 +69,7 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     oxygenRate = null;
     
     carbonDioxideMembraneDiffusingCapacity = null;
-    fractionOfInspiredOxygen = null;
+    fractionOfSweepGasOxygen = null;
     oxygenMembraneDiffusingCapacity = null;
     supplyPressure = null;
     sweepGasFlow = null;
@@ -112,8 +112,8 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     
     if (carbonDioxideMembraneDiffusingCapacity != null)
       carbonDioxideMembraneDiffusingCapacity.invalidate();
-    if (fractionOfInspiredOxygen != null)
-      fractionOfInspiredOxygen.invalidate();
+    if (fractionOfSweepGasOxygen != null)
+      fractionOfSweepGasOxygen.invalidate();
     if (oxygenMembraneDiffusingCapacity != null)
       oxygenMembraneDiffusingCapacity.invalidate();
     if (supplyPressure != null)
@@ -180,8 +180,8 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     bagCompound = from.bagCompound;
     if(from.hasCarbonDioxideMembraneDiffusingCapacity())
       this.getCarbonDioxideMembraneDiffusingCapacity().set(from.getCarbonDioxideMembraneDiffusingCapacity());
-    if(from.hasFractionOfInspiredOxygen())
-      this.getFractionOfInspiredOxygen().set(from.getFractionOfInspiredOxygen());
+    if(from.hasFractionOfSweepGasOxygen())
+      this.getFractionOfSweepGasOxygen().set(from.getFractionOfSweepGasOxygen());
     if(from.hasOxygenMembraneDiffusingCapacity())
       this.getOxygenMembraneDiffusingCapacity().set(from.getOxygenMembraneDiffusingCapacity());
     if(from.hasSupplyPressure())
@@ -246,8 +246,8 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     
     if (src.hasCarbonDioxideMembraneDiffusingCapacity())
       SEScalarVolumePerTimePressure.load(src.getCarbonDioxideMembraneDiffusingCapacity(), dst.getCarbonDioxideMembraneDiffusingCapacity());
-    if (src.hasFractionOfInspiredOxygen())
-      SEScalar0To1.load(src.getFractionOfInspiredOxygen(), dst.getFractionOfInspiredOxygen());
+    if (src.hasFractionOfSweepGasOxygen())
+      SEScalar0To1.load(src.getFractionOfSweepGasOxygen(), dst.getFractionOfSweepGasOxygen());
     if (src.hasOxygenMembraneDiffusingCapacity())
       SEScalarVolumePerTimePressure.load(src.getOxygenMembraneDiffusingCapacity(), dst.getOxygenMembraneDiffusingCapacity());
     if (src.hasSupplyPressure())
@@ -319,8 +319,8 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     
     if (src.hasCarbonDioxideMembraneDiffusingCapacity())
       dst.setCarbonDioxideMembraneDiffusingCapacity(SEScalarVolumePerTimePressure.unload(src.getCarbonDioxideMembraneDiffusingCapacity()));
-    if (src.hasFractionOfInspiredOxygen())
-      dst.setFractionOfInspiredOxygen(SEScalar0To1.unload(src.getFractionOfInspiredOxygen()));
+    if (src.hasFractionOfSweepGasOxygen())
+      dst.setFractionOfSweepGasOxygen(SEScalar0To1.unload(src.getFractionOfSweepGasOxygen()));
     if (src.hasOxygenMembraneDiffusingCapacity())
       dst.setOxygenMembraneDiffusingCapacity(SEScalarVolumePerTimePressure.unload(src.getOxygenMembraneDiffusingCapacity()));
     if (src.hasSupplyPressure())
@@ -428,13 +428,13 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
     return carbonDioxideMembraneDiffusingCapacity == null ? false : carbonDioxideMembraneDiffusingCapacity.isValid();
   }
   
-  public SEScalar0To1 getFractionOfInspiredOxygen() {
-    if (fractionOfInspiredOxygen == null)
-      fractionOfInspiredOxygen = new SEScalar0To1();
-    return fractionOfInspiredOxygen;
+  public SEScalar0To1 getFractionOfSweepGasOxygen() {
+    if (fractionOfSweepGasOxygen == null)
+      fractionOfSweepGasOxygen = new SEScalar0To1();
+    return fractionOfSweepGasOxygen;
   }
-  public boolean hasFractionOfInspiredOxygen() {
-    return fractionOfInspiredOxygen == null ? false : fractionOfInspiredOxygen.isValid();
+  public boolean hasFractionOfSweepGasOxygen() {
+    return fractionOfSweepGasOxygen == null ? false : fractionOfSweepGasOxygen.isValid();
   }
   
   public SEScalarVolumePerTimePressure getOxygenMembraneDiffusingCapacity() {
@@ -640,7 +640,7 @@ public class SEExtracorporealMembraneOxygenationDeviceSettings
         "\n\tCarbon Dioxide Rate: " + (hasCarbonDioxideRate() ? getCarbonDioxideRate().toString() : "Not Provided") +
         "\n\tOxygen Rate: " + (hasOxygenRate() ? getOxygenRate().toString() : "Not Provided") +
         "\n\tCarbon Dioxide Membrane Diffusing Capacity: " + (hasCarbonDioxideMembraneDiffusingCapacity() ? getCarbonDioxideMembraneDiffusingCapacity().toString() : "Not Provided") +
-        "\n\tFraction Of Inspired Oxygen: " + (hasFractionOfInspiredOxygen() ? getFractionOfInspiredOxygen().toString() : "Not Provided") +
+        "\n\tFraction Of Inspired Oxygen: " + (hasFractionOfSweepGasOxygen() ? getFractionOfSweepGasOxygen().toString() : "Not Provided") +
         "\n\tOxygen Membrane Diffusing Capacity: " + (hasOxygenMembraneDiffusingCapacity() ? getOxygenMembraneDiffusingCapacity().toString() : "Not Provided") +
         "\n\tSupply Pressure: " + (hasSupplyPressure() ? getSupplyPressure().toString() : "Not Provided") +
         "\n\tSweep Gas Flow: " + (hasSweepGasFlow() ? getSweepGasFlow().toString() : "Not Provided") +

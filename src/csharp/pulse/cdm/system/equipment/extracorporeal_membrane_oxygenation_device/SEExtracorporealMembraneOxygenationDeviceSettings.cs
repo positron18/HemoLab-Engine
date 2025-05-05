@@ -185,8 +185,8 @@ namespace Pulse.CDM
       
       if (from.HasCarbonDioxideMembraneDiffusingCapacity())
         GetCarbonDioxideMembraneDiffusingCapacity().Set(from.GetCarbonDioxideMembraneDiffusingCapacity());
-      if (from.HasFractionOfInspiredOxygen())
-        GetFractionOfInspiredOxygen().Set(from.GetFractionOfInspiredOxygen());
+      if (from.HasFractionOfSweepGasOxygen())
+        GetFractionOfSweepGasOxygen().Set(from.GetFractionOfSweepGasOxygen());
       if (from.HasOxygenMembraneDiffusingCapacity())
         GetOxygenMembraneDiffusingCapacity().Set(from.GetOxygenMembraneDiffusingCapacity());
       if (from.HasSupplyPressure())
@@ -259,8 +259,8 @@ namespace Pulse.CDM
     public SEScalarVolumePerTimePressure GetCarbonDioxideMembraneDiffusingCapacity() { if (carbon_dioxide_membrane_diffusing_capacity == null) carbon_dioxide_membrane_diffusing_capacity = new SEScalarVolumePerTimePressure(); return carbon_dioxide_membrane_diffusing_capacity; }
     public bool HasCarbonDioxideMembraneDiffusingCapacity() { return carbon_dioxide_membrane_diffusing_capacity == null ? false : carbon_dioxide_membrane_diffusing_capacity.IsValid(); }
 
-    public SEScalar0To1 GetFractionOfInspiredOxygen() { if (fraction_of_inspired_oxygen == null) fraction_of_inspired_oxygen = new SEScalar0To1(); return fraction_of_inspired_oxygen; }
-    public bool HasFractionOfInspiredOxygen() { return fraction_of_inspired_oxygen == null ? false : fraction_of_inspired_oxygen.IsValid(); }
+    public SEScalar0To1 GetFractionOfSweepGasOxygen() { if (fraction_of_inspired_oxygen == null) fraction_of_inspired_oxygen = new SEScalar0To1(); return fraction_of_inspired_oxygen; }
+    public bool HasFractionOfSweepGasOxygen() { return fraction_of_inspired_oxygen == null ? false : fraction_of_inspired_oxygen.IsValid(); }
 
     public SEScalarVolumePerTimePressure GetOxygenMembraneDiffusingCapacity() { if (oxygen_membrane_diffusing_capacity == null) oxygen_membrane_diffusing_capacity = new SEScalarVolumePerTimePressure(); return oxygen_membrane_diffusing_capacity; }
     public bool HasOxygenMembraneDiffusingCapacity() { return oxygen_membrane_diffusing_capacity == null ? false : oxygen_membrane_diffusing_capacity.IsValid(); }
@@ -342,7 +342,7 @@ namespace Pulse.CDM
         "\n\tOxygen Rate: " + (HasOxygenRate() ? GetOxygenRate().ToString() : "Not Provided") +
         // Oxygenator Diffusing Parameters
         "\n\tCarbon Dioxide Membrane Diffusing Capacity: " + (HasCarbonDioxideMembraneDiffusingCapacity() ? GetCarbonDioxideMembraneDiffusingCapacity().ToString() : "Not Provided") +
-        "\n\tFraction Of Inspired Oxygen: " + (HasFractionOfInspiredOxygen() ? GetFractionOfInspiredOxygen().ToString() : "Not Provided") +
+        "\n\tFraction Of Inspired Oxygen: " + (HasFractionOfSweepGasOxygen() ? GetFractionOfSweepGasOxygen().ToString() : "Not Provided") +
         "\n\tOxygen Membrane Diffusing Capacity: " + (HasOxygenMembraneDiffusingCapacity() ? GetOxygenMembraneDiffusingCapacity().ToString() : "Not Provided") +
         "\n\tSupply Pressure: " + (HasSupplyPressure() ? GetSupplyPressure().ToString() : "Not Provided") +
         "\n\tSweep Gas Flow: " + (HasSweepGasFlow() ? GetSweepGasFlow().ToString() : "Not Provided") +
