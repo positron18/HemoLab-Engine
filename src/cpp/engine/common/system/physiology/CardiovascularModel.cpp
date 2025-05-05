@@ -2867,25 +2867,29 @@ namespace pulse
     double shuntModifier = 1;
     double coverageModifier = 1;
 
+    double meanArterialPressure_mmHg = m_data.GetCardiovascular().GetMeanArterialPressure(PressureUnit::mmHg);
     double standardPulmonaryCapillaryCoverage = m_data.GetConfiguration().GetStandardPulmonaryCapillaryCoverage();
-    double meanPulmonaryArterialPressure_mmHg = m_data.GetCardiovascular().GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
 
-    // Use Pulmonary Pressures to modify the shunt
-    double shuntEffect_mmHg = m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg*0.98;
-    if(meanPulmonaryArterialPressure_mmHg > shuntEffect_mmHg)
+    // Set a range between 10% below MAP baseline and Cardiovascular Collapse MAP
+    double shuntEffect_mmHg = m_StabilizedMeanArterialPressureBaseline_mmHg * 0.9;
+    if (meanArterialPressure_mmHg < m_MAPCollapse_mmHg)
+      meanArterialPressure_mmHg = m_MAPCollapse_mmHg;
+    if (meanArterialPressure_mmHg > shuntEffect_mmHg)
     {
       GetPulmonaryCapillariesCoverageFraction().SetValue(standardPulmonaryCapillaryCoverage);
     }
     else
     {
-      baseModifier =  1.0 - ((shuntEffect_mmHg - meanPulmonaryArterialPressure_mmHg) / shuntEffect_mmHg);
-      coverageModifier =  coverageModifier = GeneralMath::ExponentialGrowthFunction(10, 1.5, 1.0, baseModifier);
+      baseModifier = (meanArterialPressure_mmHg - m_MAPCollapse_mmHg) /
+        (shuntEffect_mmHg - m_MAPCollapse_mmHg);
+      //modifier = MAX(0.02, modifier);
+      //modifier = MIN(modifier, 1.0);
+      coverageModifier = GeneralMath::ExponentialGrowthFunction(10, 0.75, 1.0, baseModifier);
 
       // Update the capillary coverage for tissue diffusion
       GetPulmonaryCapillariesCoverageFraction().SetValue(standardPulmonaryCapillaryCoverage * coverageModifier);
 
-      shuntModifier = GeneralMath::ExponentialGrowthFunction(10, 50.0, 1.0, baseModifier);
-    }
+      shuntModifier = GeneralMath::ExponentialGrowthFunction(10, 0.5, 1.0, baseModifier);
 
       for (auto leftShuntPath : m_LeftPulmonaryArteriesToVeins)
       {
@@ -2914,6 +2918,7 @@ namespace pulse
         rightPulmonaryCapillariesResistance *= 1 / shuntModifier;
         rightPulmonaryCapillaryPath->GetNextResistance().SetValue(rightPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       }
+    }
 
     //m_data.GetDataTrack().Probe("baseModifier", baseModifier);
     //m_data.GetDataTrack().Probe("coverageModifier", coverageModifier);
@@ -2926,7 +2931,7 @@ namespace pulse
     //m_data.GetDataTrack().Probe("VenaCavaToRightHeartResistance", m_RightHeartResistance->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL));
     //m_data.GetDataTrack().Probe("VenaCavaCompliance", m_VenaCavaCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
     //m_data.GetDataTrack().Probe("AortaCompliance", m_AortaCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
-    //_data.GetDataTrack().Probe("LeftPulmonaryArteriesCompliance", m_LeftPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
+    //m_data.GetDataTrack().Probe("LeftPulmonaryArteriesCompliance", m_LeftPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
     //m_data.GetDataTrack().Probe("RightPulmonaryArteriesCompliance", m_RightPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
   }
 
