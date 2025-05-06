@@ -37,7 +37,7 @@ import csv
 # ================================================================================================
 
 # ARDS severity settings
-ARDS_SEVERITY = 0.6  # 0.0-1.0 scale
+ARDS_SEVERITY = 0.7  # 0.0-1.0 scale
 
 # Ventilator settings
 VENTILATOR_FLOW = 60.0  # L/min
@@ -45,7 +45,7 @@ INSPIRATORY_PERIOD = 1.0  # s
 VENTILATOR_FIO2 = 0.21  # 21% oxygen (room air)
 VENTILATOR_PEEP = 10.0  # cmH2O
 VENTILATOR_RESP_RATE = 20.0  # breaths/min
-VENTILATOR_TIDAL_VOLUME = 450.0  # mL
+VENTILATOR_TIDAL_VOLUME = 500.0  # mL
 
 # ECMO settings
 # Using InternalJugular for both inlet and outlet to simulate a dual-lumen cannula
@@ -74,7 +74,7 @@ SVO2_SETPOINTS = [0.75, 0.90, 0.85]  # 75%, 90%, 85%
 SETPOINT_DURATION = 400  # seconds per setpoint
 MIN_PUMP_FLOW = 1.0  # L/min
 MAX_PUMP_FLOW = 6.0  # L/min
-PUMP_FLOW_INCREMENT = 0.1  # L/min adjustment step
+PUMP_FLOW_INCREMENT = 0.05  # L/min adjustment step
 TIME_BETWEEN_ADJUSTMENTS = 1  # seconds between pump adjustments
 ADJUSTMENT_CONVERGENCE_TOLERANCE = 0.01  # Acceptable difference from target SvO2
 DATA_LOGGING_INTERVAL = TIME_BETWEEN_ADJUSTMENTS  # Time between data storage
@@ -363,7 +363,7 @@ def HowTo_ECMOController():
                                                                   unit=PressureUnit.mmHg),  # PaO2
         SEDataRequest.create_liquid_compartment_substance_request("Aorta", "CarbonDioxide", "PartialPressure",
                                                                   unit=PressureUnit.mmHg),  # PaCO2
-        SEDataRequest.create_physiology_request("BloodPH"),  # Blood pH
+        SEDataRequest.create_physiology_request("BloodPH"),  #pH
 
         # Hematology Analyzer
         SEDataRequest.create_physiology_request("Hematocrit"),  # HCT
@@ -374,15 +374,57 @@ def HowTo_ECMOController():
         #SEDataRequest.create_physiology_request("PlateletCount", unit=AmountPerVolumeUnit.ct_Per_uL),  # PLT
 
         # ------------------------------------------
-        # From Automation
+        # For Automation
         # ------------------------------------------
-        SEDataRequest.create_liquid_compartment_substance_request("VenaCava", "Oxygen", "Saturation"),
-        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("InletOxygenSaturation") # Use this one
+        # Ventilator Initialization
+        SEDataRequest.create_liquid_compartment_substance_request("VenaCava", "Oxygen", "Saturation"), # SvO2
+
+        # Smart Pump
+        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("InletOxygenSaturation"), # ECMO SvO2
+
+        # Smart Sweep
+        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("MembraneLungCarbonDioxideContribution"), # VCO2
+        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("SweepGasFlow"), # Sweep
+        SEDataRequest.create_gas_compartment_substance_request("ExtracorporealMembraneOxygenationDeviceOxygenatorGas",
+                                                               "CarbonDioxide", "VolumeFraction"), # CO2ML
+        SEDataRequest.create_liquid_compartment_substance_request("Aorta", "Bicarbonate", "Molarity",
+                                                                  unit=AmountPerVolumeUnit.mmol_Per_L)  # HCO3
+        # pH and PaCO2 added previously
     ]
+
     data_req_mgr = SEDataRequestManager(data_requests)
     # Store the index of the venous oxygen saturation request (+1 for time at index 0)
-    data_request_indexes['venous_oxygen_saturation'] = len(data_requests) - 1
-    data_request_indexes['ECMO_venous_oxygen_saturation'] = len(data_requests)
+    # !!! MAKE SURE THESE MATCH THE DATA REQUESTS !!!
+    data_request_indexes = {
+        'HR': 1,
+        'RR': 2,
+        'SpO2': 3,
+        'ETCO2': 4,
+        'VO2': 5,
+        'RT': 6,
+        'ABP': 7,
+        'MAP': 8,
+        'SBP': 9,
+        'DBP': 10,
+        'VBP': 11,
+        'PAP': 12,
+        'LVP': 13,
+        'LV Vol': 14,
+        'EKG': 15,
+        'PaO2': 16,
+        'PaCO2': 17,
+        'pH': 18,
+        'HCT': 19,
+        'HGB': 20,
+        'RBC': 21,
+        'WBC': 22,
+        'SvO2': 23,
+        'ECMO SvO2': 24,
+        'VCO2': 25,
+        'Sweep': 26,
+        'CO2ML': 27,
+        'HCO3': 28
+    }
 
     # NOTE: If No data requests are being provided, Pulse will return the default vitals data
     # In addition to getting this data back via this API
@@ -503,7 +545,7 @@ def HowTo_ECMOController():
 
         # Get SvO2
         results = pulse.pull_data()
-        current_svo2 = results[data_request_indexes['venous_oxygen_saturation']]
+        current_svo2 = results[data_request_indexes['SvO2']]
 
         print(f"Attempt {attempt_count + 1}/{VENTILATOR_MAX_ADJUSTMENT_ATTEMPTS}")
         print(f"Current SvO2: {current_svo2:.3f}, Target: {VENTILATOR_TARGET_SVO2:.3f}")
@@ -596,7 +638,7 @@ def HowTo_ECMOController():
         while total_simulation_time - setpoint_start_time < SETPOINT_DURATION:
             # Get current SvO2
             results = pulse.pull_data()
-            current_svo2 = results[data_request_indexes['ECMO_venous_oxygen_saturation']]
+            current_svo2 = results[data_request_indexes['ECMO SvO2']]
             simulation_time_s = results[0]  # Time is always the first element
 
             # Get current pump flow
