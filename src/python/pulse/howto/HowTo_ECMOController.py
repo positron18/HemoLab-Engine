@@ -54,8 +54,8 @@ ECMO_INLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocati
 ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular
 ECMO_PUMP_FLOW = 1.0  # L/min
 ECMO_FIO2 = 1.0  # 100% oxygen
-ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 10.0  # mL/min/mmHg
-ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 15.0  # mL/min/mmHg
+ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
+ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 85.0  # mL/min/mmHg
 ECMO_SUPPLY_PRESSURE = 500.0  # mmHg
 ECMO_SWEEP_GAS_FLOW = 3.0  # L/min
 
@@ -78,6 +78,18 @@ PUMP_FLOW_INCREMENT = 0.05  # L/min adjustment step
 TIME_BETWEEN_ADJUSTMENTS = 1  # seconds between pump adjustments
 ADJUSTMENT_CONVERGENCE_TOLERANCE = 0.01  # Acceptable difference from target SvO2
 DATA_LOGGING_INTERVAL = TIME_BETWEEN_ADJUSTMENTS  # Time between data storage
+
+# Smart Sweep control algorithm settings
+VCO2_SETPOINTS = [25, 75, 90, 25, 90]  # mL/min CO2 production targets
+VCO2_SETPOINT_DURATION = 800  # seconds per setpoint
+MIN_SWEEP_FLOW = 1.0  # L/min
+MAX_SWEEP_FLOW = 10.0  # L/min
+SWEEP_FLOW_INCREMENT = 0.1  # L/min adjustment step
+TARGET_ARTERIAL_PCO2 = 40.0  # mmHg
+TARGET_PH = 7.4  # Normal blood pH
+SWEEP_TIME_BETWEEN_ADJUSTMENTS = 1  # seconds between sweep adjustments
+SWEEP_ADJUSTMENT_CONVERGENCE_TOLERANCE = 1.0  # Acceptable difference from target VCO2 (mL/min)
+SWEEP_DATA_LOGGING_INTERVAL = SWEEP_TIME_BETWEEN_ADJUSTMENTS  # Time between data storage
 
 
 class eStartType(Enum):
@@ -173,12 +185,78 @@ def adjust_ecmo_for_target_svo2(pulse, ecmo_config, target_svo2, current_svo2,
     return new_pump_flow, convergence_achieved
 
 
+def adjust_sweep_for_target_vco2(pulse, ecmo_config, target_vco2, current_vco2, paco2, ph,
+                                 min_sweep_flow, max_sweep_flow,
+                                 sweep_flow_increment, convergence_tolerance):
+    """
+    Adjusts the ECMO sweep gas flow to achieve target CO2 removal (VCO2)
+
+    This implements the Smart Sweep control algorithm shown in the PDF.
+
+    Args:
+        pulse: PulseEngine instance
+        ecmo_config: SEExtracorporealMembraneOxygenationDeviceConfiguration
+        target_vco2: Target CO2 removal rate in mL/min
+        current_vco2: Current CO2 removal rate in mL/min
+        paco2: Current arterial CO2 partial pressure in mmHg
+        ph: Current blood pH
+        min_sweep_flow: Minimum sweep gas flow in L/min
+        max_sweep_flow: Maximum sweep gas flow in L/min
+        sweep_flow_increment: Increment for sweep flow adjustment in L/min
+        convergence_tolerance: Acceptable difference from target VCO2
+
+    Returns:
+        tuple: (adjusted_sweep_flow, convergence_achieved)
+    """
+    # Get current sweep flow
+    current_sweep_flow = ecmo_config.get_settings().get_sweep_gas_flow().get_value(VolumePerTimeUnit.L_Per_min)
+
+    # Calculate the error (difference from target)
+    error = target_vco2 - current_vco2
+
+    # Check if we're already within acceptable range
+    if abs(error) <= convergence_tolerance:
+        print(f"VCO2 at {current_vco2:.1f} mL/min is within tolerance of target {target_vco2:.1f} mL/min")
+        return current_sweep_flow, True
+
+    # Determine direction of adjustment
+    if error > 0:  # VCO2 is too low, need to increase sweep flow
+        new_sweep_flow = min(current_sweep_flow + sweep_flow_increment, max_sweep_flow)
+    else:  # VCO2 is too high, need to decrease sweep flow
+        new_sweep_flow = max(current_sweep_flow - sweep_flow_increment, min_sweep_flow)
+
+    # Apply the new sweep flow setting
+    if new_sweep_flow != current_sweep_flow:
+        ecmo_config.get_settings().get_sweep_gas_flow().set_value(new_sweep_flow, VolumePerTimeUnit.L_Per_min)
+        pulse.process_action(ecmo_config)
+        print(f"Adjusted sweep flow from {current_sweep_flow:.2f} to {new_sweep_flow:.2f} L/min")
+        print(f"Current pH: {ph:.2f}, PaCO2: {paco2:.1f} mmHg, VCO2: {current_vco2:.1f} mL/min")
+    else:
+        # We've hit the min/max limits
+        if error > 0 and current_sweep_flow >= max_sweep_flow:
+            print(f"WARNING: Cannot increase sweep flow beyond maximum {max_sweep_flow} L/min")
+        elif error < 0 and current_sweep_flow <= min_sweep_flow:
+            print(f"WARNING: Cannot decrease sweep flow below minimum {min_sweep_flow} L/min")
+
+    # Check if we've reached the limits of adjustment
+    convergence_achieved = (new_sweep_flow == current_sweep_flow) or (abs(error) <= convergence_tolerance)
+
+    return new_sweep_flow, convergence_achieved
+
+
 def log_data_point(time_s, svo2, pump_flow, target_svo2, csv_path):
     """Log data point to CSV file"""
     with open(csv_path, 'a', newline='') as csvfile:
         csv_writer = csv.writer(csvfile)
         # Convert SvO2 from fraction to percentage if needed for plotting
         csv_writer.writerow([time_s, svo2, pump_flow, target_svo2])
+
+
+def log_sweep_data_point(time_s, vco2, sweep_flow, target_vco2, paco2, ph, co2_exhaust_percent, bicarbonate, csv_path):
+    """Log sweep control data point to CSV file"""
+    with open(csv_path, 'a', newline='') as csvfile:
+        csv_writer = csv.writer(csvfile)
+        csv_writer.writerow([time_s, vco2, sweep_flow, target_vco2, paco2, ph, co2_exhaust_percent, bicarbonate])
 
 
 def plot_svo2_results(csv_file_path):
@@ -299,7 +377,7 @@ def plot_svo2_results(csv_file_path):
     plt.tight_layout(rect=[0, 0, 0.95, 1])
 
     # Save the figure
-    output_path = './test_results/howto/SvO2_Control_Plot.png'
+    output_path = './test_results/howto/Pump_Control_Plot.png'
     plt.savefig(output_path, bbox_inches='tight')
     print(f"Plot saved to {output_path}")
 
@@ -309,8 +387,135 @@ def plot_svo2_results(csv_file_path):
     return plt
 
 
+def plot_sweep_results(csv_file_path):
+    """
+    Generate plots showing the Smart Sweep control algorithm results.
+    Creates two separate figures matching Figures 5 and 6 in the images.
+
+    Args:
+        csv_file_path: Path to the CSV file with simulation results
+
+    Returns:
+        tuple: (fig1, fig2) matplotlib figure objects with the generated plots
+    """
+    # Load the data from CSV
+    try:
+        # Full path with directory
+        full_path = f"./test_results/howto/{csv_file_path}"
+        df = pd.read_csv(full_path)
+    except FileNotFoundError:
+        # Try direct path
+        try:
+            df = pd.read_csv(csv_file_path)
+        except FileNotFoundError:
+            print(f"Error: Could not find CSV file at {csv_file_path} or {full_path}")
+            return None, None
+
+    # Extract data from our specific column format
+    time_col = df['Time(s)']
+    vco2_col = df['VCO2(mL/min)']
+    sweep_flow_col = df['SweepFlow(L/min)']
+    target_vco2_col = df['TargetVCO2(mL/min)']
+    paco2_col = df['PaCO2(mmHg)']
+    ph_col = df['pH']
+    co2_exhaust_col = df['CO2Exhaust(%)']
+    bicarbonate_col = df['Bicarbonate(mmol/L)']
+
+    # Create Figure 1 - VCO2, Sweep, and CO2 Percentage
+    fig1, axs1 = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
+
+    # Plot A - VCO2 and target
+    axs1[0].plot(time_col, vco2_col, '-', color='orange', linewidth=2, label='VCO2')
+    axs1[0].plot(time_col, target_vco2_col, '--', color='black', linewidth=1, label='VCO2 setpoint')
+    axs1[0].set_ylabel('VCO2 (mL/min)', fontsize=10)
+    axs1[0].set_ylim(0, 150)  # Set y-axis limits to match the image
+    axs1[0].legend()
+    axs1[0].grid(True, linestyle='-', alpha=0.3)
+    axs1[0].set_title('A)', loc='left')
+
+    # Plot B - Sweep Gas Flow
+    axs1[1].plot(time_col, sweep_flow_col, '-', color='orange', linewidth=2)
+    axs1[1].set_ylabel('Sweep (L/min)', fontsize=10)
+    axs1[1].set_ylim(0, 15)  # Set y-axis limits to match the image
+    axs1[1].grid(True, linestyle='-', alpha=0.3)
+    axs1[1].set_title('B)', loc='left')
+
+    # Plot C - CO2 Exhaust Percentage
+    axs1[2].plot(time_col, co2_exhaust_col, '-', color='orange', linewidth=2)
+    axs1[2].set_ylabel('CO2\nPercentage', fontsize=10)
+    axs1[2].set_ylim(0, 3)  # Set y-axis limits to match the image
+    axs1[2].set_xlabel('Time (s)', fontsize=10)
+    axs1[2].grid(True, linestyle='-', alpha=0.3)
+    axs1[2].set_title('C)', loc='left')
+
+    plt.tight_layout()
+
+    # Save Figure 1
+    output_path1 = './test_results/howto/Sweep_Control_Figure1.png'
+    plt.savefig(output_path1, bbox_inches='tight')
+    print(f"Figure 1 saved to {output_path1}")
+
+    # Create Figure 2 - pH, PaCO2, Bicarbonate, and Sweep
+    fig2, axs2 = plt.subplots(4, 1, figsize=(10, 10), sharex=True)
+
+    # Plot A - pH
+    axs2[0].plot(time_col, ph_col, '-', color='orange', linewidth=2)
+    axs2[0].set_ylabel('pH', fontsize=10)
+    axs2[0].set_ylim(7.4, 7.8)  # Set y-axis limits to match the image
+    axs2[0].grid(True, linestyle='-', alpha=0.3)
+    axs2[0].set_title('A)', loc='left')
+
+    # Plot B - Arterial CO2
+    axs2[1].plot(time_col, paco2_col, '-', color='orange', linewidth=2)
+    axs2[1].set_ylabel('Arterial CO2', fontsize=10)
+    axs2[1].set_ylim(0, 30)  # Set y-axis limits to match the image
+    axs2[1].grid(True, linestyle='-', alpha=0.3)
+    axs2[1].set_title('B)', loc='left')
+
+    # Plot C - Bicarbonate
+    axs2[2].plot(time_col, bicarbonate_col, '-', color='orange', linewidth=2)
+    axs2[2].set_ylabel('Bicarbonate\n(mmol/L)', fontsize=10)
+    axs2[2].set_ylim(0, 20)  # Set y-axis limits to match the image
+    axs2[2].grid(True, linestyle='-', alpha=0.3)
+    axs2[2].set_title('C)', loc='left')
+
+    # Plot D - Sweep
+    axs2[3].plot(time_col, sweep_flow_col, '-', color='orange', linewidth=2)
+    axs2[3].set_ylabel('Sweep (L/min)', fontsize=10)
+    axs2[3].set_ylim(0, 12)  # Set y-axis limits to match the image
+    axs2[3].set_xlabel('Time (s)', fontsize=10)
+    axs2[3].grid(True, linestyle='-', alpha=0.3)
+    axs2[3].set_title('D)', loc='left')
+
+    plt.tight_layout()
+
+    # Save Figure 2
+    output_path2 = './test_results/howto/Sweep_Control_Figure2.png'
+    plt.savefig(output_path2, bbox_inches='tight')
+    print(f"Figure 2 saved to {output_path2}")
+
+    # Create another figure for PaCO2 vs Exhaust CO2%
+    fig3, ax = plt.subplots(figsize=(10, 8))
+    ax.scatter(co2_exhaust_col, paco2_col, color='orange', alpha=0.7)
+    ax.set_xlabel('Exhaust CO2%', fontsize=12)
+    ax.set_xlim(0, 3.5)  # Set x-axis limits to match the image
+    ax.set_ylabel('Arterial PCO2 (mmHg)', fontsize=12)
+    ax.set_ylim(0, 60)  # Set y-axis limits to match the image
+    ax.set_title('Arterial PCO2 vs Exhaust CO2%', fontsize=14)
+    ax.grid(True, linestyle='--', alpha=0.7)
+
+    # Save Figure 3
+    output_path3 = './test_results/howto/PaCO2_vs_ExhaustCO2_Plot.png'
+    plt.savefig(output_path3, bbox_inches='tight')
+    print(f"Plot saved to {output_path3}")
+
+    plt.show()
+
+    return plt
+
+
 def HowTo_ECMOController():
-    print("Using Pulse Version "+version()+"-"+hash())
+    print("Using Pulse Version " + version() + "-" + hash())
 
     pulse = PulseEngine()
 
@@ -363,7 +568,7 @@ def HowTo_ECMOController():
                                                                   unit=PressureUnit.mmHg),  # PaO2
         SEDataRequest.create_liquid_compartment_substance_request("Aorta", "CarbonDioxide", "PartialPressure",
                                                                   unit=PressureUnit.mmHg),  # PaCO2
-        SEDataRequest.create_physiology_request("BloodPH"),  #pH
+        SEDataRequest.create_physiology_request("BloodPH"),  # pH
 
         # Hematology Analyzer
         SEDataRequest.create_physiology_request("Hematocrit"),  # HCT
@@ -377,16 +582,20 @@ def HowTo_ECMOController():
         # For Automation
         # ------------------------------------------
         # Ventilator Initialization
-        SEDataRequest.create_liquid_compartment_substance_request("VenaCava", "Oxygen", "Saturation"), # SvO2
+        SEDataRequest.create_liquid_compartment_substance_request("VenaCava", "Oxygen", "Saturation"),  # SvO2
 
         # Smart Pump
-        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("InletOxygenSaturation"), # ECMO SvO2
+        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("InletOxygenSaturation"),  # ECMO SvO2
 
         # Smart Sweep
-        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("MembraneLungCarbonDioxideContribution"), # VCO2
-        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("SweepGasFlow"), # Sweep
+        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("MembraneLungCarbonDioxideContribution",
+                                                                                unit=VolumePerTimeUnit.mL_Per_min),
+        # VCO2
+        SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("SweepGasFlow",
+                                                                                unit=VolumePerTimeUnit.L_Per_min),
+        # Sweep
         SEDataRequest.create_gas_compartment_substance_request("ExtracorporealMembraneOxygenationDeviceOxygenatorGas",
-                                                               "CarbonDioxide", "VolumeFraction"), # CO2ML
+                                                               "CarbonDioxide", "VolumeFraction"),  # CO2ML
         SEDataRequest.create_liquid_compartment_substance_request("Aorta", "Bicarbonate", "Molarity",
                                                                   unit=AmountPerVolumeUnit.mmol_Per_L)  # HCO3
         # pH and PaCO2 added previously
@@ -431,6 +640,7 @@ def HowTo_ECMOController():
     # You can have Pulse write the data you have requested to a CSV file
     csv_file_path = "HowTo_ECMOController.py.csv"
     full_path = f"./test_results/howto/{csv_file_path}"
+    data_req_mgr = SEDataRequestManager(data_requests)
     data_req_mgr.set_results_filename(full_path)
 
     # There are several ways to initialize an engine to a patient
@@ -442,7 +652,7 @@ def HowTo_ECMOController():
         # Stabilization will require the engine to run for several minutes
         # to get to a homeostatic state based on your patients properties
     elif start_type is eStartType.Stabilize_PatientFile or \
-         start_type is eStartType.Stabilize_PatientObject:
+            start_type is eStartType.Stabilize_PatientObject:
         pc = SEPatientConfiguration()
         # Add a patient definition to our patient configuration
         if start_type is eStartType.Stabilize_PatientFile:
@@ -457,7 +667,7 @@ def HowTo_ECMOController():
             serialize_patient_from_file("./patients/StandardMale.json", p)
             # Now let's modify a few properties
             p.set_name("NewPatient")
-            p.get_age().set_value(22,TimeUnit.yr)
+            p.get_age().set_value(22, TimeUnit.yr)
             p.get_height().set_value(72, LengthUnit.inch)
             p.get_weight().set_value(180, MassUnit.lb)
             p.get_heart_rate_baseline().set_value(72, FrequencyUnit.Per_min)
@@ -676,6 +886,78 @@ def HowTo_ECMOController():
     print("\n=== Smart Blood Pump Control Sequence Complete ===")
     print(f"Total simulation time: {total_simulation_time} seconds")
 
+    # Now run the Smart Sweep Control algorithm
+    print("\n=== Starting Smart Sweep Controller ===")
+    print(f"Will cycle through VCO2 setpoints: {VCO2_SETPOINTS} mL/min")
+
+    # Output to a separate CSV file for plotting sweep control results
+    sweep_csv_file_name = "Sweep_Controller.csv"
+    sweep_full_path = f"./test_results/howto/{sweep_csv_file_name}"
+
+    # Initialize CSV file with headers for sweep control
+    with open(sweep_full_path, 'w', newline='') as csvfile:
+        csv_writer = csv.writer(csvfile)
+        csv_writer.writerow(['Time(s)', 'VCO2(mL/min)', 'SweepFlow(L/min)', 'TargetVCO2(mL/min)',
+                             'PaCO2(mmHg)', 'pH', 'CO2Exhaust(%)', 'Bicarbonate(mmol/L)'])
+
+    # Reset simulation time counter for sweep control phase
+    sweep_total_time = 0
+    last_sweep_log_time = 0
+
+    # Cycle through each VCO2 setpoint
+    for setpoint_idx, target_vco2 in enumerate(VCO2_SETPOINTS):
+        print(f"\n=== Setting VCO2 target to {target_vco2:.0f} mL/min ===")
+        sweep_setpoint_start_time = sweep_total_time
+
+        # Continue adjusting until we've spent enough time at this setpoint
+        while sweep_total_time - sweep_setpoint_start_time < VCO2_SETPOINT_DURATION:
+            # Get current data
+            results = pulse.pull_data()
+            current_vco2 = results[data_request_indexes['VCO2']]
+            current_paco2 = results[data_request_indexes['PaCO2']]
+            current_ph = results[data_request_indexes['pH']]
+            current_co2_exhaust = results[data_request_indexes['CO2ML']]
+            current_hco3 = results[data_request_indexes['HCO3']]
+            simulation_time_s = results[0]
+
+            # Get current sweep flow
+            current_sweep_flow = ecmo_config.get_settings().get_sweep_gas_flow().get_value(VolumePerTimeUnit.L_Per_min)
+
+            print(f"Time: {simulation_time_s:.1f}s, Current VCO2: {current_vco2:.1f} mL/min, "
+                  f"Target: {target_vco2:.1f} mL/min")
+            print(f"Current pH: {current_ph:.2f}, PaCO2: {current_paco2:.1f} mmHg")
+
+            # Log data at the specified interval
+            if sweep_total_time - last_sweep_log_time >= SWEEP_DATA_LOGGING_INTERVAL:
+                log_sweep_data_point(sweep_total_time, current_vco2, current_sweep_flow, target_vco2,
+                                     current_paco2, current_ph, current_co2_exhaust * 100, current_hco3, sweep_full_path)
+                last_sweep_log_time = sweep_total_time
+
+            # Adjust ECMO sweep settings
+            current_sweep_flow, _ = adjust_sweep_for_target_vco2(
+                pulse, ecmo_config, target_vco2, current_vco2, current_paco2, current_ph,
+                MIN_SWEEP_FLOW, MAX_SWEEP_FLOW,
+                SWEEP_FLOW_INCREMENT, SWEEP_ADJUSTMENT_CONVERGENCE_TOLERANCE
+            )
+
+            # Log current sweep flow
+            print(f"Current Sweep Flow: {current_sweep_flow:.2f} L/min")
+
+            # Advance simulation time
+            pulse.advance_time_s(SWEEP_TIME_BETWEEN_ADJUSTMENTS)
+            sweep_total_time += SWEEP_TIME_BETWEEN_ADJUSTMENTS
+
+            # If we've exceeded the setpoint duration, break out
+            if sweep_total_time - sweep_setpoint_start_time >= VCO2_SETPOINT_DURATION:
+                break
+
+        # Make sure we log a data point at each setpoint transition
+        log_sweep_data_point(sweep_total_time, current_vco2, current_sweep_flow, target_vco2,
+                             current_paco2, current_ph, current_co2_exhaust * 100, current_hco3, sweep_full_path)
+
+    print("\n=== Smart Sweep Control Sequence Complete ===")
+    print(f"Total sweep control simulation time: {sweep_total_time} seconds")
+
     # Final data pull
     results = pulse.pull_data()
     data_req_mgr.to_console(results)
@@ -683,7 +965,10 @@ def HowTo_ECMOController():
     # Clear the engine when done
     pulse.clear()
 
+    # Plot results
+    print("\n=== Generating plots ===")
     plot_svo2_results(csv_file_name)
+    plot_sweep_results(sweep_csv_file_name)
+
 
 HowTo_ECMOController()
-
