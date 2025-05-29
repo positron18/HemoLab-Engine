@@ -403,7 +403,7 @@ double GeneralMath::PiecewiseLinearInterpolator(const std::vector<std::pair<doub
 double GeneralMath::ExponentialDecayFunction(double dbase, double dmin, double dmax, double dx)
 {
   double dy = SEScalar::dNaN();     // Resistance value
-  if (dmin > 0.0 && dmax > 0.0 && dx >= 0.0 && dx <= 1.0 && dmin < dmax)
+  if (dmin > 0.0 && dmax > 0.0 && dx >= 0.0 && dx <= 1.0)
   {
     dy = pow(dbase, ((log10(dmin / dmax) * dx) + log10(dmax)));
   }
@@ -439,7 +439,7 @@ double GeneralMath::ExponentialDecayFunction(double dbase, double dmin, double d
 double GeneralMath::ExponentialGrowthFunction(double dbase, double dmin, double dmax, double dx)
 {
   double dy = SEScalar::dNaN();     // Resistance value
-  if (dmax > 0.0 && dmin > 0.0 && dx >= 0.0 && dx <= 1.0 && dmin < dmax)
+  if (dmax > 0.0 && dmin > 0.0 && dx >= 0.0 && dx <= 1.0)
   {
     dy = pow(dbase, ((log10(dmax / dmin) * dx) + log10(dmin)));
   }
