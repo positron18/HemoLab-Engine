@@ -43,7 +43,6 @@ if __name__ == "__main__":
     # In the future, we will do all folders in the data/validation dir
     # But for now, we are just hard coding the automated directories
     folders = ["AirwayObstruction",
-               "CSTARS",
                "Dehydration",
                "ECMO",
                "Hemorrhage",
