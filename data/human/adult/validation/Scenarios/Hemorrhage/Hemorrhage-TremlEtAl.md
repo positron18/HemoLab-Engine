@@ -60,24 +60,6 @@
 <i>@figuredef {TremlEtAlSegment3Monitors}. Vitals monitor for Segment 3.</i>
 </center><br>
 
-#### Segment 4
-
-@insert ./validation/tables/Hemorrhage/TremlEtAl/Segment4ValidationTable.md
-
-@htmlonly
-<center>
-<table border="0">
-<tr>
-    <td colspan="2"><a href="./plots/Hemorrhage/TremlEtAl-vitals_monitor_4.jpg"><img src="./plots/Hemorrhage/TremlEtAl-vitals_monitor_4.jpg" width="1100"></a></td>
-</tr>
-</table>
-<br>
-</center>
-@endhtmlonly
-<center>
-<i>@figuredef {TremlEtAlSegment4Monitors}. Vitals monitor for Segment 4.</i>
-</center><br>
-
 ### Scenario Output Plots
 
 @htmlonly
