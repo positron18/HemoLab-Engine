@@ -594,7 +594,7 @@
           "Comment": "Hemorrhage Validation (Hemorrhagic Schock - Frankel et al) Monitor",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults.csv" },
-          "Vitals": true, "Ventilator": false, "OutputPrefix": "TremlEtAl -",
+          "Vitals": true, "Ventilator": false, "OutputPrefix": "TremlEtAl-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults-Segments.json"
         }
       },
