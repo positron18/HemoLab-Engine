@@ -55,8 +55,6 @@ namespace pulse
     void CalculateDrugEffects();
 
     // Stateless member variable (Set in SetUp)
-    SESubstanceCompound* m_Saline;
-    SESubstanceCompound* m_Blood;
     SELiquidCompartment* m_aortaVascular;
     SELiquidCompartment* m_venaCavaVascular;
     SELiquidCompartment* m_muscleIntracellular;

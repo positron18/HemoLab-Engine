@@ -111,8 +111,6 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void DrugModel::SetUp()
   {
-    m_Saline = m_data.GetSubstances().GetCompound("Saline");
-    m_Blood = m_data.GetSubstances().GetCompound("Blood");
     m_muscleIntracellular = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtravascularCompartment::MuscleIntracellular);
     m_aortaVascular = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
     m_venaCavaVascular = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::VenaCava);
