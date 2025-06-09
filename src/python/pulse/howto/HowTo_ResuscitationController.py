@@ -146,7 +146,7 @@ def plasmalyte_controller(pulse, current_HR, current_BV, current_time_s, tracker
     """Check HR and BV and administer PlasmaLyte as needed"""
     interventions = []
 
-    if current_HR < HR_THRESHOLD_bpm and current_BV + 1.0 < patient_initial_blood_volume_L:
+    if current_HR > HR_THRESHOLD_bpm and current_BV + 1.0 < patient_initial_blood_volume_L:
         # Check if enough time has passed since last intervention
         if current_time_s - tracker.last_plasmalyte_time >= PLASMALYTE_REASSESS_s:
             # Administer PlasmaLyte
