@@ -273,7 +273,7 @@ def plot_svo2_results(csv_file_path):
     # Load the data from CSV
     try:
         # Full path with directory
-        full_path = f"./test_results/howto/{csv_file_path}"
+        full_path = f"./test_results/study/{csv_file_path}"
         df = pd.read_csv(full_path)
     except FileNotFoundError:
         # Try direct path
@@ -401,7 +401,7 @@ def plot_sweep_results(csv_file_path):
     # Load the data from CSV
     try:
         # Full path with directory
-        full_path = f"./test_results/howto/{csv_file_path}"
+        full_path = f"./test_results/study/{csv_file_path}"
         df = pd.read_csv(full_path)
     except FileNotFoundError:
         # Try direct path
@@ -451,7 +451,7 @@ def plot_sweep_results(csv_file_path):
     plt.tight_layout()
 
     # Save Figure 1
-    output_path1 = './test_results/howto/Sweep_Control_Figure1.png'
+    output_path1 = './test_results/study/Sweep_Control_Figure1.png'
     plt.savefig(output_path1, bbox_inches='tight')
     print(f"Figure 1 saved to {output_path1}")
 
@@ -490,7 +490,7 @@ def plot_sweep_results(csv_file_path):
     plt.tight_layout()
 
     # Save Figure 2
-    output_path2 = './test_results/howto/Sweep_Control_Figure2.png'
+    output_path2 = './test_results/study/Sweep_Control_Figure2.png'
     plt.savefig(output_path2, bbox_inches='tight')
     print(f"Figure 2 saved to {output_path2}")
 
@@ -505,7 +505,7 @@ def plot_sweep_results(csv_file_path):
     ax.grid(True, linestyle='--', alpha=0.7)
 
     # Save Figure 3
-    output_path3 = './test_results/howto/PaCO2_vs_ExhaustCO2_Plot.png'
+    output_path3 = './test_results/study/PaCO2_vs_ExhaustCO2_Plot.png'
     plt.savefig(output_path3, bbox_inches='tight')
     print(f"Plot saved to {output_path3}")
 
@@ -514,14 +514,14 @@ def plot_sweep_results(csv_file_path):
     return plt
 
 
-def HowTo_ECMOController():
+def Study_ECMOController():
     print("Using Pulse Version " + version() + "-" + hash())
 
     pulse = PulseEngine()
 
     # You can have pulse make a log file for you,
     # Pulse will only write a log if you pass a filename
-    pulse.set_log_filename("./test_results/howto/HowTo_ECMOController.py.log")
+    pulse.set_log_filename("./test_results/study/Study_ECMOController.py.log")
 
     # You can also have Pulse write to the console (std::cout)
     # By default this is off
@@ -638,8 +638,8 @@ def HowTo_ECMOController():
     # NOTE: If No data requests are being provided, Pulse will return the default vitals data
     # In addition to getting this data back via this API
     # You can have Pulse write the data you have requested to a CSV file
-    csv_file_path = "HowTo_ECMOController.py.csv"
-    full_path = f"./test_results/howto/{csv_file_path}"
+    csv_file_path = "Study_ECMOController.py.csv"
+    full_path = f"./test_results/study/{csv_file_path}"
     data_req_mgr = SEDataRequestManager(data_requests)
     data_req_mgr.set_results_filename(full_path)
 
@@ -823,7 +823,7 @@ def HowTo_ECMOController():
 
     # Output to a separate CSV file for plotting
     csv_file_name = "Pump_Controller.csv"
-    full_path = f"./test_results/howto/{csv_file_name}"
+    full_path = f"./test_results/study/{csv_file_name}"
 
     # Create the directory if it doesn't exist
     os.makedirs(os.path.dirname(full_path), exist_ok=True)
@@ -892,7 +892,7 @@ def HowTo_ECMOController():
 
     # Output to a separate CSV file for plotting sweep control results
     sweep_csv_file_name = "Sweep_Controller.csv"
-    sweep_full_path = f"./test_results/howto/{sweep_csv_file_name}"
+    sweep_full_path = f"./test_results/study/{sweep_csv_file_name}"
 
     # Initialize CSV file with headers for sweep control
     with open(sweep_full_path, 'w', newline='') as csvfile:
@@ -971,4 +971,4 @@ def HowTo_ECMOController():
     plot_sweep_results(sweep_csv_file_name)
 
 
-HowTo_ECMOController()
+Study_ECMOController()

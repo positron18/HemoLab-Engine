@@ -198,7 +198,7 @@ def rbc_controller(pulse, current_Hb, current_time_s, tracker, timeline_tracker)
 def plot_results(csv_file_path, timeline_tracker):
     """Generate plots from the CSV data with timeline annotations"""
     # Read the CSV file
-    full_path = f"./test_results/howto/{csv_file_path}"
+    full_path = f"./test_results/study/{csv_file_path}"
 
     try:
         df = pd.read_csv(full_path)
@@ -334,7 +334,7 @@ def plot_results(csv_file_path, timeline_tracker):
     plt.tight_layout()
 
     # Save the figure
-    output_path = "./test_results/howto/ResuscitationController_Plots.png"
+    output_path = "./test_results/study/ResuscitationController_Plots.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     print(f"Plots saved to: {output_path}")
 
@@ -363,21 +363,21 @@ def plot_results(csv_file_path, timeline_tracker):
     ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    plt.savefig("./test_results/howto/ResuscitationController_VitalSigns.png", dpi=300, bbox_inches='tight')
+    plt.savefig("./test_results/study/ResuscitationController_VitalSigns.png", dpi=300, bbox_inches='tight')
 
     plt.show()
 
     return plt
 
 
-def HowTo_ResuscitationController():
+def Study_ResuscitationController():
     print("Using Pulse Version " + version() + "-" + hash())
 
     pulse = PulseEngine()
 
     # You can have pulse make a log file for you,
     # Pulse will only write a log if you pass a filename
-    pulse.set_log_filename("./test_results/howto/HowTo_ResuscitationController.py.log")
+    pulse.set_log_filename("./test_results/study/Study_ResuscitationController.py.log")
 
     # You can also have Pulse write to the console (std::cout)
     # By default this is off
@@ -472,8 +472,8 @@ def HowTo_ResuscitationController():
     # NOTE: If No data requests are being provided, Pulse will return the default vitals data
     # In addition to getting this data back via this API
     # You can have Pulse write the data you have requested to a CSV file
-    csv_file_path = "HowTo_ResuscitationController.py.csv"
-    full_path = f"./test_results/howto/{csv_file_path}"
+    csv_file_path = "Study_ResuscitationController.py.csv"
+    full_path = f"./test_results/study/{csv_file_path}"
     data_req_mgr = SEDataRequestManager(data_requests)
     data_req_mgr.set_results_filename(full_path)
 
@@ -547,7 +547,7 @@ def HowTo_ResuscitationController():
 
     # Output to a separate CSV file for plotting
     csv_file_name = "ResuscitationControllerOutputs.csv"
-    plot_csv_path = f"./test_results/howto/{csv_file_name}"
+    plot_csv_path = f"./test_results/study/{csv_file_name}"
 
     # Create the directory if it doesn't exist
     os.makedirs(os.path.dirname(plot_csv_path), exist_ok=True)
@@ -655,4 +655,4 @@ def HowTo_ResuscitationController():
     plot_results(csv_file_name, timeline_tracker)
 
 
-HowTo_ResuscitationController()
+Study_ResuscitationController()
