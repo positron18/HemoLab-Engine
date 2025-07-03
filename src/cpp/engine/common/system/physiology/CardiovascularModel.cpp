@@ -15,6 +15,7 @@
 // Actions
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEArrhythmia.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
@@ -959,7 +960,7 @@ namespace pulse
       {// At Resting State, apply conditions if we have them
         typeString = "Initial Stabilization Homeostasis: ";
         if (m_data.GetConditions().HasChronicAnemia())
-          ChronicAnemia();
+          ApplyAnemia(m_data.GetConditions().GetChronicAnemia().GetReductionFactor().GetValue());
         if (m_data.GetConditions().HasChronicRenalStenosis())
           ChronicRenalStenosis();
         if (m_data.GetConditions().HasChronicVentricularSystolicDysfunction())
@@ -991,19 +992,16 @@ namespace pulse
   /// seen with the reduced viscosity. The oxygen carrying capacity of the blood is reduced due to the
   /// decrease in hemoglobin content.
   //--------------------------------------------------------------------------------------------------
-  void CardiovascularModel::ChronicAnemia()
+  void CardiovascularModel::ApplyAnemia(double reductionFactor)
   {
-    SEChronicAnemia& anemia = m_data.GetConditions().GetChronicAnemia();
-    double rf = anemia.GetReductionFactor().GetValue();
-
     // Maximum 30% reduction
-    if (rf > 0.3)
+    if (reductionFactor > 0.3)
     {
       Error("Cannot remove more than 30% of hemoglobin in anemia in the Pulse Engine. Setting value to 30% and continuing.");
-      rf = 0.3;
+      reductionFactor = 0.3;
     }
     // Empirical resistance modification
-    double viscousModifier = 1.0 - (0.15 * rf);
+    double viscousModifier = 1.0 - (0.15 * reductionFactor);
 
     std::vector<SESubstance*> hemoglobinSubs;
     hemoglobinSubs.push_back(&m_data.GetSubstances().GetHb());
@@ -1022,7 +1020,7 @@ namespace pulse
       for (SESubstance* subst : hemoglobinSubs)
       {
         subQ = cmpt->GetSubstanceQuantity(*subst);
-        newMass_g = subQ->GetMass(MassUnit::g) * (1 - rf);
+        newMass_g = subQ->GetMass(MassUnit::g) * (1 - reductionFactor);
         subQ->GetMass().SetValue(newMass_g, MassUnit::g);
         subQ->Balance(BalanceLiquidBy::Mass);
       }
@@ -1655,6 +1653,13 @@ namespace pulse
     {
       GetMechanics().ProcessConfiguration(m_data.GetActions().GetPatientActions().GetCardiovascularMechanicsConfiguration());
       m_data.GetActions().GetPatientActions().RemoveCardiovascularMechanicsConfiguration();
+    }
+
+    if (m_data.GetActions().GetPatientActions().HasAcuteAnemia())
+    {
+      ApplyAnemia(m_data.GetActions().GetPatientActions().GetAcuteAnemia().GetReductionFactor().GetValue());
+      //Remove the action so we don't apply it again
+      m_data.GetActions().GetPatientActions().GetAcuteAnemia().Clear();
     }
 
     Arrhythmia();

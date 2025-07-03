@@ -124,6 +124,7 @@ set(CDM_H_FILES
   cdm/patient/SEMeal.h
   cdm/patient/SENutrition.h
   cdm/patient/SEPatient.h
+  cdm/patient/actions/SEAcuteAnemia.h
   cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h
   cdm/patient/actions/SEAcuteStress.h
   cdm/patient/actions/SEAirwayObstruction.h
@@ -503,6 +504,7 @@ set(CDM_CPP_FILES
   cdm/patient/SEMeal.cpp
   cdm/patient/SENutrition.cpp
   cdm/patient/SEPatient.cpp
+  cdm/patient/actions/SEAcuteAnemia.cpp
   cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.cpp
   cdm/patient/actions/SEAcuteStress.cpp
   cdm/patient/actions/SEAirwayObstruction.cpp

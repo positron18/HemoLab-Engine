@@ -17,44 +17,45 @@ message AnyPatientActionData
   oneof Action
   {
     PatientAssessmentRequestData                       Assessment                                     = 1;
-    AcuteRespiratoryDistressSyndromeExacerbationData   AcuteRespiratoryDistressSyndromeExacerbation   = 2;
-    AcuteStressData                                    AcuteStress                                    = 3;
-    AirwayObstructionData                              AirwayObstruction                              = 4;
-    ArrhythmiaData                                     Arrhythmia                                     = 5;
-    AsthmaAttackData                                   AsthmaAttack                                   = 6;
-    BrainInjuryData                                    BrainInjury                                    = 7;
-    BronchoconstrictionData                            Bronchoconstriction                            = 8;
-    CardiovascularMechanicsConfigurationData           CardiovascularMechanicsConfiguration           = 9;
-    CardiovascularMechanicsModificationData            CardiovascularMechanicsModification            = 10;
-    ChestCompressionData                               ChestCompression                               = 11;
-    ChestCompressionAutomatedData                      ChestCompressionAutomated                      = 12;
-    ChestCompressionInstantaneousData                  ChestCompressionInstantaneous                  = 13;
-    ChestOcclusiveDressingData                         ChestOcclusiveDressing                         = 14;
-    ChronicObstructivePulmonaryDiseaseExacerbationData ChronicObstructivePulmonaryDiseaseExacerbation = 15;
-    ConsciousRespirationData                           ConsciousRespiration                           = 16;
-    ConsumeNutrientsData                               ConsumeNutrients                               = 17;
-    DyspneaData                                        Dyspnea                                        = 18;
-    ExerciseData                                       Exercise                                       = 19;
-    HemorrhageData                                     Hemorrhage                                     = 20;
-    HemothoraxData                                     Hemothorax                                     = 21;
-    ImpairedAlveolarExchangeExacerbationData           ImpairedAlveolarExchangeExacerbation           = 22;
-    IntubationData                                     Intubation                                     = 23;
-    MechanicalVentilationData                          MechanicalVentilation                          = 24;
-    NeedleDecompressionData                            NeedleDecompression                            = 25;
-    PericardialEffusionData                            PericardialEffusion                            = 26;
-    PneumoniaExacerbationData                          PneumoniaExacerbation                          = 27;
+    AcuteAnemiaData                                    AcuteAnemia                                    = 2;
+    AcuteRespiratoryDistressSyndromeExacerbationData   AcuteRespiratoryDistressSyndromeExacerbation   = 3;
+    AcuteStressData                                    AcuteStress                                    = 4;
+    AirwayObstructionData                              AirwayObstruction                              = 5;
+    ArrhythmiaData                                     Arrhythmia                                     = 6;
+    AsthmaAttackData                                   AsthmaAttack                                   = 7;
+    BrainInjuryData                                    BrainInjury                                    = 8;
+    BronchoconstrictionData                            Bronchoconstriction                            = 9;
+    CardiovascularMechanicsConfigurationData           CardiovascularMechanicsConfiguration           = 10;
+    CardiovascularMechanicsModificationData            CardiovascularMechanicsModification            = 11;
+    ChestCompressionData                               ChestCompression                               = 12;
+    ChestCompressionAutomatedData                      ChestCompressionAutomated                      = 13;
+    ChestCompressionInstantaneousData                  ChestCompressionInstantaneous                  = 14;
+    ChestOcclusiveDressingData                         ChestOcclusiveDressing                         = 15;
+    ChronicObstructivePulmonaryDiseaseExacerbationData ChronicObstructivePulmonaryDiseaseExacerbation = 16;
+    ConsciousRespirationData                           ConsciousRespiration                           = 17;
+    ConsumeNutrientsData                               ConsumeNutrients                               = 18;
+    DyspneaData                                        Dyspnea                                        = 19;
+    ExerciseData                                       Exercise                                       = 20;
+    HemorrhageData                                     Hemorrhage                                     = 21;
+    HemothoraxData                                     Hemothorax                                     = 22;
+    ImpairedAlveolarExchangeExacerbationData           ImpairedAlveolarExchangeExacerbation           = 23;
+    IntubationData                                     Intubation                                     = 24;
+    MechanicalVentilationData                          MechanicalVentilation                          = 25;
+    NeedleDecompressionData                            NeedleDecompression                            = 26;
+    PericardialEffusionData                            PericardialEffusion                            = 27;
 PrimaryBlastLungInjuryData                             PrimaryBlastLungInjury                         = 28;
-    PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 29;
-    RespiratoryFatigueData                             RespiratoryFatigue                             = 30;
-    RespiratoryMechanicsConfigurationData              RespiratoryMechanicsConfiguration              = 31;
-    RespiratoryMechanicsModificationData               RespiratoryMechanicsModification               = 32;
-    SubstanceBolusData                                 SubstanceBolus                                 = 33;
-    SubstanceCompoundInfusionData                      SubstanceCompoundInfusion                      = 34;
-    SubstanceInfusionData                              SubstanceInfusion                              = 35;
-    SupplementalOxygenData                             SupplementalOxygen                             = 36;
-    TensionPneumothoraxData                            TensionPneumothorax                            = 37;
-    TubeThoracostomyData                               TubeThoracostomy                               = 38;
-    UrinateData                                        Urinate                                        = 39;
+    PneumoniaExacerbationData                          PneumoniaExacerbation                          = 29;
+    PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 30;
+    RespiratoryFatigueData                             RespiratoryFatigue                             = 31;
+    RespiratoryMechanicsConfigurationData              RespiratoryMechanicsConfiguration              = 32;
+    RespiratoryMechanicsModificationData               RespiratoryMechanicsModification               = 33;
+    SubstanceBolusData                                 SubstanceBolus                                 = 34;
+    SubstanceCompoundInfusionData                      SubstanceCompoundInfusion                      = 35;
+    SubstanceInfusionData                              SubstanceInfusion                              = 36;
+    SupplementalOxygenData                             SupplementalOxygen                             = 37;
+    TensionPneumothoraxData                            TensionPneumothorax                            = 38;
+    TubeThoracostomyData                               TubeThoracostomy                               = 39;
+    UrinateData                                        Urinate                                        = 40;
   }
 }
 
@@ -73,6 +74,13 @@ message AcuteRespiratoryDistressSyndromeExacerbationData
 {
   PatientActionData                         PatientAction                   = 1;
   repeated LungImpairmentData               Severity                        = 2;/**<<@brief A list of impairment severities for the lung compartments*/
+}
+
+/** @brief Acute anemia is a rapid decrease in hemoglobin levels causing reduced oxygen carrying capacity. */
+message AcuteAnemiaData
+{
+  PatientActionData                         PatientAction                   = 1;
+  Scalar0To1Data                            ReductionFactor                 = 2;/**<<@brief The fraction to reduce the amount of hemoglobin by. Scale of 0 being none, 1 being complete reduction. */
 }
 
 /** @brief Fight or flight.  The body prepares to defend itself. */

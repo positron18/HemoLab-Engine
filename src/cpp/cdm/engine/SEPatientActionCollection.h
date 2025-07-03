@@ -4,6 +4,7 @@
 #pragma once
 class SEAction;
 class SEPatientAction;
+class SEAcuteAnemia;
 class SEAcuteRespiratoryDistressSyndromeExacerbation;
 class SEAcuteStress;
 class SEAirwayObstruction;
@@ -56,6 +57,11 @@ protected:
   SEPatientActionCollection(SESubstanceManager& subMgr);
 public:
   ~SEPatientActionCollection();
+
+  bool HasAcuteAnemia() const;
+  SEAcuteAnemia& GetAcuteAnemia();
+  const SEAcuteAnemia* GetAcuteAnemia() const;
+  void RemoveAcuteAnemia();
 
   bool HasAcuteRespiratoryDistressSyndromeExacerbation() const;
   SEAcuteRespiratoryDistressSyndromeExacerbation& GetAcuteRespiratoryDistressSyndromeExacerbation();
@@ -312,6 +318,7 @@ protected:
 
   SESubstanceManager&                               m_SubMgr;
 
+  SEAcuteAnemia*                                    m_AcuteAnemia;
   SEAcuteRespiratoryDistressSyndromeExacerbation*   m_ARDSExacerbation;
   SEAcuteStress*                                    m_AcuteStress;
   SEAirwayObstruction*                              m_AirwayObstruction;

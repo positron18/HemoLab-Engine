@@ -14,6 +14,7 @@ void HowToPulseEnginePool();
 
 void HowToACLS();
 void HowToAirwayObstruction();
+void HowToAnemia();
 void HowToAnesthesiaMachine();
 void HowToArrythmia();
 void HowToAsthmaAttack();

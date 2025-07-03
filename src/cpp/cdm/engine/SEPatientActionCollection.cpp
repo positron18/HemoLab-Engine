@@ -4,6 +4,7 @@
 #include "cdm/CommonDefs.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/SEPatient.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -53,6 +54,7 @@
 
 SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr) : Loggable(subMgr.GetLogger()), m_SubMgr(subMgr)
 {
+  m_AcuteAnemia = nullptr;
   m_ARDSExacerbation = nullptr;
   m_AcuteStress = nullptr;
   m_AirwayObstruction = nullptr;
@@ -98,6 +100,7 @@ SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr)
 
 SEPatientActionCollection::~SEPatientActionCollection()
 {
+  SAFE_DELETE(m_AcuteAnemia);
   SAFE_DELETE(m_ARDSExacerbation);
   SAFE_DELETE(m_AcuteStress);
   SAFE_DELETE(m_AirwayObstruction);
@@ -148,6 +151,7 @@ SEPatientActionCollection::~SEPatientActionCollection()
 
 void SEPatientActionCollection::Clear()
 {
+  RemoveAcuteAnemia();
   RemoveAcuteRespiratoryDistressSyndromeExacerbation();
   RemoveAcuteStress();
   RemoveAirwayObstruction();
@@ -221,6 +225,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
   // certain compartment, we just update the single hemorrhage action associated
   // with that compartment.
   // SO, we make our own copy and manage that copy (i.e. by updating a single action)
+
+  const SEAcuteAnemia* aAnemia = dynamic_cast<const SEAcuteAnemia*>(&action);
+  if (aAnemia != nullptr)
+  {
+    GetAcuteAnemia().Copy(*aAnemia, true);
+    m_AcuteAnemia->Activate();
+    if (!m_AcuteAnemia->IsActive())
+      RemoveAcuteAnemia();
+    return true;
+  }
 
   const SEAcuteRespiratoryDistressSyndromeExacerbation* ards = dynamic_cast<const SEAcuteRespiratoryDistressSyndromeExacerbation*>(&action);
   if (ards != nullptr)
@@ -756,6 +770,26 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
 
   Error("Unsupported Action");
   return false;
+}
+
+bool SEPatientActionCollection::HasAcuteAnemia() const
+{
+  return m_AcuteAnemia == nullptr ? false : m_AcuteAnemia->IsActive();
+}
+SEAcuteAnemia& SEPatientActionCollection::GetAcuteAnemia()
+{
+  if (m_AcuteAnemia == nullptr)
+    m_AcuteAnemia = new SEAcuteAnemia(GetLogger());
+  return *m_AcuteAnemia;
+}
+const SEAcuteAnemia* SEPatientActionCollection::GetAcuteAnemia() const
+{
+  return m_AcuteAnemia;
+}
+void SEPatientActionCollection::RemoveAcuteAnemia()
+{
+  if (m_AcuteAnemia)
+    m_AcuteAnemia->Deactivate();
 }
 
 bool SEPatientActionCollection::HasAcuteRespiratoryDistressSyndromeExacerbation() const

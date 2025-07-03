@@ -3,6 +3,7 @@
 
 #pragma once
 CDM_BIND_DECL2(PatientAction)
+CDM_BIND_DECL2(AcuteAnemia)
 CDM_BIND_DECL2(AcuteRespiratoryDistressSyndromeExacerbation)
 CDM_BIND_DECL2(AcuteStress)
 CDM_BIND_DECL2(AirwayObstruction)
@@ -59,6 +60,12 @@ public:
   static CDM_BIND::AnyPatientActionData* Unload(const SEPatientAction& action);
   static void Serialize(const CDM_BIND::PatientActionData& src, SEPatientAction& dst);
   static void Serialize(const SEPatientAction& src, CDM_BIND::PatientActionData& dst);
+
+  static void Load(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst);
+  static CDM_BIND::AcuteAnemiaData* Unload(const SEAcuteAnemia& src);
+  static void Serialize(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst);
+  static void Serialize(const SEAcuteAnemia& src, CDM_BIND::AcuteAnemiaData& dst);
+  static void Copy(const SEAcuteAnemia& src, SEAcuteAnemia& dst);
 
   static void Load(const CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData& src, SEAcuteRespiratoryDistressSyndromeExacerbation& dst);
   static CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData* Unload(const SEAcuteRespiratoryDistressSyndromeExacerbation& src);

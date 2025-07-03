@@ -68,9 +68,11 @@ namespace pulse
 
     //Condition Methods
     void ChronicRenalStenosis();
-    void ChronicAnemia();
     void ChronicHeartFailure();
     void ChronicPericardialEffusion();
+
+    //Condition/Action Methods
+    void ApplyAnemia(double reductionFactor);
 
     // PreProcess:
     void HeartDriver();

@@ -13,6 +13,7 @@ POP_PROTO_WARNINGS
 #include "cdm/io/protobuf/PBProperties.h"
 #include "cdm/substance/SESubstanceManager.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -66,6 +67,37 @@ void PBPatientAction::Serialize(const CDM_BIND::PatientActionData& src, SEPatien
 void PBPatientAction::Serialize(const SEPatientAction& src, CDM_BIND::PatientActionData& dst)
 {
   PBAction::Serialize(src, *dst.mutable_action());
+}
+
+void PBPatientAction::Load(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  if (src.has_reductionfactor())
+    PBProperty::Load(src.reductionfactor(), dst.GetReductionFactor());
+}
+CDM_BIND::AcuteAnemiaData* PBPatientAction::Unload(const SEAcuteAnemia& src)
+{
+  CDM_BIND::AcuteAnemiaData* dst = new CDM_BIND::AcuteAnemiaData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SEAcuteAnemia& src, CDM_BIND::AcuteAnemiaData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  if (src.HasReductionFactor())
+    dst.set_allocated_reductionfactor(PBProperty::Unload(*src.m_ReductionFactor));
+}
+void PBPatientAction::Copy(const SEAcuteAnemia& src, SEAcuteAnemia& dst)
+{
+  dst.Clear();
+  CDM_BIND::AcuteAnemiaData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
 }
 
 void PBPatientAction::Load(const CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData& src, SEAcuteRespiratoryDistressSyndromeExacerbation& dst)
@@ -1702,6 +1734,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
     PBPatientAction::Load(any.assessment(), *a);
     return a;
   }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kAcuteAnemia:
+  {
+    SEAcuteAnemia* a = new SEAcuteAnemia();
+    PBPatientAction::Load(any.acuteanemia(), *a);
+    return a;
+  }
   case CDM_BIND::AnyPatientActionData::ActionCase::kAcuteRespiratoryDistressSyndromeExacerbation:
   {
     SEAcuteRespiratoryDistressSyndromeExacerbation* a = new SEAcuteRespiratoryDistressSyndromeExacerbation();
@@ -1966,6 +2004,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
     any->set_allocated_assessment(PBPatientAction::Unload(*ar));
     return any;
   }
+  const SEAcuteAnemia* aa = dynamic_cast<const SEAcuteAnemia*>(&action);
+  if (aa != nullptr)
+  {
+    any->set_allocated_acuteanemia(PBPatientAction::Unload(*aa));
+    return any;
+  }
   const SEAcuteRespiratoryDistressSyndromeExacerbation* ards = dynamic_cast<const SEAcuteRespiratoryDistressSyndromeExacerbation*>(&action);
   if (ards != nullptr)
   {
@@ -1990,10 +2034,10 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
     any->set_allocated_arrhythmia(PBPatientAction::Unload(*a));
     return any;
   }
-  const SEAsthmaAttack* aa = dynamic_cast<const SEAsthmaAttack*>(&action);
-  if (aa != nullptr)
+  const SEAsthmaAttack* asthma = dynamic_cast<const SEAsthmaAttack*>(&action);
+  if (asthma != nullptr)
   {
-    any->set_allocated_asthmaattack(PBPatientAction::Unload(*aa));
+    any->set_allocated_asthmaattack(PBPatientAction::Unload(*asthma));
     return any;
   }
   const SEBrainInjury* bi = dynamic_cast<const SEBrainInjury*>(&action);

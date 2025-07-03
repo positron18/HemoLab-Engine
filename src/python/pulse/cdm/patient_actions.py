@@ -68,6 +68,33 @@ class SEAcuteRespiratoryDistressSyndromeExacerbation(SEPatientAction):
             out += "\t{}  Severity: {}\n".format(c, s)
         return out
 
+class SEAcuteAnemia(SEPatientAction):
+    __slots__ = ["_reduction_factor"]
+
+    def __init__(self):
+        super().__init__()
+        self._reduction_factor = None
+
+    def clear(self):
+        super().clear()
+        if self._reduction_factor is not None:
+            self._reduction_factor.invalidate()
+
+    def is_valid(self):
+        return self.has_reduction_factor()
+
+    def has_reduction_factor(self):
+        return self._reduction_factor is not None
+
+    def get_reduction_factor(self):
+        if self._reduction_factor is None:
+            self._reduction_factor = SEScalar0To1()
+        return self._reduction_factor
+        
+    def __repr__(self):
+        return ("Acute Anemia\n"
+                "  Reduction Factor: {}").format(self._reduction_factor)
+
 class SEAcuteStress(SEPatientAction):
     __slots__ = ["_severity"]
 

@@ -6,6 +6,7 @@
 #include "cdm/substance/SESubstanceConcentration.h"
 #include "cdm/substance/SESubstanceFraction.h"
 
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -126,6 +127,11 @@ void CommonDataModelTest::ActionTest(const std::string& rptDirectory)
   ards.GetSeverity(eLungCompartment::LeftLung).SetValue(0.3);
   ards.GetSeverity(eLungCompartment::RightLung).SetValue(0.2);
   TestAction<SEAcuteRespiratoryDistressSyndromeExacerbation>(testSuite.CreateTestCase(), subMgr, ards, "-Severity--LeftLungAffected-RightLungAffected");
+
+  SEAcuteAnemia aa;
+  aa.GetReductionFactor().SetValue(0.3);
+  aa.SetComment("Test Comment");
+  TestAction<SEAcuteAnemia>(testSuite.CreateTestCase(), subMgr, aa, "-ReductionFactor0.3-Comment");
 
   SEAcuteStress as;
   as.GetSeverity().SetValue(0);

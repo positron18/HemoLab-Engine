@@ -3,6 +3,7 @@ add_executable_ex(HowToDriver
   EngineHowTo.h
   HowTo-ACLS.cpp
   HowTo-AirwayObstruction.cpp
+  HowTo-Anemia.cpp
   HowTo-AnesthesiaMachine.cpp
   HowTo-Arrhythmia.cpp
   HowTo-Asthma.cpp
