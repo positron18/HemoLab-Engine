@@ -80,6 +80,29 @@ message BloodChemistrySystemData
   ScalarPressureData                   VenousOxygenPressure                           = 37;/**<< @brief Partial pressure of oxygen in the vena cava.*/
 }
 
+/**@brief A set of properties to specify and customize the cardiovascular circuit and driver.*/
+message CardiovascularMechanicsData
+{
+  eSwitch                              Active                                         = 1; /**<< @brief Turn on or off the use of this structure in the physiology implementation. */
+  
+  // Vascular Compliance Properties
+  ScalarVolumePerPressureData          ArterialCompliance                             = 2; /**<< @brief Aorta compliance definition.*/
+  ScalarVolumePerPressureData          PulmonaryCompliance                            = 3; /**<< @brief Pulmonary veins, capillaries, and arteries compliance definition.*/
+  ScalarVolumePerPressureData          SystemicCompliance                             = 4; /**<< @brief Entire systemic vasculature compliance definition, excluding pulmonary.*/
+  ScalarVolumePerPressureData          VenousCompliance                               = 5; /**<< @brief Vena cava compliance definition.*/
+  
+  // Vascular Resistance Properties
+  ScalarPressureTimePerVolumeData      ArterialResistance                             = 6; /**<< @brief Aorta resistance definition.*/
+  ScalarPressureTimePerVolumeData      PulmonaryResistance                            = 7; /**<< @brief Pulmonary veins, capillaries, and arteries resistance definition.*/
+  ScalarPressureTimePerVolumeData      SystemicResistance                             = 8; /**<< @brief Entire systemic vasculature resistance definition, excluding pulmonary.*/
+  ScalarPressureTimePerVolumeData      VenousResistance                               = 9; /**<< @brief Vena cava resistance definition.*/
+  
+  // Heart Driver Properties
+  ScalarFrequencyData                  HeartRate                                      = 10;/**<< @brief The heart driver frequency.*/
+  ScalarPressurePerVolumeData          LeftHeartPeakElastance                         = 11;/**<< @brief The left heart peak elastance (i.e., amplitude).*/
+  ScalarPressurePerVolumeData          RightHeartPeakElastance                        = 12;/**<< @brief The right heart peak elastance (i.e., amplitude).*/
+}
+
 message CardiovascularMechanicsModifiersData
 {
   ScalarUnsignedData                   ArterialComplianceMultiplier                   = 1; /**<< @brief Updates the aorta compliance.*/
@@ -141,6 +164,8 @@ message CardiovascularSystemData
   ScalarVolumePerTimeData             TotalHemorrhageRate                            = 38;/**<< @brief The total rate of blood loss due to all active hemorrhages.*/
   ScalarVolumeData                    TotalHemorrhagedVolume                         = 39;/**<< @brief The total amount of blood lost due to all hemorrhages.*/
   ScalarVolumePerTimeData             TotalPulmonaryPerfusion                        = 40;/**<< @brief The total blood flow that participates in gas exchange over the course of a cardiac cycle. */
+  
+  CardiovascularMechanicsData         Mechanics                                      = 41;
 }
 
 /** @brief Provides transport of drugs through the blood and air in the cardiovascular and respiratory systems, respectively.

@@ -9,6 +9,7 @@ add_executable_ex(HowToDriver
   HowTo-BagValveMask.cpp
   HowTo-BolusDrug.cpp
   HowTo-BrainInjury.cpp
+  HowTo-CardiovascularMechanics.cpp
   HowTo-CardiovascularModification.cpp
   HowTo-CombatMultitrauma.cpp
   HowTo-ConsumeNutrients.cpp

@@ -21,6 +21,8 @@ enum class eHeartRhythm
 };
 extern CDM_DECL const std::string& eHeartRhythm_Name(eHeartRhythm m);
 
+class SECardiovascularMechanics;
+
 class CDM_DECL SECardiovascularSystem : public SESystem
 {
   friend class PBPhysiology;//friend the serialization class
@@ -192,6 +194,11 @@ public:
   virtual SEScalarVolumePerTime& GetTotalPulmonaryPerfusion();
   virtual double GetTotalPulmonaryPerfusion(const VolumePerTimeUnit& unit) const;
 
+  virtual bool HasActiveMechanics() const;
+  virtual bool HasMechanics() const;
+  virtual SECardiovascularMechanics& GetMechanics();
+  virtual const SECardiovascularMechanics* GetMechanics() const;
+
 protected:
 
   SEScalarPressure*                      m_ArterialPressure;
@@ -234,4 +241,6 @@ protected:
   SEScalarVolumePerTime*                 m_TotalHemorrhageRate;
   SEScalarVolume*                        m_TotalHemorrhagedVolume;
   SEScalarVolumePerTime*                 m_TotalPulmonaryPerfusion;
+
+  SECardiovascularMechanics*             m_Mechanics;
 };

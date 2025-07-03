@@ -20,6 +20,7 @@ void HowToAsthmaAttack();
 void HowToBagValveMask();
 void HowToBolusDrug();
 void HowToBrainInjury();
+void HowToCardiovascularMechanics();
 void HowToCardiovascularMechanicsModification();
 void HowToCardiovascularMechanicsModificationAnalysis();
 void HowToCombatMultitrauma();

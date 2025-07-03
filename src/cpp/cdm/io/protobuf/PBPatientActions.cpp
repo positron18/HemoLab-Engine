@@ -20,6 +20,7 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SEAsthmaAttack.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SEBronchoconstriction.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -289,6 +290,43 @@ void PBPatientAction::Copy(const SEBronchoconstriction& src, SEBronchoconstricti
 {
   dst.Clear();
   CDM_BIND::BronchoconstrictionData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
+}
+
+void PBPatientAction::Load(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  if (!src.settingsfile().empty())
+    dst.SetSettingsFile(src.settingsfile());
+  else if (src.has_settings())
+    PBPhysiology::Load(src.settings(), dst.GetSettings());
+  dst.SetMergeType((eMergeType)src.mergetype());
+}
+CDM_BIND::CardiovascularMechanicsConfigurationData* PBPatientAction::Unload(const SECardiovascularMechanicsConfiguration& src)
+{
+  CDM_BIND::CardiovascularMechanicsConfigurationData* dst = new CDM_BIND::CardiovascularMechanicsConfigurationData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SECardiovascularMechanicsConfiguration& src, CDM_BIND::CardiovascularMechanicsConfigurationData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  if (src.HasSettingsFile())
+    dst.set_settingsfile(src.m_SettingsFile);
+  else if (src.HasSettings())
+    dst.set_allocated_settings(PBPhysiology::Unload(*src.m_Settings));
+  dst.set_mergetype((CDM_BIND::eMergeType)src.m_MergeType);
+}
+void PBPatientAction::Copy(const SECardiovascularMechanicsConfiguration& src, SECardiovascularMechanicsConfiguration& dst)
+{
+  dst.Clear();
+  CDM_BIND::CardiovascularMechanicsConfigurationData data;
   PBPatientAction::Serialize(src, data);
   PBPatientAction::Serialize(data, dst);
 }
@@ -1706,6 +1744,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
     PBPatientAction::Load(any.bronchoconstriction(), *a);
     return a;
   }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kCardiovascularMechanicsConfiguration:
+  {
+    SECardiovascularMechanicsConfiguration* a = new SECardiovascularMechanicsConfiguration();
+    PBPatientAction::Load(any.cardiovascularmechanicsconfiguration(), *a);
+    return a;
+  }
   case CDM_BIND::AnyPatientActionData::ActionCase::kCardiovascularMechanicsModification:
   {
     SECardiovascularMechanicsModification* a = new SECardiovascularMechanicsModification();
@@ -1962,6 +2006,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
   if (b != nullptr)
   {
     any->set_allocated_bronchoconstriction(PBPatientAction::Unload(*b));
+    return any;
+  }
+  const SECardiovascularMechanicsConfiguration* cmc = dynamic_cast<const SECardiovascularMechanicsConfiguration*>(&action);
+  if (cmc != nullptr)
+  {
+    any->set_allocated_cardiovascularmechanicsconfiguration(PBPatientAction::Unload(*cmc));
     return any;
   }
   const SECardiovascularMechanicsModification* cmm = dynamic_cast<const SECardiovascularMechanicsModification*>(&action);

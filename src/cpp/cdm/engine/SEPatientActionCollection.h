@@ -11,6 +11,7 @@ class SEAsthmaAttack;
 class SEArrhythmia;
 class SEBrainInjury;
 class SEBronchoconstriction;
+class SECardiovascularMechanicsConfiguration;
 class SECardiovascularMechanicsModification;
 class SEChestCompression;
 class SEChestCompressionAutomated;
@@ -90,6 +91,11 @@ public:
   SEBronchoconstriction& GetBronchoconstriction();
   const SEBronchoconstriction* GetBronchoconstriction() const;
   void RemoveBronchoconstriction();
+
+  bool HasCardiovascularMechanicsConfiguration() const;
+  SECardiovascularMechanicsConfiguration& GetCardiovascularMechanicsConfiguration();
+  const SECardiovascularMechanicsConfiguration* GetCardiovascularMechanicsConfiguration() const;
+  void RemoveCardiovascularMechanicsConfiguration();
 
   bool HasCardiovascularMechanicsModification() const;
   SECardiovascularMechanicsModification& GetCardiovascularMechanicsModification();
@@ -313,6 +319,7 @@ protected:
   SEAsthmaAttack*                                   m_AsthmaAttack;
   SEBrainInjury*                                    m_BrainInjury;
   SEBronchoconstriction*                            m_Bronchoconstriction;
+  SECardiovascularMechanicsConfiguration*           m_CardiovascularMechanicsConfiguration;
   SECardiovascularMechanicsModification*            m_CardiovascularMechanicsModification;
   SEChestCompression*                               m_ChestCompression;
   SEChestCompressionAutomated*                      m_ChestCompressionAutomated;

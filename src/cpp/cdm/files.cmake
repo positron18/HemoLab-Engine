@@ -131,6 +131,7 @@ set(CDM_H_FILES
   cdm/patient/actions/SEAsthmaAttack.h
   cdm/patient/actions/SEBrainInjury.h
   cdm/patient/actions/SEBronchoconstriction.h
+  cdm/patient/actions/SECardiovascularMechanicsConfiguration.h
   cdm/patient/actions/SECardiovascularMechanicsModification.h
   cdm/patient/actions/SEChestCompression.h
   cdm/patient/actions/SEChestCompressionAutomated.h
@@ -341,6 +342,7 @@ set(CDM_H_FILES
   cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorVolumeControl.h
   cdm/system/physiology/SEBloodChemistrySystem.h
   cdm/system/physiology/SECardiovascularSystem.h
+  cdm/system/physiology/SECardiovascularMechanics.h
   cdm/system/physiology/SECardiovascularMechanicsModifiers.h
   cdm/system/physiology/SEDrugSystem.h
   cdm/system/physiology/SEEndocrineSystem.h
@@ -508,6 +510,7 @@ set(CDM_CPP_FILES
   cdm/patient/actions/SEAsthmaAttack.cpp
   cdm/patient/actions/SEBrainInjury.cpp
   cdm/patient/actions/SEBronchoconstriction.cpp
+  cdm/patient/actions/SECardiovascularMechanicsConfiguration.cpp
   cdm/patient/actions/SECardiovascularMechanicsModification.cpp
   cdm/patient/actions/SEChestCompression.cpp
   cdm/patient/actions/SEChestCompressionAutomated.cpp
@@ -717,6 +720,7 @@ set(CDM_CPP_FILES
   cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorPressureControl.cpp
   cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorVolumeControl.cpp
   cdm/system/physiology/SEBloodChemistrySystem.cpp
+  cdm/system/physiology/SECardiovascularMechanics.cpp
   cdm/system/physiology/SECardiovascularMechanicsModifiers.cpp
   cdm/system/physiology/SECardiovascularSystem.cpp
   cdm/system/physiology/SEDrugSystem.cpp

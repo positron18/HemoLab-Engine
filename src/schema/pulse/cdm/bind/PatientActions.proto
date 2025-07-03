@@ -24,36 +24,37 @@ message AnyPatientActionData
     AsthmaAttackData                                   AsthmaAttack                                   = 6;
     BrainInjuryData                                    BrainInjury                                    = 7;
     BronchoconstrictionData                            Bronchoconstriction                            = 8;
-    CardiovascularMechanicsModificationData            CardiovascularMechanicsModification            = 9;
-    ChestCompressionData                               ChestCompression                               = 10;
-    ChestCompressionAutomatedData                      ChestCompressionAutomated                      = 11;
-    ChestCompressionInstantaneousData                  ChestCompressionInstantaneous                  = 12;
-    ChestOcclusiveDressingData                         ChestOcclusiveDressing                         = 13;
-    ChronicObstructivePulmonaryDiseaseExacerbationData ChronicObstructivePulmonaryDiseaseExacerbation = 14;
-    ConsciousRespirationData                           ConsciousRespiration                           = 15;
-    ConsumeNutrientsData                               ConsumeNutrients                               = 16;
-    DyspneaData                                        Dyspnea                                        = 17;
-    ExerciseData                                       Exercise                                       = 18;
-    HemorrhageData                                     Hemorrhage                                     = 19;
-    HemothoraxData                                     Hemothorax                                     = 20;
-    ImpairedAlveolarExchangeExacerbationData           ImpairedAlveolarExchangeExacerbation           = 21;
-    IntubationData                                     Intubation                                     = 22;
-    MechanicalVentilationData                          MechanicalVentilation                          = 23;
-    NeedleDecompressionData                            NeedleDecompression                            = 24;
-    PericardialEffusionData                            PericardialEffusion                            = 25;
-    PneumoniaExacerbationData                          PneumoniaExacerbation                          = 26;
-    PrimaryBlastLungInjuryData                         PrimaryBlastLungInjury                         = 27;
-    PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 28;
-    RespiratoryFatigueData                             RespiratoryFatigue                             = 29;
-    RespiratoryMechanicsConfigurationData              RespiratoryMechanicsConfiguration              = 30;
-    RespiratoryMechanicsModificationData               RespiratoryMechanicsModification               = 31;
-    SubstanceBolusData                                 SubstanceBolus                                 = 32;
-    SubstanceCompoundInfusionData                      SubstanceCompoundInfusion                      = 33;
-    SubstanceInfusionData                              SubstanceInfusion                              = 34;
-    SupplementalOxygenData                             SupplementalOxygen                             = 35;
-    TensionPneumothoraxData                            TensionPneumothorax                            = 36;
-    TubeThoracostomyData                               TubeThoracostomy                               = 37;
-    UrinateData                                        Urinate                                        = 38;
+    CardiovascularMechanicsConfigurationData           CardiovascularMechanicsConfiguration           = 9;
+    CardiovascularMechanicsModificationData            CardiovascularMechanicsModification            = 10;
+    ChestCompressionData                               ChestCompression                               = 11;
+    ChestCompressionAutomatedData                      ChestCompressionAutomated                      = 12;
+    ChestCompressionInstantaneousData                  ChestCompressionInstantaneous                  = 13;
+    ChestOcclusiveDressingData                         ChestOcclusiveDressing                         = 14;
+    ChronicObstructivePulmonaryDiseaseExacerbationData ChronicObstructivePulmonaryDiseaseExacerbation = 15;
+    ConsciousRespirationData                           ConsciousRespiration                           = 16;
+    ConsumeNutrientsData                               ConsumeNutrients                               = 17;
+    DyspneaData                                        Dyspnea                                        = 18;
+    ExerciseData                                       Exercise                                       = 19;
+    HemorrhageData                                     Hemorrhage                                     = 20;
+    HemothoraxData                                     Hemothorax                                     = 21;
+    ImpairedAlveolarExchangeExacerbationData           ImpairedAlveolarExchangeExacerbation           = 22;
+    IntubationData                                     Intubation                                     = 23;
+    MechanicalVentilationData                          MechanicalVentilation                          = 24;
+    NeedleDecompressionData                            NeedleDecompression                            = 25;
+    PericardialEffusionData                            PericardialEffusion                            = 26;
+    PneumoniaExacerbationData                          PneumoniaExacerbation                          = 27;
+PrimaryBlastLungInjuryData                             PrimaryBlastLungInjury                         = 28;
+    PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 29;
+    RespiratoryFatigueData                             RespiratoryFatigue                             = 30;
+    RespiratoryMechanicsConfigurationData              RespiratoryMechanicsConfiguration              = 31;
+    RespiratoryMechanicsModificationData               RespiratoryMechanicsModification               = 32;
+    SubstanceBolusData                                 SubstanceBolus                                 = 33;
+    SubstanceCompoundInfusionData                      SubstanceCompoundInfusion                      = 34;
+    SubstanceInfusionData                              SubstanceInfusion                              = 35;
+    SupplementalOxygenData                             SupplementalOxygen                             = 36;
+    TensionPneumothoraxData                            TensionPneumothorax                            = 37;
+    TubeThoracostomyData                               TubeThoracostomy                               = 38;
+    UrinateData                                        Urinate                                        = 39;
   }
 }
 
@@ -133,6 +134,18 @@ message BronchoconstrictionData
   Scalar0To1Data                            Severity                        = 2;/**<<@brief Scale of affect, 0 being none, 1 being the highest possible. */
 }
 
+/** @brief Configure the %Cardiovascular mechanics. */
+message CardiovascularMechanicsConfigurationData
+{
+  PatientActionData                         PatientAction                   = 1;
+  oneof Option
+  {
+    CardiovascularMechanicsData             Settings                        = 2;/**<< @brief A CardiovascularMechanics object with properties to set in the system object. */
+    string                                  SettingsFile                    = 3;/**<< @brief File containing a CardiovascularMechanics object with properties to set in the system object. */
+  }
+  eMergeType                                MergeType                       = 5;/**<< @brief How to apply provided configuration to internal data model. */
+}
+
 /** @brief Modify the %Cardiovascular mechanics. */
 message CardiovascularMechanicsModificationData
 {
@@ -140,7 +153,7 @@ message CardiovascularMechanicsModificationData
   oneof Option
   {
     CardiovascularMechanicsModifiersData    Modifiers                       = 2;/**<< @brief A CardiovascularMechanicsModification object with properties to set in the system object. */
-    string                                  ModifiersFile                   = 3;/**<< @brief File containing a RespiratoryMechanics object with properties to set in the system object. */
+    string                                  ModifiersFile                   = 3;/**<< @brief File containing a CardiovascularMechanics object with properties to set in the system object. */
   }
   bool                                      Incremental                     = 4;/**<< @brief When off (Default) the engine will Restabilize a new homeostasis state. Use true if you are incrementally driving modification with very small modifiers and the engine will not stabilize.*/
 }

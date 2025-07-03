@@ -11,6 +11,7 @@
 #include "cdm/patient/actions/SEAsthmaAttack.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SEBronchoconstriction.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -59,6 +60,7 @@ SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr)
   m_AsthmaAttack = nullptr;
   m_BrainInjury = nullptr;
   m_Bronchoconstriction = nullptr;
+  m_CardiovascularMechanicsConfiguration = nullptr;
   m_CardiovascularMechanicsModification = nullptr;
   m_ChestCompression = nullptr;
   m_ChestCompressionAutomated = nullptr;
@@ -103,6 +105,7 @@ SEPatientActionCollection::~SEPatientActionCollection()
   SAFE_DELETE(m_AsthmaAttack);
   SAFE_DELETE(m_BrainInjury);
   SAFE_DELETE(m_Bronchoconstriction);
+  SAFE_DELETE(m_CardiovascularMechanicsConfiguration);
   SAFE_DELETE(m_CardiovascularMechanicsModification);
   SAFE_DELETE(m_ChestCompression);
   SAFE_DELETE(m_ChestCompressionAutomated);
@@ -152,6 +155,7 @@ void SEPatientActionCollection::Clear()
   RemoveAsthmaAttack();
   RemoveBrainInjury();
   RemoveBronchoconstriction();
+  RemoveCardiovascularMechanicsConfiguration();
   RemoveCardiovascularMechanicsModification();
   RemoveChestCompressionAutomated();
   RemoveChestCompressionInstantaneous();
@@ -595,6 +599,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
     return true;
   }
 
+  const SECardiovascularMechanicsConfiguration* cmc = dynamic_cast<const SECardiovascularMechanicsConfiguration*>(&action);
+  if (cmc != nullptr)
+  {
+    GetCardiovascularMechanicsConfiguration().Copy(*cmc, true);
+    m_CardiovascularMechanicsConfiguration->Activate();
+    if (!m_CardiovascularMechanicsConfiguration->IsActive())
+      RemoveCardiovascularMechanicsConfiguration();
+    return true;
+  }
+
   const SESubstanceBolus* bolus = dynamic_cast<const SESubstanceBolus*>(&action);
   if (bolus != nullptr)
   {
@@ -882,6 +896,26 @@ void SEPatientActionCollection::RemoveBronchoconstriction()
 {
   if (m_Bronchoconstriction)
     m_Bronchoconstriction->Deactivate();
+}
+
+bool SEPatientActionCollection::HasCardiovascularMechanicsConfiguration() const
+{
+  return m_CardiovascularMechanicsConfiguration == nullptr ? false : m_CardiovascularMechanicsConfiguration->IsActive();
+}
+SECardiovascularMechanicsConfiguration& SEPatientActionCollection::GetCardiovascularMechanicsConfiguration()
+{
+  if (m_CardiovascularMechanicsConfiguration == nullptr)
+    m_CardiovascularMechanicsConfiguration = new SECardiovascularMechanicsConfiguration(GetLogger());
+  return *m_CardiovascularMechanicsConfiguration;
+}
+const SECardiovascularMechanicsConfiguration* SEPatientActionCollection::GetCardiovascularMechanicsConfiguration() const
+{
+  return m_CardiovascularMechanicsConfiguration;
+}
+void SEPatientActionCollection::RemoveCardiovascularMechanicsConfiguration()
+{
+  if (m_CardiovascularMechanicsConfiguration)
+    m_CardiovascularMechanicsConfiguration->Deactivate();
 }
 
 bool SEPatientActionCollection::HasCardiovascularMechanicsModification() const

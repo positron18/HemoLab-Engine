@@ -3,6 +3,7 @@
 
 #include "cdm/CommonDefs.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
+#include "cdm/system/physiology/SECardiovascularMechanics.h"
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarFrequency.h"
 #include "cdm/properties/SEScalarPressure.h"
@@ -56,6 +57,8 @@ SECardiovascularSystem::SECardiovascularSystem(Logger* logger) : SESystem(logger
   m_TotalHemorrhageRate = nullptr;
   m_TotalHemorrhagedVolume = nullptr;
   m_TotalPulmonaryPerfusion = nullptr;
+
+  m_Mechanics = nullptr;
 }
 
 SECardiovascularSystem::~SECardiovascularSystem()
@@ -103,6 +106,7 @@ SECardiovascularSystem::~SECardiovascularSystem()
   SAFE_DELETE(m_TotalHemorrhagedVolume);
   SAFE_DELETE(m_TotalPulmonaryPerfusion);
 
+  SAFE_DELETE(m_Mechanics);
 }
 
 void SECardiovascularSystem::Clear()
@@ -147,6 +151,9 @@ void SECardiovascularSystem::Clear()
   INVALIDATE_PROPERTY(m_TotalHemorrhageRate);
   INVALIDATE_PROPERTY(m_TotalHemorrhagedVolume);
   INVALIDATE_PROPERTY(m_TotalPulmonaryPerfusion);
+
+  if (m_Mechanics != nullptr)
+    m_Mechanics->Clear();
 }
 
 const SEScalar* SECardiovascularSystem::GetScalar(const std::string& name)
@@ -231,6 +238,9 @@ const SEScalar* SECardiovascularSystem::GetScalar(const std::string& name)
     return &GetTotalHemorrhagedVolume();
   if (name.compare("TotalPulmonaryPerfusion") == 0)
     return &GetTotalPulmonaryPerfusion();
+
+  if (m_Mechanics != nullptr)
+    return m_Mechanics->GetScalar(name);
 
   return nullptr;
 }
@@ -905,4 +915,23 @@ double SECardiovascularSystem::GetTotalPulmonaryPerfusion(const VolumePerTimeUni
   if (m_TotalPulmonaryPerfusion == nullptr)
     return SEScalar::dNaN();
   return m_TotalPulmonaryPerfusion->GetValue(unit);
+}
+
+bool SECardiovascularSystem::HasActiveMechanics() const
+{
+  return m_Mechanics != nullptr && m_Mechanics->GetActive() == eSwitch::On;
+}
+bool SECardiovascularSystem::HasMechanics() const
+{
+  return m_Mechanics != nullptr;
+}
+SECardiovascularMechanics& SECardiovascularSystem::GetMechanics()
+{
+  if (m_Mechanics == nullptr)
+    m_Mechanics = new SECardiovascularMechanics(GetLogger());
+  return *m_Mechanics;
+}
+const SECardiovascularMechanics* SECardiovascularSystem::GetMechanics() const
+{
+  return m_Mechanics;
 }

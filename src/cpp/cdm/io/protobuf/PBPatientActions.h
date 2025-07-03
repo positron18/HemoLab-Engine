@@ -10,6 +10,7 @@ CDM_BIND_DECL2(Arrhythmia)
 CDM_BIND_DECL2(AsthmaAttack)
 CDM_BIND_DECL2(BrainInjury)
 CDM_BIND_DECL2(Bronchoconstriction)
+CDM_BIND_DECL2(CardiovascularMechanicsConfiguration)
 CDM_BIND_DECL2(CardiovascularMechanicsModification)
 CDM_BIND_DECL2(ChestCompression)
 CDM_BIND_DECL2(ChestCompressionAutomated)
@@ -100,6 +101,12 @@ public:
   static void Serialize(const CDM_BIND::BronchoconstrictionData& src, SEBronchoconstriction& dst);
   static void Serialize(const SEBronchoconstriction& src, CDM_BIND::BronchoconstrictionData& dst);
   static void Copy(const SEBronchoconstriction& src, SEBronchoconstriction& dst);
+
+  static void Load(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst);
+  static CDM_BIND::CardiovascularMechanicsConfigurationData* Unload(const SECardiovascularMechanicsConfiguration& src);
+  static void Serialize(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst);
+  static void Serialize(const SECardiovascularMechanicsConfiguration& src, CDM_BIND::CardiovascularMechanicsConfigurationData& dst);
+  static void Copy(const SECardiovascularMechanicsConfiguration& src, SECardiovascularMechanicsConfiguration& dst);
 
   static void Load(const CDM_BIND::CardiovascularMechanicsModificationData& src, SECardiovascularMechanicsModification& dst);
   static CDM_BIND::CardiovascularMechanicsModificationData* Unload(const SECardiovascularMechanicsModification& src);

@@ -17,6 +17,7 @@
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/actions/SEArrhythmia.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -26,6 +27,7 @@
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
+#include "cdm/system/physiology/SECardiovascularMechanics.h"
 #include "cdm/system/physiology/SECardiovascularMechanicsModifiers.h"
 #include "cdm/system/physiology/SEDrugSystem.h"
 #include "cdm/system/physiology/SEEnergySystem.h"
@@ -46,7 +48,6 @@
 #include "cdm/properties/SEScalarLength.h"
 #include "cdm/properties/SEScalarMass.h"
 #include "cdm/properties/SEScalarMassPerVolume.h"
-#include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarForce.h"
 #include "cdm/properties/SEScalarElectricPotential.h"
 #include "cdm/properties/SEScalarTime.h"
@@ -1649,6 +1650,13 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::ProcessActions()
   {
+    // Configure Mechanics
+    if (m_data.GetActions().GetPatientActions().HasCardiovascularMechanicsConfiguration())
+    {
+      GetMechanics().ProcessConfiguration(m_data.GetActions().GetPatientActions().GetCardiovascularMechanicsConfiguration());
+      m_data.GetActions().GetPatientActions().RemoveCardiovascularMechanicsConfiguration();
+    }
+
     Arrhythmia();
     TraumaticBrainInjury();
     Hemorrhage();
@@ -2593,8 +2601,8 @@ namespace pulse
 
     //Apply heart failure effects
     m_LeftHeartElastanceMax_mmHg_Per_mL *= m_LeftHeartElastanceModifier;
+#endif
 
-    // Custom modifier
     double strokeVolumeMultiplier = m_MechanicsModifiers->GetStrokeVolumeMultiplier().GetValue();
     if (strokeVolumeMultiplier > 1.0)
     {
@@ -2602,8 +2610,18 @@ namespace pulse
     }
     m_LeftHeartElastanceMax_mmHg_Per_mL *= strokeVolumeMultiplier;
     m_RightHeartElastanceMax_mmHg_Per_mL *= strokeVolumeMultiplier;
-#endif
 
+    if (HasActiveMechanics())
+    {
+      if (m_Mechanics->HasLeftHeartPeakElastance())
+      {
+        m_LeftHeartElastanceMax_mmHg_Per_mL = m_Mechanics->GetLeftHeartPeakElastance(PressurePerVolumeUnit::mmHg_Per_mL);
+      }
+      if (m_Mechanics->HasRightHeartPeakElastance())
+      {
+        m_RightHeartElastanceMax_mmHg_Per_mL = m_Mechanics->GetRightHeartPeakElastance(PressurePerVolumeUnit::mmHg_Per_mL);
+      }
+    }
 
     if (m_data.GetState() > EngineState::InitialStabilization && //Only dampen response if we're not initializing
       !m_TransitionArrhythmia) //and not transitioning between arrhythmias
@@ -2612,6 +2630,11 @@ namespace pulse
       double previousHeartDriverFrequency_Per_Min = GetHeartRate(FrequencyUnit::Per_min);
       double dampenFraction_perSec = 2.0;
       HeartDriverFrequency_Per_Min = GeneralMath::Damper(HeartDriverFrequency_Per_Min, previousHeartDriverFrequency_Per_Min, dampenFraction_perSec, m_data.GetTimeStep_s());
+    }
+
+    if (HasActiveMechanics() && m_Mechanics->HasHeartRate())
+    {
+      HeartDriverFrequency_Per_Min = m_Mechanics->GetHeartRate(FrequencyUnit::Per_min);
     }
 
     m_DriverCyclePeriod_s = 60.0 / HeartDriverFrequency_Per_Min;
@@ -2781,71 +2804,128 @@ namespace pulse
     }
 
     //Apply modifiers
+    // \todo Figure out how to distribute the active mechanics modifiers appropriately
     for (SEFluidCircuitPath* Path : m_SystemicResistancePaths)
     {
       /// \todo We are treating all systemic resistance paths equally, including the brain.
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= BaroreceptorResistanceScale;
-      UpdatedResistance_mmHg_s_Per_mL *= m_SystemicVascularResistanceModifier->GetCurrent();
-      UpdatedResistance_mmHg_s_Per_mL *= drugSystemicResistanceScale;
-      if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
-        UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasSystemicResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetSystemicResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= BaroreceptorResistanceScale;
+        UpdatedResistance_mmHg_s_Per_mL *= m_SystemicVascularResistanceModifier->GetCurrent();
+        UpdatedResistance_mmHg_s_Per_mL *= drugSystemicResistanceScale;
+        if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
+          UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_SystemicCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= BaroreceptorComplianceScale;
-      UpdatedCompliance_mL_Per_mmHg *= m_SystemicVascularComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetSystemicComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasSystemicCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetSystemicCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= BaroreceptorComplianceScale;
+        UpdatedCompliance_mL_Per_mmHg *= m_SystemicVascularComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetSystemicComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_AortaResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetArterialResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasArterialResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetArterialResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetArterialResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_AortaCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_AortaComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= drugAortaComplianceScale;
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetArterialComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasArterialCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetArterialCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_AortaComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= drugAortaComplianceScale;
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetArterialComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_VenaCavaResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetVenousResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasVenousResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetVenousResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetVenousResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_VenaCavaCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasVenousCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetVenousCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_PulmonaryResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasPulmonaryResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetPulmonaryResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_PulmonaryCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_PulmonaryComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetPulmonaryComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasPulmonaryCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetPulmonaryCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_PulmonaryComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetPulmonaryComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
