@@ -17,7 +17,15 @@ class eExtracorporealMembraneOxygenationDevice_CannulationLocation(Enum):
     LeftFemoralVein = 3
     RightSubclavianVein = 4
     LeftSubclavianVein = 5
-    CarotidArtery = 6
+    RightFemoralArtery = 6
+    LeftFemoralArtery = 7
+    RightAxillaryArtery = 8
+    LeftAxillaryArtery = 9
+    CarotidArtery = 10
+    RightAtrium = 11
+    AscendingAorta = 12
+    SuperiorVenaCava = 13
+    InferiorVenaCava = 14
 
 class SEExtracorporealMembraneOxygenationDeviceSettings(SEEquipment):
     __slots__ = ["_inlet_location",

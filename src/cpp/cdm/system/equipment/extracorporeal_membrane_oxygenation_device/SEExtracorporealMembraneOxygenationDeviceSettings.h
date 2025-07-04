@@ -22,7 +22,15 @@ enum class eExtracorporealMembraneOxygenationDevice_CannulationLocation { NullCa
                                                                           LeftFemoralVein,
                                                                           RightSubclavianVein,
                                                                           LeftSubclavianVein,
-                                                                          CarotidArtery};
+                                                                          RightFemoralArtery,
+                                                                          LeftFemoralArtery,
+                                                                          RightAxillaryArtery,
+                                                                          LeftAxillaryArtery,
+                                                                          CarotidArtery,
+                                                                          RightAtrium,
+                                                                          AscendingAorta,
+                                                                          SuperiorVenaCava,
+                                                                          InferiorVenaCava};
 extern CDM_DECL const std::string& eExtracorporealMembraneOxygenationDevice_CannulationLocation_Name(eExtracorporealMembraneOxygenationDevice_CannulationLocation m);
 
 class CDM_DECL SEExtracorporealMembraneOxygenationDeviceSettings : public Loggable

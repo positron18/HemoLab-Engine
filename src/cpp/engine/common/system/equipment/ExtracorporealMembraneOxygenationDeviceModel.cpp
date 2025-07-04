@@ -461,9 +461,41 @@ namespace pulse
         m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightArm2);
         m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
         break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightFemoralArtery:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightLeg1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightLeg);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::LeftFemoralArtery:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftLeg1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftLeg);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightAxillaryArtery:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightArm1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::LeftAxillaryArtery:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftArm1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftArm);
+        break;
       case eExtracorporealMembraneOxygenationDevice_CannulationLocation::CarotidArtery:
         m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Aorta1);
         m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightAtrium:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightHeart1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightHeart);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::AscendingAorta:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Aorta1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::SuperiorVenaCava:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::VenaCava1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::VenaCava);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::InferiorVenaCava:
+        m_nInletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::VenaCava1);
+        m_cInletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::VenaCava);
         break;
       case eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation:
         Error("Cannot connect ECMO to body, inlet location not specified");
@@ -495,15 +527,47 @@ namespace pulse
         m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightArm2);
         m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
         break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightFemoralArtery:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightLeg1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightLeg);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::LeftFemoralArtery:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftLeg1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftLeg);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightAxillaryArtery:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightArm1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::LeftAxillaryArtery:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftArm1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftArm);
+        break;
       case eExtracorporealMembraneOxygenationDevice_CannulationLocation::CarotidArtery:
         m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Aorta1);
         m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::RightAtrium:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightHeart1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightHeart);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::AscendingAorta:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Aorta1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::SuperiorVenaCava:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::VenaCava1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::VenaCava);
+        break;
+      case eExtracorporealMembraneOxygenationDevice_CannulationLocation::InferiorVenaCava:
+        m_nOutletConnection = m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::VenaCava1);
+        m_cOutletConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::VenaCava);
         break;
       case eExtracorporealMembraneOxygenationDevice_CannulationLocation::NullCannulationLocation:
         Error("Cannot connect ECMO to body, outlet location not specified");
         return;
       default:
-        Error("Unknown InletLocation not specified");
+        Error("Unknown OutletLocation not specified");
         return;
       }
 
