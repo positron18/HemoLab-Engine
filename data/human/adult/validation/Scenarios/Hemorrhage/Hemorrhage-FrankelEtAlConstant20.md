@@ -1,4 +1,5 @@
 \anchor HemorrhageFrankelEtAlConstant20
+@insert ./validation/scenarios/Hemorrhage/FrankelEtAlConstant20-Introduction.md
 ## HemorrhageFrankelEtAlConstant20
 
 ### Description
@@ -12,18 +13,7 @@ To replicate this, 43% blood loss in the standard female is approximately 1800 m
 ### Segment Validation
 
 #### Segment 1
-
-<center>
-<i>Table 1. Data request validation results for Segment 1.</i>
-</center>
-
-| Property Name                     | Validation                                  | Engine Value | Percent Error                       | Percent Change | Notes  |
-| :-------------------------------- | :------------------------------------------ | :----------- | :---------------------------------- | :------------- | :----- |
-| HeartRate(1/min)                  | EqualTo (101) @cite frankel2007physiologic  | 72.02        | <span class="danger">3E+01%</span>  | &nbsp;         | &nbsp; |
-| MeanArterialPressure(mmHg)        | EqualTo (75) @cite frankel2007physiologic   | 95.15        | <span class="warning">2E+01%</span> | &nbsp;         | &nbsp; |
-| Lactate-BloodConcentration(mg/dL) | EqualTo (20) @cite frankel2007physiologic   | 14.69        | <span class="danger">3E+01%</span>  | &nbsp;         | &nbsp; |
-| BloodVolume(mL)                   | EqualTo (2412) @cite frankel2007physiologic | 4178         | <span class="danger">5E+01%</span>  | &nbsp;         | &nbsp; |
-| TotalHemorrhagedVolume(mL)        | EqualTo (1770) @cite frankel2007physiologic | 0            | <span class="danger">2E+02%</span>  | &nbsp;         | &nbsp; |
+@insert ./validation/tables/Hemorrhage/FrankelEtAlConstant20/Segment1ValidationTable.md
 
 @htmlonly
 <center>
@@ -36,25 +26,12 @@ To replicate this, 43% blood loss in the standard female is approximately 1800 m
 </center>
 @endhtmlonly
 <center>
-<i>Figure 1. Vitals monitor for Segment 1.</i>
+<i>@figuredef {FrankelEtAlConstant20Segment1Monitors}. Vitals monitor for Segment 1.</i>
 </center><br>
 
 #### Segment 2
 
-Initiate a controlled hemorrhage corresponding to 30 mL/kg for a 59 kg female. 59kg*30 ml/kg = 1770 ml -> / 20 min = 88.5 ml/min. This was pulled from the vena cava.
-Simulate for 20 minutes.
-
-<center>
-<i>Table 2. Data request validation results for Segment 2.</i>
-</center>
-
-| Property Name                     | Validation                                             | Engine Value | Percent Error                       | Percent Change | Notes  |
-| :-------------------------------- | :----------------------------------------------------- | :----------- | :---------------------------------- | :------------- | :----- |
-| HeartRate(1/min)                  | EqualTo Segment 1 (85.7) @cite frankel2007physiologic  | 125.8        | <span class="danger">4E+01%</span>  | &nbsp;         | &nbsp; |
-| MeanArterialPressure(mmHg)        | EqualTo Segment 1 (25.69) @cite frankel2007physiologic | 42.08        | <span class="danger">5E+01%</span>  | &nbsp;         | &nbsp; |
-| Lactate-BloodConcentration(mg/dL) | EqualTo Segment 1 (47.74) @cite frankel2007physiologic | 16.49        | <span class="danger">1E+02%</span>  | &nbsp;         | &nbsp; |
-| BloodVolume(mL)                   | EqualTo (2412) @cite frankel2007physiologic            | 2466         | <span class="success">2%</span>     | &nbsp;         | &nbsp; |
-| TotalHemorrhagedVolume(mL)        | EqualTo (1770) @cite frankel2007physiologic            | 1770         | <span class="success">0.002%</span> | &nbsp;         | &nbsp; |
+@insert ./validation/tables/Hemorrhage/FrankelEtAlConstant20/Segment2ValidationTable.md
 
 @htmlonly
 <center>
@@ -67,26 +44,12 @@ Simulate for 20 minutes.
 </center>
 @endhtmlonly
 <center>
-<i>Figure 2. Vitals monitor for Segment 2.</i>
+<i>@figuredef {FrankelEtAlConstant20Segment2Monitors}. Vitals monitor for Segment 2.</i>
 </center><br>
-
 
 #### Segment 3
 
-Stop the controlled hemorrhages.
-Simulate for 40 minutes.
-
-<center>
-<i>Table 3. Data request validation results for Segment 3.</i>
-</center>
-
-| Property Name                     | Validation                                             | Engine Value | Percent Error                       | Percent Change | Notes  |
-| :-------------------------------- | :----------------------------------------------------- | :----------- | :---------------------------------- | :------------- | :----- |
-| HeartRate(1/min)                  | EqualTo Segment 2 (125.8) @cite frankel2007physiologic | 98.22        | <span class="warning">2E+01%</span> | &nbsp;         | &nbsp; |
-| MeanArterialPressure(mmHg)        | EqualTo Segment 2 (42.08) @cite frankel2007physiologic | 66.21        | <span class="danger">4E+01%</span>  | &nbsp;         | &nbsp; |
-| Lactate-BloodConcentration(mg/dL) | EqualTo Segment 2 (16.49) @cite frankel2007physiologic | 23.84        | <span class="danger">4E+01%</span>  | &nbsp;         | &nbsp; |
-| BloodVolume(mL)                   | EqualTo (2412) @cite frankel2007physiologic            | 2474         | <span class="success">3%</span>     | &nbsp;         | &nbsp; |
-| TotalHemorrhagedVolume(mL)        | EqualTo (1770) @cite frankel2007physiologic            | 1770         | <span class="success">0.002%</span> | &nbsp;         | &nbsp; |
+@insert ./validation/tables/Hemorrhage/FrankelEtAlConstant20/Segment3ValidationTable.md
 
 @htmlonly
 <center>
@@ -99,18 +62,56 @@ Simulate for 40 minutes.
 </center>
 @endhtmlonly
 <center>
-<i>Figure 3. Vitals monitor for Segment 3.</i>
+<i>@figuredef {FrankelEtAlConstant20Segment3Monitors}. Vitals monitor for Segment 3.</i>
 </center><br>
 
-### Scenario Output Plots
+#### Segment 4
+
+@insert ./validation/tables/Hemorrhage/FrankelEtAlConstant20/Segment4ValidationTable.md
 
 @htmlonly
 <center>
 <table border="0">
 <tr>
-    <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_MAP.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_MAP.jpg" width="550"></a></td>
-    <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_HR.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_HR.jpg" width="550"></a></td>
+    <td colspan="2"><a href="./plots/Hemorrhage/FrankelEtAlConstant20-vitals_monitor_4.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20-vitals_monitor_4.jpg" width="1100"></a></td>
 </tr>
+</table>
+<br>
+</center>
+@endhtmlonly
+<center>
+<i>@figuredef {FrankelEtAlConstant20Segment4Monitors}. Vitals monitor for Segment 4.</i>
+</center><br>
+
+#### Segment 5
+
+@insert ./validation/tables/Hemorrhage/FrankelEtAlConstant20/Segment5ValidationTable.md
+
+@htmlonly
+<center>
+<table border="0">
+<tr>
+    <td colspan="2"><a href="./plots/Hemorrhage/FrankelEtAlConstant20-vitals_monitor_5.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20-vitals_monitor_5.jpg" width="1100"></a></td>
+</tr>
+</table>
+<br>
+</center>
+@endhtmlonly
+<center>
+<i>@figuredef {FrankelEtAlConstant20Segment5Monitors}. Vitals monitor for Segment 5.</i>
+</center><br>
+
+### Scenario Output Plots
+@htmlonly
+<table border="0">
+<tr>
+    <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_MeanArterialPressure.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_MeanArterialPressure.jpg" width="550"></a></td>
+    <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_HeartRate.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_HeartRate.jpg" width="550"></a></td>
+</tr>
+
+@htmlonly
+<center>
+<table border="0">
 <tr>
     <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_Lactate.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_Lactate.jpg" width="550"></a></td>
 <tr>

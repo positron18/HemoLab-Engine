@@ -821,6 +821,7 @@ namespace pulse
     // Lactate production is computed per tissue
     //double lactateProduction_mol_Per_s = 0.0;
     double lactateProductionTuningParameter = 0.6;
+    double anaerobicLactateTuningParameter = 0.5;
     double lactateConsumptionTuningParameter = 0.000075;
 
     double tissueO2_mM;
@@ -900,6 +901,11 @@ namespace pulse
 
       LocalATPUseRate_mol_Per_s = BloodFlowFraction * ATPUseRate_mol_Per_s * vascularVolumeMultiplier;
       anaerobicWeight = MIN(1.0, tissueO2_mM / anaerobicThresholdConcentration_mM);
+
+      if (anaerobicWeight < 0.7)
+        lactateProductionTuningParameter = 7.0;
+
+      m_data.GetDataTrack().Probe("Anaerobic Weight", anaerobicWeight);
       /// \todo This is the reason for the decrease in O2 consumption and CO2 production with oxygen depletion. It looks like we are mixing models here. 
       // At a minimum, we know that CO2 production should not decrease at the same rate as O2 consumption during anaerobic metabolism.
 

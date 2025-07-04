@@ -73,6 +73,9 @@
     <td><a href="./plots/Hemorrhage/TremlEtAl_BL.jpg"><img src="./plots/Hemorrhage/TremlEtAl_BL.jpg" width="550"></a></td>
     <td><a href="./plots/Hemorrhage/TremlEtAl_BV.jpg"><img src="./plots/Hemorrhage/TremlEtAl_BV.jpg" width="550"></a></td>
 </tr>
+<tr>
+    <td><a href="./plots/Hemorrhage/TremlEtAl_OxPP.jpg"><img src="./plots/Hemorrhage/TremlEtAl_OxPP.jpg" width="550"></a></td>
+</tr>
 
 </table>
 <br>

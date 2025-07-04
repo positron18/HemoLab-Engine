@@ -1,7 +1,11 @@
 The hemorrhage action is further tested using several scenarios:
 
 @secreflist
-  @refitem HemorrhageTremlEtAl "Hemorrhagic Shock with Gas Exchange Information"
+  @refitem HemorrhageTremlEtAl "Treml Et Al - Hemorrhagic Shock with Gas Exchange Information"
+  @refitem HemorrhageFrankelEtAlConstant20 "Frankel Et Al - Constant Hemorrhage Rate with Lactate Information"
+  @refitem HemorrhageFrankelEtAlPhysiologic20 "Frankel Et Al - Physiologic Hemorrhage Rate with Lactate Information"
+  @refitem HemorrhageSollerEtAlSurvivors "Soller Et Al - Survivor Cohort"
+  @refitem HemorrhageSollerEtAlNonSurvivors "Soller Et Al - NonSurvivor Cohort"
   @refitem HemorrhageClass1Femoral "Class 1 Hemorrhage from the Femoral Artery Validation"
   @refitem HemorrhageClass2Brachial "Class 2 Hemorrhage from the Brachial Artery Validation"
   @refitem HemorrhageClass2Blood "Class 2 Hemorrhage with Whole Blood Administration Validation"

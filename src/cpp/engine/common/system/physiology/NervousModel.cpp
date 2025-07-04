@@ -35,7 +35,7 @@
 #include "cdm/utils/GeneralMath.h"
 #include "cdm/utils/DataTrack.h"
 
-// #define PROBE
+//#define PROBE
 
 namespace pulse
 {
@@ -346,10 +346,10 @@ namespace pulse
           //Reset the time
           m_BaroreceptorActiveTime_s = 0.0;
           //Adjust the threshold by up to 30%
-          meanArterialPressureBaseline_mmHg += 0.35 * pressureDeviation_mmHg;
-          m_ss << "Baroreceptor MAP Baseline updated to " << meanArterialPressureBaseline_mmHg << " mmHg";
-          m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().SetValue(meanArterialPressureBaseline_mmHg, PressureUnit::mmHg);
-          Info(m_ss);
+          //meanArterialPressureBaseline_mmHg += 0.35 * pressureDeviation_mmHg;
+          //m_ss << "Baroreceptor MAP Baseline updated to " << meanArterialPressureBaseline_mmHg << " mmHg";
+          //m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().SetValue(meanArterialPressureBaseline_mmHg, PressureUnit::mmHg);
+          // Info(m_ss);
         }
       }
     }
@@ -381,38 +381,39 @@ namespace pulse
     m_data.GetDataTrack().Probe("normalizedMAP", normalizedMAP);
 #endif
 
-    if (totalSympatheticFraction < 0.78)
+    if (totalSympatheticFraction < 0.75)
     {
       if (m_BaroreceptorSaturationStatus)
       {
         m_BaroreceptorSaturationStatus = false;
       }
 
+      m_BaroreceptorEffectivenessParameter = 1.0;
       //Calculate the normalized change in heart rate
       double normalizedHeartRate = GetBaroreceptorHeartRateScale().GetValue();
       double tauHeartRate_s = m_data.GetConfiguration().GetHeartRateDistributedTimeDelay(TimeUnit::s);
-      double deltaNormalizedHeartRate = (1.0 / tauHeartRate_s) * (-normalizedHeartRate + m_NormalizedAlphaHeartRate * totalSympatheticFraction - m_NormalizedBetaHeartRate * parasympatheticFraction + m_NormalizedGammaHeartRate) * m_data.GetTimeStep_s();
+      double deltaNormalizedHeartRate = m_BaroreceptorEffectivenessParameter * (1.0 / tauHeartRate_s) * (-normalizedHeartRate + m_NormalizedAlphaHeartRate * totalSympatheticFraction - m_NormalizedBetaHeartRate * parasympatheticFraction + m_NormalizedGammaHeartRate) * m_data.GetTimeStep_s();
       normalizedHeartRate += deltaNormalizedHeartRate;
       GetBaroreceptorHeartRateScale().SetValue(normalizedHeartRate);
 
       //Calculate the normalized change in heart elastance
       double normalizedHeartElastance = GetBaroreceptorHeartElastanceScale().GetValue();
       double tauElastance_s = m_data.GetConfiguration().GetHeartElastanceDistributedTimeDelay(TimeUnit::s);
-      double deltaNormalizedHeartElastance = (1.0 / tauElastance_s) * (-normalizedHeartElastance + m_NormalizedAlphaElastance * totalSympatheticFraction + m_NormalizedGammaElastance) * m_data.GetTimeStep_s();
+      double deltaNormalizedHeartElastance = m_BaroreceptorEffectivenessParameter * (1.0 / tauElastance_s) * (-normalizedHeartElastance + m_NormalizedAlphaElastance * totalSympatheticFraction + m_NormalizedGammaElastance) * m_data.GetTimeStep_s();
       normalizedHeartElastance += deltaNormalizedHeartElastance;
       GetBaroreceptorHeartElastanceScale().SetValue(normalizedHeartElastance);
 
       //Calculate the normalized change in flow resistance for any cardiovascular resistor
       double normalizedResistance = GetBaroreceptorResistanceScale().GetValue();
       double tauResistance_s = m_data.GetConfiguration().GetSystemicResistanceDistributedTimeDelay(TimeUnit::s);
-      double deltaNormalizedResistance = (1.0 / tauResistance_s) * (-normalizedResistance + m_NormalizedAlphaResistance * totalSympatheticFraction + m_NormalizedGammaResistance) * m_data.GetTimeStep_s();
+      double deltaNormalizedResistance = m_BaroreceptorEffectivenessParameter * (1.0 / tauResistance_s) * (-normalizedResistance + m_NormalizedAlphaResistance * totalSympatheticFraction + m_NormalizedGammaResistance) * m_data.GetTimeStep_s();
       normalizedResistance += deltaNormalizedResistance;
       GetBaroreceptorResistanceScale().SetValue(normalizedResistance);
 
       //Calculate the normalized change in flow compliance for any cardiovascular compliance
       double normalizedCompliance = GetBaroreceptorComplianceScale().GetValue();
       double tauCompliance_s = m_data.GetConfiguration().GetVenousComplianceDistributedTimeDelay(TimeUnit::s);
-      double deltaNormalizedCompliance = (1.0 / tauCompliance_s) * (-normalizedCompliance + m_NormalizedAlphaCompliance * parasympatheticFraction + m_NormalizedGammaCompliance) * m_data.GetTimeStep_s();
+      double deltaNormalizedCompliance = m_BaroreceptorEffectivenessParameter * (1.0 / tauCompliance_s) * (-normalizedCompliance + m_NormalizedAlphaCompliance * parasympatheticFraction + m_NormalizedGammaCompliance) * m_data.GetTimeStep_s();
       normalizedCompliance += deltaNormalizedCompliance;
       GetBaroreceptorComplianceScale().SetValue(normalizedCompliance);
     }
@@ -423,23 +424,24 @@ namespace pulse
         m_BaroreceptorSaturationStatus = true;
         Info("Baroreceptors Saturated ");
       }
-      if (normalizedMAP <= 0.985 && meanArterialPressure_mmHg >= 47)
+      if (normalizedMAP <= 0.985 && meanArterialPressure_mmHg >= 39)
       {
         //new baroreceptor effect curves
         if (m_PreviousBloodVolume_mL - m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL) > 0)
         {
-          m_BaroreceptorEffectivenessParameter = -normalizedMAP * 0.06;
+          m_BaroreceptorEffectivenessParameter = -normalizedMAP * 0.02; //0.03;
         }
         else
         {
           m_BaroreceptorEffectivenessParameter = normalizedMAP * 0.005;
+          //m_BaroreceptorEffectivenessParameter = normalizedMAP * 0.0009; //Test
         }
       }
-      else if (meanArterialPressure_mmHg > 43 && meanArterialPressure_mmHg < 47)
+      else if (meanArterialPressure_mmHg > 36 && meanArterialPressure_mmHg < 38)
       {
         if (m_PreviousBloodVolume_mL - m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL) > 0)
         {
-          m_BaroreceptorEffectivenessParameter -= 0.0001;
+          m_BaroreceptorEffectivenessParameter -= 0.00006;
           if (m_BaroreceptorEffectivenessParameter < -0.25)
           {
             m_BaroreceptorEffectivenessParameter = -0.25;
@@ -447,15 +449,15 @@ namespace pulse
         }
         // keep previous parameter if blood volume is not decreasing.
       }
-      else if (meanArterialPressure_mmHg <= 43 && meanArterialPressure_mmHg >= 41)
+      else if (meanArterialPressure_mmHg <= 36 && meanArterialPressure_mmHg >= 33)
       {
         //last ditch effort
         //m_BaroreceptorEffectivenessParameter += 0.0001;
-        m_BaroreceptorEffectivenessParameter = 0.0007;
+        m_BaroreceptorEffectivenessParameter = 0.0005;
       }
-      else if (meanArterialPressure_mmHg < 41)
+      else if (meanArterialPressure_mmHg < 33)
       {
-        m_BaroreceptorEffectivenessParameter -= 0.00004;
+        m_BaroreceptorEffectivenessParameter -= 0.00002;
       }
       else
       {

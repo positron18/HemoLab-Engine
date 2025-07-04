@@ -123,29 +123,6 @@
       {
         "MultiHeaderSeriesPlotter":
         {
-          "Comment": "Hemorrhages - To Shock",
-          "PlotConfig":
-          {
-            "ImageProperties": { "Height_inch": 7, "Width_inch": 11 }, "LegendMode": "NoLegends",
-            "OutputPathOverride": "./docs/html/plots/Hemorrhage/", "PlotActions": true, "PlotEvents": true
-          },
-          "PlotSource":
-          [
-            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/HemorrhageToShockResults.csv" }
-          ],
-          "Series":
-          [
-            { "OutputFilename": "ToShock_BloodVolume", "Title": "", "YHeader": [ "BloodVolume(L)" ] },
-            { "OutputFilename": "ToShock_Hb", "Title": "", "YHeader": [ "HemoglobinContent(g)" ] },
-            { "OutputFilename": "ToShock_Legend",
-                "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                   "ImageProperties": { "DimensionMode": "Unbound" }, "PlotEvents": false } }
-          ]
-        }
-      },
-      {
-        "MultiHeaderSeriesPlotter":
-        {
           "Comment": "Hemorrhage Validation (Class 1 from Femoral Artery)",
           "PlotConfig":
           {
@@ -513,7 +490,8 @@
           },
           "PlotSource":
           [
-            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/Class4NoFluidResults.csv" }
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/Class4NoFluidResults.csv" },
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/Class4NoFluidFemaleResults.csv" }
           ],
           "ValidationSource": { "CSVData": "$VALIDATION_DIR/Cardiovascular/HemorrhagicCardiacOutputShockValidation.csv" },
           "Series":
@@ -536,7 +514,8 @@
           },
           "PlotSource":
           [
-            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/Class4NoFluidResults.csv" }
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/Class4NoFluidResults.csv" },
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/Class4NoFluidFemaleResults.csv" }
           ],
           "ValidationSource":
           {
@@ -591,7 +570,7 @@
       {
         "MonitorPlotter":
         {
-          "Comment": "Hemorrhage Validation (Hemorrhagic Schock - Frankel et al) Monitor",
+          "Comment": "Hemorrhage Validation (Hemorrhagic Shock - Treml et al) Monitor",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/TremlEtAlResults.csv" },
           "Vitals": true, "Ventilator": false, "OutputPrefix": "TremlEtAl-",
@@ -601,7 +580,7 @@
       {
         "MultiHeaderSeriesPlotter":
         {
-          "Comment": "Hemorrhages - Hemorrhagic Schock for a Physiologic 20 minute hemorrhage - Frankel et al",
+          "Comment": "Hemorrhages - Hemorrhagic Shock for a Physiologic 20 minute hemorrhage - Treml et al",
           "PlotConfig":
           {
             "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Hemorrhage"
@@ -615,16 +594,452 @@
             { "Title": "Mean Arterial Pressure", "OutputFilename": "TremlEtAl_MAP",
                 "YHeader": [ "MeanArterialPressure(mmHg)" ], "YLabel": "Mean Arterial Pressure (mmHg",
                 "YBounds": { "LowerBound": 0, "UpperBound": 105 } },
-            { "Title": "Heart Rate", "OutputFilename": "TremlEtAl_HR", 
+            { "Title": "Heart Rate", "OutputFilename": "TremlEtAl_HR",
                 "YHeader": [ "HeartRate(1/min)" ], "YLabel": "Heart Rate (beats/min)" },
             { "Title": "Total Blood Loss (mL)", "OutputFilename": "TremlEtAl_BL", 
                 "YHeader": [ "TotalHemorrhagedVolume(mL)" ], "YLabel": "Total Blood Loss (mL)" },
             { "Title": "Total Blood Volume (L)", "OutputFilename": "TremlEtAl_BV", 
                 "YHeader": [ "BloodVolume(L)" ], "YLabel": "Total Blood Volume (L)" },
-            { "OutputFilename": "TremlEtAl_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }  
+            { "Title": "Aorta-Oxygen Partial Pressure (mmHg)", "OutputFilename": "TremlEtAl_OxPP",
+                "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ], "YLabel": "Aorta-Oxygen Partial Pressure (mmHg)" },
+            { "OutputFilename": "TremlEtAl_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
           ]
         }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a Constant 20 minute hemorrhage - Frankel et al",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "FrankelEtAlConstant20_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlConstant20_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "Hemorrhage Validation (Hemorrhagic Shock - Frankel et al Constant 20 min) Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv" },
+          "Vitals": true, "Ventilator": false, "OutputPrefix": "FrankelEtAlConstant20-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlConstant20Results-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a Constant 20 minute hemorrhage - Frankel et al",
+          "PlotConfig":
+          {
+            "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Hemorrhage"
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv" }
+          ],
+          "Series":
+          [
+            { "Title": "Total Blood Loss (mL)", "OutputFilename": "FrankelEtAlConstant20_BL",
+                "YHeader": [ "TotalHemorrhagedVolume(mL)" ], "YLabel": "Total Blood Loss (mL)" },
+            { "Title": "Total Blood Volume (L)", "OutputFilename": "FrankelEtAlConstant20_BV",
+                "YHeader": [ "BloodVolume(L)" ], "YLabel": "Total Blood Volume (L)" },
+            { "OutputFilename": "FrankelEtAlConstant20_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+      "MultiHeaderSeriesPlotter": {
+        "Comment": "Hemorrhage Methodology - FrankelEtAl Comparison - Constant 20",
+        "PlotConfig": {
+          "Gridlines": true,
+          "ImageProperties": {
+            "DimensionMode": "Square"
+          },
+          "OutputPathOverride": "./docs/html/plots/Hemorrhage/"
+        },
+        "PlotSource": [
+          {
+            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv",
+            "Label": "Pulse"
+          },
+          {
+            "CSVData": "$VALIDATION_DIR/Scenarios/Hemorrhage/LiteratureData/FrankelEtAlConstant20_Exp.csv",
+            "Label": "Literature"
+          }
+        ],
+        "Series": [
+          {"OutputFilename": "FrankelEtAlConstant20_MeanArterialPressure", "YHeader": ["MeanArterialPressure(mmHg)"] },
+          {"OutputFilename": "FrankelEtAlConstant20_HeartRate", "YHeader": ["HeartRate(1/min)"] }
+        ]
       }
+    },
+      {
+      "MultiHeaderSeriesPlotter": {
+        "Comment": "Hemorrhage Methodology - FrankelEtAl Comparison - Constant 20",
+        "PlotConfig": {
+          "Gridlines": true,
+          "ImageProperties": {
+            "DimensionMode": "Square"
+          },
+          "OutputPathOverride": "./docs/html/plots/Hemorrhage/"
+        },
+        "PlotSource": [
+          {
+            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv",
+            "Label": "Pulse"
+          },
+          {
+            "CSVData": "$VALIDATION_DIR/Scenarios/Hemorrhage/LiteratureData/FrankelEtAlConstant20_LactateExp.csv",
+            "Label": "Literature"
+          }
+        ],
+        "Series": [
+          {"OutputFilename": "FrankelEtAlConstant20_Lactate", "YHeader": ["Lactate-BloodConcentration(mg/L)"] }
+        ]
+      }
+    },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a Physiologic 20 minute hemorrhage - Frankel et al",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "FrankelEtAlPhysiologic20_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "Hemorrhage Validation (Hemorrhagic Shock - Frankel et al Physiologic 20 min) Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv" },
+          "Vitals": true, "Ventilator": false, "OutputPrefix": "FrankelEtAlPhysiologic20-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a Physiologic 20 minute hemorrhage - Frankel et al",
+          "PlotConfig":
+          {
+            "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Hemorrhage"
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv" }
+          ],
+          "Series":
+          [
+            { "Title": "Total Blood Loss (mL)", "OutputFilename": "FrankelEtAlPhysiologic20_BL",
+                "YHeader": [ "TotalHemorrhagedVolume(mL)" ], "YLabel": "Total Blood Loss (mL)" },
+            { "Title": "Total Blood Volume (L)", "OutputFilename": "FrankelEtAlPhysiologic20_BV",
+                "YHeader": [ "BloodVolume(L)" ], "YLabel": "Total Blood Volume (L)" },
+            { "OutputFilename": "FrankelEtAlPhysiologic20_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+      "MultiHeaderSeriesPlotter": {
+        "Comment": "Hemorrhage Methodology - FrankelEtAl Comparison - Physiologic 20",
+        "PlotConfig": {
+          "Gridlines": true,
+          "ImageProperties": {
+            "DimensionMode": "Square"
+          },
+          "OutputPathOverride": "./docs/html/plots/Hemorrhage/"
+        },
+        "PlotSource": [
+          {
+            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv",
+            "Label": "Pulse"
+          },
+          {
+            "CSVData": "$VALIDATION_DIR/Scenarios/Hemorrhage/LiteratureData/FrankelEtAlPhysiologic20_Exp.csv",
+            "Label": "Literature"
+          }
+        ],
+        "Series": [
+          {"OutputFilename": "FrankelEtAlPhysiologic20_MeanArterialPressure", "YHeader": ["MeanArterialPressure(mmHg)"] },
+          {"OutputFilename": "FrankelEtAlPhysiologic20_HeartRate", "YHeader": ["HeartRate(1/min)"] }
+        ]
+      }
+    },
+           {
+      "MultiHeaderSeriesPlotter": {
+        "Comment": "Hemorrhage Methodology - FrankelEtAl Comparison - Physiologic 20",
+        "PlotConfig": {
+          "Gridlines": true,
+          "ImageProperties": {
+            "DimensionMode": "Square"
+          },
+          "OutputPathOverride": "./docs/html/plots/Hemorrhage/"
+        },
+        "PlotSource": [
+          {
+            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv",
+            "Label": "Pulse"
+          },
+          {
+            "CSVData": "$VALIDATION_DIR/Scenarios/Hemorrhage/LiteratureData/FrankelEtAlPhysiologic20_LactateExp.csv",
+            "Label": "Literature"
+          }
+        ],
+        "Series": [
+          {"OutputFilename": "FrankelEtAlPhysiologic20_Lactate", "YHeader": ["Lactate-BloodConcentration(mg/L)"] }
+        ]
+      }
+    },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a Survivor Cohort - Soller et al",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlSurvivorsResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "SollerEtAlSurvivors_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlSurvivors_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "Hemorrhage Validation (Survivor Cohort - Soller et al) Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlSurvivorsResults.csv" },
+          "Vitals": true, "Ventilator": false, "OutputPrefix": "SollerEtAlSurvivors-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlSurvivorsResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a Survivor Cohort - Soller et al",
+          "PlotConfig":
+          {
+            "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Hemorrhage"
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlSurvivorsResults.csv" }
+          ],
+          "Series":
+          [
+            { "Title": "Hemoglobin Concentration (g/dL)", "OutputFilename": "SollerEtAlSurvivors_Hgb",
+                "YHeader": [ "Hemoglobin-BloodConcentration(g/dL)" ], "YLabel": "Hemoglobin Concentration (g/dL)" },
+            { "Title": "Cardiac Output (L/min)", "OutputFilename": "SollerEtAlSurvivors_CO",
+                "YHeader": [ "CardiacOutput(L/min)" ], "YLabel": "Cardiac Output (L/min)" },
+            { "Title": "Total Blood Loss (mL)", "OutputFilename": "SollerEtAlSurvivors_BL",
+                "YHeader": [ "TotalHemorrhagedVolume(mL)" ], "YLabel": "Total Blood Loss (mL)" },
+            { "Title": "Total Blood Volume (L)", "OutputFilename": "SollerEtAlSurvivors_BV",
+                "YHeader": [ "BloodVolume(L)" ], "YLabel": "Total Blood Volume (L)" },
+            { "Title": "Lactate Blood Concentration (mg/L)", "OutputFilename": "SollerEtAlSurvivors_Lactate",
+                "YHeader": [ "Lactate-BloodConcentration(mg/L)" ], "YLabel": "Lactate Blood Concentration (mg/L)" },
+            { "OutputFilename": "SollerEtAlSurvivors_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+      "MultiHeaderSeriesPlotter": {
+        "Comment": "Hemorrhage Methodology - Hemorrhagic Shock for a Survivor Cohort - Soller et al",
+        "PlotConfig": {
+          "Gridlines": true,
+          "ImageProperties": {
+            "DimensionMode": "Square"
+          },
+          "OutputPathOverride": "./docs/html/plots/Hemorrhage/"
+        },
+        "PlotSource": [
+          {
+            "CSVData": "./test_results/scenarios/Hemorrhage/SollerEtAlSurvivorsResults.csv",
+            "Label": "Pulse"
+          },
+          {
+            "CSVData": "$VALIDATION_DIR/Scenarios/Hemorrhage/LiteratureData/SollerEtAlSurvivors_Exp.csv",
+            "Label": "Literature"
+          }
+        ],
+        "Series": [
+          {"OutputFilename": "SollerEtAlSurvivors_pH", "YBounds": { "LowerBound": 6, "UpperBound": 8 },"YHeader": ["BloodPH"] },
+          {"OutputFilename": "SollerEtAlSurvivors_Lactate", "YHeader": ["VenaCava-Lactate-Molarity(mmol/L)"] }
+        ]
+      }
+    },
+            {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - Hemorrhagic Shock for a NonSurvivor Cohort - Soller et al",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "SollerEtAlNonSurvivors_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SollerEtAlNonSurvivors_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "Hemorrhage Validation (Hemorrhagic Shock for a NonSurvivor Cohort - Soller et al) Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults.csv" },
+          "Vitals": true, "Ventilator": false, "OutputPrefix": "SollerEtAlNonSurvivors-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Hemorrhage - NonSurvivor Cohort - Soller et al",
+          "PlotConfig":
+          {
+            "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Hemorrhage"
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults.csv" }
+          ],
+          "Series":
+          [
+            { "Title": "Hemoglobin Concentration (g/dL)", "OutputFilename": "SollerEtAlNonSurvivors_Hgb",
+                "YHeader": [ "Hemoglobin-BloodConcentration(g/dL)" ], "YLabel": "Hemoglobin Concentration (g/dL)" },
+            { "Title": "Cardiac Output (L/min)", "OutputFilename": "SollerEtAlNonSurvivors_CO",
+                "YHeader": [ "CardiacOutput(L/min)" ], "YLabel": "Cardiac Output (L/min)" },
+            { "Title": "Total Blood Loss (mL)", "OutputFilename": "SollerEtAlNonSurvivors_BL",
+                "YHeader": [ "TotalHemorrhagedVolume(mL)" ], "YLabel": "Total Blood Loss (mL)" },
+            { "Title": "Total Blood Volume (L)", "OutputFilename": "SollerEtAlNonSurvivors_BV",
+                "YHeader": [ "BloodVolume(L)" ], "YLabel": "Total Blood Volume (L)" },
+            { "Title": "Lactate Blood Concentration (mg/L)", "OutputFilename": "SollerEtAlNonSurvivors_Lactate",
+                "YHeader": [ "Lactate-BloodConcentration(mg/L)" ], "YLabel": "Lactate Blood Concentration (mg/L)" },
+            { "OutputFilename": "SollerEtAlNonSurvivors_Legend", "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+      "MultiHeaderSeriesPlotter": {
+        "Comment": "Hemorrhage Methodology - Hemorrhagic Shock for a NonSurvivor Cohort - Soller et al",
+        "PlotConfig": {
+          "Gridlines": true,
+          "ImageProperties": {
+            "DimensionMode": "Square"
+          },
+          "OutputPathOverride": "./docs/html/plots/Hemorrhage/"
+        },
+        "PlotSource": [
+          {
+            "CSVData": "./test_results/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults.csv",
+            "Label": "Pulse"
+          },
+          {
+            "CSVData": "$VALIDATION_DIR/Scenarios/Hemorrhage/LiteratureData/SollerEtAlNonSurvivors_Exp.csv",
+            "Label": "Literature"
+          }
+        ],
+        "Series": [
+             {"OutputFilename": "SollerEtAlNonSurvivors_pH", "YBounds": { "LowerBound": 6, "UpperBound": 8 }, "YHeader": ["BloodPH"] },
+          {"OutputFilename": "SollerEtAlNonSurvivors_Lactate", "YHeader": ["VenaCava-Lactate-Molarity(mmol/L)"] }
+        ]
+      }
+    }
     ]
   },
   "Tables" :
