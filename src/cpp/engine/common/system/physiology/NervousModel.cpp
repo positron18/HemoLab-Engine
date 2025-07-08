@@ -371,6 +371,7 @@ namespace pulse
     double totalSympatheticFraction = 1.0 / (1.0 + pow(meanArterialPressure_mmHg / meanArterialPressureCombinedBaseline_mmHg, nu));
     double parasympatheticFraction = 1.0 - totalSympatheticFraction;
     double normalizedMAP = meanArterialPressure_mmHg / meanArterialPressureCombinedBaseline_mmHg;
+    double baroreceptorEffectivenessMax = 1.0;
 
 #ifdef PROBE
     m_data.GetDataTrack().Probe("totalSympatheticFraction", totalSympatheticFraction);
@@ -437,8 +438,9 @@ namespace pulse
           //m_BaroreceptorEffectivenessParameter = normalizedMAP * 0.0009; //Test
         }
       }
-      else if (meanArterialPressure_mmHg > 36 && meanArterialPressure_mmHg < 38)
+      else if (meanArterialPressure_mmHg > 35 && meanArterialPressure_mmHg < 38)
       {
+        baroreceptorEffectivenessMax = 0.25;
         if (m_PreviousBloodVolume_mL - m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL) > 0)
         {
           m_BaroreceptorEffectivenessParameter -= 0.00006;
@@ -447,9 +449,13 @@ namespace pulse
             m_BaroreceptorEffectivenessParameter = -0.25;
           }
         }
+        else if (m_PreviousBloodVolume_mL - m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL) < 0)
+        {
+            m_BaroreceptorEffectivenessParameter += 0.00002;
+        }
         // keep previous parameter if blood volume is not decreasing.
       }
-      else if (meanArterialPressure_mmHg <= 36 && meanArterialPressure_mmHg >= 33)
+      else if (meanArterialPressure_mmHg <= 35 && meanArterialPressure_mmHg >= 33)
       {
         //last ditch effort
         //m_BaroreceptorEffectivenessParameter += 0.0001;
@@ -467,6 +473,11 @@ namespace pulse
         {
           m_BaroreceptorEffectivenessParameter = -0.25;
         }
+      }
+
+      if(m_BaroreceptorEffectivenessParameter > baroreceptorEffectivenessMax)
+      {
+        m_BaroreceptorEffectivenessParameter = baroreceptorEffectivenessMax;
       }
 
       //Calculate the normalized change in heart rate

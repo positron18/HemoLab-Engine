@@ -903,7 +903,7 @@ namespace pulse
       anaerobicWeight = MIN(1.0, tissueO2_mM / anaerobicThresholdConcentration_mM);
 
       if (anaerobicWeight < 0.7)
-        lactateProductionTuningParameter = 7.0;
+        lactateProductionTuningParameter = 4.0;
 
       m_data.GetDataTrack().Probe("Anaerobic Weight", anaerobicWeight);
       /// \todo This is the reason for the decrease in O2 consumption and CO2 production with oxygen depletion. It looks like we are mixing models here. 
