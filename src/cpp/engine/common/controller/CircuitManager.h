@@ -1552,7 +1552,6 @@ namespace pulse
     // Gas
     DEFINE_STATIC_STRING(Blender);
     DEFINE_STATIC_STRING(OxygenatorGas);
-    DEFINE_STATIC_STRING(ECMOAmbient);
   };
 
   class ExtracorporealMembraneOxygenationDevicePath

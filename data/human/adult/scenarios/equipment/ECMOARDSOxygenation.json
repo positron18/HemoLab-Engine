@@ -175,7 +175,7 @@
           "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 1.0 } },
           "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "mL/min mmHg" } },
           "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
-          "SupplyPressure": { "ScalarPressure": { "Value": 250.0, "Unit": "mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 0.0, "Unit": "mmHg" } },
           "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "L/min" } }
         }
       }
@@ -202,7 +202,7 @@
           "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 1.0 } },
           "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
           "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 20.0, "Unit": "mL/min mmHg" } },
-          "SupplyPressure": { "ScalarPressure": { "Value": 500.0, "Unit": "mmHg" } },
+          "SupplyPressure": { "ScalarPressure": { "Value": 0.0, "Unit": "mmHg" } },
           "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } }
         }
       }

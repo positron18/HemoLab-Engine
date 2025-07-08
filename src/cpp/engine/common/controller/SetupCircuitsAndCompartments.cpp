@@ -3087,11 +3087,10 @@ namespace pulse
     SEFluidCircuit& cECMOGas = m_Circuits->GetExtracorporealMembraneOxygenationDeviceGasCircuit();
 
     // Nodes
-    SEFluidCircuitNode& nAmbient = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ECMOAmbient);
+    SEFluidCircuitNode& nAmbient = *m_Circuits->GetFluidNode(pulse::EnvironmentNode::Ambient);
+    cECMOGas.AddNode(nAmbient);
     nAmbient.SetAsReferenceNode();
-    nAmbient.GetPressure().SetValue(0.0, PressureUnit::mmHg);
-    nAmbient.GetNextPressure().SetValue(0.0, PressureUnit::mmHg);
-    nAmbient.GetVolumeBaseline().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::mL);
+
     SEFluidCircuitNode& nBlender = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Blender);
     nBlender.GetNextPressure().Set(nAmbient.GetPressure());
     nBlender.GetVolumeBaseline().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::mL);

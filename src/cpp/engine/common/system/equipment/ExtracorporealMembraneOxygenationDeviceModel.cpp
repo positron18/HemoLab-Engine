@@ -367,18 +367,13 @@ namespace pulse
 
     if (!usingRates && !settings.HasSupplyPressure())
     {
-      settings.GetSupplyPressure().SetValue(30.0, PressureUnit::cmH2O); // Typical pressure for sweep gas
-      Warning("SupplyPressure not provided an initial value, defaulting to 30.0 cmH2O");
+      settings.GetSupplyPressure().SetValue(0.0, PressureUnit::cmH2O); // Typical pressure for sweep gas
+      Warning("SupplyPressure not provided an initial value, defaulting to ambient");
     }
     if (!usingRates && !settings.HasSweepGasFlow())
     {
       settings.GetSweepGasFlow().SetValue(1.0, VolumePerTimeUnit::L_Per_s); // 1-10 L/min is typical
       Warning("SweepGasFlow not provided an initial value, defaulting to 1.0 L/s (60 L/min)");
-    }
-    if (!usingRates && !settings.HasSupplyPressure())
-    {
-      settings.GetSupplyPressure().SetValue(30.0, PressureUnit::cmH2O); // Common pressure range for ECMO circuits
-      Warning("SupplyPressure not provided an initial value, defaulting to 30.0 cmH2O");
     }
     if (!usingRates && !settings.HasOxygenatorGasVolume())
     {
