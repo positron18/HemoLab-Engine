@@ -4,7 +4,7 @@
 import sys
 import logging
 from enum import Enum
-from pulse.cdm.engine import eSerializationFormat, SEDataRequestManager, SEDataRequest
+from pulse.cdm.engine import SEDataRequestManager, SEDataRequest
 from pulse.cdm.engine import IEventHandler, SEEventChange, ILoggerForward, eEvent
 
 from pulse.cdm.patient import eSex, SEPatient, SEPatientConfiguration
