@@ -745,7 +745,7 @@ We will continue to add arrhythmias and the effects of defibrillation to the sys
 
 We are exploring further discretization of the circuit; however, this must always be balanced with the speed of the computation.
 
-The ventricular systolic function and anemia are now unvalidated conditions in the engine. We will improve the model and validate this condition in the future.
+The ventricular systolic function is now unvalidated conditions in the engine. We will improve the model and validate this condition in the future.
 
 @anchor cardiovascular-appendices
 Appendices
