@@ -37,6 +37,7 @@ void HowToExpandedRespiratory();
 void HowToExpandedRespiratoryAnalysis();
 void HowToExpandedVasculature();
 void HowToHemorrhage();
+void HowToHemorrhageResuscitation();
 void HowToIsoShuntAnalysis();
 void HowToPneumonia();
 void HowToMechanicalVentilation();

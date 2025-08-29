@@ -12,7 +12,7 @@ int main()
 {
   // Uncomment a method to execute fuctionality!
 
-  HowToSandbox();
+  //HowToSandbox();
 
   HowToEngineUse();
   //HowToCreateAPatient();
@@ -45,6 +45,7 @@ int main()
   //HowToExpandedRespiratoryAnalysis();
   //HowToExpandedVasculature();
   //HowToHemorrhage();
+  HowToHemorrhageResuscitation();
   //HowToHemothorax();
   //HowToPneumonia();
   //HowToMechanicalVentilation();
