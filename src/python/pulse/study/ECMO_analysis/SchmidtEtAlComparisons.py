@@ -95,8 +95,9 @@ def create_pump_flow_whisker_plots():
     
     digitized_pump_df = pd.read_csv(base_dir / "ShmidtEtAl_DigitizedPumpFlow.csv")
 
-    # jbw TODO: Make this a relative path and probably get it from the baselines
-    sim_results_path = Path(r"C:\Work\Source\Pulse\GOLDEVAC-Private\build\install\bin\test_results\scenarios\ECMO\SchmidtEtAl_PumpFlowResults.csv")
+    # Use relative path from current working directory
+    sim_results_path = Path("./test_results/scenarios/ECMO/SchmidtEtAl_PumpFlowResults.csv")
+    figure_path = Path("./test_results/study/PumpFlowComparison.png")
     
     fig, axes = plt.subplots(3, 1, figsize=(8, 10))
     fig.subplots_adjust(hspace=0.3)
@@ -214,7 +215,7 @@ def create_pump_flow_whisker_plots():
     
     plt.tight_layout()
     plt.subplots_adjust(bottom=0.1)
-    plt.savefig(base_dir / 'PumpFlowComparison.png', dpi=300, bbox_inches='tight')
+    plt.savefig(figure_path, dpi=300, bbox_inches='tight')
     plt.show()
 
 
@@ -299,8 +300,9 @@ def create_sweep_gas_flow_whisker_plots():
     
     digitized_sweep_df = pd.read_csv(base_dir / "ShmidtEtAl_DigitizedSweepGasFlow.csv")
 
-    # jbw TODO: Make this a relative path and probably get it from the baselines
-    sim_results_path = Path(r"C:\Work\Source\Pulse\GOLDEVAC-Private\build\install\bin\test_results\scenarios\ECMO\SchmidtEtAl_SweepGasFlowResults.csv")
+    # Use relative path from current working directory
+    sim_results_path = Path("./test_results/scenarios/ECMO/SchmidtEtAl_SweepGasFlowResults.csv")
+    figure_path = Path("./test_results/study/SweepGasFlowComparison.png")
     
     fig, axes = plt.subplots(3, 1, figsize=(6, 10))
     fig.subplots_adjust(hspace=0.3)
@@ -382,7 +384,7 @@ def create_sweep_gas_flow_whisker_plots():
         ax.grid(True, alpha=0.3, axis='y')
     
     plt.tight_layout()
-    plt.savefig(base_dir / 'SweepGasFlowComparison.png', dpi=300, bbox_inches='tight')
+    plt.savefig(figure_path, dpi=300, bbox_inches='tight')
     plt.show()
 
 
