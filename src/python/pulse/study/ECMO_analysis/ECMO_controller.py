@@ -54,8 +54,8 @@ ECMO_INLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocati
 ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InternalJugular
 ECMO_PUMP_FLOW = 1.0  # L/min
 ECMO_FIO2 = 1.0  # 100% oxygen
-ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
-ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 85.0  # mL/min/mmHg
+ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 4.0  # mL/min/mmHg
+ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
 ECMO_SUPPLY_PRESSURE = 500.0  # mmHg
 ECMO_SWEEP_GAS_FLOW = 3.0  # L/min
 
@@ -377,7 +377,7 @@ def plot_svo2_results(csv_file_path):
     plt.tight_layout(rect=[0, 0, 0.95, 1])
 
     # Save the figure
-    output_path = './test_results/howto/Pump_Control_Plot.png'
+    output_path = './test_results/study/Pump_Control_Plot.png'
     plt.savefig(output_path, bbox_inches='tight')
     print(f"Plot saved to {output_path}")
 

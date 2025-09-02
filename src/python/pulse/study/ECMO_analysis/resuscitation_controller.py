@@ -152,7 +152,7 @@ def plasmalyte_controller(pulse, current_HR, current_BV, current_time_s, tracker
             # Administer PlasmaLyte
             substance_compound = SESubstanceCompoundInfusion()
             substance_compound.set_comment("Provide PlasmaLyte at 1L over 5 minutes")
-            substance_compound.set_compound("Saline")  # jbw - Figure out how to use PlasmaLyte
+            substance_compound.set_compound("PlasmaLyte")
             rate = 1.0 / 5.0  # 1L over 5 minutes
             substance_compound.get_rate().set_value(rate, VolumePerTimeUnit.L_Per_min)
             substance_compound.get_bag_volume().set_value(1.0, VolumeUnit.L)
