@@ -1,3 +1,4 @@
+\anchor Anemia
 ### Anemia
 
 The anemia chronic condition and acute action are both validated below.

@@ -26,8 +26,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/VV-ventilator_monitor_1.jpg"><img src="./plots/ECMO/VV-ventilator_monitor_1.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/VV-ventilator_loops_1.jpg"><img src="./plots/ECMO/VV-ventilator_loops_1.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/VV-ventilator_monitor_1.jpg"><img src="./plots/ECMO/VV-ventilator_monitor_1.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>
@@ -63,8 +62,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/VV-ventilator_monitor_2.jpg"><img src="./plots/ECMO/VV-ventilator_monitor_2.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/VV-ventilator_loops_2.jpg"><img src="./plots/ECMO/VV-ventilator_loops_2.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/VV-ventilator_monitor_2.jpg"><img src="./plots/ECMO/VV-ventilator_monitor_2.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>

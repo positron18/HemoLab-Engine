@@ -26,8 +26,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_1.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_1.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_1.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_1.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_1.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_1.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>
@@ -35,7 +34,7 @@
 </center>
 @endhtmlonly
 <center>
-<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment1Landing}. Ventilator monitor for Segment 1.</i>
+<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment1Ventilator}. Ventilator monitor for Segment 1.</i>
 </center><br>
 
 @htmlonly
@@ -77,8 +76,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_2.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_2.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_2.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_2.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_2.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_2.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>
@@ -86,7 +84,7 @@
 </center>
 @endhtmlonly
 <center>
-<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment2Landing}. Ventilator monitor for Segment 2.</i>
+<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment2Ventilator}. Ventilator monitor for Segment 2.</i>
 </center><br>
 
 @htmlonly
@@ -128,8 +126,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_3.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_3.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_3.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_3.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_3.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_3.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>
@@ -137,7 +134,7 @@
 </center>
 @endhtmlonly
 <center>
-<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment3Landing}. Ventilator monitor for Segment 3.</i>
+<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment3Ventilator}. Ventilator monitor for Segment 3.</i>
 </center><br>
 
 @htmlonly
@@ -179,8 +176,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_4.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_4.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_4.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_4.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_4.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_4.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>
@@ -188,7 +184,7 @@
 </center>
 @endhtmlonly
 <center>
-<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment4Landing}. Ventilator monitor for Segment 4.</i>
+<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment4Ventilator}. Ventilator monitor for Segment 4.</i>
 </center><br>
 
 @htmlonly
@@ -230,8 +226,7 @@
 <table border="0">
 <tr>
     <tr>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_5.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_5.jpg" width="825"></a></td>
-    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_5.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_loops_5.jpg" width="275"></a></td>
+    <td><a href="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_5.jpg"><img src="./plots/ECMO/SchmidtEtAl_SweepGasFlow-ventilator_monitor_5.jpg" width="1100"></a></td>
 </tr>
 </tr>
 </table>
@@ -239,7 +234,7 @@
 </center>
 @endhtmlonly
 <center>
-<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment5Landing}. Ventilator monitor for Segment 5.</i>
+<i>@figuredef {SchmidtEtAl_SweepGasFlowSegment5Ventilator}. Ventilator monitor for Segment 5.</i>
 </center><br>
 
 @htmlonly

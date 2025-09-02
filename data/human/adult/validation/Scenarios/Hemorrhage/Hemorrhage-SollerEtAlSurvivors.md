@@ -1,5 +1,5 @@
 \anchor HemorrhageSollerEtAlSurvivors
-@insert ./validation/scenarios/Hemorrhage/HemorrhageSollerEtAlSurvivors-Introduction.md
+@insert ./validation/scenarios/Hemorrhage/SollerEtAlSurvivors-Introduction.md
 ## HemorrhageSollerEtAlSurvivors
 
 ### Description
