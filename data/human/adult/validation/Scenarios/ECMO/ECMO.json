@@ -320,7 +320,7 @@
         "Header": []
       },
       {
-        "TableName": "Segment4SegmentTable",
+        "TableName": "Segment5SegmentTable",
         "ScenarioName": "SchmidtEtAl_SweepGasFlow",
         "Segment": 5,
         "DataRequestFile": ["ECMOTableDataRequests.json"],
