@@ -20,6 +20,7 @@ import numpy as np
 import os
 import csv
 from scipy.signal import butter, filtfilt
+from pathlib import Path
 
 def plot_for_hemorrhage_poster():
     #plot_for_Guyton_Et_Al()
@@ -29,9 +30,11 @@ def plot_for_hemorrhage_poster():
 
 def plot_for_Guyton_Et_Al():
     """Generate plots from the CSV data with timeline annotations"""
+    # Get the base directory (where this script is located)
+    base_dir = Path(__file__).parent
+    
     # Read the CSV file
-    working_directory = os.getcwd()
-    full_path =  f"./test_results/scenarios/Hemorrhage/Class4NoFluidResults.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Class4NoFluidResults.csv")
 
     try:
         df_nofluid = pd.read_csv(full_path)
@@ -39,7 +42,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/hemorrhage/Class4NoFluidFemaleResults.csv"
+    full_path = Path("./test_results/scenarios/hemorrhage/Class4NoFluidFemaleResults.csv")
 
     try:
         df_nofluidfemale = pd.read_csv(full_path)
@@ -47,14 +50,15 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicCardiacOutputShockValidation.csv"
+    # Assume validation CSV files are in the same directory as the script
+    full_path = base_dir / "HemorrhagicCardiacOutputShockValidation.csv"
     try:
         df_COGuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicMeanArterialPressureShockValidation.csv"
+    full_path = base_dir / "HemorrhagicMeanArterialPressureShockValidation.csv"
     try:
         df_MAPGuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
@@ -115,7 +119,7 @@ def plot_for_Guyton_Et_Al():
 
     plt.show()
 
-    full_path = f"./test_results/scenarios/Hemorrhage/Group1Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Group1Results.csv")
 
     try:
         df_Group1 = pd.read_csv(full_path)
@@ -123,7 +127,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/Group2Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Group2Results.csv")
 
     try:
         df_Group2 = pd.read_csv(full_path)
@@ -131,7 +135,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/Group3Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Group3Results.csv")
 
     try:
         df_Group3 = pd.read_csv(full_path)
@@ -139,7 +143,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/Group4Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Group4Results.csv")
 
     try:
         df_Group4 = pd.read_csv(full_path)
@@ -147,7 +151,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/Group5Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Group5Results.csv")
 
     try:
         df_Group5 = pd.read_csv(full_path)
@@ -155,7 +159,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/Group6Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/Group6Results.csv")
 
     try:
         df_Group6 = pd.read_csv(full_path)
@@ -163,42 +167,43 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicGroup1Validation.csv"
+    # Assume validation CSV files are in the same directory as the script
+    full_path = base_dir / "HemorrhagicGroup1Validation.csv"
     try:
         df_Group1GuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicGroup2Validation.csv"
+    full_path = base_dir / "HemorrhagicGroup2Validation.csv"
     try:
         df_Group2GuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicGroup3Validation.csv"
+    full_path = base_dir / "HemorrhagicGroup3Validation.csv"
     try:
         df_Group3GuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicGroup4Validation.csv"
+    full_path = base_dir / "HemorrhagicGroup4Validation.csv"
     try:
         df_Group4GuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicGroup5Validation.csv"
+    full_path = base_dir / "HemorrhagicGroup5Validation.csv"
     try:
         df_Group5GuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Cardiovascular/HemorrhagicGroup6Validation.csv"
+    full_path = base_dir / "HemorrhagicGroup6Validation.csv"
     try:
         df_Group6GuytonEtAl = pd.read_csv(full_path)
     except FileNotFoundError:
@@ -272,9 +277,11 @@ def plot_for_Guyton_Et_Al():
     return plt
 
 def plot_for_Frankel_Et_Al():
+    # Get the base directory (where this script is located)
+    base_dir = Path(__file__).parent
+    
     # Read the CSV file
-    working_directory = os.getcwd()
-    full_path = f"./test_results/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv")
 
     try:
         df_Physio20 = pd.read_csv(full_path)
@@ -282,7 +289,7 @@ def plot_for_Frankel_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv")
 
     try:
         df_Constant20 = pd.read_csv(full_path)
@@ -290,7 +297,8 @@ def plot_for_Frankel_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Scenarios/Hemorrhage/LiteratureData/FrankelEtAlPhysiologic20_Exp.csv"
+    # Assume validation CSV files are in the same directory as the script
+    full_path = base_dir / "FrankelEtAlPhysiologic20_Exp.csv"
 
     try:
         df_Physio20FrankelEtAl = pd.read_csv(full_path)
@@ -298,7 +306,7 @@ def plot_for_Frankel_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Scenarios/Hemorrhage/LiteratureData/FrankelEtAlConstant20_Exp.csv"
+    full_path = base_dir / "FrankelEtAlConstant20_Exp.csv"
 
     try:
         df_Constant20FrankelEtAl = pd.read_csv(full_path)
@@ -376,9 +384,11 @@ def plot_for_Frankel_Et_Al():
     return plt
 
 def plot_for_Johns_Hopkins_Data():
-    # Read the CSV file
-    working_directory = os.getcwd()
-    full_path = f"/Users/rachel.clipp/Projects/GoldevacPulse/data/human/adult/validation/Scenarios/Hemorrhage/LiteratureData/JHU_DataSet1.csv"
+    # Get the base directory (where this script is located)
+    base_dir = Path(__file__).parent
+    
+    # Assume validation CSV files are in the same directory as the script
+    full_path = base_dir / "JHU_DataSet1.csv"
 
     try:
         df_JHU1 = pd.read_csv(full_path)
@@ -386,7 +396,7 @@ def plot_for_Johns_Hopkins_Data():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = f"./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv"
+    full_path = Path("./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv")
 
     try:
         df_Constant20 = pd.read_csv(full_path)
