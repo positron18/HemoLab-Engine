@@ -29,7 +29,6 @@
 #include "cdm/properties/SEScalarVolumePerTime.h"
 #include "cdm/utils/FileUtils.h"
 
-
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -45,21 +44,19 @@
 #include "cdm/patient/actions/SESubstanceBolus.h"
 #include "cdm/patient/SEPatient.h"
 
-
-
 //--------------------------------------------------------------------------------------------------
 // Hemorrhage Definition
 //--------------------------------------------------------------------------------------------------
 bool PrepareHemorrhageBaselineState(
     std::unique_ptr<PhysiologyEngine>& pe,
-    double phase1_pct = 0.20,          // e.g., 0.20 for 20% (or 20 -> treated as 20%)
-    double phase1_minutes = 10,      // e.g., 10
-    double phase2_pct = 0.20,          // e.g., 0.20 (or 20)
-    double phase2_minutes = 30,      // e.g., 30
-    double step_seconds = 30.0,        // e.g., 30.0
-    bool   reuseSavedState = false,
+    double phase1_pct = 0.20, // 0.20 for 20% (or 20 -> treated as 20%)
+    double phase1_minutes = 10,
+    double phase2_pct = 0.20, // 0.20 (or 20)
+    double phase2_minutes = 30,
+    double step_seconds = 30.0, // advance the engine per 30 seconds
+    bool   reuseSavedState = false, // if true, try to continue from the last saved state after hemorrhage
     double stabilize_seconds = 60.0,
-    double delay_total_seconds = 1800.0,
+    double delay_total_seconds = 1800.0, // half an hour delay period prior to start of the resuscitation
     eHemorrhage_Compartment compartment = eHemorrhage_Compartment::RightLeg,
     const std::string& initStatePath = "./states/StandardMale@0s.json",
     const std::string& hemorrhageStateFilename = "./states/resuscitation/saved_hemorrhage_state.json"
@@ -68,12 +65,12 @@ bool PrepareHemorrhageBaselineState(
     // --- basic input normalization & checks ---
     auto normalize_pct = [](double p) {
         return (p > 1.0) ? (p * 0.01) : p; // allow 20 -> 0.20
-        };
+    };
     phase1_pct = std::max(0.0, normalize_pct(phase1_pct));
     phase2_pct = std::max(0.0, normalize_pct(phase2_pct));
 
-    if (phase1_pct + phase2_pct >= 0.95) {
-        pe->GetLogger()->Error("Total planned hemorrhage >=95% of V0; refusing to run.");
+    if (phase1_pct + phase2_pct >= 0.60) {
+        pe->GetLogger()->Error("Total planned hemorrhage >=60% of V0; refusing to run.");
         return false;
     }
 
@@ -134,7 +131,7 @@ bool PrepareHemorrhageBaselineState(
         return true;
         };
 
-    // ensure hemorrhage stops on any early return
+    // --- this guard always stops the hemorrhage at scope exit ---
     struct HemStopGuard {
         PhysiologyEngine* pe{};
         SEHemorrhage* hem{};
@@ -158,6 +155,7 @@ bool PrepareHemorrhageBaselineState(
         return pe->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
         };
 
+    // --- advance hemorrhage by phase ---
     auto run_phase_until = [&](const char* label, double rate_mLmin, double targetBV_mL) -> bool {
         if (!setFlowRate_mLmin(rate_mLmin)) return false;
 
@@ -182,7 +180,7 @@ bool PrepareHemorrhageBaselineState(
 
     // --- brief stabilization between phases ---
     if (stabilize_seconds > 0.0) {
-        if (!setFlowRate_mLmin(0.0)) return false;
+        if (!setFlowRate_mLmin(0.0)) return false; // stop hemorrhage during the gap
         if (!advance_safely(stabilize_seconds)) return false;
     }
 
@@ -232,7 +230,7 @@ bool PrepareHemorrhageBaselineState(
 //--------------------------------------------------------------------------------------------------
 // State Assessment
 //--------------------------------------------------------------------------------------------------
-enum class MapMode { Emergency, Rescue, Hypotension, Normal, Hypertension };
+enum class MapMode {Emergency, Rescue, Hypotension, Normal, Hypertension};
 
 struct MapThresholds {
     double emergency_hi = 30.0; // [0,30)
@@ -241,6 +239,7 @@ struct MapThresholds {
     double normal_hi = 80.0; // [65,80)
 };
 
+// --- add hysteresis to prevent state flapping near boundaries ---
 struct MapHysteresis {
     double emergency_rescue = 2.0; // mmHg gap to move up/down around each boundary
     double rescue_hypo = 2.0;
@@ -329,12 +328,26 @@ struct MapModeTracker {
     }
 };
 
+// Map classification using runtime thresholds:
+//   <=30 Emergency, <=45 Rescue, <=hypo_thr Hypotension, <=hyper_thr Normal, else Hypertension
+inline MapMode ClassifyMAP_WithThresholds(double map_now_mmHg,
+    double hypo_thr_mmHg,
+    double hyper_thr_mmHg)
+{
+    if (map_now_mmHg <= 30.0)  return MapMode::Emergency;
+    if (map_now_mmHg <= 45.0)  return MapMode::Rescue;
+    if (map_now_mmHg <= hypo_thr_mmHg)  return MapMode::Hypotension;
+    if (map_now_mmHg <= hyper_thr_mmHg) return MapMode::Normal;
+    return MapMode::Hypertension;
+}
+
 //--------------------------------------------------------------------------------------------------
 // Bolus Control
 //--------------------------------------------------------------------------------------------------
 //---------------- Internals ----------------
 namespace detail {
     inline double rate_mL_per_hr(double total_mL, double duration_s) {
+        // Utility that converts a bolus/volume over seconds to a mL/hour rate
         // mL/hr = total_mL / (duration_hr) = total_mL * 3600 / duration_s
         return total_mL * 3600.0 / duration_s;
     }
@@ -386,123 +399,166 @@ namespace detail {
     return true;
 }
 
-// ---------------- Norepinephrine bolus ----------------
-[[nodiscard]] inline bool GiveNEBolus(PhysiologyEngine& pe,
-    const char* name_substance,
-    double conc_ug_per_mL,
-    double total_mL)
+//// ---------------- Norepinephrine bolus ----------------
+//[[nodiscard]] inline bool GiveNEBolus(PhysiologyEngine& pe,
+//    const char* name_substance,
+//    double conc_ug_per_mL,
+//    double total_mL)
+//{
+//    if (!(conc_ug_per_mL > 0.0) || !(total_mL > 0.0)) {
+//        detail::log_error(pe, "GiveNEBolus: conc_ug_per_mL and total_mL must be > 0.");
+//        return false;
+//    }
+//
+//    const SESubstance* sub = pe.GetSubstanceManager().GetSubstance(name_substance);
+//    if (!sub) {
+//        std::ostringstream oss;
+//        oss << "GiveNEBolus: substance not found: " << (name_substance ? name_substance : "(null)");
+//        detail::log_error(pe, oss.str());
+//        return false;
+//    }
+//
+//    SESubstanceBolus bolus(*sub);
+//    bolus.GetConcentration().SetValue(conc_ug_per_mL, MassPerVolumeUnit::ug_Per_mL);
+//    bolus.GetDose().SetValue(total_mL, VolumeUnit::mL);
+//    bolus.SetAdminRoute(eSubstanceAdministration_Route::Intravenous);
+//
+//    const bool ok = pe.ProcessAction(bolus);
+//    if (!ok) {
+//        detail::log_error(pe, "[Bolus][NE] ProcessAction failed.");
+//        return false;
+//    }
+//
+//    const double mass_ug = conc_ug_per_mL * total_mL;
+//    std::ostringstream oss;
+//    oss << "[Bolus][NE] " << total_mL << " mL @ " << conc_ug_per_mL << " ug/mL"
+//        << " | mass=" << mass_ug << " ug"
+//        << " | t=" << pe.GetSimulationTime(TimeUnit::s) << " s";
+//    detail::log_info(pe, oss.str());
+//    return true;
+//}
+
+// ---------------- Whole blood bolus ----------------
+static bool GiveBloodBolus(PhysiologyEngine& pe,
+    const char* name_compound,  // e.g., "WholeBlood" or "Blood"
+    double total_mL,
+    double duration_s)
 {
-    if (!(conc_ug_per_mL > 0.0) || !(total_mL > 0.0)) {
-        detail::log_error(pe, "GiveNEBolus: conc_ug_per_mL and total_mL must be > 0.");
+    if (total_mL <= 0.0 || duration_s <= 0.0) {
+        pe.GetLogger()->Error("GiveBloodBolus: total_mL and duration_s must be > 0.");
         return false;
     }
 
-    const SESubstance* sub = pe.GetSubstanceManager().GetSubstance(name_substance);
-    if (!sub) {
-        std::ostringstream oss;
-        oss << "GiveNEBolus: substance not found: " << (name_substance ? name_substance : "(null)");
-        detail::log_error(pe, oss.str());
+    // Try requested name
+    const SESubstanceCompound* cmp = pe.GetSubstanceManager().GetCompound(name_compound);
+    if (!cmp && std::strcmp(name_compound, "WholeBlood") != 0)
+        cmp = pe.GetSubstanceManager().GetCompound("WholeBlood");
+    if (!cmp && std::strcmp(name_compound, "Blood") != 0)
+        cmp = pe.GetSubstanceManager().GetCompound("Blood");
+
+    if (!cmp) {
+        pe.GetLogger()->Error(std::string("GiveBloodBolus: blood compound not found (tried: ") +
+            name_compound + ", WholeBlood, Blood)");
         return false;
     }
 
-    SESubstanceBolus bolus(*sub);
-    bolus.GetConcentration().SetValue(conc_ug_per_mL, MassPerVolumeUnit::ug_Per_mL);
-    bolus.GetDose().SetValue(total_mL, VolumeUnit::mL);
-    bolus.SetAdminRoute(eSubstanceAdministration_Route::Intravenous);
+    // mL/hr = total_mL / (duration_min)
+    const double rate_mL_per_hr = total_mL / (duration_s / 60.0);
 
-    const bool ok = pe.ProcessAction(bolus);
-    if (!ok) {
-        detail::log_error(pe, "[Bolus][NE] ProcessAction failed.");
-        return false;
+    SESubstanceCompoundInfusion inf(*cmp);
+    inf.GetBagVolume().SetValue(total_mL, VolumeUnit::mL);
+    inf.GetRate().SetValue(rate_mL_per_hr, VolumePerTimeUnit::mL_Per_hr);
+
+    const bool ok = pe.ProcessAction(inf);
+    if (ok) {
+        pe.GetLogger()->Info(std::stringstream()
+            << "[Bolus][Blood] " << total_mL << " mL over " << duration_s << " s"
+            << " | rate=" << rate_mL_per_hr << " mL/hr"
+            << " | t=" << pe.GetSimulationTime(TimeUnit::s) << " s");
     }
-
-    const double mass_ug = conc_ug_per_mL * total_mL;
-    std::ostringstream oss;
-    oss << "[Bolus][NE] " << total_mL << " mL @ " << conc_ug_per_mL << " ug/mL"
-        << " | mass=" << mass_ug << " ug"
-        << " | t=" << pe.GetSimulationTime(TimeUnit::s) << " s";
-    detail::log_info(pe, oss.str());
-    return true;
+    else {
+        pe.GetLogger()->Error("[Bolus][Blood] ProcessAction failed.");
+    }
+    return ok;
 }
 
-// ---------- config/state for conditional boluses ----------
-struct SimpleBolusConfig {
-    // names to match SubstanceManager
-    const char* saline_name = "Saline";
-    const char* ne_name = "Norepinephrine";
-
-    // minimal time gap between any two bolus actions (seconds)
-    double min_gap_s = 300.0;
-
-    // saline recipes
-    double saline_emerg_mL = 1000.0;
-    double saline_emerg_duration_s = 120.0;   // fast push
-    double saline_rescue_mL = 500.0;
-    double saline_rescue_duration_s = 60.0;
-
-    // NE recipes (ug/mL * mL = ug)
-    double ne_conc_ug_per_mL = 100.0;
-    double ne_emerg_mL = 2.0;   // 200 ug
-    double ne_rescue_mL = 1.0;   // 100 ug
-};
-
-struct SimpleBolusState {
-    double last_action_s = -1e18;  // time of last successful bolus
-    double saline_accumulated_mL = 0.0; // running total saline (mL)
-};
-
-// ----- GiveConditionalBolus: define 5-arg BASE -----
-inline void GiveConditionalBolus(PhysiologyEngine& pe,
-    const SimpleBolusConfig& cfg,
-    SimpleBolusState& st,
-    MapMode mode,
-    double sim_s)
-{
-    if ((sim_s - st.last_action_s) <= cfg.min_gap_s) return;
-
-    double saline_mL = 0.0, saline_dur_s = 0.0, ne_mL = 0.0;
-    switch (mode) {
-    case MapMode::Emergency:
-        saline_mL = cfg.saline_emerg_mL;  saline_dur_s = cfg.saline_emerg_duration_s;  ne_mL = cfg.ne_emerg_mL;  break;
-    case MapMode::Rescue:
-        saline_mL = cfg.saline_rescue_mL; saline_dur_s = cfg.saline_rescue_duration_s; ne_mL = cfg.ne_rescue_mL; break;
-    default: return;
-    }
-
-    bool any_success = false;
-
-    if (saline_mL > 0.0 && saline_dur_s > 0.0) {
-        if (GiveSalineBolus(pe, cfg.saline_name, saline_mL, saline_dur_s)) {
-            any_success = true;
-            st.saline_accumulated_mL += saline_mL;
-            std::ostringstream oss;
-            oss << "[Bolus][Saline][Total] accumulated=" << st.saline_accumulated_mL << " mL"
-                << " | t=" << sim_s << " s";
-            pe.GetLogger()->Info(oss.str());
-        }
-    }
-
-    if (ne_mL > 0.0) {
-        if (GiveNEBolus(pe, cfg.ne_name, cfg.ne_conc_ug_per_mL, ne_mL)) {
-            any_success = true;
-        }
-    }
-
-    if (any_success) {
-        st.last_action_s = pe.GetSimulationTime(TimeUnit::s);
-    }
-}
-
-// ----- GiveConditionalBolus: the 4-arg WRAPPER -----
-inline void GiveConditionalBolus(PhysiologyEngine& pe,
-    const SimpleBolusConfig& cfg,
-    SimpleBolusState& st,
-    MapMode mode)
-{
-    const double sim_s = pe.GetSimulationTime(TimeUnit::s);
-    GiveConditionalBolus(pe, cfg, st, mode, sim_s); // calls the base
-}
-
+//// ---------- config/state for conditional boluses ----------
+//struct SimpleBolusConfig {
+//    // names to match SubstanceManager
+//    const char* saline_name = "Saline";
+//    const char* ne_name = "Norepinephrine";
+//
+//    // minimal time gap between any two bolus actions (seconds)
+//    double min_gap_s = 300.0;
+//
+//    // saline recipes
+//    double saline_emerg_mL = 1000.0;
+//    double saline_emerg_duration_s = 120.0;   // fast push
+//    double saline_rescue_mL = 500.0;
+//    double saline_rescue_duration_s = 60.0;
+//
+//    // NE recipes (ug/mL * mL = ug)
+//    double ne_conc_ug_per_mL = 100.0;
+//    double ne_emerg_mL = 2.0;   // 200 ug
+//    double ne_rescue_mL = 1.0;   // 100 ug
+//};
+//
+//struct SimpleBolusState {
+//    double last_action_s = -1e18;  // time of last successful bolus
+//    double saline_accumulated_mL = 0.0; // running total saline (mL)
+//};
+//
+//// ----- GiveConditionalBolus: define 5-arg BASE -----
+//inline void GiveConditionalBolus(PhysiologyEngine& pe,
+//    const SimpleBolusConfig& cfg,
+//    SimpleBolusState& st,
+//    MapMode mode,
+//    double sim_s)
+//{
+//    if ((sim_s - st.last_action_s) <= cfg.min_gap_s) return;
+//
+//    double saline_mL = 0.0, saline_dur_s = 0.0, ne_mL = 0.0;
+//    switch (mode) {
+//    case MapMode::Emergency:
+//        saline_mL = cfg.saline_emerg_mL;  saline_dur_s = cfg.saline_emerg_duration_s;  ne_mL = cfg.ne_emerg_mL;  break;
+//    case MapMode::Rescue:
+//        saline_mL = cfg.saline_rescue_mL; saline_dur_s = cfg.saline_rescue_duration_s; ne_mL = cfg.ne_rescue_mL; break;
+//    default: return;
+//    }
+//
+//    bool any_success = false;
+//
+//    if (saline_mL > 0.0 && saline_dur_s > 0.0) {
+//        if (GiveSalineBolus(pe, cfg.saline_name, saline_mL, saline_dur_s)) {
+//            any_success = true;
+//            st.saline_accumulated_mL += saline_mL;
+//            std::ostringstream oss;
+//            oss << "[Bolus][Saline][Total] accumulated=" << st.saline_accumulated_mL << " mL"
+//                << " | t=" << sim_s << " s";
+//            pe.GetLogger()->Info(oss.str());
+//        }
+//    }
+//
+//    //if (ne_mL > 0.0) {
+//    //    if (GiveNEBolus(pe, cfg.ne_name, cfg.ne_conc_ug_per_mL, ne_mL)) {
+//    //        any_success = true;
+//    //    }
+//    //}
+//
+//    if (any_success) {
+//        st.last_action_s = pe.GetSimulationTime(TimeUnit::s);
+//    }
+//}
+//
+//// ----- GiveConditionalBolus: the 4-arg WRAPPER -----
+//inline void GiveConditionalBolus(PhysiologyEngine& pe,
+//    const SimpleBolusConfig& cfg,
+//    SimpleBolusState& st,
+//    MapMode mode)
+//{
+//    const double sim_s = pe.GetSimulationTime(TimeUnit::s);
+//    GiveConditionalBolus(pe, cfg, st, mode, sim_s); // calls the base
+//}
 
 //--------------------------------------------------------------------------------------------------
 // Drip Control — NE
@@ -512,7 +568,7 @@ struct NE_DripParams {
     const char* ne_name = "Norepinephrine";
 
     // Patient & bag
-    double weight_kg = 70.0;                  // set from patient
+    double weight_kg = 70.0;                  // default value; should be set from input arguments
     double ne_bag_conc_mg_per_mL = 1.0;       // mg/mL (== 1000 mcg/mL)
 
     // Dose ladder
@@ -524,9 +580,9 @@ struct NE_DripParams {
 
     // Cooldowns (seconds) for drip changes
     int cd_emergency_s = 30;
-    int cd_rescue_s = 120;
-    int cd_hypo_s = 120;
-    int cd_hyper_s = 360;
+    int cd_rescue_s = 30;
+    int cd_hypo_s = 30;
+    int cd_hyper_s = 30;
 
     // Hypertension scheduler/threshold
     int    hyper_check_period_s = 120;      // cadence
@@ -763,14 +819,20 @@ void HowToHemorrhageResuscitation()
     using std::string;
     using std::ostringstream;
 
-    // ---------- Ensure output dir exists ----------
-    namespace fs = std::filesystem;
+    // ---------- Output location ----------
     const string out_dir = "./test_results/howto/grid";
-    (void)fs::create_directories(out_dir);
+
+    // ensure directory exists; ignore errors if not available
+    try {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        fs::create_directories(out_dir, ec);
+    }
+    catch (...) {}
 
     const string savedPath = "./states/resuscitation/saved_hemorrhage_state.json";
 
-    // ---------- Build hemorrhage baseline ONCE if missing ----------
+    // ---------- Build hemorrhage baseline if missing ----------
     if (!FileExists(savedPath)) {
         auto pe_build = CreatePulseEngine();
         pe_build->GetLogger()->LogToConsole(true);
@@ -791,28 +853,39 @@ void HowToHemorrhageResuscitation()
         pe_build.reset();
     }
 
-    // ---------- Parameter grids ----------
-    const double bag_conc_mg_per_mL = 1.0;
-
-    const double SALINE_AMOUNTS_ML[] = { 250.0, 500.0 };
-    const double SALINE_DURATIONS_S[] = { 30.0, 120.0 };
-
-    const int    BOLUS_GAP_S[] = { 180, 300 };
-    const int    DRIP_COOLDOWN_LOW_S[] = { 60, 120 };
-
-    const double NE_MAX_DOSE[] = { 0.15, 0.30 };
-    const double NE_STEP[] = { 0.02, 0.04 };
-
-    const double HYPER_THRESH_MM[] = { 75.0, 80.0, 85.0 };
-
     // ---------- Sim config ----------
-    constexpr int RESUS_HOURS = 6;
+    constexpr int RESUS_HOURS = 6;             // 6-hour resuscitation
     constexpr int STEP_S = 30;
     constexpr int TOTAL_S = RESUS_HOURS * 60 * 60;
+    const double bag_conc_mg_per_mL = 1.0;     // NE bag concentration
 
-    // Bind CSV after state load
+    // ---------- Parameter grids ----------
+    // Saline bolus volume (mL): low / mid / high
+    const std::vector<double> saline_amounts = { 500.0, 1000.0, 1500.0 };
+
+    // Saline infusion time (seconds): 1 / 10 / 20 minutes
+    const std::vector<int>    saline_durations_s = {5 * 60, 15 * 60 };
+
+    // Hypotension threshold (mmHg): low / mid / high
+    const std::vector<int>    hypo_thresholds = { 55, 65 };
+
+    // Hypertension threshold (mmHg): low / mid / high
+    const std::vector<int>    hyper_thresholds = { 80, 90 };
+
+    // NE drip reassessment cadence (seconds): fast / medium / slow
+    const std::vector<int>    drip_cooldowns_s = { 30, 180 };
+
+    // NE max dose cap (mcg/kg/min): conservative / moderate / aggressive
+    const std::vector<double> ne_caps = { 0.05, 0.30, 0.50 };
+
+    // NE step per titration (mcg/kg/min): fine / medium / coarse
+    const std::vector<double> ne_steps = { 0.01, 0.05 };
+
+    // ---------- CSV binding helper ----------
     auto bind_csv_requests = [](PhysiologyEngine& pe, const char* csv_path) {
         auto& drm = pe.GetEngineTracker()->GetDataRequestManager();
+        drm.Clear(); // fresh for this scenario
+
         drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
         drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
         drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::mL_Per_min);
@@ -830,23 +903,23 @@ void HowToHemorrhageResuscitation()
         pe.GetEngineTracker()->SetupRequests();
         };
 
+    // number formatter for filenames
     auto tok = [](double v, int scale = 1) -> string {
-        ostringstream oss; oss << (long long)std::llround(v * scale); return oss.str();
+        ostringstream oss; oss << static_cast<long long>(std::llround(v * scale)); return oss.str();
         };
 
     int case_id = 0;
 
-    for (double saline_mL : SALINE_AMOUNTS_ML)
-        for (double saline_dur : SALINE_DURATIONS_S)
-            for (int bolus_gap_s : BOLUS_GAP_S)
-                for (int drip_gap_s : DRIP_COOLDOWN_LOW_S)
-                    for (double ne_max : NE_MAX_DOSE)
-                        for (double ne_step : NE_STEP)
-                            for (double hyper_th : HYPER_THRESH_MM)
+    for (double saline_mL : saline_amounts)
+        for (int saline_dur_s : saline_durations_s)
+            for (int hypo_thr : hypo_thresholds)
+                for (int hyper_thr : hyper_thresholds)
+                    for (int drip_gap_s : drip_cooldowns_s)
+                        for (double ne_max : ne_caps)
+                            for (double ne_step : ne_steps)
                             {
                                 ++case_id;
-
-                                bool failed = false;  // scenario-level failure flag
+                                bool failed = false;
 
                                 try {
                                     // ----- New engine per scenario -----
@@ -857,31 +930,32 @@ void HowToHemorrhageResuscitation()
                                         pe->GetLogger()->SetLogFile(lf.str());
                                     }
 
-                                    // Load baseline
+                                    // Load baseline (post-hemorrhage state)
                                     if (!pe->SerializeFromFile(savedPath)) {
                                         pe->GetLogger()->Error("Failed to load baseline: " + savedPath);
                                         failed = true;
                                     }
 
+                                    // Bind CSV (distinct per scenario)
                                     if (!failed) {
-                                        // CSV (distinct per scenario)
                                         ostringstream fn;
-                                        fn << out_dir << "/"
-                                            << "resus"
+                                        fn << out_dir << "/resus"
                                             << "_SA" << tok(saline_mL)
-                                            << "_SD" << tok(saline_dur)
-                                            << "_BG" << bolus_gap_s
+                                            << "_SD" << saline_dur_s
                                             << "_DG" << drip_gap_s
                                             << "_NEM" << tok(ne_max, 1000)
                                             << "_NES" << tok(ne_step, 1000)
-                                            << "_HT" << tok(hyper_th)
+                                            << "_HTHI" << hyper_thr
+                                            << "_HTLO" << hypo_thr
                                             << ".csv";
                                         bind_csv_requests(*pe, fn.str().c_str());
+                                    }
 
-                                        // Controllers
-                                        NE_DripParams ne_params{};
-                                        NE_DripState  ne_state{};
+                                    // ---- Controllers (NE drip only) ----
+                                    NE_DripParams ne_params{};
+                                    NE_DripState  ne_state{};
 
+                                    if (!failed) {
                                         const SEPatient& pat = pe->GetPatient();
                                         if (!pat.HasWeight()) {
                                             pe->GetLogger()->Error("Baseline has no patient weight; skipping scenario.");
@@ -890,83 +964,92 @@ void HowToHemorrhageResuscitation()
                                         else {
                                             ne_params.weight_kg = pat.GetWeight(MassUnit::kg);
                                             ne_params.ne_bag_conc_mg_per_mL = bag_conc_mg_per_mL;
+
                                             ne_params.ne_max_mcg_per_kg_min = ne_max;
                                             ne_params.ne_step_up_mcg_per_kg_min = ne_step;
                                             ne_params.ne_step_down_mcg_per_kg_min = ne_step;
-                                            ne_params.cd_emergency_s = 30;
-                                            ne_params.cd_rescue_s = drip_gap_s;
-                                            ne_params.cd_hypo_s = drip_gap_s;
-                                            ne_params.cd_hyper_s = 300;
-                                            ne_params.hyper_map_threshold_mmHg = hyper_th;
+
+                                            // cadence for up-titration during low MAP modes
+                                            ne_params.cd_emergency_s = 30;            // keep fast in emergency
+                                            ne_params.cd_rescue_s = drip_gap_s;    // sweep
+                                            ne_params.cd_hypo_s = drip_gap_s;    // sweep
+                                            ne_params.cd_hyper_s = 300;           // step-down pacing
+
+                                            // hypertension step-down scheduling
+                                            ne_params.hyper_map_threshold_mmHg = static_cast<double>(hyper_thr); // sweeped "high" threshold
                                             ne_params.hyper_check_period_s = 120;
                                             ne_params.hyper_checks_needed = 3;
                                         }
+                                    }
 
-                                        SimpleBolusConfig bolus_cfg{};
-                                        SimpleBolusState  bolus_state{};
-                                        bolus_cfg.min_gap_s = static_cast<double>(bolus_gap_s);
-                                        bolus_cfg.saline_emerg_mL = saline_mL;
-                                        bolus_cfg.saline_emerg_duration_s = saline_dur;
-                                        bolus_cfg.saline_rescue_mL = saline_mL;
-                                        bolus_cfg.saline_rescue_duration_s = saline_dur;
-
-                                        if (!failed) {
-                                            // Optional initial emergency bolus
-                                            GiveConditionalBolus(*pe, bolus_cfg, bolus_state, MapMode::Emergency);
-
-                                            MapModeTracker mm{};
-                                            mm.mode = MapMode::Normal;
-
-                                            // 6-hour resuscitation
-                                            for (int t = 0; t < TOTAL_S; t += STEP_S) {
-                                                const double sim_s = pe->GetSimulationTime(TimeUnit::s);
-                                                const double map_now = pe->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
-
-                                                auto mr = mm.update(map_now, static_cast<double>(STEP_S));
-                                                GiveConditionalBolus(*pe, bolus_cfg, bolus_state, mr.mode);
-                                                NE_DripStep(*pe, ne_params, ne_state, map_now, mr.mode); // wrapper uses engine time
-
-                                                if ((t % (5 * 60)) == 0) {
-                                                    ostringstream oss;
-                                                    oss << "[Case " << case_id << "] t=" << sim_s << " s"
-                                                        << " | MAP=" << map_now << " mmHg"
-                                                        << " | NE=" << ne_state.ne_mcg_per_kg_min << " mcg/kg/min";
-                                                    pe->GetLogger()->Info(oss.str());
-                                                }
-
-                                                if (!AdvanceAndTrackTime_s(STEP_S, *pe)) {
-                                                    pe->GetLogger()->Error("AdvanceAndTrackTime_s failed; abort scenario early.");
-                                                    failed = true;
-                                                    break; // break inner time loop, continue to next scenario
-                                                }
-                                            }
+                                    // ---- Single saline bolus at t=0 of resuscitation ----
+                                    if (!failed) {
+                                        if (!GiveSalineBolus(*pe, "Saline", saline_mL, static_cast<double>(saline_dur_s))) {
+                                            pe->GetLogger()->Error("Initial saline bolus failed.");
+                                            failed = true;
                                         }
                                     }
 
-                                    if (failed) {
-                                        ostringstream oss; oss << "[Case " << case_id << "] FAILED";
-                                        // Use Error to make it stand out in logs
-                                        if (auto* lg = CreatePulseEngine()->GetLogger()) { /* no-op; silence static analysis */ }
-                                        // Log on this run's logger:
-                                        // (logger exists as long as 'pe' did; if we failed before creating pe, we can't log here)
-                                    }
-                                    else {
-                                        ostringstream oss; oss << "[Case " << case_id << "] OK";
-                                        pe->GetLogger()->Info(oss.str());
+                                    // ---- One-time blood transfusion (500 mL) at t=0 ----
+                                    // Use the same duration as saline infusion
+                                    if (!failed) {
+                                        const double blood_mL = 500.0;
+                                        const double blood_dur_s = static_cast<double>(saline_dur_s);
+
+                                        if (!GiveBloodBolus(*pe, "WholeBlood", blood_mL, blood_dur_s)) {
+                                            pe->GetLogger()->Error("Initial blood transfusion failed.");
+                                            failed = true;
+                                        }
                                     }
 
-                                    // engine destroyed here; next case continues
+                                    // ---- Resuscitation loop (6 hours) ----
+                                    if (!failed) {
+                                        for (int t = 0; t < TOTAL_S; t += STEP_S) {
+                                            const double sim_s = pe->GetSimulationTime(TimeUnit::s);
+                                            const double map_now = pe->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
 
+                                            // Runtime classifier using sweeped thresholds
+                                            MapMode mode = ClassifyMAP_WithThresholds(
+                                                map_now,
+                                                static_cast<double>(hypo_thr),
+                                                static_cast<double>(hyper_thr)
+                                            );
+
+                                            // NE drip control only (5-arg wrapper uses engine time internally)
+                                            NE_DripStep(*pe, ne_params, ne_state, map_now, mode);
+
+                                            // Breadcrumb every 5 minutes
+                                            if ((t % (5 * 60)) == 0) {
+                                                ostringstream oss;
+                                                oss << "[Case " << case_id << "] t=" << sim_s << " s"
+                                                    << " | MAP=" << map_now << " mmHg"
+                                                    << " | NE=" << ne_state.ne_mcg_per_kg_min << " mcg/kg/min";
+                                                pe->GetLogger()->Info(oss.str());
+                                            }
+
+                                            if (!AdvanceAndTrackTime_s(STEP_S, *pe)) {
+                                                pe->GetLogger()->Error("AdvanceAndTrackTime_s failed; abort scenario early.");
+                                                failed = true;
+                                                break;
+                                            }
+                                        }
+
+                                        if (failed) {
+                                            pe->GetLogger()->Error(std::string("[Case ") + std::to_string(case_id) + "] FAILED");
+                                        }
+                                        else {
+                                            pe->GetLogger()->Info(std::string("[Case ") + std::to_string(case_id) + "] OK");
+                                        }
+                                    }
                                 }
                                 catch (const std::exception& e) {
-                                    // Catch-all so one crash doesn't nuke the sweep
-                                    std::unique_ptr<PhysiologyEngine> pe_tmp = CreatePulseEngine();
+                                    auto pe_tmp = CreatePulseEngine();
                                     pe_tmp->GetLogger()->LogToConsole(true);
                                     pe_tmp->GetLogger()->Error(std::string("[Case ") + std::to_string(case_id) + "] exception: " + e.what());
                                     continue;
                                 }
                                 catch (...) {
-                                    std::unique_ptr<PhysiologyEngine> pe_tmp = CreatePulseEngine();
+                                    auto pe_tmp = CreatePulseEngine();
                                     pe_tmp->GetLogger()->LogToConsole(true);
                                     pe_tmp->GetLogger()->Error(std::string("[Case ") + std::to_string(case_id) + "] unknown exception");
                                     continue;
