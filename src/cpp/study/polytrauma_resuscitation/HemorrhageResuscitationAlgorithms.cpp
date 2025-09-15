@@ -2,6 +2,8 @@
    See accompanying NOTICE file for details.*/
 /* Developed in conjuction with Johns Hopkins University, ASPIRE Lab, Mingfeng Cao*/
 
+#include <cstring>
+
 #include "HemorrhageResuscitationAlgorithms.h"
 
 #include "cdm/engine/SEDataRequestManager.h"
@@ -793,7 +795,7 @@ bool HemorrhageResuscitationAlgorithms::CreateInitialHemorrhageState(
   }
 
   // --- save the hemorrhage state for reuse ---
-  if (!pe->SerializeToFile(initialPatientState))
+  if (!pe->SerializeToFile(stateFilename))
   {
     log.Error("Failed to serialize hemorrhage state to file: " + stateFilename);
     return false;

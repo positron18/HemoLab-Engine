@@ -4,6 +4,7 @@
 #pragma once
 
 #include "engine/CommonDefs.h"
+#include <thread>
 
 class PULSE_DECL PulseEngineThreadController : public Loggable
 {
