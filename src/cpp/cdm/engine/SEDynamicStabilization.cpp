@@ -160,7 +160,7 @@ bool SEDynamicStabilization::Stabilize(Controller& engine, const SEDynamicStabil
     Warning("PhysiologyEngineTrack not provided by engine, not tracking data to file");
   }
 
-  bool   hasOptionalProperties = false;
+  bool hasOptionalProperties = false;
 
   // Grab all the convergence properties
   for (SEDynamicStabilizationPropertyConvergence* pc : properties)

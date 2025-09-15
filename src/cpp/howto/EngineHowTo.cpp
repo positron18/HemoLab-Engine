@@ -45,7 +45,6 @@ int main()
   //HowToExpandedRespiratoryAnalysis();
   //HowToExpandedVasculature();
   //HowToHemorrhage();
-  HowToHemorrhageResuscitation();
   //HowToHemothorax();
   //HowToPneumonia();
   //HowToMechanicalVentilation();

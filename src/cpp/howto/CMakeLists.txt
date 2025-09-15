@@ -26,7 +26,6 @@ add_executable_ex(HowToDriver
   HowTo-ExpandedRespiratory.cpp
   HowTo-ExpandedVasculature.cpp
   HowTo-Hemorrhage.cpp
-  HowTo-HemorrhageResuscitation.cpp
   HowTo-Hemothorax.cpp
   HowTo-IsoShuntAnalysis.cpp
   HowTo-MechanicalVentilation.cpp
