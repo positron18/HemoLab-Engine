@@ -193,6 +193,7 @@ namespace pulse
   Controller::~Controller()
   {
     m_Logger->RemoveForward(m_LogForward);
+    m_Logger->RemoveForward(m_DataRequested);
     SAFE_DELETE(m_LogForward);
 
     SAFE_DELETE(m_Stabilizer);

@@ -42,6 +42,7 @@ protected:
   Simulation* GetNextSimulation();
   void Complete(Simulation*);
 
+  size_t m_TotalSimulations=0;
   std::mutex  m_Mutex;
   std::vector<Simulation*> m_Remaining;
   std::vector<std::thread> m_Threads;

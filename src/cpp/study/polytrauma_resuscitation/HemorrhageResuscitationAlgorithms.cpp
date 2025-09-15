@@ -899,6 +899,8 @@ bool HemorrhageResuscitationAlgorithms::Execute()
          << "\t\tNE = " + pulse::cdm::to_string(ne_state.ne_mcg_per_kg_min) + " mcg / kg / min";
       m_Pulse->GetLogger()->Info("Status:\n" + ss.str());
       m_Status.Info(m_BaseName + "@" + pulse::cdm::to_string(m_Pulse->GetSimulationTime(TimeUnit::min)) + "min \n" + ss.str());
+      ss.str("");
+      ss.clear();
     }
 
     if (!AdvanceAndTrackTime_s(m_Config.STEP_S))

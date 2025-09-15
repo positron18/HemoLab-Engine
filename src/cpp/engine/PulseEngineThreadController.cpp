@@ -31,8 +31,8 @@ bool PulseEngineThreadController::Run(const std::vector<Simulation*>& simulation
   TimingProfile profiler;
   profiler.Start("Total");
 
-  size_t numSimsToRun = simulations.size();
-  if (numSimsToRun == 0)
+  m_TotalSimulations = simulations.size();
+  if (m_TotalSimulations == 0)
   {
     Info("All simulations are run in the results file");
     return true;
@@ -47,9 +47,9 @@ bool PulseEngineThreadController::Run(const std::vector<Simulation*>& simulation
   if (processor_count > 1)
     processor_count -= 1;
   // Let's not kick off more threads than we need
-  if (processor_count > numSimsToRun)
-    processor_count = numSimsToRun;
-  Info("Starting " + std::to_string(processor_count) + " Threads to run " + std::to_string(simulations.size()) + " Engines");
+  if (processor_count > m_TotalSimulations)
+    processor_count = m_TotalSimulations;
+  Info("Starting " + std::to_string(processor_count) + " Threads to run " + std::to_string(m_TotalSimulations) + " Engines");
 
   // Copy the simulations to our remaining vector
   for (auto sim : simulations)
@@ -75,12 +75,15 @@ PulseEngineThreadController::Simulation* PulseEngineThreadController::GetNextSim
   {
     sim = m_Remaining.front();
     m_Remaining.erase(m_Remaining.begin());
+    size_t num = m_TotalSimulations - m_Remaining.size();
+    Info("Starting simulation " + std::to_string(num) + "/" + std::to_string(m_TotalSimulations) + " : " + sim->m_BaseName);
   }
   return sim;
 }
 
 void PulseEngineThreadController::ControllerLoop()
 {
+  TimingProfile profiler;
   Simulation* sim = nullptr;
   while (true)
   {
@@ -89,11 +92,14 @@ void PulseEngineThreadController::ControllerLoop()
       sim = GetNextSimulation();
       if (sim == nullptr)
         break;
-      Info("Starting simulation: " + sim->m_BaseName);
+
+      profiler.Start("Total");
       if (!sim->Execute())
         sim->m_Reports.push_back("Errors runnning simulation.");
       else
         sim->m_Reports.push_back("Completed simulation successfully.");
+      Info("It took " + std::to_string(profiler.GetElapsedTime_s("Total")) + "s to run simulation " + sim->m_BaseName);
+      profiler.Clear();
     }
     catch (CommonDataModelException& cdm_ex)
     {
