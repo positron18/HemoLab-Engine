@@ -2,6 +2,7 @@ set(ENGINE_H_FILES
   engine/PulseConfiguration.h
   engine/PulseEngine.h
   engine/PulseEnginePool.h
+  engine/PulseEngineThreadController.h
   engine/PulseEngineThunk.h
   engine/PulseScenario.h
   engine/PulseScenarioExec.h
@@ -81,6 +82,7 @@ set(ENGINE_H_FILES
 set(ENGINE_CPP_FILES
   engine/PulseConfiguration.cpp
   engine/PulseEnginePool.cpp
+  engine/PulseEngineThreadController.cpp
   engine/PulseEngineThunk.cpp
   engine/PulseScenario.cpp
   engine/PulseScenarioExec.cpp
