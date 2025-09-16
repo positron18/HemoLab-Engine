@@ -2,26 +2,44 @@
    See accompanying NOTICE file for details.*/
 
 #include "PulseEngineThreadController.h"
+#include "cdm/engine/SEDataRequestManager.h"
 #include "cdm/engine/SEEngineTracker.h"
 #include "cdm/properties/SEScalarTime.h"
 #include "cdm/utils/TimingProfile.h"
 
+PulseEngineThreadController::Simulation::Simulation(Logger& status) : m_Status(status)
+{
+
+}
 
 bool PulseEngineThreadController::Simulation::AdvanceAndTrackTime_s(double time_s)
 {
-  return AdvanceAndTrackTime_s(time_s, m_Pulse);
-}
-bool PulseEngineThreadController::Simulation::AdvanceAndTrackTime_s(double time_s, std::unique_ptr<PhysiologyEngine>& pe)
-{
-  double dT_s = pe->GetTimeStep(TimeUnit::s);
+  if (m_StopRequested)
+    return false;
+
+  double dT_s = m_Pulse->GetTimeStep(TimeUnit::s);
   int count = static_cast<int>(time_s / dT_s);
+
+  double sampleTime_s = m_Pulse->GetEngineTracker()->GetDataRequestManager().GetSamplesPerSecond();
+  if (sampleTime_s != 0)
+    sampleTime_s = 1 / sampleTime_s;
+
   for (int i = 0; i < count; i++)
   {
-    if (!pe->AdvanceModelTime())  // Compute 1 time step
+    if (!m_Pulse->AdvanceModelTime())  // Compute 1 time step
       return false;
 
     // Pull Track will pull data from the engine and append it to the file
-    pe->GetEngineTracker()->TrackData(pe->GetSimulationTime(TimeUnit::s));
+    m_CurrentSampleTime_s += dT_s;
+    if (m_CurrentSampleTime_s >= sampleTime_s)
+    {
+      m_CurrentSampleTime_s = 0;
+      m_Pulse->GetEngineTracker()->TrackData(m_Pulse->GetSimulationTime(TimeUnit::s));
+    }
+
+    StopCheck();
+    if (m_StopRequested)
+      return false;
   }
   return true;
 }
@@ -95,10 +113,17 @@ void PulseEngineThreadController::ControllerLoop()
 
       profiler.Start("Total");
       if (!sim->Execute())
-        sim->m_Reports.push_back("Errors runnning simulation.");
+      {
+        if (sim->StopRequested())
+          sim->m_Reports.push_back("Simulation stopped early.");
+        else
+          sim->m_Reports.push_back("Error runnning simulation.");
+      }
       else
         sim->m_Reports.push_back("Completed simulation successfully.");
-      Info("It took " + std::to_string(profiler.GetElapsedTime_s("Total")) + "s to run simulation " + sim->m_BaseName);
+      Info(sim->m_BaseName + "\n" +
+          "\t\tFinal simulation time: " + pulse::cdm::to_string(sim->m_Pulse->GetSimulationTime(TimeUnit::min))+"min" +
+          "\t\tIt took " + std::to_string(profiler.GetElapsedTime_s("Total")) + "s to run this simulation.");
       profiler.Clear();
     }
     catch (CommonDataModelException& cdm_ex)

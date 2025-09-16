@@ -44,6 +44,14 @@ int main(int argc, char* argv[])
   if (test)
   {
     HemorrhageResuscitationAlgorithms::Configuration cfg;
+    // resus_SA500_SD300_DG30_NEM0.5_NES0.05_HTHI80_HTLO65
+    cfg.saline_mL = 500;
+    cfg.saline_dur_s = 300;
+    cfg.drip_gap_s = 30;
+    cfg.ne_max = 0.5;
+    cfg.ne_step = 0.05;
+    cfg.hyper_thr_mmHg = 80;
+    cfg.hypo_thr_mmHg = 65;
     sims.push_back(new HemorrhageResuscitationAlgorithms(stateFilename, outputsDir, cfg, *ctrl.GetLogger()));
   }
   else

@@ -16,17 +16,25 @@ public:
   {
     friend PulseEngineThreadController;
   public:
-    Simulation(Logger& status) : m_Status(status){}
+    Simulation(Logger& status);
     virtual ~Simulation() = default;
 
     virtual bool Execute() = 0;
 
+    bool StopRequested() const { return m_StopRequested; }
+
   protected:
 
+    // Logic used to stop simulating, such as patient death
+    // Set m_StopRequested to true to request the stop
+    // When a stop is requested, AdvanceAndTrack will no longer advance and track.
+    virtual void StopCheck() { }
+
     bool AdvanceAndTrackTime_s(double time_s);
-    static bool AdvanceAndTrackTime_s(double time_s, std::unique_ptr<PhysiologyEngine>& pe);
 
     Logger& m_Status; // Only used to pass status to controller log the as simulation is executing
+    bool                              m_StopRequested = false;
+    double                            m_CurrentSampleTime_s = 0;
     std::string                       m_BaseName;
     std::string                       m_OutputsDir  = "";
     std::string                       m_csvFilename = "";

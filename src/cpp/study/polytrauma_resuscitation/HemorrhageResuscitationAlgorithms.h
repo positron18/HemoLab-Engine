@@ -45,6 +45,8 @@ public:
   bool Execute() override;
 
 protected:
+  void StopCheck() override;
+
   Configuration m_Config;
   std::string   m_PatientState;
   std::string   m_OutputDir;

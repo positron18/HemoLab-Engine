@@ -8,6 +8,7 @@
 
 #include "cdm/engine/SEDataRequestManager.h"
 #include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEEventManager.h"
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/compartment/SECompartmentManager.h"
@@ -715,7 +716,7 @@ bool HemorrhageResuscitationAlgorithms::CreateInitialHemorrhageState(
 
   auto advance_safely = [&](double dt_s) -> bool
     {
-      if (!AdvanceAndTrackTime_s(dt_s, pe)) {
+      if (!pe->AdvanceModelTime(dt_s, TimeUnit::s)) {
         log.Error("Engine failed to advance time.");
         return false;
       }
@@ -805,12 +806,12 @@ bool HemorrhageResuscitationAlgorithms::CreateInitialHemorrhageState(
 
 bool HemorrhageResuscitationAlgorithms::Execute()
 {
-  std::stringstream ss;
+  std::string str;
+  m_csvFilename = m_OutputDir+'/'+m_BaseName+".csv";
+  m_logFilename = m_OutputDir+'/'+m_BaseName+".log";
   m_Pulse = CreatePulseEngine();
   m_Pulse->GetLogger()->LogToConsole(false);
   
-  m_csvFilename = m_OutputDir+'/'+m_BaseName+".csv";
-  m_logFilename = m_OutputDir+'/'+m_BaseName+".log";
 
   m_Pulse->GetLogger()->SetLogFile(m_logFilename);
 
@@ -830,6 +831,7 @@ bool HemorrhageResuscitationAlgorithms::Execute()
   drm.CreateActionCompartmentDataRequest("Hemorrhage", pulse::VascularCompartment::RightLeg,
     "TotalBloodLost", VolumeUnit::mL);
   drm.SetResultsFilename(m_csvFilename);
+  drm.SetSamplesPerSecond(1.0);
 
   // Load baseline (post-hemorrhage state)
   if (!m_Pulse->SerializeFromFile(m_PatientState))
@@ -837,6 +839,9 @@ bool HemorrhageResuscitationAlgorithms::Execute()
     m_Reports.push_back("Failed to load baseline : " + m_PatientState);
     return false;
   }
+  m_Status.Info("Initial Advance");
+  m_Pulse->AdvanceModelTime();
+  m_Status.Info("Initial Advance SUCCESS");
 
   // ---- Controllers (NE drip only) ----
   NE_DripParams ne_params{};
@@ -895,12 +900,10 @@ bool HemorrhageResuscitationAlgorithms::Execute()
     // Breadcrumb every 5 minutes
     if ((t % (5 * 60)) == 0)
     {
-      ss << "\t\tMAP = " + pulse::cdm::to_string(map_now) + " mmHg \n"
-         << "\t\tNE = " + pulse::cdm::to_string(ne_state.ne_mcg_per_kg_min) + " mcg / kg / min";
-      m_Pulse->GetLogger()->Info("Status:\n" + ss.str());
-      m_Status.Info(m_BaseName + "@" + pulse::cdm::to_string(m_Pulse->GetSimulationTime(TimeUnit::min)) + "min \n" + ss.str());
-      ss.str("");
-      ss.clear();
+      str = "\t\tMAP = " + pulse::cdm::to_string(map_now) + " mmHg \n"
+          + "\t\tNE = " + pulse::cdm::to_string(ne_state.ne_mcg_per_kg_min) + " mcg / kg / min";
+      m_Pulse->GetLogger()->Info("Status:\n" + str);
+      m_Status.Info(m_BaseName + "@" + pulse::cdm::to_string(m_Pulse->GetSimulationTime(TimeUnit::min)) + "min \n" + str);
     }
 
     if (!AdvanceAndTrackTime_s(m_Config.STEP_S))
@@ -911,4 +914,13 @@ bool HemorrhageResuscitationAlgorithms::Execute()
   }
 
   return true;
+}
+
+void HemorrhageResuscitationAlgorithms::StopCheck()
+{
+  if (m_Pulse->GetEventManager().IsEventActive(eEvent::CardiovascularCollapse))
+  {
+    m_StopRequested = true;
+    m_Reports.push_back("Patient vasculature has collapsed.");
+  }
 }
