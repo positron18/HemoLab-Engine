@@ -5,7 +5,6 @@ option csharp_namespace = "pulse.cdm.bind";
 option optimize_for = SPEED;
 
 import "pulse/cdm/bind/Properties.proto";
-import "pulse/cdm/bind/Substance.proto";
 
 
 enum eExtracorporealMembraneOxygenationDeviceCannulationLocation
