@@ -839,9 +839,7 @@ bool HemorrhageResuscitationAlgorithms::Execute()
     m_Reports.push_back("Failed to load baseline : " + m_PatientState);
     return false;
   }
-  m_Status.Info("Initial Advance");
   m_Pulse->AdvanceModelTime();
-  m_Status.Info("Initial Advance SUCCESS");
 
   // ---- Controllers (NE drip only) ----
   NE_DripParams ne_params{};

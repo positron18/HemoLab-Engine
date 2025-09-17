@@ -58,6 +58,7 @@ namespace pulse
     dst.m_FullyCompressedHeart = src.fullycompressedheart();
     dst.m_StabilizedHeartRateBaseline_Per_min = src.stabilizedheartratebaseline_per_min();
     dst.m_StabilizedMeanArterialPressureBaseline_mmHg = src.stabilizedmeanarterialpressurebaseline_mmhg();
+    dst.m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = src.stabilizedmeanpulmonaryarterialpressurebaseline_mmhg();
 
     dst.m_CurrentDriverCycleTime_s = src.currentdrivercycletime_s();
     dst.m_DriverCyclePeriod_s = src.drivercycleperiod_s();
@@ -130,6 +131,7 @@ namespace pulse
     dst.set_fullycompressedheart(src.m_FullyCompressedHeart);
     dst.set_stabilizedheartratebaseline_per_min(src.m_StabilizedHeartRateBaseline_Per_min);
     dst.set_stabilizedmeanarterialpressurebaseline_mmhg(src.m_StabilizedMeanArterialPressureBaseline_mmHg);
+    dst.set_stabilizedmeanpulmonaryarterialpressurebaseline_mmhg(src.m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg);
     dst.set_currentdrivercycletime_s(src.m_CurrentDriverCycleTime_s);
     dst.set_drivercycleperiod_s(src.m_DriverCyclePeriod_s);
     dst.set_leftheartelastance_mmhg_per_ml(src.m_LeftHeartElastance_mmHg_Per_mL);
