@@ -36,31 +36,31 @@ namespace ExperimentConfig {
 
         // ========== MILD HEMORRHAGE (20-30% total blood loss) ==========
         {0.10, 5.0,  0.10, 20.0, 60.0, 900.0,  "Mild20_ShortDelay"},   // 20% loss, 15 min delay
-        {0.15, 10.0, 0.15, 30.0, 60.0, 1800.0, "Mild30_MedDelay"},     // 30% loss, 30 min delay
+        //{0.15, 10.0, 0.15, 30.0, 60.0, 1800.0, "Mild30_MedDelay"},     // 30% loss, 30 min delay
 
-        // ========== MODERATE HEMORRHAGE (30-40% total blood loss) ==========
-        {0.15, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate35"},          // 35% loss
-        {0.20, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate40"},          // 40% loss
-        {0.20, 10.0, 0.20, 30.0, 60.0, 3600.0, "Moderate40_LongDelay"},// 40% loss, 60 min delay
-        {0.20, 5.0,  0.20, 15.0, 30.0, 1800.0, "Moderate40_Fast"},     // 40% loss, rapid bleeding
+        //// ========== MODERATE HEMORRHAGE (30-40% total blood loss) ==========
+        //{0.15, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate35"},          // 35% loss
+        //{0.20, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate40"},          // 40% loss
+        //{0.20, 10.0, 0.20, 30.0, 60.0, 3600.0, "Moderate40_LongDelay"},// 40% loss, 60 min delay
+        //{0.20, 5.0,  0.20, 15.0, 30.0, 1800.0, "Moderate40_Fast"},     // 40% loss, rapid bleeding
 
-        // ========== SEVERE HEMORRHAGE (40-50% total blood loss) ==========
-        {0.20, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe45"},            // 45% loss
-        {0.25, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe50"},            // 50% loss
-        {0.25, 10.0, 0.25, 30.0, 60.0, 900.0,  "Severe50_ShortDelay"}, // 50% loss, 15 min delay
-        {0.30, 10.0, 0.20, 30.0, 60.0, 1800.0, "Severe50_FrontLoaded"},// 50% loss, more in phase 1
-        {0.25, 5.0,  0.25, 15.0, 30.0, 1800.0, "Severe50_Rapid"},      // 50% loss, very fast
+        //// ========== SEVERE HEMORRHAGE (40-50% total blood loss) ==========
+        //{0.20, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe45"},            // 45% loss
+        //{0.25, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe50"},            // 50% loss
+        //{0.25, 10.0, 0.25, 30.0, 60.0, 900.0,  "Severe50_ShortDelay"}, // 50% loss, 15 min delay
+        //{0.30, 10.0, 0.20, 30.0, 60.0, 1800.0, "Severe50_FrontLoaded"},// 50% loss, more in phase 1
+        //{0.25, 5.0,  0.25, 15.0, 30.0, 1800.0, "Severe50_Rapid"},      // 50% loss, very fast
 
-        // ========== CRITICAL HEMORRHAGE (50-55% total blood loss) ==========
-        {0.25, 10.0, 0.28, 30.0, 60.0, 1800.0, "Critical53"},          // 53% loss
-        {0.28, 10.0, 0.27, 30.0, 60.0, 1800.0, "Critical55"},          // 55% loss (near maximum safe)
-        {0.30, 10.0, 0.25, 30.0, 60.0, 900.0,  "Critical55_ShortDelay"},// 55% loss, 15 min delay
+        //// ========== CRITICAL HEMORRHAGE (50-55% total blood loss) ==========
+        //{0.25, 10.0, 0.28, 30.0, 60.0, 1800.0, "Critical53"},          // 53% loss
+        //{0.28, 10.0, 0.27, 30.0, 60.0, 1800.0, "Critical55"},          // 55% loss (near maximum safe)
+        //{0.30, 10.0, 0.25, 30.0, 60.0, 900.0,  "Critical55_ShortDelay"},// 55% loss, 15 min delay
 
-        // ========== VARIABLE DELAY SCENARIOS (for time-to-treatment studies) ==========
-        {0.20, 10.0, 0.20, 30.0, 60.0, 0.0,    "Moderate40_NoDelay"},  // Immediate treatment
-        {0.20, 10.0, 0.20, 30.0, 60.0, 600.0,  "Moderate40_D10"},      // 10 min delay
-        {0.20, 10.0, 0.20, 30.0, 60.0, 2700.0, "Moderate40_D45"},      // 45 min delay
-        {0.20, 10.0, 0.20, 30.0, 60.0, 5400.0, "Moderate40_D90"},      // 90 min delay
+        //// ========== VARIABLE DELAY SCENARIOS (for time-to-treatment studies) ==========
+        //{0.20, 10.0, 0.20, 30.0, 60.0, 0.0,    "Moderate40_NoDelay"},  // Immediate treatment
+        //{0.20, 10.0, 0.20, 30.0, 60.0, 600.0,  "Moderate40_D10"},      // 10 min delay
+        //{0.20, 10.0, 0.20, 30.0, 60.0, 2700.0, "Moderate40_D45"},      // 45 min delay
+        //{0.20, 10.0, 0.20, 30.0, 60.0, 5400.0, "Moderate40_D90"},      // 90 min delay
     };
 
     // ========== FLUID RESUSCITATION PARAMETERS ==========

@@ -52,8 +52,15 @@ bool HemorrhageResuscitationAlgorithms::Execute()
       << "======================";
   m_Pulse->GetLogger()->Info(ss.str());
 
-  // Setup data requests
+  // Load post-hemorrhage state first (engine must be initialized before requests)
+  if (!m_Pulse->SerializeFromFile(m_PatientStateFile)) {
+      m_Reports.push_back("Failed to load patient state: " + m_PatientStateFile);
+      return false;
+  }
+
+  // Configure data requests
   auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
+  drm.Clear();
   drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
   drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
   drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::mL_Per_min);
@@ -65,7 +72,13 @@ bool HemorrhageResuscitationAlgorithms::Execute()
   drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
   drm.SetResultsFilename(m_csvFilename);
   drm.SetSamplesPerSecond(1.0);
-  
+
+  // First time advance — this will create the CSV header
+  if (!AdvanceAndTrackTime_s(1.0)) {
+      m_Reports.push_back("Failed to start tracking after initialization.");
+      return false;
+  }
+
   // Load post-hemorrhage state
   if (!m_Pulse->SerializeFromFile(m_PatientStateFile)) {
     m_Reports.push_back("Failed to load patient state: " + m_PatientStateFile);

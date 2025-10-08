@@ -28,16 +28,9 @@ bool InjuryProtocol::CreateHemorrhageState(
   double step_s,
   Logger& log)
 {
-    // Check if BOTH state file AND hemorrhage CSV exist
-    std::string hemorrhage_csv_check = outputStateFile;
-    hemorrhage_csv_check.replace(hemorrhage_csv_check.find(".json"), 5, "_hemorrhage.csv");
-
-    if (FileExists(outputStateFile) && FileExists(hemorrhage_csv_check)) {
-        log.Info(outputStateFile + " and " + hemorrhage_csv_check + " already exist. Skipping hemorrhage creation.");
+    if (FileExists(outputStateFile)) {
+        log.Info(outputStateFile + " already exists.");
         return true;
-    }
-    else if (FileExists(outputStateFile)) {
-        log.Info(outputStateFile + " exists but hemorrhage CSV missing. Recreating...");
     }
   
     std::stringstream ss;
@@ -60,15 +53,16 @@ bool InjuryProtocol::CreateHemorrhageState(
         return false;
     }
   
-    // Create engine and load baseline
+    // --- Create engine and load baseline ---
     auto pe = CreatePulseEngine(eModelType::HumanAdultWholeBody, &log);
     if (!pe->SerializeFromFile(initialPatientState)) {
         log.Error("Could not load initial state: " + initialPatientState);
         return false;
     }
-  
-    // Setup data requests to capture hemorrhage phase
+
+    // --- Setup data requests ---
     auto& drm = pe->GetEngineTracker()->GetDataRequestManager();
+    drm.Clear();
     drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
     drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
     drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::mL_Per_min);
@@ -79,15 +73,18 @@ bool InjuryProtocol::CreateHemorrhageState(
     drm.CreatePhysiologyDataRequest("TotalHemorrhageRate", VolumePerTimeUnit::mL_Per_s);
     drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
 
-    // Create hemorrhage-phase CSV file
     std::string hemorrhage_csv = outputStateFile;
     hemorrhage_csv.replace(hemorrhage_csv.find(".json"), 5, "_hemorrhage.csv");
     drm.SetResultsFilename(hemorrhage_csv);
     drm.SetSamplesPerSecond(1.0);
 
-    ss.str(""); ss.clear();
     log.Info("Hemorrhage phase data will be saved to: " + hemorrhage_csv);
-    pe->AdvanceModelTime();
+
+    // First advance writes CSV header and first line
+    if (!pe->AdvanceModelTime(step_s, TimeUnit::s)) {
+        log.Error("Failed to advance model time for initial data logging.");
+        return false;
+    }
 
     // Capture initial blood volume
     const double V0_mL = pe->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
