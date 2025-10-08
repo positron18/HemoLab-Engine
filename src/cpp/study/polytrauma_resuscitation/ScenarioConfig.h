@@ -5,6 +5,7 @@
 
 #include <string>
 #include <vector>
+class PhysiologyEngine;  // Forward declaration
 
 //--------------------------------------------------------------------------------------------------
 // Injury Configuration

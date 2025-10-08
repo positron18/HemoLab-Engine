@@ -4,7 +4,6 @@
 #pragma once
 
 #include "ScenarioConfig.h"
-class PhysiologyEngine;  // Forward declaration
 
 //--------------------------------------------------------------------------------------------------
 // InjuryProtocol - Applies injuries to create patient states

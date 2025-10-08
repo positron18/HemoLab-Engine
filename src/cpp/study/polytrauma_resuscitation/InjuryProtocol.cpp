@@ -21,6 +21,32 @@
 #include <sstream>
 #include <cmath>
 
+bool AdvanceAndTrackTime(PhysiologyEngine& engine, double time_s=-1)
+{
+  if (time_s <= 0)
+  {
+    if (!engine.AdvanceModelTime())  // Compute 1 time step
+      return false;
+
+    // Pull Track will pull data from the engine and append it to the file
+    engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
+  }
+  else
+  {
+    double dT_s = engine.GetTimeStep(TimeUnit::s);
+    int count = static_cast<int>(time_s / dT_s);
+    for (int i = 0; i < count; i++)
+    {
+      if (!engine.AdvanceModelTime())  // Compute 1 time step
+        return false;
+
+      // Pull Track will pull data from the engine and append it to the file
+      engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
+    }
+  }
+  return true;
+}
+
 bool InjuryProtocol::CreateHemorrhageState(
   const InjuryConfig& cfg,
   const std::string& outputStateFile,
@@ -76,11 +102,10 @@ bool InjuryProtocol::CreateHemorrhageState(
     std::string hemorrhage_csv = outputStateFile;
     hemorrhage_csv.replace(hemorrhage_csv.find(".json"), 5, "_hemorrhage.csv");
     drm.SetResultsFilename(hemorrhage_csv);
-    drm.SetSamplesPerSecond(1.0);
+    // drm.SetSamplesPerSecond(1.0); No effect at this time
 
     log.Info("Hemorrhage phase data will be saved to: " + hemorrhage_csv);
-    // First advance writes CSV header and first line
-    pe->AdvanceModelTime();
+    AdvanceAndTrackTime(*pe);
 
     // Capture initial blood volume
     const double V0_mL = pe->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
@@ -90,8 +115,7 @@ bool InjuryProtocol::CreateHemorrhageState(
     const double target2_mL = (1.0 - (cfg.phase1_loss_pct + cfg.phase2_loss_pct)) * V0_mL;
     const double phase1_rate_mL_per_min = (cfg.phase1_loss_pct * V0_mL) / cfg.phase1_duration_min;
     const double phase2_rate_mL_per_min = (cfg.phase2_loss_pct * V0_mL) / cfg.phase2_duration_min;
-  
-    ss.str(""); ss.clear();
+
     ss << "Creating hemorrhagic state:"
         << "\n  V0: " << V0_mL << " mL"
         << "\n  Phase 1: " << (cfg.phase1_loss_pct * 100) << "% over " << cfg.phase1_duration_min << " min"
@@ -100,7 +124,7 @@ bool InjuryProtocol::CreateHemorrhageState(
         << "\n  Phase 2: " << (cfg.phase2_loss_pct * 100) << "% over " << cfg.phase2_duration_min << " min"
         << "\n    Target: " << target2_mL << " mL"
         << "\n    Rate: " << phase2_rate_mL_per_min << " mL/min";
-    log.Info(ss.str());
+    log.Info(ss);
   
     // Set up hemorrhage action
     SEHemorrhage hemorrhage;
@@ -119,7 +143,7 @@ bool InjuryProtocol::CreateHemorrhageState(
         log.Error("Failed to stop hemorrhage for stabilization.");
         return false;
     }
-    if (!pe->AdvanceModelTime(cfg.stabilize_gap_s, TimeUnit::s)) {
+    if (!AdvanceAndTrackTime(*pe, cfg.stabilize_gap_s)) {
         log.Error("Failed to advance during stabilization.");
         return false;
     }
@@ -140,9 +164,8 @@ bool InjuryProtocol::CreateHemorrhageState(
     }
   
     const double map_mmHg = pe->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
-    ss.str(""); ss.clear();
     ss << "Hemorrhage complete. Current MAP: " << map_mmHg << " mmHg";
-    log.Info(ss.str());
+    log.Info(ss);
   
     // Delay period
     if (cfg.delay_before_resus_s > 0.0) {
@@ -151,7 +174,7 @@ bool InjuryProtocol::CreateHemorrhageState(
     double elapsed = 0.0;
     while (elapsed + 1e-9 < cfg.delay_before_resus_s) {
         const double dt = std::min(step_s, cfg.delay_before_resus_s - elapsed);
-        if (!pe->AdvanceModelTime(dt, TimeUnit::s)) {
+        if (!AdvanceAndTrackTime(*pe, dt)) {
         log.Error("Failed to advance during delay.");
         return false;
         }
@@ -159,12 +182,10 @@ bool InjuryProtocol::CreateHemorrhageState(
       
         if (static_cast<int>(elapsed) % 300 == 0) {  // Log every 5 minutes
         const double map = pe->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
-        ss.str(""); ss.clear();
         ss << "[Delay] Elapsed: " << static_cast<int>(elapsed) << " s | MAP: " << map << " mmHg";
-        log.Info(ss.str());
+        log.Info(ss);
         }
     }
-    ss.str(""); ss.clear();
     log.Info("Delay period complete.");
     }
   
@@ -173,7 +194,7 @@ bool InjuryProtocol::CreateHemorrhageState(
         log.Error("Failed to serialize state to: " + outputStateFile);
         return false;
     }
-    ss.str(""); ss.clear();
+
     log.Info("Hemorrhage state saved to: " + outputStateFile);
     return true;
 }
@@ -216,6 +237,10 @@ bool InjuryProtocol::RunHemorrhagePhase(
     double elapsed_s = 0.0;
 
     while (current_volume > target_volume_mL) {
+        if (!AdvanceAndTrackTime(pe, step_s)) {
+            log.Error(std::string(phase_label) + ": Failed to advance time.");
+            return false;
+        }
         // SAFEGUARD 3: Check for critical volume BEFORE advancing
         if (current_volume <= CRITICAL_VOLUME_ML) {
             // Stop hemorrhage immediately
@@ -232,7 +257,7 @@ bool InjuryProtocol::RunHemorrhagePhase(
             return true;  // Return success but with early termination
         }
 
-        if (!pe.AdvanceModelTime(step_s, TimeUnit::s)) {
+        if (!AdvanceAndTrackTime(pe, step_s)) {
             log.Error(std::string(phase_label) + ": Failed to advance time.");
             return false;
         }
@@ -262,10 +287,9 @@ bool InjuryProtocol::RunHemorrhagePhase(
             log.Warning(ss.str());
         }
 
-        ss.str(""); ss.clear();
         ss << "[" << phase_label << "] BV: " << current_volume << " mL ("
             << pct_of_initial << "% of V0)";
-        log.Info(ss.str());
+        log.Info(ss);
 
         // SAFEGUARD 5: Check for negative volume (shouldn't happen, but safety check)
         if (current_volume < 0.0) {

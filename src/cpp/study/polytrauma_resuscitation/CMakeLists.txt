@@ -25,11 +25,6 @@ add_library_ex(PolytraumaResuscitationEngine STATIC
     study/polytrauma_resuscitation
   NO_INSTALL
 )
-
-target_include_directories(PolytraumaResuscitationEngine
-  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-)
-
 set_target_properties(PolytraumaResuscitationEngine PROPERTIES
   FOLDER "Studies/PolytraumaResuscitation"
 )

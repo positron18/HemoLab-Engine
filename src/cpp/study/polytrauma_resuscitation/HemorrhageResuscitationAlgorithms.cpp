@@ -113,12 +113,11 @@ bool HemorrhageResuscitationAlgorithms::Execute()
     // Breadcrumb logging every 5 minutes
     if ((t % (5 * 60)) == 0) {
       const double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
-      std::stringstream ss;
       ss << "Status:\n"
          << "  MAP: " << map << " mmHg\n"
          << "  Time: " << (sim_time_s / 60.0) << " min";
-      m_Pulse->GetLogger()->Info(ss.str());
       m_Status.Info(m_BaseName + " @ " + pulse::cdm::to_string(sim_time_s / 60.0) + " min\n" + ss.str());
+      m_Pulse->GetLogger()->Info(ss);
     }
     
     if (!AdvanceAndTrackTime_s(step_s)) {
