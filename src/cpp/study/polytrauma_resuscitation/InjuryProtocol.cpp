@@ -1,0 +1,238 @@
+/* Distributed under the Apache License, Version 2.0.
+   See accompanying NOTICE file for details.*/
+
+#include "engine/PulseEngineThreadController.h"
+#include "InjuryProtocol.h"
+
+#include "cdm/engine/SEDataRequestManager.h"
+#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEEventManager.h"
+
+#include "cdm/patient/actions/SEHemorrhage.h"
+#include "cdm/system/physiology/SECardiovascularSystem.h"
+#include "cdm/properties/SEScalarVolume.h"
+#include "cdm/properties/SEScalarVolumePerTime.h"
+#include "cdm/properties/SEScalarPressure.h"
+#include "cdm/properties/SEScalarTime.h"
+#include "cdm/properties/SEScalarFrequency.h"
+#include "cdm/properties/SEScalarMass.h"
+#include "cdm/utils/FileUtils.h"
+
+#include <sstream>
+#include <cmath>
+
+bool InjuryProtocol::CreateHemorrhageState(
+  const InjuryConfig& cfg,
+  const std::string& outputStateFile,
+  const std::string& initialPatientState,
+  double step_s,
+  Logger& log)
+{
+    // Check if BOTH state file AND hemorrhage CSV exist
+    std::string hemorrhage_csv_check = outputStateFile;
+    hemorrhage_csv_check.replace(hemorrhage_csv_check.find(".json"), 5, "_hemorrhage.csv");
+
+    if (FileExists(outputStateFile) && FileExists(hemorrhage_csv_check)) {
+        log.Info(outputStateFile + " and " + hemorrhage_csv_check + " already exist. Skipping hemorrhage creation.");
+        return true;
+    }
+    else if (FileExists(outputStateFile)) {
+        log.Info(outputStateFile + " exists but hemorrhage CSV missing. Recreating...");
+    }
+  
+    std::stringstream ss;
+  
+    // Validate output path is writable
+    std::string parent_dir = outputStateFile.substr(0, outputStateFile.find_last_of("/\\"));
+    if (!parent_dir.empty() && !FileExists(parent_dir)) {
+        log.Error("Output directory does not exist: " + parent_dir);
+        return false;
+    }
+
+    // Validate inputs
+    if (cfg.phase1_loss_pct + cfg.phase2_loss_pct >= 0.60) {
+        log.Error("Total hemorrhage >= 60% of V0; refusing to create state.");
+        return false;
+    }
+  
+    if (step_s <= 0.0 || cfg.phase1_duration_min <= 0.0 || cfg.phase2_duration_min <= 0.0) {
+        log.Error("Invalid parameters: durations and step must be > 0.");
+        return false;
+    }
+  
+    // Create engine and load baseline
+    auto pe = CreatePulseEngine(eModelType::HumanAdultWholeBody, &log);
+    if (!pe->SerializeFromFile(initialPatientState)) {
+        log.Error("Could not load initial state: " + initialPatientState);
+        return false;
+    }
+  
+    // Setup data requests to capture hemorrhage phase
+    auto& drm = pe->GetEngineTracker()->GetDataRequestManager();
+    drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
+    drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
+    drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::mL_Per_min);
+    drm.CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
+    drm.CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
+    drm.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
+    drm.CreatePhysiologyDataRequest("HemoglobinContent", MassUnit::g);
+    drm.CreatePhysiologyDataRequest("TotalHemorrhageRate", VolumePerTimeUnit::mL_Per_s);
+    drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
+
+    // Create hemorrhage-phase CSV file
+    std::string hemorrhage_csv = outputStateFile;
+    hemorrhage_csv.replace(hemorrhage_csv.find(".json"), 5, "_hemorrhage.csv");
+    drm.SetResultsFilename(hemorrhage_csv);
+    drm.SetSamplesPerSecond(1.0);
+
+    ss.str(""); ss.clear();
+    log.Info("Hemorrhage phase data will be saved to: " + hemorrhage_csv);
+    pe->AdvanceModelTime();
+
+    // Capture initial blood volume
+    const double V0_mL = pe->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+  
+    // Compute targets and rates
+    const double target1_mL = (1.0 - cfg.phase1_loss_pct) * V0_mL;
+    const double target2_mL = (1.0 - (cfg.phase1_loss_pct + cfg.phase2_loss_pct)) * V0_mL;
+    const double phase1_rate_mL_per_min = (cfg.phase1_loss_pct * V0_mL) / cfg.phase1_duration_min;
+    const double phase2_rate_mL_per_min = (cfg.phase2_loss_pct * V0_mL) / cfg.phase2_duration_min;
+  
+    ss.str(""); ss.clear();
+    ss << "Creating hemorrhagic state:"
+        << "\n  V0: " << V0_mL << " mL"
+        << "\n  Phase 1: " << (cfg.phase1_loss_pct * 100) << "% over " << cfg.phase1_duration_min << " min"
+        << "\n    Target: " << target1_mL << " mL"
+        << "\n    Rate: " << phase1_rate_mL_per_min << " mL/min"
+        << "\n  Phase 2: " << (cfg.phase2_loss_pct * 100) << "% over " << cfg.phase2_duration_min << " min"
+        << "\n    Target: " << target2_mL << " mL"
+        << "\n    Rate: " << phase2_rate_mL_per_min << " mL/min";
+    log.Info(ss.str());
+  
+    // Set up hemorrhage action
+    SEHemorrhage hemorrhage;
+    hemorrhage.SetCompartment(eHemorrhage_Compartment::VenaCava);
+  
+    // Phase 1
+    if (!RunHemorrhagePhase(*pe, "Phase1", phase1_rate_mL_per_min, target1_mL, V0_mL, step_s, log)) {
+        log.Error("Phase 1 hemorrhage failed.");
+        return false;
+    }
+  
+    // Stabilization gap
+    if (cfg.stabilize_gap_s > 0.0) {
+    hemorrhage.GetFlowRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_min);
+    if (!pe->ProcessAction(hemorrhage)) {
+        log.Error("Failed to stop hemorrhage for stabilization.");
+        return false;
+    }
+    if (!pe->AdvanceModelTime(cfg.stabilize_gap_s, TimeUnit::s)) {
+        log.Error("Failed to advance during stabilization.");
+        return false;
+    }
+    log.Info("Stabilization gap complete.");
+    }
+  
+    // Phase 2
+    if (!RunHemorrhagePhase(*pe, "Phase2", phase2_rate_mL_per_min, target2_mL, V0_mL, step_s, log)) {
+        log.Error("Phase 2 hemorrhage failed.");
+        return false;
+    }
+  
+    // Stop hemorrhage
+    hemorrhage.GetFlowRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_min);
+    if (!pe->ProcessAction(hemorrhage)) {
+        log.Error("Failed to stop hemorrhage.");
+        return false;
+    }
+  
+    const double map_mmHg = pe->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+    ss.str(""); ss.clear();
+    ss << "Hemorrhage complete. Current MAP: " << map_mmHg << " mmHg";
+    log.Info(ss.str());
+  
+    // Delay period
+    if (cfg.delay_before_resus_s > 0.0) {
+    log.Info("Starting delay period: " + std::to_string(static_cast<int>(cfg.delay_before_resus_s)) + " s");
+    
+    double elapsed = 0.0;
+    while (elapsed + 1e-9 < cfg.delay_before_resus_s) {
+        const double dt = std::min(step_s, cfg.delay_before_resus_s - elapsed);
+        if (!pe->AdvanceModelTime(dt, TimeUnit::s)) {
+        log.Error("Failed to advance during delay.");
+        return false;
+        }
+        elapsed += dt;
+      
+        if (static_cast<int>(elapsed) % 300 == 0) {  // Log every 5 minutes
+        const double map = pe->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+        ss.str(""); ss.clear();
+        ss << "[Delay] Elapsed: " << static_cast<int>(elapsed) << " s | MAP: " << map << " mmHg";
+        log.Info(ss.str());
+        }
+    }
+    ss.str(""); ss.clear();
+    log.Info("Delay period complete.");
+    }
+  
+    // Save state
+    if (!pe->SerializeToFile(outputStateFile)) {
+        log.Error("Failed to serialize state to: " + outputStateFile);
+        return false;
+    }
+    ss.str(""); ss.clear();
+    log.Info("Hemorrhage state saved to: " + outputStateFile);
+    return true;
+}
+
+bool InjuryProtocol::RunHemorrhagePhase(
+    PhysiologyEngine& pe,
+    const char* phase_label,
+    double flow_rate_mL_per_min,
+    double target_volume_mL,
+    double initial_volume_mL,
+    double step_s,
+    Logger& log)
+{
+    std::stringstream ss;
+  
+    SEHemorrhage hemorrhage;
+    hemorrhage.SetCompartment(eHemorrhage_Compartment::VenaCava);
+    hemorrhage.GetFlowRate().SetValue(flow_rate_mL_per_min, VolumePerTimeUnit::mL_Per_min);
+  
+    if (!pe.ProcessAction(hemorrhage)) {
+    log.Error(std::string(phase_label) + ": Failed to set hemorrhage rate.");
+    return false;
+    }
+  
+    double current_volume = pe.GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+    const double max_duration_s = 7200.0;  // 2 hours max
+    double elapsed_s = 0.0;
+
+    while (current_volume > target_volume_mL) {
+    if (!pe.AdvanceModelTime(step_s, TimeUnit::s)) {
+        log.Error(std::string(phase_label) + ": Failed to advance time.");
+        return false;
+    }
+
+    elapsed_s += step_s;
+    if (elapsed_s > max_duration_s) {
+        ss.str(""); ss.clear();
+        ss << "[" << phase_label << "] TIMEOUT: Could not reach target volume in "
+            << max_duration_s << " s. Current: " << current_volume
+            << " mL, Target: " << target_volume_mL << " mL";
+        log.Error(ss.str());
+        return false;
+    }
+
+    current_volume = pe.GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+    const double pct_of_initial = (current_volume / initial_volume_mL) * 100.0;
+    
+    ss.str(""); ss.clear();
+    ss << "[" << phase_label << "] BV: " << current_volume << " mL (" << pct_of_initial << "% of V0)";
+    log.Info(ss.str());
+    }
+  
+    log.Info(std::string(phase_label) + " complete.");
+    return true;
+}
