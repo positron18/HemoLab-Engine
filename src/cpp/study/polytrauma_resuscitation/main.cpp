@@ -36,17 +36,17 @@ namespace ExperimentConfig {
 
         // ========== MILD HEMORRHAGE (20-30% total blood loss) ==========
         {0.10, 5.0,  0.10, 20.0, 60.0, 900.0,  "Mild20_ShortDelay"},   // 20% loss, 15 min delay
-        //{0.15, 10.0, 0.15, 30.0, 60.0, 1800.0, "Mild30_MedDelay"},     // 30% loss, 30 min delay
+        {0.15, 10.0, 0.15, 30.0, 60.0, 1800.0, "Mild30_MedDelay"},     // 30% loss, 30 min delay
 
-        //// ========== MODERATE HEMORRHAGE (30-40% total blood loss) ==========
+        // ========== MODERATE HEMORRHAGE (30-40% total blood loss) ==========
         //{0.15, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate35"},          // 35% loss
-        //{0.20, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate40"},          // 40% loss
-        //{0.20, 10.0, 0.20, 30.0, 60.0, 3600.0, "Moderate40_LongDelay"},// 40% loss, 60 min delay
+        {0.20, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate40"},          // 40% loss
+        {0.20, 10.0, 0.20, 30.0, 60.0, 3600.0, "Moderate40_LongDelay"},// 40% loss, 60 min delay
         //{0.20, 5.0,  0.20, 15.0, 30.0, 1800.0, "Moderate40_Fast"},     // 40% loss, rapid bleeding
 
         //// ========== SEVERE HEMORRHAGE (40-50% total blood loss) ==========
         //{0.20, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe45"},            // 45% loss
-        //{0.25, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe50"},            // 50% loss
+        {0.25, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe50"},            // 50% loss
         //{0.25, 10.0, 0.25, 30.0, 60.0, 900.0,  "Severe50_ShortDelay"}, // 50% loss, 15 min delay
         //{0.30, 10.0, 0.20, 30.0, 60.0, 1800.0, "Severe50_FrontLoaded"},// 50% loss, more in phase 1
         //{0.25, 5.0,  0.25, 15.0, 30.0, 1800.0, "Severe50_Rapid"},      // 50% loss, very fast
@@ -60,7 +60,7 @@ namespace ExperimentConfig {
         //{0.20, 10.0, 0.20, 30.0, 60.0, 0.0,    "Moderate40_NoDelay"},  // Immediate treatment
         //{0.20, 10.0, 0.20, 30.0, 60.0, 600.0,  "Moderate40_D10"},      // 10 min delay
         //{0.20, 10.0, 0.20, 30.0, 60.0, 2700.0, "Moderate40_D45"},      // 45 min delay
-        //{0.20, 10.0, 0.20, 30.0, 60.0, 5400.0, "Moderate40_D90"},      // 90 min delay
+        {0.20, 10.0, 0.20, 30.0, 60.0, 5400.0, "Moderate40_D90"},      // 90 min delay
     };
 
     // ========== FLUID RESUSCITATION PARAMETERS ==========
@@ -101,42 +101,42 @@ namespace ExperimentConfig {
         {{{"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 2000.0, 600.0}}, "MassiveTransfusionPlasmaLyte"},
         {{{"Ringers", 500.0, 180.0}, {"WholeBlood", 2000.0, 600.0}}, "MassiveTransfusionRingers"},
 
-        // ========== SEQUENTIAL PROTOCOLS (phased approach) ==========
-        // Initial crystalloid prime, then blood
-        {{{"Saline", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrime"},
-        {{{"PlasmaLyte", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrimePlasmaLyte"},
-        {{{"Ringers", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrimeRingers"},
+        //// ========== SEQUENTIAL PROTOCOLS (phased approach) ==========
+        //// Initial crystalloid prime, then blood
+        //{{{"Saline", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrime"},
+        //{{{"PlasmaLyte", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrimePlasmaLyte"},
+        //{{{"Ringers", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrimeRingers"},
 
-        // ========== CRYSTALLOID COMPARISON PROTOCOLS (same total volume) ==========
-        {{{"Saline", 1500.0, 600.0}}, "SalineOnly"},
-        {{{"PlasmaLyte", 1500.0, 600.0}}, "PlasmaLyteOnly"},
-        {{{"Ringers", 1500.0, 600.0}}, "RingersOnly"},
+        //// ========== CRYSTALLOID COMPARISON PROTOCOLS (same total volume) ==========
+        //{{{"Saline", 1500.0, 600.0}}, "SalineOnly"},
+        //{{{"PlasmaLyte", 1500.0, 600.0}}, "PlasmaLyteOnly"},
+        //{{{"Ringers", 1500.0, 600.0}}, "RingersOnly"},
 
-        // ========== MIXED CRYSTALLOID PROTOCOLS ==========
-        {{{"Saline", 500.0, 180.0}, {"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "MixedCrystalloid"},
-        {{{"Ringers", 500.0, 180.0}, {"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "MixedBalanced"},
+        //// ========== MIXED CRYSTALLOID PROTOCOLS ==========
+        //{{{"Saline", 500.0, 180.0}, {"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "MixedCrystalloid"},
+        //{{{"Ringers", 500.0, 180.0}, {"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "MixedBalanced"},
 
-        // ========== VARIABLE INFUSION RATE PROTOCOLS ==========
-        // Same volumes, different speeds
-        {{{"Saline", 1000.0, 600.0}, {"WholeBlood", 500.0, 600.0}}, "SlowInfusion"},  // 10 min each
-        {{{"Saline", 1000.0, 120.0}, {"WholeBlood", 500.0, 120.0}}, "RapidBolus"},    // 2 min each
-        {{{"PlasmaLyte", 1000.0, 900.0}, {"WholeBlood", 500.0, 900.0}}, "VerySlowInfusion"},  // 15 min each
+        //// ========== VARIABLE INFUSION RATE PROTOCOLS ==========
+        //// Same volumes, different speeds
+        //{{{"Saline", 1000.0, 600.0}, {"WholeBlood", 500.0, 600.0}}, "SlowInfusion"},  // 10 min each
+        //{{{"Saline", 1000.0, 120.0}, {"WholeBlood", 500.0, 120.0}}, "RapidBolus"},    // 2 min each
+        //{{{"PlasmaLyte", 1000.0, 900.0}, {"WholeBlood", 500.0, 900.0}}, "VerySlowInfusion"},  // 15 min each
 
-        // ========== VOLUME-VARIABLE PROTOCOLS (for dose-response studies) ==========
-        // Low volume
-        {{{"Saline", 500.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "LowVolume"},
-        {{{"PlasmaLyte", 500.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "LowVolumePlasmaLyte"},
+        //// ========== VOLUME-VARIABLE PROTOCOLS (for dose-response studies) ==========
+        //// Low volume
+        //{{{"Saline", 500.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "LowVolume"},
+        //{{{"PlasmaLyte", 500.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "LowVolumePlasmaLyte"},
 
-        // High volume
-        {{{"Saline", 2000.0, 600.0}, {"WholeBlood", 1000.0, 600.0}}, "HighVolume"},
-        {{{"PlasmaLyte", 2000.0, 600.0}, {"WholeBlood", 1000.0, 600.0}}, "HighVolumePlasmaLyte"},
+        //// High volume
+        //{{{"Saline", 2000.0, 600.0}, {"WholeBlood", 1000.0, 600.0}}, "HighVolume"},
+        //{{{"PlasmaLyte", 2000.0, 600.0}, {"WholeBlood", 1000.0, 600.0}}, "HighVolumePlasmaLyte"},
 
-        // Very high volume
-        {{{"Saline", 3000.0, 900.0}, {"WholeBlood", 1500.0, 900.0}}, "VeryHighVolume"},
+        //// Very high volume
+        //{{{"Saline", 3000.0, 900.0}, {"WholeBlood", 1500.0, 900.0}}, "VeryHighVolume"},
 
-        // ========== PERMISSIVE HYPOTENSION PROTOCOLS ==========
-        {{{"Ringers", 250.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "Permissive"},
-        {{{"PlasmaLyte", 250.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "PermissivePlasmaLyte"},
+        //// ========== PERMISSIVE HYPOTENSION PROTOCOLS ==========
+        //{{{"Ringers", 250.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "Permissive"},
+        //{{{"PlasmaLyte", 250.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "PermissivePlasmaLyte"},
 
         // ========== NO INITIAL FLUID (vasopressor-only baseline) ==========
         {{}, "NoFluid"},  // Empty - for testing pure vasopressor strategies
@@ -296,7 +296,15 @@ int main(int argc, char* argv[])
     //------------------------------------------------------------------------------------------------
     std::vector<std::string> hemorrhage_states;
     for (size_t i = 0; i < injuries.size(); ++i) {
-        std::string state_file = std::string(OUTPUT_DIR) + "/hemorrhage_state_" + std::to_string(i) + ".json";
+        // Generate descriptive filename from injury parameters
+        const auto& inj_params = INJURIES_TO_TEST[i];
+        std::stringstream ss;
+        ss << "hemorrhage_state_"
+           << "S" << static_cast<int>((inj_params.phase1_pct + inj_params.phase2_pct) * 100)  // Total severity
+           << "_D" << static_cast<int>(inj_params.delay_s / 60.0)  // Delay in minutes
+           << "_" << inj_params.label  // User-defined label
+           << ".json";
+        std::string state_file = std::string(OUTPUT_DIR) + "/" + ss.str();
 
         if (!InjuryProtocol::CreateHemorrhageState(
             injuries[i], state_file, INITIAL_PATIENT_STATE, SIMULATION_STEP_S, *ctrl.GetLogger()))

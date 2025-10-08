@@ -79,12 +79,8 @@ bool InjuryProtocol::CreateHemorrhageState(
     drm.SetSamplesPerSecond(1.0);
 
     log.Info("Hemorrhage phase data will be saved to: " + hemorrhage_csv);
-
     // First advance writes CSV header and first line
-    if (!pe->AdvanceModelTime(step_s, TimeUnit::s)) {
-        log.Error("Failed to advance model time for initial data logging.");
-        return false;
-    }
+    pe->AdvanceModelTime();
 
     // Capture initial blood volume
     const double V0_mL = pe->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
@@ -192,44 +188,95 @@ bool InjuryProtocol::RunHemorrhagePhase(
     Logger& log)
 {
     std::stringstream ss;
-  
+
+    // SAFEGUARD 1: Define minimum safe blood volume (typically 30-35% of V0)
+    const double MIN_SAFE_VOLUME_ML = initial_volume_mL * 0.35;  // 35% of initial volume
+    const double CRITICAL_VOLUME_ML = initial_volume_mL * 0.30;  // 30% absolute minimum
+
+    // SAFEGUARD 2: Validate target isn't too aggressive
+    if (target_volume_mL < MIN_SAFE_VOLUME_ML) {
+        ss << "[" << phase_label << "] WARNING: Target volume (" << target_volume_mL
+            << " mL) is below safe threshold (" << MIN_SAFE_VOLUME_ML << " mL). "
+            << "Adjusting target to safe minimum.";
+        log.Warning(ss.str());
+        target_volume_mL = MIN_SAFE_VOLUME_ML;
+    }
+
     SEHemorrhage hemorrhage;
     hemorrhage.SetCompartment(eHemorrhage_Compartment::VenaCava);
     hemorrhage.GetFlowRate().SetValue(flow_rate_mL_per_min, VolumePerTimeUnit::mL_Per_min);
-  
+
     if (!pe.ProcessAction(hemorrhage)) {
-    log.Error(std::string(phase_label) + ": Failed to set hemorrhage rate.");
-    return false;
+        log.Error(std::string(phase_label) + ": Failed to set hemorrhage rate.");
+        return false;
     }
-  
+
     double current_volume = pe.GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
     const double max_duration_s = 7200.0;  // 2 hours max
     double elapsed_s = 0.0;
 
     while (current_volume > target_volume_mL) {
-    if (!pe.AdvanceModelTime(step_s, TimeUnit::s)) {
-        log.Error(std::string(phase_label) + ": Failed to advance time.");
-        return false;
-    }
+        // SAFEGUARD 3: Check for critical volume BEFORE advancing
+        if (current_volume <= CRITICAL_VOLUME_ML) {
+            // Stop hemorrhage immediately
+            hemorrhage.GetFlowRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_min);
+            pe.ProcessAction(hemorrhage);
 
-    elapsed_s += step_s;
-    if (elapsed_s > max_duration_s) {
+            ss.str(""); ss.clear();
+            ss << "[" << phase_label << "] CRITICAL: Blood volume reached critical minimum ("
+                << CRITICAL_VOLUME_ML << " mL). Stopping hemorrhage early for patient safety."
+                << "\n  Current: " << current_volume << " mL"
+                << "\n  Target: " << target_volume_mL << " mL"
+                << "\n  Achieved: " << ((initial_volume_mL - current_volume) / initial_volume_mL * 100.0) << "% loss";
+            log.Warning(ss.str());
+            return true;  // Return success but with early termination
+        }
+
+        if (!pe.AdvanceModelTime(step_s, TimeUnit::s)) {
+            log.Error(std::string(phase_label) + ": Failed to advance time.");
+            return false;
+        }
+
+        elapsed_s += step_s;
+        if (elapsed_s > max_duration_s) {
+            ss.str(""); ss.clear();
+            ss << "[" << phase_label << "] TIMEOUT: Could not reach target volume in "
+                << max_duration_s << " s. Current: " << current_volume
+                << " mL, Target: " << target_volume_mL << " mL";
+            log.Error(ss.str());
+            return false;
+        }
+
+        current_volume = pe.GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+        const double pct_of_initial = (current_volume / initial_volume_mL) * 100.0;
+
+        // SAFEGUARD 4: Slow down hemorrhage rate as we approach critical levels
+        if (current_volume < MIN_SAFE_VOLUME_ML * 1.1) {  // Within 10% of safe minimum
+            double reduced_rate = flow_rate_mL_per_min * 0.5;  // Reduce rate by 50%
+            hemorrhage.GetFlowRate().SetValue(reduced_rate, VolumePerTimeUnit::mL_Per_min);
+            pe.ProcessAction(hemorrhage);
+
+            ss.str(""); ss.clear();
+            ss << "[" << phase_label << "] CAUTION: Approaching safe minimum. Reducing hemorrhage rate to "
+                << reduced_rate << " mL/min";
+            log.Warning(ss.str());
+        }
+
         ss.str(""); ss.clear();
-        ss << "[" << phase_label << "] TIMEOUT: Could not reach target volume in "
-            << max_duration_s << " s. Current: " << current_volume
-            << " mL, Target: " << target_volume_mL << " mL";
-        log.Error(ss.str());
-        return false;
+        ss << "[" << phase_label << "] BV: " << current_volume << " mL ("
+            << pct_of_initial << "% of V0)";
+        log.Info(ss.str());
+
+        // SAFEGUARD 5: Check for negative volume (shouldn't happen, but safety check)
+        if (current_volume < 0.0) {
+            hemorrhage.GetFlowRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_min);
+            pe.ProcessAction(hemorrhage);
+
+            log.Error(std::string(phase_label) + ": FATAL - Blood volume became negative! Stopping simulation.");
+            return false;
+        }
     }
 
-    current_volume = pe.GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
-    const double pct_of_initial = (current_volume / initial_volume_mL) * 100.0;
-    
-    ss.str(""); ss.clear();
-    ss << "[" << phase_label << "] BV: " << current_volume << " mL (" << pct_of_initial << "% of V0)";
-    log.Info(ss.str());
-    }
-  
     log.Info(std::string(phase_label) + " complete.");
     return true;
 }

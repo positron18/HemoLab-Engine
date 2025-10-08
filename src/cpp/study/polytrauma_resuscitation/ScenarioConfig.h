@@ -116,6 +116,6 @@ struct ScenarioConfig {
   std::vector<ConditionalBolusConfig> conditional_boluses;
   
   // Simulation parameters
-  int resuscitation_duration_hours = 6;
+  int resuscitation_duration_hours = 2;
   int timestep_s = 30;
 };
