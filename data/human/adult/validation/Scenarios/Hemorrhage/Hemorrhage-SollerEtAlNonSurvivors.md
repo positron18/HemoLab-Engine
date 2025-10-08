@@ -1,6 +1,6 @@
 \anchor HemorrhageSollerEtAlNonSurvivors
 @insert ./validation/scenarios/Hemorrhage/SollerEtAlNonSurvivors-Introduction.md
-## HemorrhageSollerEtAlNonSurvivors
+## Hemorrhage Soller Et Al NonSurvivors
 
 ### Description
 

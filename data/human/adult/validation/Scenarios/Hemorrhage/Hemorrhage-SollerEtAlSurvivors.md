@@ -1,12 +1,12 @@
 \anchor HemorrhageSollerEtAlSurvivors
 @insert ./validation/scenarios/Hemorrhage/SollerEtAlSurvivors-Introduction.md
-## HemorrhageSollerEtAlSurvivors
+## Hemorrhage Soller Et Al Survivors
 
 ### Description
 
 Replicating the experiment in Soller et al for the group of survivor swine. Swine were given a controlled bleed for 15 minutes at a rate of 24 ml/kg. The controlled bleed was stopped and a spleen injury was applied for an uncontrolled bleed. After 15 additional minutes, fluids were given (assuming saline) to maintain mAP at 65 mmHg (measured MAP was not 65 throughout study). Measurements were taken at 0 minutes (end of uncontrolled hemorrhage), 15 minutes, 60 minutes and 120 minutes. The amount of blood lost and the amount of fluid given was also recorded at these intervals allowing us to replicate the experiment. 
 
-[This is a link to Sollet, et al.](https://journals.lww.com/shockjournal/fulltext/2015/08001/Comparison_of_Noninvasive_pH_and_Blood_Lactate_as.14.aspx)
+[This is a link to Soller, et al.](https://journals.lww.com/shockjournal/fulltext/2015/08001/Comparison_of_Noninvasive_pH_and_Blood_Lactate_as.14.aspx)
 
 ### Segment Validation
 
