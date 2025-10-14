@@ -41,3 +41,16 @@ target_link_libraries(PolytraumaResuscitationDriver
 set_target_properties(PolytraumaResuscitationDriver PROPERTIES
   FOLDER "Studies/PolytraumaResuscitation"
 )
+
+# --- Injury Testing executable (Hemorrhage Only, No Resuscitation) ---
+add_executable_ex(InjuryTestingDriver
+  main_injury.cpp
+)
+
+target_link_libraries(InjuryTestingDriver
+  PRIVATE PolytraumaResuscitationEngine
+)
+
+set_target_properties(InjuryTestingDriver PROPERTIES
+  FOLDER "Studies/PolytraumaResuscitation"
+)
