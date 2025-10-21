@@ -99,10 +99,6 @@ bool Obj3Sim::Execute() {
     if (!m_Pulse->SerializeFromFile(INITIAL_STATE)) return false;
     ApplyParams();
     ConfigData();
-    AdvanceTime(*m_Pulse);
-    if (!m_Pulse->SerializeFromFile(INITIAL_STATE)) return false;
-    ApplyParams();
-    m_Pulse->AdvanceModelTime();
     
     if (!RunHem()) return false;
     if (!Mon()) return false;

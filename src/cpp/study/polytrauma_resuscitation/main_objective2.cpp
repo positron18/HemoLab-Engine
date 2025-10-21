@@ -90,10 +90,6 @@ bool Obj2Sim::Execute() {
     m_Pulse->GetLogger()->Info(ss.str());
     if (!m_Pulse->SerializeFromFile(INITIAL_STATE)) return false;
     ConfigData();
-    m_Pulse->AdvanceModelTime();
-    m_Pulse->GetEngineTracker()->TrackData(m_Pulse->GetSimulationTime(TimeUnit::s));
-    if (!m_Pulse->SerializeFromFile(INITIAL_STATE)) return false;
-    m_Pulse->AdvanceModelTime();
     m_BV0 = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
     m_MAP0 = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
     if (!RunHem()) return false;
@@ -128,14 +124,13 @@ void Obj2Sim::ConfigData() {
     drm.CreatePhysiologyDataRequest("BloodPH");
     drm.CreatePhysiologyDataRequest("BaseExcess", AmountPerVolumeUnit::mEq_Per_L);
 
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Potassium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Potassium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Sodium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Calcium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Chloride", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Glucose", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Lactate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
-    //drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Bicarbonate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Potassium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Sodium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Calcium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Chloride", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Glucose", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Lactate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+    drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Bicarbonate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
 
     drm.SetResultsFilename(m_csvFilename);
 }

@@ -606,16 +606,6 @@ public:
         // Configure data requests - comprehensive monitoring
         ConfigureDataRequests();
 
-        // Prime the CSV tracker
-        AdvanceAndTrackTime(*m_Pulse);
-
-        // Reload state and prime again
-        if (!m_Pulse->SerializeFromFile(InjuryTestConfig::INITIAL_PATIENT_STATE)) {
-            m_Reports.push_back("Failed to reload patient state");
-            return false;
-        }
-        m_Pulse->AdvanceModelTime();
-
         // Execute hemorrhage protocol
         if (!ExecuteHemorrhageProtocol()) {
             return false;
