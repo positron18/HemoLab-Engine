@@ -14,6 +14,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
 ## Pulse Integration (Current new feature set)
 
 - Software Architecture Improvements
+  - Update Eigen to 5.0.0
   - Automated Validation Updates
     - Improved organization for automated validation modules
     - Moved hemorrhage model validation to an automated validation module
@@ -29,6 +30,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Shifting default to 3 significant digits for values in validation tables
     - Add support for validating event and assessment values
   - Improved Batch Study Support
+    - Threaded execution of a set of scenarios supported in all API languages, check out a HowTo-RunScenarios file
     - Created Python based HowTo for running/analyzing large amounts of patients and insult/intervention combinations
     - Added examples and support for post processing log files
 
