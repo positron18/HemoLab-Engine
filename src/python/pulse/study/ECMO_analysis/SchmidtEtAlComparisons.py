@@ -167,6 +167,9 @@ def create_pump_flow_whisker_plots():
                     sim_positions = [idx * 3 + j * 12 + 1 for idx in range(len(sim_values))]
                     ax.plot(sim_positions, sim_values, 'ro-', 
                            markersize=6, linewidth=1.5, label=f'{location} - Sim' if j == 0 else '')
+        else:
+            print(f"Simulation results not found at {sim_results_path}. "
+                  "Run the ECMO automated validation to generate the CSV data.")
         
         # Formatting
         ax.set_ylabel(y_labels[metric], fontsize=12)
@@ -359,6 +362,9 @@ def create_sweep_gas_flow_whisker_plots():
             if sim_values is not None:
                 ax.plot(positions[:len(sim_values)], sim_values, 'ro-', 
                        markersize=6, linewidth=1.5)
+        else:
+            print(f"Simulation results not found at {sim_results_path}. "
+                  "Run the ECMO automated validation to generate the CSV data.")
         
         # Formatting
         ax.set_ylabel(y_labels[metric], fontsize=12)
