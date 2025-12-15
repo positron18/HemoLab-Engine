@@ -30,11 +30,8 @@ public:
     // When a stop is requested, AdvanceAndTrack will no longer advance and track.
     virtual void StopCheck() { }
 
-    bool AdvanceAndTrackTime_s(double time_s);
-
     Logger& m_Status; // Only used to pass status to controller log the as simulation is executing
     bool                              m_StopRequested = false;
-    double                            m_CurrentSampleTime_s = 0;
     std::string                       m_BaseName;
     std::string                       m_OutputsDir  = "";
     std::string                       m_csvFilename = "";

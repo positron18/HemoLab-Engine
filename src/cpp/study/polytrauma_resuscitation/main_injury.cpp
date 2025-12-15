@@ -5,7 +5,6 @@
 #include "InjuryProtocol.h"
 
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/system/physiology/SERespiratorySystem.h"
@@ -533,30 +532,6 @@ namespace InjuryTestConfig {
         return scenarios;
         }();
 }
-//==================================================================================================
-// Helper function for advancing time with tracking
-//==================================================================================================
-bool AdvanceAndTrackTime(PhysiologyEngine& engine, double time_s = -1)
-{
-    if (time_s <= 0)
-    {
-        if (!engine.AdvanceModelTime())
-            return false;
-        engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
-    }
-    else
-    {
-        double dT_s = engine.GetTimeStep(TimeUnit::s);
-        int count = static_cast<int>(time_s / dT_s);
-        for (int i = 0; i < count; i++)
-        {
-            if (!engine.AdvanceModelTime())
-                return false;
-            engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
-        }
-    }
-    return true;
-}
 
 //==================================================================================================
 // Hemorrhage Testing Simulation Class
@@ -597,14 +572,38 @@ public:
             << "==============================";
         m_Pulse->GetLogger()->Info(ss.str());
 
+        // Configure data requests - comprehensive monitoring
+        // Cardiovascular
+        SEDataRequestManager drm(m_Pulse->GetLogger());
+        drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
+        drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
+        drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
+        drm.CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("CentralVenousPressure", PressureUnit::mmHg);
+
+        // Hemorrhage tracking
+        drm.CreatePhysiologyDataRequest("TotalHemorrhageRate", VolumePerTimeUnit::mL_Per_s);
+        drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
+
+        // Oxygen/Perfusion
+        drm.CreatePhysiologyDataRequest("OxygenSaturation");
+        drm.CreatePhysiologyDataRequest("ArterialOxygenPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("ArterialCarbonDioxidePressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
+
+        // Blood chemistry
+        drm.CreatePhysiologyDataRequest("HemoglobinContent", MassUnit::g);
+        drm.CreatePhysiologyDataRequest("BloodPH");
+
+        drm.SetResultsFilename(m_csvFilename);
+
         // Load initial patient state
-        if (!m_Pulse->SerializeFromFile(InjuryTestConfig::INITIAL_PATIENT_STATE)) {
+        if (!m_Pulse->SerializeFromFile(InjuryTestConfig::INITIAL_PATIENT_STATE, &drm)) {
             m_Reports.push_back("Failed to load patient state");
             return false;
         }
-
-        // Configure data requests - comprehensive monitoring
-        ConfigureDataRequests();
 
         // Execute hemorrhage protocol
         if (!ExecuteHemorrhageProtocol()) {
@@ -637,36 +636,6 @@ protected:
     }
 
 private:
-    void ConfigureDataRequests()
-    {
-        auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
-        drm.Clear();
-
-        // Cardiovascular
-        drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
-        drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
-        drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
-        drm.CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
-        drm.CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
-        drm.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
-        drm.CreatePhysiologyDataRequest("CentralVenousPressure", PressureUnit::mmHg);
-
-        // Hemorrhage tracking
-        drm.CreatePhysiologyDataRequest("TotalHemorrhageRate", VolumePerTimeUnit::mL_Per_s);
-        drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
-
-        // Oxygen/Perfusion
-        drm.CreatePhysiologyDataRequest("OxygenSaturation");
-        drm.CreatePhysiologyDataRequest("ArterialOxygenPressure", PressureUnit::mmHg);
-        drm.CreatePhysiologyDataRequest("ArterialCarbonDioxidePressure", PressureUnit::mmHg);
-        drm.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
-
-        // Blood chemistry
-        drm.CreatePhysiologyDataRequest("HemoglobinContent", MassUnit::g);
-        drm.CreatePhysiologyDataRequest("BloodPH");
-
-        drm.SetResultsFilename(m_csvFilename);
-    }
 
     bool ExecuteHemorrhageProtocol()
     {
@@ -685,7 +654,7 @@ private:
             if (m_Scenario.stabilize_gap_s > 0.0) {
                 m_Pulse->GetLogger()->Info("Stabilization gap...");
                 StopHemorrhage();
-                if (!AdvanceAndTrackTime(*m_Pulse, m_Scenario.stabilize_gap_s)) {
+                if (!m_Pulse->AdvanceModelTime(m_Scenario.stabilize_gap_s, TimeUnit::s)) {
                     return false;
                 }
             }
@@ -731,7 +700,7 @@ private:
         int step_count = 0;
 
         while (current_volume > target_mL) {
-            if (!AdvanceAndTrackTime(*m_Pulse, InjuryTestConfig::SIMULATION_STEP_S)) {
+            if (!m_Pulse->AdvanceModelTime(InjuryTestConfig::SIMULATION_STEP_S, TimeUnit::s)) {
                 return false;
             }
 
@@ -772,7 +741,7 @@ private:
         int step_count = 0;
 
         while (!m_StopRequested && elapsed_s < InjuryTestConfig::MAX_SIMULATION_TIME_S) {
-            if (!AdvanceAndTrackTime(*m_Pulse, InjuryTestConfig::SIMULATION_STEP_S)) {
+            if (!m_Pulse->AdvanceModelTime(InjuryTestConfig::SIMULATION_STEP_S, TimeUnit::s)) {
                 return false;
             }
 

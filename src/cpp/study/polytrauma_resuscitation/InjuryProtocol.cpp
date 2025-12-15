@@ -5,7 +5,6 @@
 #include "InjuryProtocol.h"
 
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SEEventManager.h"
 
 #include "cdm/patient/actions/SEHemorrhage.h"
@@ -20,32 +19,6 @@
 
 #include <sstream>
 #include <cmath>
-
-bool AdvanceAndTrackTime(PhysiologyEngine& engine, double time_s=-1)
-{
-  if (time_s <= 0)
-  {
-    if (!engine.AdvanceModelTime())  // Compute 1 time step
-      return false;
-
-    // Pull Track will pull data from the engine and append it to the file
-    engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
-  }
-  else
-  {
-    double dT_s = engine.GetTimeStep(TimeUnit::s);
-    int count = static_cast<int>(time_s / dT_s);
-    for (int i = 0; i < count; i++)
-    {
-      if (!engine.AdvanceModelTime())  // Compute 1 time step
-        return false;
-
-      // Pull Track will pull data from the engine and append it to the file
-      engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
-    }
-  }
-  return true;
-}
 
 bool InjuryProtocol::CreateHemorrhageState(
   const InjuryConfig& cfg,
@@ -78,17 +51,15 @@ bool InjuryProtocol::CreateHemorrhageState(
         log.Error("Invalid parameters: durations and step must be > 0.");
         return false;
     }
-  
-    // --- Create engine and load baseline ---
+
+    // --- Create engine ---
     auto pe = CreatePulseEngine(eModelType::HumanAdultWholeBody, &log);
-    if (!pe->SerializeFromFile(initialPatientState)) {
-        log.Error("Could not load initial state: " + initialPatientState);
-        return false;
-    }
+    std::string hemorrhage_log = outputStateFile;
+    hemorrhage_log.replace(hemorrhage_log.find(".json"), 5, "_hemorrhage.log");
+    pe->GetLogger()->SetLogFile(hemorrhage_log);
 
     // --- Setup data requests ---
-    auto& drm = pe->GetEngineTracker()->GetDataRequestManager();
-    drm.Clear();
+    SEDataRequestManager drm(pe->GetLogger());
     drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
     drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
     drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::mL_Per_min);
@@ -103,9 +74,15 @@ bool InjuryProtocol::CreateHemorrhageState(
     hemorrhage_csv.replace(hemorrhage_csv.find(".json"), 5, "_hemorrhage.csv");
     drm.SetResultsFilename(hemorrhage_csv);
     // drm.SetSamplesPerSecond(1.0); No effect at this time
-
     log.Info("Hemorrhage phase data will be saved to: " + hemorrhage_csv);
-    AdvanceAndTrackTime(*pe);
+
+    // --- Load baseline ---
+    if (!pe->SerializeFromFile(initialPatientState, &drm)) {
+        log.Error("Could not load initial state: " + initialPatientState);
+        return false;
+    }
+
+    pe->AdvanceModelTime();
 
     // Capture initial blood volume
     const double V0_mL = pe->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
@@ -143,7 +120,7 @@ bool InjuryProtocol::CreateHemorrhageState(
         log.Error("Failed to stop hemorrhage for stabilization.");
         return false;
     }
-    if (!AdvanceAndTrackTime(*pe, cfg.stabilize_gap_s)) {
+    if (!pe->AdvanceModelTime(cfg.stabilize_gap_s, TimeUnit::s)) {
         log.Error("Failed to advance during stabilization.");
         return false;
     }
@@ -174,7 +151,7 @@ bool InjuryProtocol::CreateHemorrhageState(
     double elapsed = 0.0;
     while (elapsed + 1e-9 < cfg.delay_before_resus_s) {
         const double dt = std::min(step_s, cfg.delay_before_resus_s - elapsed);
-        if (!AdvanceAndTrackTime(*pe, dt)) {
+        if (!pe->AdvanceModelTime(dt, TimeUnit::s)) {
         log.Error("Failed to advance during delay.");
         return false;
         }
@@ -237,7 +214,7 @@ bool InjuryProtocol::RunHemorrhagePhase(
     double elapsed_s = 0.0;
 
     while (current_volume > target_volume_mL) {
-        if (!AdvanceAndTrackTime(pe, step_s)) {
+        if (!pe.AdvanceModelTime(step_s, TimeUnit::s)) {
             log.Error(std::string(phase_label) + ": Failed to advance time.");
             return false;
         }
@@ -257,7 +234,7 @@ bool InjuryProtocol::RunHemorrhagePhase(
             return true;  // Return success but with early termination
         }
 
-        if (!AdvanceAndTrackTime(pe, step_s)) {
+        if (!pe.AdvanceModelTime(step_s, TimeUnit::s)) {
             log.Error(std::string(phase_label) + ": Failed to advance time.");
             return false;
         }

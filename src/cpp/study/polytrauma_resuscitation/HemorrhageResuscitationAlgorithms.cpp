@@ -6,7 +6,6 @@
 #include "InjuryProtocol.h"
 
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/properties/SEScalarPressure.h"
@@ -52,15 +51,8 @@ bool HemorrhageResuscitationAlgorithms::Execute()
       << "======================";
   m_Pulse->GetLogger()->Info(ss.str());
 
-  // Load post-hemorrhage state first (engine must be initialized before requests)
-  if (!m_Pulse->SerializeFromFile(m_PatientStateFile)) {
-      m_Reports.push_back("Failed to load patient state: " + m_PatientStateFile);
-      return false;
-  }
-
   // Configure data requests
-  auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
-  drm.Clear();
+  SEDataRequestManager drm(m_Pulse->GetLogger());
   drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
   drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
   drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::mL_Per_min);
@@ -73,8 +65,14 @@ bool HemorrhageResuscitationAlgorithms::Execute()
   drm.SetResultsFilename(m_csvFilename);
   drm.SetSamplesPerSecond(1.0);
 
+  // Load post-hemorrhage state first (engine must be initialized before requests)
+  if (!m_Pulse->SerializeFromFile(m_PatientStateFile, &drm)) {
+      m_Reports.push_back("Failed to load patient state: " + m_PatientStateFile);
+      return false;
+  }
+
   // First time advance — this will create the CSV header
-  if (!AdvanceAndTrackTime_s(1.0)) {
+  if (!m_Pulse->AdvanceModelTime(1.0, TimeUnit::s)) {
       m_Reports.push_back("Failed to start tracking after initialization.");
       return false;
   }
@@ -120,7 +118,7 @@ bool HemorrhageResuscitationAlgorithms::Execute()
       m_Pulse->GetLogger()->Info(ss);
     }
     
-    if (!AdvanceAndTrackTime_s(step_s)) {
+    if (!m_Pulse->AdvanceModelTime(step_s, TimeUnit::s)) {
       m_Reports.push_back("AdvanceAndTrackTime_s failed.");
       return false;
     }

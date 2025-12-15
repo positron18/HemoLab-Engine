@@ -14,7 +14,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
 ## Pulse Integration (Current new feature set)
 
 - Software Architecture Improvements
-  - Update Eigen to 5.0.0
+  - Update Eigen to 5.0.1
   - Automated Validation Updates
     - Improved organization for automated validation modules
     - Moved hemorrhage model validation to an automated validation module
@@ -33,6 +33,10 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Threaded execution of a set of scenarios supported in all API languages, check out a HowTo-RunScenarios file
     - Created Python based HowTo for running/analyzing large amounts of patients and insult/intervention combinations
     - Added examples and support for post processing log files
+  - Automated C++ Data Request Tracking
+    - Users no longer need to track data themselves, tracking is now internal to the engine
+    - Refactored the C++ PhysiologyEngine interface to be consistent with Python/C#/Java
+      - Provide SEDataRequestManager on state loading and initialization
 
 - Physiology Model Improvements
     - Added clinical shunt and dead space outputs using blood gas values instead of fluid mechanics properties
@@ -46,6 +50,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Added mechanical ventilator alarm settings and associated events
     - Added an oscillating upper airway resistance pattern to the airway obstruction action for simulating secretions
     - Tweaked closed tension pneumothorax model to allow for full lung collapse during positive pressure ventilation
+    - Added an optional mechanical dead space volume setting to the mechanical ventilation action
 
 
 ## Pulse v4.3.1 (January 2025)

@@ -4,7 +4,6 @@
 #include "engine/PulseEngineThreadController.h"
 #include "Objective2Config.h"
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/patient/actions/SEHemorrhage.h"
@@ -29,7 +28,6 @@ public:
 protected:
     void StopCheck() override;
 private:
-    void ConfigData();
     bool RunHem();
     bool RunPhase(const char* lbl, double rate, double vol);
     bool Mon();
@@ -88,28 +86,7 @@ bool Obj2Sim::Execute() {
     std::stringstream ss;
     ss << "=== #" << m_Sc.scenario_id << " ===\\nTotal: " << (m_Sc.total_loss_pct*100) << "% | P1F: " << (m_Sc.phase1_fraction*100) << "%";
     m_Pulse->GetLogger()->Info(ss.str());
-    if (!m_Pulse->SerializeFromFile(INITIAL_STATE)) return false;
-    ConfigData();
-    m_BV0 = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
-    m_MAP0 = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
-    if (!RunHem()) return false;
-    if (!Mon()) return false;
-    Calc();
-    LogF();
-    return true;
-}
-
-void Obj2Sim::StopCheck() {
-    if (m_Pulse->GetEventManager().IsEventActive(eEvent::CardiovascularCollapse) ||
-        m_Pulse->GetEventManager().IsEventActive(eEvent::IrreversibleState)) {
-        m_StopRequested = true;
-        m_Reason = "Collapse";
-    }
-}
-
-void Obj2Sim::ConfigData() {
-    auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
-    drm.Clear();
+    SEDataRequestManager drm(m_Pulse->GetLogger());
     drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
     drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
     drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
@@ -133,6 +110,23 @@ void Obj2Sim::ConfigData() {
     drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Bicarbonate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
 
     drm.SetResultsFilename(m_csvFilename);
+
+    if (!m_Pulse->SerializeFromFile(INITIAL_STATE, &drm)) return false;
+    m_BV0 = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+    m_MAP0 = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+    if (!RunHem()) return false;
+    if (!Mon()) return false;
+    Calc();
+    LogF();
+    return true;
+}
+
+void Obj2Sim::StopCheck() {
+    if (m_Pulse->GetEventManager().IsEventActive(eEvent::CardiovascularCollapse) ||
+        m_Pulse->GetEventManager().IsEventActive(eEvent::IrreversibleState)) {
+        m_StopRequested = true;
+        m_Reason = "Collapse";
+    }
 }
 
 bool Obj2Sim::RunHem() {
@@ -154,7 +148,7 @@ bool Obj2Sim::RunPhase(const char* lbl, double rate, double vol) {
     hem.GetFlowRate().SetValue(rate, VolumePerTimeUnit::mL_Per_min);
     if (!m_Pulse->ProcessAction(hem)) return false;
     while (curr > tgt) {
-        if (!AdvanceAndTrackTime_s(SIM_STEP_S)) return false;
+        if (!m_Pulse->AdvanceModelTime(SIM_STEP_S, TimeUnit::s)) return false;
         curr = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
         double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
         double hr = m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min);
@@ -169,7 +163,7 @@ bool Obj2Sim::RunPhase(const char* lbl, double rate, double vol) {
 bool Obj2Sim::Mon() {
     double t = m_HemT;
     while (!m_StopRequested && t < MAX_TIME_S) {
-        if (!AdvanceAndTrackTime_s(SIM_STEP_S)) return false;
+        if (!m_Pulse->AdvanceModelTime(SIM_STEP_S, TimeUnit::s)) return false;
         t = m_Pulse->GetSimulationTime(TimeUnit::s);
         double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
         double hr = m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min);

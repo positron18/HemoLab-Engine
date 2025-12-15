@@ -399,8 +399,9 @@ message MechanicalVentilationData
   eSwitch                                   State                           = 2;/**<<@brief Turns action processing off and on*/
   ScalarVolumePerTimeData                   Flow                            = 3;/**<<@brief Flow produced */
   ScalarPressureData                        Pressure                        = 4;/**<<@brief Pressure produced */
-  repeated SubstanceFractionData            GasFraction                     = 5;/**<<@brief Break down of the gases in the equipment, fractions must add up to 1 */
-  repeated SubstanceConcentrationData       Aerosol                         = 6;/**<<@brief Break down of the aerosolized solid/liquid substances in the equipment. */
+  ScalarVolumeData                          MechanicalDeadSpaceVolume       = 5;/**<<@brief volume of gas rebreathed from the mechanical parts of the circuit */
+  repeated SubstanceFractionData            GasFraction                     = 6;/**<<@brief Break down of the gases in the equipment, fractions must add up to 1 */
+  repeated SubstanceConcentrationData       Aerosol                         = 7;/**<<@brief Break down of the aerosolized solid/liquid substances in the equipment */
 }
 
 /** @brief A 14-16G intravenous caninula is inserted into the second rib-space in the mid-clavcular line. The needle is advanced until air can be aspirated into a connecting syringe. The needle is withdrawn and the caninula is left to allow air flow out of the pleural space. This effectively converts the closed pneumothorax into an open pneumothorax. */

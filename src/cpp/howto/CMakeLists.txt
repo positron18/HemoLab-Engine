@@ -19,7 +19,7 @@ add_executable_ex(HowToDriver
   HowTo-CPR.cpp
   HowTo-CreateAPatient.cpp
   HowTo-Dehydration.cpp
-  HowTo-ECMO.cpp
+  HowTo-ExtracorporealMembraneOxygenationDevice.cpp
   HowTo-EngineUse.cpp
   HowTo-EnvironmentChange.cpp
   HowTo-Exercise.cpp

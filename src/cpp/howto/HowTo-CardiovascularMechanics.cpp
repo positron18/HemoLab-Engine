@@ -6,7 +6,7 @@
 
 // Include the various types you will be using in your code
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/system/physiology/SECardiovascularMechanics.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
@@ -32,37 +32,36 @@ void HowToCardiovascularMechanics()
 {
   // Create a Pulse Engine and load the standard patient
   std::unique_ptr<PhysiologyEngine> pe = CreatePulseEngine();
-  pe->GetLogger()->SetLogFile("./test_results/howto/HowTo_CardiovascularMechanics.cpp.log");
+  pe->GetLogger()->SetLogFile("./test_results/howto/HowTo_CardiovascularMechanics.cpp/HowTo_CardiovascularMechanics.log");
   pe->GetLogger()->Info("HowTo_CardiovascularMechanics");
 
-  // With this engine, you do not initialize it, its already ready to go at construction time
+  // Setup data requests to write to a csv file so we can plot data
+  SEDataRequestManager drMgr(pe->GetLogger());
+  drMgr.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
+  drMgr.CreatePhysiologyDataRequest("HeartStrokeVolume", VolumeUnit::mL);
+  drMgr.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
+  drMgr.CreatePhysiologyDataRequest("ArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("PulmonaryArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("CentralVenousPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("SystemicVascularResistance", PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+  drMgr.CreatePhysiologyDataRequest("PulmonaryVascularResistance", PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+  drMgr.SetResultsFilename("./test_results/howto/HowTo_CardiovascularMechanics.cpp/HowTo_CardiovascularMechanics.csv");
 
-  // You can load a previously saved state, but this is optional!
-  if (!pe->SerializeFromFile("./states/StandardMale@0s.json"))// Select patient
+  // With this engine, you do not initialize it, its already ready to go at construction time
+  if (!pe->SerializeFromFile("./states/StandardMale@0s.json", &drMgr))// Select patient
   {
     pe->GetLogger()->Error("Could not load state, check the error");
     return;
   }
 
-  // Setup data requests to write to a csv file so we can plot data
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("HeartStrokeVolume", VolumeUnit::mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("ArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("PulmonaryArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("CentralVenousPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("SystemicVascularResistance", PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("PulmonaryVascularResistance", PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-  pe->GetEngineTracker()->GetDataRequestManager().SetResultsFilename("./test_results/howto/HowTo_CardiovascularMechanics.cpp.csv");
-
   // Run for 60 seconds to establish baseline
   for (size_t i = 0; i < 6; i++)
   {
-    AdvanceAndTrackTime_s(10, *pe);
-    pe->GetEngineTracker()->LogRequestedValues();
+    pe->AdvanceModelTime(10, TimeUnit::s);
+    pe->GetDataRequestTracker().LogRequestedValues();
   }
 
   // Create a cardiovascular mechanics configuration
@@ -123,8 +122,8 @@ void HowToCardiovascularMechanics()
   // Run for 120 seconds to observe the effects of cardiovascular mechanics
   for (size_t i = 0; i < 12; i++)
   {
-    AdvanceAndTrackTime_s(10, *pe);
-    pe->GetEngineTracker()->LogRequestedValues();
+      pe->AdvanceModelTime(10, TimeUnit::s);
+    pe->GetDataRequestTracker().LogRequestedValues();
   }
 
   pe->GetLogger()->Info("Cardiovascular mechanics demonstration completed");

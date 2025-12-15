@@ -157,9 +157,6 @@ namespace pulse
     m_CarinaO2 = nullptr;
     m_LeftAlveoliO2 = nullptr;
     m_RightAlveoliO2 = nullptr;
-    // Mechanical Ventilation
-    m_MechanicalVentilationConnection = nullptr;
-    m_MechanicalVentilationAerosolConnection = nullptr;
     // Aerosol
     m_AerosolAirway = nullptr;
     m_AerosolCarina = nullptr;
@@ -208,8 +205,14 @@ namespace pulse
     m_RightNeedleToRightPleural = nullptr;
     m_LeftAlveoliToLeftPleuralConnection = nullptr;
     m_RightAlveoliToRightPleuralConnection = nullptr;
-    m_ConnectionToAirway = nullptr;
+
+    // Mechanical Ventilation
+    m_MechanicalVentilationConnection = nullptr;
+    m_MechanicalVentilationDeadSpace = nullptr;
+    m_MechanicalVentilationAerosolConnection = nullptr;
+    m_ConnectionToDeadSpace = nullptr;
     m_GroundToConnection = nullptr;
+
     // Substance
     m_Oversedation = nullptr;
 
@@ -469,9 +472,6 @@ namespace pulse
     m_RightAlveoli = m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightAlveoli);
     m_RightAlveoliO2 = m_RightAlveoli->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
 
-    //Mechanical Ventilation Compartments
-    m_MechanicalVentilationConnection = m_data.GetCompartments().GetGasCompartment(pulse::MechanicalVentilationCompartment::Connection);
-    m_MechanicalVentilationAerosolConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::MechanicalVentilationCompartment::Connection);
     // Paths
     m_RightPleuralToRespiratoryMuscle = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::RightPleuralToRespiratoryMuscle);
     m_LeftPleuralToRespiratoryMuscle = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::LeftPleuralToRespiratoryMuscle);
@@ -480,7 +480,12 @@ namespace pulse
     m_PharynxToCarina = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::PharynxToCarina);
     m_PharynxToEnvironment = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::PharynxToEnvironment);
     m_AirwayToStomach = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::AirwayToStomach);
-    m_ConnectionToAirway = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilationCircuit().GetPath(pulse::MechanicalVentilationPath::ConnectionToAirway);
+
+    //Mechanical Ventilation elements
+    m_MechanicalVentilationConnection = m_data.GetCompartments().GetGasCompartment(pulse::MechanicalVentilationCompartment::Connection);
+    m_MechanicalVentilationDeadSpace = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilationCircuit().GetNode(pulse::MechanicalVentilationNode::DeadSpace);
+    m_MechanicalVentilationAerosolConnection = m_data.GetCompartments().GetLiquidCompartment(pulse::MechanicalVentilationCompartment::Connection);
+    m_ConnectionToDeadSpace = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilationCircuit().GetPath(pulse::MechanicalVentilationPath::ConnectionToDeadSpace);
     m_GroundToConnection = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilationCircuit().GetPath(pulse::MechanicalVentilationPath::GroundToConnection);
 
     if (m_data.HasCardiovascular())
@@ -1167,7 +1172,7 @@ namespace pulse
       inflammationCoefficient *= 0.01;
       //Airway
       SIDECoeff = &m_data.GetSubstances().GetSizeIndependentDepositionEfficencyCoefficient(subQ->GetSubstance());// Once for each subQ
-      airwayDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolAirway->GetInFlow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetAirway();
+      airwayDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolAirway->GetInflow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetAirway();
       if (airwayDepositied_ug > subQ->GetMass(MassUnit::ug))
       {
         airwayDepositied_ug = subQ->GetMass(MassUnit::ug);
@@ -1179,7 +1184,7 @@ namespace pulse
       subQ->GetMassDeposited().Increment(airwayDepositied_ug, MassUnit::ug);
       //Carina
       subQ = m_AerosolCarina->GetSubstanceQuantities()[i];
-      carinaDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolCarina->GetInFlow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetCarina();
+      carinaDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolCarina->GetInflow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetCarina();
       if (carinaDepositied_ug > subQ->GetMass(MassUnit::ug))
       {
         carinaDepositied_ug = subQ->GetMass(MassUnit::ug);
@@ -1192,7 +1197,7 @@ namespace pulse
       carinaResistanceModifier += carinaTotalDepositied_ug*inflammationCoefficient;
       //Left DeadSpace
       subQ = m_AerosolLeftAnatomicDeadSpace->GetSubstanceQuantities()[i];
-      leftDeadSpaceDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolLeftAnatomicDeadSpace->GetInFlow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetDeadSpace();
+      leftDeadSpaceDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolLeftAnatomicDeadSpace->GetInflow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetDeadSpace();
       if (leftDeadSpaceDepositied_ug > subQ->GetMass(MassUnit::ug))
       {
         leftDeadSpaceDepositied_ug = subQ->GetMass(MassUnit::ug);
@@ -1205,7 +1210,7 @@ namespace pulse
       leftDeadSpaceResistanceModifier += leftDeadSpaceTotalDepositied_ug*inflammationCoefficient;
       //Left Alveoli
       subQ = m_AerosolLeftAlveoli->GetSubstanceQuantities()[i];
-      leftAlveoliDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolLeftAlveoli->GetInFlow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetAlveoli();
+      leftAlveoliDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolLeftAlveoli->GetInflow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetAlveoli();
       if (leftAlveoliDepositied_ug > subQ->GetMass(MassUnit::ug))
       {
         leftAlveoliDepositied_ug = subQ->GetMass(MassUnit::ug);
@@ -1218,7 +1223,7 @@ namespace pulse
       leftAlveoliResistanceModifier += leftAlveoliTotalDepositied_ug*inflammationCoefficient;
       //Right DeadSpace
       subQ = m_AerosolRightAnatomicDeadSpace->GetSubstanceQuantities()[i];
-      rightDeadSpaceDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolRightAnatomicDeadSpace->GetInFlow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetDeadSpace();
+      rightDeadSpaceDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolRightAnatomicDeadSpace->GetInflow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetDeadSpace();
       if (rightDeadSpaceDepositied_ug > subQ->GetMass(MassUnit::ug))
       {
         rightDeadSpaceDepositied_ug = subQ->GetMass(MassUnit::ug);
@@ -1231,7 +1236,7 @@ namespace pulse
       rightDeadSpaceResistanceModifier += rightDeadSpaceTotalDepositied_ug*inflammationCoefficient;
       //Right Alveoli
       subQ = m_AerosolRightAlveoli->GetSubstanceQuantities()[i];
-      rightAlveoliDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolRightAlveoli->GetInFlow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetAlveoli();
+      rightAlveoliDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL)*m_AerosolRightAlveoli->GetInflow(VolumePerTimeUnit::mL_Per_s)*m_data.GetTimeStep_s()*SIDECoeff->GetAlveoli();
       if (rightAlveoliDepositied_ug > subQ->GetMass(MassUnit::ug))
       {
         rightAlveoliDepositied_ug = subQ->GetMass(MassUnit::ug);
@@ -1308,6 +1313,17 @@ namespace pulse
       // You only get here if action is On
       m_data.SetAirwayMode(eAirwayMode::MechanicalVentilation);
 
+      //Set the deadspace volume ********************************************
+      if (mv.HasMechanicalDeadSpaceVolume())
+      {
+        m_MechanicalVentilationDeadSpace->GetNextVolume().Set(mv.GetMechanicalDeadSpaceVolume());
+      }
+      else
+      {
+        //Make sure this stays syncronized with the circuit setup default
+        m_MechanicalVentilationDeadSpace->GetNextVolume().SetValue(0.001, VolumeUnit::L);
+      }
+
       //Set the substance volume fractions ********************************************
       std::vector<SESubstanceFraction*> gasFractions = mv.GetGasFractions();
 
@@ -1368,19 +1384,19 @@ namespace pulse
       //Apply the instantaneous flow ********************************************
       if (mv.HasFlow())
       {
-        if (!m_ConnectionToAirway->HasNextFlowSource())
+        if (!m_ConnectionToDeadSpace->HasNextFlowSource())
         {
-          m_ConnectionToAirway->GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::L_Per_s);
+          m_ConnectionToDeadSpace->GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::L_Per_s);
           stateChange = true;
         }
-        m_ConnectionToAirway->GetNextFlowSource().Set(mv.GetFlow());
+        m_ConnectionToDeadSpace->GetNextFlowSource().Set(mv.GetFlow());
       }
       else
       {
         //If there's no flow specified, we need to remove the flow source
-        if (m_ConnectionToAirway->HasNextFlowSource())
+        if (m_ConnectionToDeadSpace->HasNextFlowSource())
         {
-          m_ConnectionToAirway->RemoveFlowSource();
+          m_ConnectionToDeadSpace->RemoveFlowSource();
           stateChange = true;
         }
       }
@@ -1406,9 +1422,9 @@ namespace pulse
     {
       // Was just turned off
       m_data.SetAirwayMode(eAirwayMode::Free);
-      if (m_ConnectionToAirway->HasNextFlowSource())
+      if (m_ConnectionToDeadSpace->HasNextFlowSource())
       {
-        m_ConnectionToAirway->GetNextFlowSource().Invalidate();
+        m_ConnectionToDeadSpace->GetNextFlowSource().Invalidate();
         m_data.GetCircuits().GetRespiratoryAndMechanicalVentilationCircuit().StateChange();
       }
     }
@@ -1865,7 +1881,6 @@ namespace pulse
       }
     }
 
-    double pi = 3.14159265359;
     if (m_BreathingCycleTime_s >= ResidueFractionTimeStart_s)
     {
       m_DriverPressure_cmH2O = 0.0;
@@ -1873,7 +1888,7 @@ namespace pulse
     else if (m_BreathingCycleTime_s >= ExpiratoryReleaseTimeStart_s)
     {
       double segmentTime_s = ResidueFractionTimeStart_s - ExpiratoryReleaseTimeStart_s;
-      m_DriverPressure_cmH2O = m_PeakExpiratoryPressure_cmH2O * sin(pi / 2.0 * (m_BreathingCycleTime_s + segmentTime_s - ExpiratoryReleaseTimeStart_s) / segmentTime_s);
+      m_DriverPressure_cmH2O = m_PeakExpiratoryPressure_cmH2O * sin(M_PI / 2.0 * (m_BreathingCycleTime_s + segmentTime_s - ExpiratoryReleaseTimeStart_s) / segmentTime_s);
     }
     else if (m_BreathingCycleTime_s >= ExpiratoryHoldTimeStart_s)
     {
@@ -1882,7 +1897,7 @@ namespace pulse
     else if (m_BreathingCycleTime_s >= ExpiratoryRiseTimeStart_s)
     {
       double segmentTime_s = ExpiratoryHoldTimeStart_s - ExpiratoryRiseTimeStart_s;
-      m_DriverPressure_cmH2O = m_PeakExpiratoryPressure_cmH2O * sin(pi / 2.0 * (m_BreathingCycleTime_s - ExpiratoryRiseTimeStart_s) / segmentTime_s);
+      m_DriverPressure_cmH2O = m_PeakExpiratoryPressure_cmH2O * sin(M_PI / 2.0 * (m_BreathingCycleTime_s - ExpiratoryRiseTimeStart_s) / segmentTime_s);
     }
     else if (m_BreathingCycleTime_s >= InspiratoryToExpiratoryPauseTimeStart_s)
     {
@@ -1891,7 +1906,7 @@ namespace pulse
     else if (m_BreathingCycleTime_s >= InspiratoryReleaseTimeStart_s)
     {
       double segmentTime_s = InspiratoryToExpiratoryPauseTimeStart_s - InspiratoryReleaseTimeStart_s;
-      m_DriverPressure_cmH2O = m_PeakInspiratoryPressure_cmH2O * sin(pi / 2.0 * (m_BreathingCycleTime_s + segmentTime_s - InspiratoryReleaseTimeStart_s) / segmentTime_s);
+      m_DriverPressure_cmH2O = m_PeakInspiratoryPressure_cmH2O * sin(M_PI / 2.0 * (m_BreathingCycleTime_s + segmentTime_s - InspiratoryReleaseTimeStart_s) / segmentTime_s);
     }
     else if (m_BreathingCycleTime_s >= InspiratoryHoldTimeStart_s)
     {
@@ -1899,7 +1914,7 @@ namespace pulse
     }
     else //(m_BreathingCycleTime_s >= InspiratoryRiseTimeStart_s)
     {
-      m_DriverPressure_cmH2O = m_PeakInspiratoryPressure_cmH2O * sin(pi / 2.0 * m_BreathingCycleTime_s / InspiratoryHoldTimeStart_s);
+      m_DriverPressure_cmH2O = m_PeakInspiratoryPressure_cmH2O * sin(M_PI / 2.0 * m_BreathingCycleTime_s / InspiratoryHoldTimeStart_s);
     }
 
     if (!m_PatientActions->HasConsciousRespiration() && !HasActiveMechanics())

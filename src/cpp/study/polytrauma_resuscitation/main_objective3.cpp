@@ -4,7 +4,6 @@
 #include "engine/PulseEngineThreadController.h"
 #include "Objective3Config.h"
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/patient/actions/SEHemorrhage.h"
@@ -22,8 +21,6 @@ constexpr const char* INITIAL_STATE = "./states/StandardMale@0s.json";
 constexpr double SIM_STEP_S = 30.0;
 constexpr double MAX_TIME_S = 14400.0;
 
-bool AdvanceTime(PhysiologyEngine& eng, double t_s = -1);
-
 class Obj3Sim : public PulseEngineThreadController::Simulation {
 public:
     Obj3Sim(const Objective3::eFASTSample& smp, const std::string& dir, Logger& log);
@@ -31,7 +28,6 @@ public:
 protected:
     void StopCheck() override;
 private:
-    void ConfigData();
     void ApplyParams();
     bool RunHem();
     bool Mon();
@@ -46,42 +42,28 @@ int main(int argc, char* argv[]) {
         std::cerr << "Cannot create: " << OUTPUT_DIR << std::endl;
         return 1;
     }
-    
+
     PulseEngineThreadController ctrl(std::string(OUTPUT_DIR) + "/Objective3.log");
     ctrl.GetLogger()->LogToConsole(true);
     ctrl.GetLogger()->Info("==========================================");
     ctrl.GetLogger()->Info("OBJECTIVE 3: SENSITIVITY ANALYSIS (eFAST)");
     ctrl.GetLogger()->Info("==========================================");
-    
+
     auto samples = Objective3::GenerateeFASTSamples();
     Objective3::SaveSampleManifest(samples, std::string(OUTPUT_DIR) + "/manifest.csv");
-    
+
     ctrl.GetLogger()->Info("Generated " + std::to_string(samples.size()) + " eFAST samples");
     ctrl.GetLogger()->Info("Fixed injury: 40% total (20% + 20% bi-phasic)");
-    
+
     std::vector<PulseEngineThreadController::Simulation*> sims;
     for (const auto& smp : samples) {
         sims.push_back(new Obj3Sim(smp, OUTPUT_DIR, *ctrl.GetLogger()));
     }
-    
+
     ctrl.GetLogger()->Info("Starting " + std::to_string(sims.size()) + " simulations...");
     ctrl.Run(sims);
     ctrl.GetLogger()->Info("Complete. Post-process CSVs to compute Sobol indices.");
     return 0;
-}
-
-bool AdvanceTime(PhysiologyEngine& eng, double t_s) {
-    if (t_s <= 0) {
-        if (!eng.AdvanceModelTime()) return false;
-        eng.GetEngineTracker()->TrackData(eng.GetSimulationTime(TimeUnit::s));
-    } else {
-        double dT = eng.GetTimeStep(TimeUnit::s);
-        for (int i = 0; i < static_cast<int>(t_s/dT); i++) {
-            if (!eng.AdvanceModelTime()) return false;
-            eng.GetEngineTracker()->TrackData(eng.GetSimulationTime(TimeUnit::s));
-        }
-    }
-    return true;
 }
 
 Obj3Sim::Obj3Sim(const Objective3::eFASTSample& smp, const std::string& dir, Logger& log)
@@ -95,26 +77,8 @@ bool Obj3Sim::Execute() {
     m_Pulse = CreatePulseEngine();
     m_Pulse->GetLogger()->LogToConsole(false);
     m_Pulse->GetLogger()->SetLogFile(m_logFilename);
-    
-    if (!m_Pulse->SerializeFromFile(INITIAL_STATE)) return false;
-    ApplyParams();
-    ConfigData();
-    
-    if (!RunHem()) return false;
-    if (!Mon()) return false;
-    return true;
-}
 
-void Obj3Sim::StopCheck() {
-    if (m_Pulse->GetEventManager().IsEventActive(eEvent::CardiovascularCollapse) ||
-        m_Pulse->GetEventManager().IsEventActive(eEvent::IrreversibleState)) {
-        m_StopRequested = true;
-    }
-}
-
-void Obj3Sim::ConfigData() {
-    auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
-    drm.Clear();
+    SEDataRequestManager drm(m_Pulse->GetLogger());
     drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
     drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
     drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
@@ -139,6 +103,20 @@ void Obj3Sim::ConfigData() {
     drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Lactate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
     drm.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Bicarbonate", "Molarity", AmountPerVolumeUnit::mEq_Per_L);
     drm.SetResultsFilename(m_csvFilename);
+    
+    if (!m_Pulse->SerializeFromFile(INITIAL_STATE, &drm)) return false;
+    ApplyParams();
+    
+    if (!RunHem()) return false;
+    if (!Mon()) return false;
+    return true;
+}
+
+void Obj3Sim::StopCheck() {
+    if (m_Pulse->GetEventManager().IsEventActive(eEvent::CardiovascularCollapse) ||
+        m_Pulse->GetEventManager().IsEventActive(eEvent::IrreversibleState)) {
+        m_StopRequested = true;
+    }
 }
 
 void Obj3Sim::ApplyParams() {
@@ -161,7 +139,7 @@ bool Obj3Sim::RunHem() {
     
     double curr = bv0;
     while (curr > p1_tgt) {
-        if (!AdvanceTime(*m_Pulse, SIM_STEP_S)) return false;
+        if (!m_Pulse->AdvanceModelTime(SIM_STEP_S, TimeUnit::s)) return false;
         curr = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
         if (m_StopRequested) return true;
     }
@@ -174,7 +152,7 @@ bool Obj3Sim::RunHem() {
     if (!m_Pulse->ProcessAction(hem)) return false;
     
     while (curr > p2_tgt) {
-        if (!AdvanceTime(*m_Pulse, SIM_STEP_S)) return false;
+        if (!m_Pulse->AdvanceModelTime(SIM_STEP_S, TimeUnit::s)) return false;
         curr = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
         if (m_StopRequested) return true;
     }
@@ -187,7 +165,7 @@ bool Obj3Sim::RunHem() {
 bool Obj3Sim::Mon() {
     double t = m_Pulse->GetSimulationTime(TimeUnit::s);
     while (!m_StopRequested && t < MAX_TIME_S) {
-        if (!AdvanceTime(*m_Pulse, SIM_STEP_S)) return false;
+        if (!m_Pulse->AdvanceModelTime(SIM_STEP_S, TimeUnit::s)) return false;
         t = m_Pulse->GetSimulationTime(TimeUnit::s);
         double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
         if (map < 65.0 && m_TDec < 0) m_TDec = t;

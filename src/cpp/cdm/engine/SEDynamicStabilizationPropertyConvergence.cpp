@@ -4,7 +4,7 @@
 #include "cdm/CommonDefs.h"
 #include "cdm/engine/SEDynamicStabilizationPropertyConvergence.h"
 #include "cdm/engine/SEDataRequest.h"
-#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/properties/SEScalar.h"
 #include "cdm/utils/GeneralMath.h"
 
@@ -48,13 +48,7 @@ bool SEDynamicStabilizationPropertyConvergence::Test(double time_s)
   return false;
 }
 
-
-void SEDynamicStabilizationPropertyConvergence::TrackScalar(const SEScalar& s) 
-{ 
-  m_DataRequestScalar->SetScalarRequest(s, m_DataRequest); 
+SEDataRequestScalar& SEDynamicStabilizationPropertyConvergence::GetDataRequestScalar()
+{
+  return *m_DataRequestScalar;
 }
-SEDataRequestScalar& SEDynamicStabilizationPropertyConvergence::GetDataRequestScalar() 
-{ 
-  return *m_DataRequestScalar; 
-}
-

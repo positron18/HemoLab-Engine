@@ -3,45 +3,13 @@
 
 #include "PulseEngineThreadController.h"
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/properties/SEScalarTime.h"
 #include "cdm/utils/TimingProfile.h"
 
 PulseEngineThreadController::Simulation::Simulation(Logger& status) : m_Status(status)
 {
 
-}
-
-bool PulseEngineThreadController::Simulation::AdvanceAndTrackTime_s(double time_s)
-{
-  if (m_StopRequested)
-    return false;
-
-  double dT_s = m_Pulse->GetTimeStep(TimeUnit::s);
-  int count = static_cast<int>(time_s / dT_s);
-
-  double sampleTime_s = m_Pulse->GetEngineTracker()->GetDataRequestManager().GetSamplesPerSecond();
-  if (sampleTime_s != 0)
-    sampleTime_s = 1 / sampleTime_s;
-
-  for (int i = 0; i < count; i++)
-  {
-    if (!m_Pulse->AdvanceModelTime())  // Compute 1 time step
-      return false;
-
-    // Pull Track will pull data from the engine and append it to the file
-    m_CurrentSampleTime_s += dT_s;
-    if (m_CurrentSampleTime_s >= sampleTime_s)
-    {
-      m_CurrentSampleTime_s = 0;
-      m_Pulse->GetEngineTracker()->TrackData(m_Pulse->GetSimulationTime(TimeUnit::s));
-    }
-
-    StopCheck();
-    if (m_StopRequested)
-      return false;
-  }
-  return true;
 }
 
 bool PulseEngineThreadController::Run(const std::vector<Simulation*>& simulations)
