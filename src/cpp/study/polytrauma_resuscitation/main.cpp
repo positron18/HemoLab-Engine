@@ -20,8 +20,46 @@
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/utils/FileUtils.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <sstream>
 #include <iomanip>
+#include <filesystem>
+
+// Robust path resolution - works from anywhere
+std::string ResolvePulseDataPath(const std::string& relativePath) {
+    namespace fs = std::filesystem;
+    
+    // Strategy 1: Try current working directory (for Visual Studio debugging)
+    fs::path path1 = fs::current_path() / fs::path(relativePath);
+    if (fs::exists(path1)) {
+        return path1.string();
+    }
+    
+    // Strategy 2: Try relative to executable location
+    // (This works when running from command line)
+    #ifdef _WIN32
+        char exePath[MAX_PATH];
+        GetModuleFileNameA(NULL, exePath, MAX_PATH);
+        fs::path exeDir = fs::path(exePath).parent_path();
+        fs::path path2 = exeDir / fs::path(relativePath);
+        if (fs::exists(path2)) {
+            return path2.string();
+        }
+    #endif
+    
+    // Strategy 3: Try known install location (hardcoded fallback)
+    fs::path installBase("C:/A_ResearchLocal_Git/kitware-pulse-engine-build/install/bin");
+    fs::path path3 = installBase / fs::path(relativePath);
+    if (fs::exists(path3)) {
+        return path3.string();
+    }
+    
+    // If nothing works, return the original relative path and let it fail with error message
+    return relativePath;
+}
 
 //==================================================================================================
 // HEMORRHAGE INJURY TESTING CONFIGURATION
@@ -33,14 +71,14 @@ namespace InjuryTestConfig {
     // Output paths
     constexpr const char* OUTPUT_DIR = "./test_results/studies/polytrauma_resuscitation/injury_testing";
     
-    // VALIDATION PATIENT STATES - Change which group to run here:
-    constexpr const char* GROUP1_STATE = "./states/validation_profiles/Group1_NoResus@0s.json";
-    constexpr const char* GROUP2_STATE = "./states/validation_profiles/Group2_Crystalloid@0s.json";
-    constexpr const char* GROUP3_STATE = "./states/validation_profiles/Group3_RBC@0s.json";
-    constexpr const char* Soldier_STATE = "./states/Soldier@0s.json";
+    // VALIDATION PATIENT STATES - Simple relative paths (resolved at runtime)
+    constexpr const char* GROUP1_STATE = "states/validation_profiles/Group1_NoResus@0s.json";
+    constexpr const char* GROUP2_STATE = "states/validation_profiles/Group2_Crystalloid@0s.json";
+    constexpr const char* GROUP3_STATE = "states/validation_profiles/Group3_RBC@0s.json";
+    constexpr const char* Soldier_STATE = "states/Soldier@0s.json";
 
     // >>> CHANGE THIS TO RUN A DIFFERENT GROUP <<<
-    constexpr const char* DEFAULT_PATIENT_STATE = GROUP1_STATE;
+    constexpr const char* DEFAULT_PATIENT_STATE = Soldier_STATE;  // <-- Use GROUP1, GROUP2, GROUP3, or Soldier_STATE
 
     constexpr double SIMULATION_STEP_S = 30.0;
 
@@ -519,7 +557,7 @@ int main(int argc, char* argv[])
                 std::cout << "  --help, -h              Show this help message" << std::endl;
                 std::cout << std::endl;
                 std::cout << "Example:" << std::endl;
-                std::cout << "  HemorrhageValidationDriver --patient-state ./states/swine_validation/Group1_NoResus@0s.json" << std::endl;
+                std::cout << "  HemorrhageValidationDriver --patient-state states/validation_profiles/Group1_NoResus@0s.json" << std::endl;
                 return 0;
             }
             else if (arg == "--patient-state" && i + 1 < argc) {
@@ -533,6 +571,18 @@ int main(int argc, char* argv[])
         }
     }
 
+    // Resolve the patient state file path (makes it work from anywhere)
+    std::string resolvedPath = ResolvePulseDataPath(patientStateFile);
+    
+    // Verify the file exists
+    if (!std::filesystem::exists(resolvedPath)) {
+        std::cerr << "ERROR: Patient state file not found!" << std::endl;
+        std::cerr << "  Looking for: " << patientStateFile << std::endl;
+        std::cerr << "  Resolved to: " << resolvedPath << std::endl;
+        std::cerr << "  Current working directory: " << std::filesystem::current_path() << std::endl;
+        return 1;
+    }
+
     // Create output directory
     if (!CreatePath(OUTPUT_DIR)) {
         std::cerr << "Unable to create output directory: " << OUTPUT_DIR << std::endl;
@@ -544,14 +594,14 @@ int main(int argc, char* argv[])
 
     ctrl.GetLogger()->Info("=================================================");
     ctrl.GetLogger()->Info("HEMORRHAGE VALIDATION - NO RESUSCITATION");
-    ctrl.GetLogger()->Info("Patient state: " + patientStateFile);
+    ctrl.GetLogger()->Info("Patient state: " + resolvedPath);
     ctrl.GetLogger()->Info("Testing " + std::to_string(SCENARIOS.size()) + " scenario(s)");
     ctrl.GetLogger()->Info("=================================================");
 
-    // Create simulations
+    // Create simulations with resolved path
     std::vector<PulseEngineThreadController::Simulation*> sims;
     for (const auto& scenario : SCENARIOS) {
-        sims.push_back(new HemorrhageTestSimulation(scenario, OUTPUT_DIR, patientStateFile, *ctrl.GetLogger()));
+        sims.push_back(new HemorrhageTestSimulation(scenario, OUTPUT_DIR, resolvedPath, *ctrl.GetLogger()));
     }
 
     // Run all simulations

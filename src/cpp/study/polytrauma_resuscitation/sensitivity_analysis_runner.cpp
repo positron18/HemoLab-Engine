@@ -14,7 +14,7 @@
 #include "engine/CommonDefs.h"
 
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/system/physiology/SERespiratorySystem.h"
@@ -246,7 +246,8 @@ private:
 
     void ConfigureDataRequests()
     {
-        auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
+        // Create a separate data request manager
+        SEDataRequestManager drm(m_Pulse->GetLogger());
         drm.Clear();
 
         // Cardiovascular
@@ -263,6 +264,9 @@ private:
         drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
 
         drm.SetResultsFilename(m_csvFilename);
+        
+        // Setup the tracker with our data requests
+        m_Pulse->GetDataRequestTracker().SetupDataRequests(drm);
     }
 
     bool ExecuteHemorrhageProtocol()
@@ -312,7 +316,7 @@ private:
             if (!m_Pulse->AdvanceModelTime()) {
                 return false;
             }
-            m_Pulse->GetEngineTracker()->TrackData(m_Pulse->GetSimulationTime(TimeUnit::s));
+            // Data tracking happens automatically
             
             current_volume = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
         }
@@ -330,7 +334,7 @@ private:
             if (!m_Pulse->AdvanceModelTime()) {
                 return false;
             }
-            m_Pulse->GetEngineTracker()->TrackData(m_Pulse->GetSimulationTime(TimeUnit::s));
+            // Data tracking happens automatically
             
             elapsed_s += m_Pulse->GetTimeStep(TimeUnit::s);
             
