@@ -2,361 +2,569 @@
    See accompanying NOTICE file for details.*/
 
 #include "engine/PulseEngineThreadController.h"
-#include "HemorrhageResuscitationAlgorithms.h"
-#include "InjuryProtocol.h"
-#include "ScenarioFactory.h"
 
+#include "cdm/engine/SEDataRequestManager.h"
+#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEEventManager.h"
+#include "cdm/system/physiology/SECardiovascularSystem.h"
+#include "cdm/system/physiology/SERespiratorySystem.h"
+#include "cdm/system/physiology/SEBloodChemistrySystem.h"
+#include "cdm/patient/actions/SEHemorrhage.h"
+#include "cdm/properties/SEScalarPressure.h"
+#include "cdm/properties/SEScalarTime.h"
+#include "cdm/properties/SEScalarFrequency.h"
+#include "cdm/properties/SEScalarVolume.h"
+#include "cdm/properties/SEScalarVolumePerTime.h"
+#include "cdm/properties/SEScalarMass.h"
+#include "cdm/properties/SEScalarAmountPerVolume.h"
+#include "cdm/properties/SEScalar0To1.h"
 #include "cdm/utils/FileUtils.h"
 
+#include <sstream>
+#include <iomanip>
+
 //==================================================================================================
-// EXPERIMENT CONFIGURATION SECTION
-// Edit these parameters to define factorial experiment
+// HEMORRHAGE INJURY TESTING CONFIGURATION
+// This script tests various hemorrhage patterns WITHOUT any resuscitation
+// Simulations run until patient death or cardiovascular collapse
 //==================================================================================================
 
-namespace ExperimentConfig {
-
+namespace InjuryTestConfig {
     // Output paths
-    constexpr const char* OUTPUT_DIR = "./test_results/studies/polytrauma_resuscitation/hemorrhage_algo_data";
-    constexpr const char* INITIAL_PATIENT_STATE = "./states/StandardMale@0s.json";
+    constexpr const char* OUTPUT_DIR = "./test_results/studies/polytrauma_resuscitation/injury_testing";
+    
+    // VALIDATION PATIENT STATES - Change which group to run here:
+    constexpr const char* GROUP1_STATE = "./states/validation_profiles/Group1_NoResus@0s.json";
+    constexpr const char* GROUP2_STATE = "./states/validation_profiles/Group2_Crystalloid@0s.json";
+    constexpr const char* GROUP3_STATE = "./states/validation_profiles/Group3_RBC@0s.json";
+    constexpr const char* Soldier_STATE = "./states/Soldier@0s.json";
+
+    // >>> CHANGE THIS TO RUN A DIFFERENT GROUP <<<
+    constexpr const char* DEFAULT_PATIENT_STATE = GROUP1_STATE;
+
     constexpr double SIMULATION_STEP_S = 30.0;
 
-    // ========== INJURY SEVERITY PARAMETERS ==========
-    struct InjuryParams {
+    // Maximum simulation time (safety limit - 4 hours)
+    constexpr double MAX_SIMULATION_TIME_S = 14400.0;
+
+    // ========== HEMORRHAGE SCENARIOS TO TEST ==========
+    struct HemorrhageScenario {
         double phase1_pct;
         double phase1_min;
         double phase2_pct;
         double phase2_min;
         double stabilize_gap_s;
-        double delay_s;
-        const char* label;
+        std::string label;
+        std::string description;
     };
 
-    const std::vector<InjuryParams> INJURIES_TO_TEST = {
-        // Format: {phase1_pct, phase1_min, phase2_pct, phase2_min, stabilize_gap_s, delay_s, label}
-
-        // ========== MILD HEMORRHAGE (20-30% total blood loss) ==========
-        {0.10, 5.0,  0.10, 20.0, 60.0, 900.0,  "Mild20_ShortDelay"},   // 20% loss, 15 min delay
-        {0.15, 10.0, 0.15, 30.0, 60.0, 1800.0, "Mild30_MedDelay"},     // 30% loss, 30 min delay
-
-        // ========== MODERATE HEMORRHAGE (30-40% total blood loss) ==========
-        //{0.15, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate35"},          // 35% loss
-        {0.20, 10.0, 0.20, 30.0, 60.0, 1800.0, "Moderate40"},          // 40% loss
-        {0.20, 10.0, 0.20, 30.0, 60.0, 3600.0, "Moderate40_LongDelay"},// 40% loss, 60 min delay
-        //{0.20, 5.0,  0.20, 15.0, 30.0, 1800.0, "Moderate40_Fast"},     // 40% loss, rapid bleeding
-
-        //// ========== SEVERE HEMORRHAGE (40-50% total blood loss) ==========
-        //{0.20, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe45"},            // 45% loss
-        {0.25, 10.0, 0.25, 30.0, 60.0, 1800.0, "Severe50"},            // 50% loss
-        //{0.25, 10.0, 0.25, 30.0, 60.0, 900.0,  "Severe50_ShortDelay"}, // 50% loss, 15 min delay
-        //{0.30, 10.0, 0.20, 30.0, 60.0, 1800.0, "Severe50_FrontLoaded"},// 50% loss, more in phase 1
-        //{0.25, 5.0,  0.25, 15.0, 30.0, 1800.0, "Severe50_Rapid"},      // 50% loss, very fast
-
-        //// ========== CRITICAL HEMORRHAGE (50-55% total blood loss) ==========
-        //{0.25, 10.0, 0.28, 30.0, 60.0, 1800.0, "Critical53"},          // 53% loss
-        //{0.28, 10.0, 0.27, 30.0, 60.0, 1800.0, "Critical55"},          // 55% loss (near maximum safe)
-        //{0.30, 10.0, 0.25, 30.0, 60.0, 900.0,  "Critical55_ShortDelay"},// 55% loss, 15 min delay
-
-        //// ========== VARIABLE DELAY SCENARIOS (for time-to-treatment studies) ==========
-        //{0.20, 10.0, 0.20, 30.0, 60.0, 0.0,    "Moderate40_NoDelay"},  // Immediate treatment
-        //{0.20, 10.0, 0.20, 30.0, 60.0, 600.0,  "Moderate40_D10"},      // 10 min delay
-        //{0.20, 10.0, 0.20, 30.0, 60.0, 2700.0, "Moderate40_D45"},      // 45 min delay
-        {0.20, 10.0, 0.20, 30.0, 60.0, 5400.0, "Moderate40_D90"},      // 90 min delay
+    // Single validation protocol matching experimental hemorrhage procedure:
+    // 40% total blood loss: 20% over 10 min (fast phase) + 20% over 30 min (slow phase)
+    // This matches the biphasic hemorrhage protocol from the validation manuscript
+    const std::vector<HemorrhageScenario> SCENARIOS = {
+        {0.20, 10.0, 0.20, 30.0, 0.0,
+         "Validation_40pct_Biphasic",
+         "Validation protocol: 40% hemorrhage (20% over 10min + 20% over 30min)"}
     };
-
-    // ========== FLUID RESUSCITATION PARAMETERS ==========
-    struct FluidProtocolParams {
-        std::vector<std::tuple<const char*, double, double>> compounds;  // {name, volume_mL, duration_s}
-        const char* label;
-    };
-
-    const std::vector<FluidProtocolParams> FLUID_PROTOCOLS_TO_TEST = {
-        // Format: {{compound_name, volume_mL, duration_s}, ...}, label
-
-        // ========== CRYSTALLOID-DOMINANT PROTOCOLS ==========
-        // High crystalloid, minimal blood (traditional approach)
-        {{{"Saline", 2000.0, 600.0}, {"WholeBlood", 500.0, 300.0}}, "HighCrystalloid"},
-        {{{"Saline", 1000.0, 300.0}, {"WholeBlood", 500.0, 300.0}}, "HighSaline"},
-        {{{"PlasmaLyte", 1000.0, 300.0}, {"WholeBlood", 500.0, 300.0}}, "HighPlasmaLyte"},
-        {{{"Ringers", 1000.0, 300.0}, {"WholeBlood", 500.0, 300.0}}, "HighRingers"},
-
-        // ========== BALANCED RESUSCITATION (1:1 to 1:2 ratios) ==========
-        {{{"Saline", 500.0, 300.0}, {"WholeBlood", 1000.0, 300.0}}, "Balanced"},
-        {{{"PlasmaLyte", 500.0, 300.0}, {"WholeBlood", 1000.0, 300.0}}, "BalancedPlasmaLyte"},
-        {{{"Ringers", 500.0, 300.0}, {"WholeBlood", 1000.0, 300.0}}, "BalancedRingers"},
-        {{{"Saline", 750.0, 300.0}, {"WholeBlood", 750.0, 300.0}}, "TrueBalanced"}, 
-
-        // ========== BLOOD-DOMINANT PROTOCOLS (DCR - Damage Control Resuscitation) ==========
-        {{{"Saline", 250.0, 180.0}, {"WholeBlood", 1500.0, 600.0}}, "BloodHeavy"},
-        {{{"PlasmaLyte", 250.0, 180.0}, {"WholeBlood", 1500.0, 600.0}}, "BloodHeavyPlasmaLyte"},
-        {{{"Ringers", 250.0, 180.0}, {"WholeBlood", 1500.0, 600.0}}, "BloodHeavyRingers"},
-        {{{"WholeBlood", 2000.0, 600.0}}, "BloodOnly"},  // Whole blood only (military/austere)
-
-        // ========== MINIMAL CRYSTALLOID PROTOCOLS (Hypotensive Resuscitation) ==========
-        {{{"Saline", 500.0, 300.0}, {"WholeBlood", 500.0, 300.0}}, "MinimalFluid"},
-        {{{"PlasmaLyte", 500.0, 300.0}, {"WholeBlood", 500.0, 300.0}}, "MinimalFluidPlasmaLyte"},
-        {{{"Ringers", 500.0, 300.0}, {"WholeBlood", 500.0, 300.0}}, "MinimalFluidRingers"},
-
-        // ========== MASSIVE TRANSFUSION PROTOCOLS ==========
-        {{{"Saline", 500.0, 180.0}, {"WholeBlood", 2000.0, 600.0}}, "MassiveTransfusion"},
-        {{{"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 2000.0, 600.0}}, "MassiveTransfusionPlasmaLyte"},
-        {{{"Ringers", 500.0, 180.0}, {"WholeBlood", 2000.0, 600.0}}, "MassiveTransfusionRingers"},
-
-        //// ========== SEQUENTIAL PROTOCOLS (phased approach) ==========
-        //// Initial crystalloid prime, then blood
-        //{{{"Saline", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrime"},
-        //{{{"PlasmaLyte", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrimePlasmaLyte"},
-        //{{{"Ringers", 1000.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "SequentialPrimeRingers"},
-
-        //// ========== CRYSTALLOID COMPARISON PROTOCOLS (same total volume) ==========
-        //{{{"Saline", 1500.0, 600.0}}, "SalineOnly"},
-        //{{{"PlasmaLyte", 1500.0, 600.0}}, "PlasmaLyteOnly"},
-        //{{{"Ringers", 1500.0, 600.0}}, "RingersOnly"},
-
-        //// ========== MIXED CRYSTALLOID PROTOCOLS ==========
-        //{{{"Saline", 500.0, 180.0}, {"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "MixedCrystalloid"},
-        //{{{"Ringers", 500.0, 180.0}, {"PlasmaLyte", 500.0, 180.0}, {"WholeBlood", 1000.0, 480.0}}, "MixedBalanced"},
-
-        //// ========== VARIABLE INFUSION RATE PROTOCOLS ==========
-        //// Same volumes, different speeds
-        //{{{"Saline", 1000.0, 600.0}, {"WholeBlood", 500.0, 600.0}}, "SlowInfusion"},  // 10 min each
-        //{{{"Saline", 1000.0, 120.0}, {"WholeBlood", 500.0, 120.0}}, "RapidBolus"},    // 2 min each
-        //{{{"PlasmaLyte", 1000.0, 900.0}, {"WholeBlood", 500.0, 900.0}}, "VerySlowInfusion"},  // 15 min each
-
-        //// ========== VOLUME-VARIABLE PROTOCOLS (for dose-response studies) ==========
-        //// Low volume
-        //{{{"Saline", 500.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "LowVolume"},
-        //{{{"PlasmaLyte", 500.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "LowVolumePlasmaLyte"},
-
-        //// High volume
-        //{{{"Saline", 2000.0, 600.0}, {"WholeBlood", 1000.0, 600.0}}, "HighVolume"},
-        //{{{"PlasmaLyte", 2000.0, 600.0}, {"WholeBlood", 1000.0, 600.0}}, "HighVolumePlasmaLyte"},
-
-        //// Very high volume
-        //{{{"Saline", 3000.0, 900.0}, {"WholeBlood", 1500.0, 900.0}}, "VeryHighVolume"},
-
-        //// ========== PERMISSIVE HYPOTENSION PROTOCOLS ==========
-        //{{{"Ringers", 250.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "Permissive"},
-        //{{{"PlasmaLyte", 250.0, 300.0}, {"WholeBlood", 250.0, 300.0}}, "PermissivePlasmaLyte"},
-
-        // ========== NO INITIAL FLUID (vasopressor-only baseline) ==========
-        {{}, "NoFluid"},  // Empty - for testing pure vasopressor strategies
-    };
-
-    // ========== NOREPINEPHRINE (NE) PARAMETERS ==========
-    struct NEProtocolParams {
-        bool enabled;
-        double max_dose;
-        double step_up;
-        double step_down;
-        int hypo_threshold;
-        int hyper_threshold;
-        int cooldown_low;
-        int cooldown_high;
-        const char* label;
-    };
-
-    const std::vector<NEProtocolParams> NE_PROTOCOLS_TO_TEST = {
-      {true, 0.5, 0.05, 0.05, 55, 80, 30, 300, "Aggressive"},
-      {true, 0.3, 0.02, 0.02, 60, 85, 60, 300, "Conservative"},
-      {false, 0.0, 0.0, 0.0, 0, 0, 0, 0, "None"},
-      // Add more NE protocols here
-    };
-
-    // ========== ADDITIONAL SUBSTANCES ==========
-    struct SubstanceParams {
-        const char* name;
-        double concentration;
-        const char* unit;
-        double volume_mL;
-        double at_time_s;
-    };
-
-    const std::vector<std::vector<SubstanceParams>> SUBSTANCE_PROTOCOLS_TO_TEST = {
-      {},  // No additional substances
-      {{"Calcium", 1000.0, "ug_Per_mL", 10.0, 0.0}},  // Calcium bolus
-      // Add more substance protocols here
-    };
-
-    // ========== CONDITIONAL RESCUE BOLUSES ==========
-    struct ConditionalBolusParams {
-        double map_threshold;
-        double sustain_s;
-        const char* therapy_name;
-        double volume_mL;
-        double duration_s;
-        int max_admin;
-        double cooldown_s;
-    };
-
-    const std::vector<std::vector<ConditionalBolusParams>> CONDITIONAL_PROTOCOLS_TO_TEST = {
-      {},  // No conditional boluses
-      // {{45.0, 120.0, "Saline", 500.0, 300.0, 2, 600.0}},  // MAP<45 rescue
-      // Add more conditional protocols here
-    };
-
-    // ========== CONTROL FLAGS ==========
-    constexpr bool USE_SIMPLE_FACTORIAL = true;   // Set to false to use advanced scenarios
-    constexpr bool INCLUDE_ADVANCED_SCENARIOS = false;
+}
+//==================================================================================================
+// Helper function for advancing time with tracking
+//==================================================================================================
+bool AdvanceAndTrackTime(PhysiologyEngine& engine, double time_s = -1)
+{
+    if (time_s <= 0)
+    {
+        if (!engine.AdvanceModelTime())
+            return false;
+        engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
+    }
+    else
+    {
+        double dT_s = engine.GetTimeStep(TimeUnit::s);
+        int count = static_cast<int>(time_s / dT_s);
+        for (int i = 0; i < count; i++)
+        {
+            if (!engine.AdvanceModelTime())
+                return false;
+            engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
+        }
+    }
+    return true;
 }
 
+//==================================================================================================
+// Hemorrhage Testing Simulation Class
+//==================================================================================================
+class HemorrhageTestSimulation : public PulseEngineThreadController::Simulation
+{
+public:
+    HemorrhageTestSimulation(
+        const InjuryTestConfig::HemorrhageScenario& scenario,
+        const std::string& outputDir,
+        const std::string& patientStateFile,
+        Logger& status)
+        : PulseEngineThreadController::Simulation(status)
+        , m_Scenario(scenario)
+        , m_OutputDir(outputDir)
+        , m_PatientStateFile(patientStateFile)
+    {
+        // Extract patient name from state file path
+        // e.g., "./states/validation_profiles/Group1_NoResus@0s.json" -> "Group1_NoResus"
+        std::string patientName = ExtractPatientNameFromPath(patientStateFile);
+        m_BaseName = std::string("InjuryTest_") + scenario.label + "_" + patientName;
+    }
+
+    bool Execute() override
+    {
+        m_csvFilename = m_OutputDir + "/" + m_BaseName + ".csv";
+        m_logFilename = m_OutputDir + "/" + m_BaseName + ".log";
+
+        m_Pulse = CreatePulseEngine();
+        m_Pulse->GetLogger()->LogToConsole(false);
+        m_Pulse->GetLogger()->SetLogFile(m_logFilename);
+
+        std::stringstream ss;
+        ss << "=== HEMORRHAGE INJURY TEST ===" << "\n"
+            << "Label: " << m_Scenario.label << "\n"
+            << "Description: " << m_Scenario.description << "\n"
+            << "Phase 1: " << (m_Scenario.phase1_pct * 100) << "% over "
+            << m_Scenario.phase1_min << " min\n"
+            << "Phase 2: " << (m_Scenario.phase2_pct * 100) << "% over "
+            << m_Scenario.phase2_min << " min\n"
+            << "Total Loss: " << ((m_Scenario.phase1_pct + m_Scenario.phase2_pct) * 100) << "%\n"
+            << "NO RESUSCITATION - Testing natural progression\n"
+            << "==============================";
+        m_Pulse->GetLogger()->Info(ss.str());
+
+        // Load initial patient state
+        m_Pulse->GetLogger()->Info("Loading patient state: " + m_PatientStateFile);
+        if (!m_Pulse->SerializeFromFile(m_PatientStateFile)) {
+            m_Reports.push_back("Failed to load patient state: " + m_PatientStateFile);
+            return false;
+        }
+        
+        // Note: State includes 2-min stabilization period
+        double state_time_min = m_Pulse->GetSimulationTime(TimeUnit::s) / 60.0;
+        std::stringstream ss_info;
+        ss_info << "Patient state loaded (includes " << std::fixed << std::setprecision(1) 
+                << state_time_min << " min stabilization)";
+        m_Pulse->GetLogger()->Info(ss_info.str());
+        m_Pulse->GetLogger()->Info("All times reported as: Time since hemorrhage start (t=0 at hemorrhage onset)");
+
+        // Configure data requests - comprehensive monitoring
+        ConfigureDataRequests();
+
+        // Execute hemorrhage protocol
+        if (!ExecuteHemorrhageProtocol()) {
+            return false;
+        }
+
+        // Monitor patient until death or max time
+        if (!MonitorUntilDeath()) {
+            return false;
+        }
+
+        // Log final status
+        LogFinalStatus();
+
+        return true;
+    }
+
+protected:
+    void StopCheck() override
+    {
+        // Check for fatal events
+        if (m_Pulse->GetEventManager().IsEventActive(eEvent::CardiovascularCollapse)) {
+            m_StopRequested = true;
+            m_DeathReason = "Cardiovascular Collapse";
+        }
+        if (m_Pulse->GetEventManager().IsEventActive(eEvent::IrreversibleState)) {
+            m_StopRequested = true;
+            m_DeathReason = "Irreversible State";
+        }
+    }
+
+private:
+    // Helper function to extract patient name from state file path
+    static std::string ExtractPatientNameFromPath(const std::string& filepath)
+    {
+        // Find last '/' or '\\' to get filename
+        size_t lastSlash = filepath.find_last_of("/\\");
+        std::string filename = (lastSlash != std::string::npos) ? filepath.substr(lastSlash + 1) : filepath;
+        
+        // Remove "@0s.json" suffix if present
+        size_t atPos = filename.find('@');
+        if (atPos != std::string::npos) {
+            filename = filename.substr(0, atPos);
+        }
+        
+        // Remove ".json" suffix if no @ was found
+        size_t jsonPos = filename.find(".json");
+        if (jsonPos != std::string::npos) {
+            filename = filename.substr(0, jsonPos);
+        }
+        
+        return filename;
+    }
+    
+    void ConfigureDataRequests()
+    {
+        auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
+        drm.Clear();
+
+        // Cardiovascular
+        drm.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
+        drm.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
+        drm.CreatePhysiologyDataRequest("CardiacOutput", VolumePerTimeUnit::L_Per_min);
+        drm.CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("CentralVenousPressure", PressureUnit::mmHg);
+
+        // Hemorrhage tracking
+        drm.CreatePhysiologyDataRequest("TotalHemorrhageRate", VolumePerTimeUnit::mL_Per_s);
+        drm.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
+
+        // Oxygen/Perfusion
+        drm.CreatePhysiologyDataRequest("OxygenSaturation");
+        drm.CreatePhysiologyDataRequest("ArterialOxygenPressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("ArterialCarbonDioxidePressure", PressureUnit::mmHg);
+        drm.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
+
+        // Blood chemistry  
+        drm.CreatePhysiologyDataRequest("HemoglobinContent", MassUnit::g);
+        drm.CreatePhysiologyDataRequest("BloodPH");
+        drm.CreatePhysiologyDataRequest("BaseExcess", AmountPerVolumeUnit::mEq_Per_L);
+        
+        // Electrolytes and metabolites (Aorta compartment)
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Potassium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Sodium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Calcium", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Chloride", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Glucose", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Lactate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+        drm.CreateLiquidCompartmentDataRequest("Aorta", "Bicarbonate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
+
+        drm.SetResultsFilename(m_csvFilename);
+    }
+
+    bool ExecuteHemorrhageProtocol()
+    {
+        const double V0_mL = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+
+        m_Pulse->GetLogger()->Info("Initial blood volume: " + std::to_string(V0_mL) + " mL");
+        
+        // Record when hemorrhage begins
+        m_HemorrhageStartTime_s = m_Pulse->GetSimulationTime(TimeUnit::s);
+        
+        // Log baseline (before hemorrhage starts)
+        LogCriticalTimepoint("BASELINE - Before Hemorrhage");
+
+        // Phase 1
+        if (m_Scenario.phase1_pct > 0.0) {
+            if (!RunHemorrhagePhase("Phase1", m_Scenario.phase1_pct,
+                m_Scenario.phase1_min, V0_mL)) {
+                return false;
+            }
+            
+            // Log transition point (end of Phase1, before Phase2)
+            LogCriticalTimepoint("TRANSITION - End of Fast Bleed, Start of Slow Bleed");
+
+            // Stabilization gap
+            if (m_Scenario.stabilize_gap_s > 0.0) {
+                m_Pulse->GetLogger()->Info("Stabilization gap...");
+                StopHemorrhage();
+                if (!AdvanceAndTrackTime(*m_Pulse, m_Scenario.stabilize_gap_s)) {
+                    return false;
+                }
+            }
+        }
+
+        // Phase 2
+        if (m_Scenario.phase2_pct > 0.0) {
+            if (!RunHemorrhagePhase("Phase2", m_Scenario.phase2_pct,
+                m_Scenario.phase2_min, V0_mL)) {
+                return false;
+            }
+        }
+
+        // Stop final hemorrhage
+        StopHemorrhage();
+        
+        // Log end of hemorrhage
+        LogCriticalTimepoint("END OF HEMORRHAGE - Total 40% Blood Loss Complete");
+        
+        m_Pulse->GetLogger()->Info("Hemorrhage protocol complete");
+
+        return true;
+    }
+
+    bool RunHemorrhagePhase(const char* phase_label, double loss_pct,
+        double duration_min, double V0_mL)
+    {
+        std::stringstream ss;
+        ss << "[" << phase_label << "] Starting " << (loss_pct * 100)
+            << "% loss over " << duration_min << " min";
+        m_Pulse->GetLogger()->Info(ss.str());
+        m_Status.Info(ss.str());  // Also log to console
+
+        // Calculate hemorrhage parameters based on CURRENT volume
+        const double current_volume_start = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+        const double amount_to_lose_mL = loss_pct * V0_mL;  // Lose X% of INITIAL volume
+        const double target_mL = current_volume_start - amount_to_lose_mL;  // Target = current - amount to lose
+        const double rate_mL_per_min = amount_to_lose_mL / duration_min;
+
+        SEHemorrhage hemorrhage;
+        hemorrhage.SetCompartment(eHemorrhage_Compartment::VenaCava);
+        hemorrhage.GetFlowRate().SetValue(rate_mL_per_min, VolumePerTimeUnit::mL_Per_min);
+
+        if (!m_Pulse->ProcessAction(hemorrhage)) {
+            m_Reports.push_back(std::string(phase_label) + ": Failed to start hemorrhage");
+            return false;
+        }
+
+        m_Pulse->GetLogger()->Info(std::string("  Current BV: ") + std::to_string(current_volume_start) + " mL");
+        m_Pulse->GetLogger()->Info(std::string("  Target BV: ") + std::to_string(target_mL) + " mL");
+        m_Pulse->GetLogger()->Info(std::string("  Amount to lose: ") + std::to_string(amount_to_lose_mL) + " mL");
+        m_Pulse->GetLogger()->Info(std::string("  Hemorrhage rate: ") + std::to_string(rate_mL_per_min) + " mL/min");
+
+        // Run hemorrhage with monitoring
+        double current_volume = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+        int step_count = 0;
+
+        while (current_volume > target_mL) {
+            if (!AdvanceAndTrackTime(*m_Pulse, InjuryTestConfig::SIMULATION_STEP_S)) {
+                return false;
+            }
+
+            current_volume = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+
+            // Log every minute (every 2 steps at 30s intervals)
+            if (step_count % 2 == 0) {
+                const double sim_time_s = m_Pulse->GetSimulationTime(TimeUnit::s);
+                const double hem_time_min = (sim_time_s - m_HemorrhageStartTime_s) / 60.0;
+                const double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+                const double hr = m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min);
+                const double co = m_Pulse->GetCardiovascularSystem()->GetCardiacOutput(VolumePerTimeUnit::L_Per_min);
+                
+                ss.str(""); ss.clear();
+                ss << "[t=" << std::fixed << std::setprecision(1) << std::setw(4) << hem_time_min << " min] "
+                   << "[" << phase_label << "] "
+                   << "BV: " << std::setw(6) << std::setprecision(1) << current_volume << " mL | "
+                   << "MAP: " << std::setw(4) << std::setprecision(1) << map << " mmHg | "
+                   << "HR: " << std::setw(5) << std::setprecision(1) << hr << " bpm | "
+                   << "CO: " << std::setw(4) << std::setprecision(1) << co << " L/min";
+                m_Pulse->GetLogger()->Info(ss.str());
+                m_Status.Info(ss.str());  // Also log to console
+            }
+            step_count++;
+
+            // Check for patient collapse during hemorrhage
+            if (m_StopRequested) {
+                m_DeathTime_s = m_Pulse->GetSimulationTime(TimeUnit::s);
+                m_Pulse->GetLogger()->Warning("Patient collapsed during " + std::string(phase_label));
+                return true; // Return true to allow final logging
+            }
+        }
+
+        ss.str(""); ss.clear();
+        ss << "[" << phase_label << "] Complete. Current BV: " << current_volume << " mL";
+        m_Pulse->GetLogger()->Info(ss.str());
+
+        return true;
+    }
+
+    bool MonitorUntilDeath()
+    {
+        m_Pulse->GetLogger()->Info("Monitoring patient (no resuscitation)...");
+        m_Status.Info("Monitoring patient until death or max time (no resuscitation)...");
+
+        double elapsed_s = 0.0;
+        int log_interval_steps = 4; // Log every 2 minutes (4 * 30s)
+        int step_count = 0;
+
+        while (!m_StopRequested && elapsed_s < InjuryTestConfig::MAX_SIMULATION_TIME_S) {
+            if (!AdvanceAndTrackTime(*m_Pulse, InjuryTestConfig::SIMULATION_STEP_S)) {
+                return false;
+            }
+
+            elapsed_s += InjuryTestConfig::SIMULATION_STEP_S;
+            step_count++;
+
+            // Periodic status logging
+            if (step_count % log_interval_steps == 0) {
+                LogCurrentStatus(elapsed_s);
+            }
+
+            // Check for death/collapse
+            if (m_StopRequested) {
+                m_DeathTime_s = elapsed_s;
+                break;
+            }
+
+            // Manual death criteria checks
+            const double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+            const double hr = m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min);
+
+            if (map < 20.0 || hr < 20.0) {
+                m_DeathReason = "Severe Hypotension/Bradycardia";
+                m_DeathTime_s = elapsed_s;
+                m_StopRequested = true;
+                break;
+            }
+        }
+
+        if (elapsed_s >= InjuryTestConfig::MAX_SIMULATION_TIME_S) {
+            m_Pulse->GetLogger()->Warning("Max simulation time reached - patient survived");
+            m_DeathReason = "Survived (max time)";
+            m_DeathTime_s = elapsed_s;
+        }
+
+        return true;
+    }
+
+    void LogCurrentStatus(double elapsed_s)
+    {
+        std::stringstream ss;
+        const double sim_time_s = m_Pulse->GetSimulationTime(TimeUnit::s);
+        const double hem_time_min = (sim_time_s - m_HemorrhageStartTime_s) / 60.0;
+        const double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+        const double hr = m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min);
+        const double bv = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+        const double co = m_Pulse->GetCardiovascularSystem()->GetCardiacOutput(VolumePerTimeUnit::L_Per_min);
+
+        ss << "[t=" << std::fixed << std::setprecision(1) << std::setw(4) << hem_time_min << " min] "
+            << "BV: " << std::setw(6) << std::setprecision(1) << bv << " mL | "
+            << "MAP: " << std::setw(4) << std::setprecision(1) << map << " mmHg | "
+            << "HR: " << std::setw(5) << std::setprecision(1) << hr << " bpm | "
+            << "CO: " << std::setw(4) << std::setprecision(1) << co << " L/min";
+        
+        m_Pulse->GetLogger()->Info(ss.str());
+        m_Status.Info(ss.str());  // Also log to console
+    }
+    
+    void LogCriticalTimepoint(const std::string& label)
+    {
+        std::stringstream ss;
+        const double sim_time_s = m_Pulse->GetSimulationTime(TimeUnit::s);
+        const double hem_time_min = (sim_time_s - m_HemorrhageStartTime_s) / 60.0;
+        
+        const double map = m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg);
+        const double hr = m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min);
+        const double bv = m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL);
+        const double co = m_Pulse->GetCardiovascularSystem()->GetCardiacOutput(VolumePerTimeUnit::L_Per_min);
+
+        ss << "\n*** " << label << " ***\n"
+            << "    Time:  " << std::fixed << std::setprecision(1) << hem_time_min << " min\n"
+            << "    BV:    " << std::setw(6) << std::setprecision(1) << bv << " mL\n"
+            << "    MAP:   " << std::setw(4) << std::setprecision(1) << map << " mmHg\n"
+            << "    HR:    " << std::setw(5) << std::setprecision(1) << hr << " bpm\n"
+            << "    CO:    " << std::setw(4) << std::setprecision(1) << co << " L/min";
+        
+        m_Pulse->GetLogger()->Info(ss.str());
+        m_Status.Info(ss.str());  // Also log to console
+    }
+
+    void LogFinalStatus()
+    {
+        std::stringstream ss;
+        const double hem_time_min = (m_DeathTime_s - m_HemorrhageStartTime_s) / 60.0;
+        
+        ss << "\n=== FINAL STATUS ===" << "\n"
+            << "Scenario: " << m_Scenario.label << "\n"
+            << "Death Reason: " << m_DeathReason << "\n"
+            << "Time Since Hemorrhage: " << std::fixed << std::setprecision(2) << hem_time_min << " min\n"
+            << "Total Blood Loss: " << ((m_Scenario.phase1_pct + m_Scenario.phase2_pct) * 100) << "%\n"
+            << "Final MAP: " << m_Pulse->GetCardiovascularSystem()->GetMeanArterialPressure(PressureUnit::mmHg) << " mmHg\n"
+            << "Final HR: " << m_Pulse->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min) << " bpm\n"
+            << "Final BV: " << m_Pulse->GetCardiovascularSystem()->GetBloodVolume(VolumeUnit::mL) << " mL\n"
+            << "==================";
+        m_Pulse->GetLogger()->Info(ss.str());
+        m_Status.Info(ss.str());
+    }
+
+    void StopHemorrhage()
+    {
+        SEHemorrhage hemorrhage;
+        hemorrhage.SetCompartment(eHemorrhage_Compartment::VenaCava);
+        hemorrhage.GetFlowRate().SetValue(0.0, VolumePerTimeUnit::mL_Per_min);
+        m_Pulse->ProcessAction(hemorrhage);
+    }
+
+    InjuryTestConfig::HemorrhageScenario m_Scenario;
+    std::string m_OutputDir;
+    std::string m_PatientStateFile;
+    std::string m_DeathReason = "Unknown";
+    double m_DeathTime_s = 0.0;
+    double m_HemorrhageStartTime_s = 0.0;  // Track when hemorrhage actually begins
+};
+
+//==================================================================================================
+// Main Entry Point
+//==================================================================================================
 int main(int argc, char* argv[])
 {
-    using namespace ExperimentConfig;
+    using namespace InjuryTestConfig;
 
-    // Create output directories
+    // Parse command-line arguments
+    std::string patientStateFile = DEFAULT_PATIENT_STATE;
+    
+    if (argc > 1) {
+        for (int i = 1; i < argc; i++) {
+            std::string arg = argv[i];
+            
+            if (arg == "--help" || arg == "-h") {
+                std::cout << "Usage: HemorrhageValidationDriver [OPTIONS]" << std::endl;
+                std::cout << "Options:" << std::endl;
+                std::cout << "  --patient-state <file>  Patient state file to use (default: " << DEFAULT_PATIENT_STATE << ")" << std::endl;
+                std::cout << "  --help, -h              Show this help message" << std::endl;
+                std::cout << std::endl;
+                std::cout << "Example:" << std::endl;
+                std::cout << "  HemorrhageValidationDriver --patient-state ./states/swine_validation/Group1_NoResus@0s.json" << std::endl;
+                return 0;
+            }
+            else if (arg == "--patient-state" && i + 1 < argc) {
+                patientStateFile = argv[++i];
+            }
+            else {
+                std::cerr << "Unknown argument: " << arg << std::endl;
+                std::cerr << "Use --help for usage information" << std::endl;
+                return 1;
+            }
+        }
+    }
+
+    // Create output directory
     if (!CreatePath(OUTPUT_DIR)) {
         std::cerr << "Unable to create output directory: " << OUTPUT_DIR << std::endl;
         return 1;
     }
 
-    PulseEngineThreadController ctrl(std::string(OUTPUT_DIR) + "/HemorrhageResuscitation.log");
+    PulseEngineThreadController ctrl(std::string(OUTPUT_DIR) + "/InjuryTesting.log");
     ctrl.GetLogger()->LogToConsole(true);
 
-    std::string outputsDir = std::string(OUTPUT_DIR) + "/outputs";
-    if (!CreatePath(outputsDir)) {
-        std::cerr << "Unable to create outputs directory: " << outputsDir << std::endl;
-        return 1;
-    }
+    ctrl.GetLogger()->Info("=================================================");
+    ctrl.GetLogger()->Info("HEMORRHAGE VALIDATION - NO RESUSCITATION");
+    ctrl.GetLogger()->Info("Patient state: " + patientStateFile);
+    ctrl.GetLogger()->Info("Testing " + std::to_string(SCENARIOS.size()) + " scenario(s)");
+    ctrl.GetLogger()->Info("=================================================");
 
-    //------------------------------------------------------------------------------------------------
-    // Convert parameter structs to actual configs
-    //------------------------------------------------------------------------------------------------
-    std::vector<InjuryConfig> injuries;
-    for (const auto& params : INJURIES_TO_TEST) {
-        InjuryConfig cfg;
-        cfg.phase1_loss_pct = params.phase1_pct;
-        cfg.phase1_duration_min = params.phase1_min;
-        cfg.phase2_loss_pct = params.phase2_pct;
-        cfg.phase2_duration_min = params.phase2_min;
-        cfg.stabilize_gap_s = params.stabilize_gap_s;
-        cfg.delay_before_resus_s = params.delay_s;
-        injuries.push_back(cfg);
-    }
-
-    std::vector<std::vector<CompoundBolusConfig>> fluid_protocols;
-    for (const auto& params : FLUID_PROTOCOLS_TO_TEST) {
-        std::vector<CompoundBolusConfig> protocol;
-        for (const auto& [name, vol, dur] : params.compounds) {
-            protocol.push_back({ name, vol, dur, 0.0 });
-        }
-        fluid_protocols.push_back(protocol);
-    }
-
-    std::vector<TitratedDripConfig> ne_protocols;
-    for (const auto& params : NE_PROTOCOLS_TO_TEST) {
-        TitratedDripConfig cfg;
-        cfg.enabled = params.enabled;
-        cfg.max_dose_mcg_kg_min = params.max_dose;
-        cfg.step_up_mcg_kg_min = params.step_up;
-        cfg.step_down_mcg_kg_min = params.step_down;
-        cfg.hypotension_threshold_mmHg = params.hypo_threshold;
-        cfg.hypertension_threshold_mmHg = params.hyper_threshold;
-        cfg.cooldown_rescue_s = params.cooldown_low;
-        cfg.cooldown_hypotension_s = params.cooldown_low;
-        cfg.cooldown_hypertension_s = params.cooldown_high;
-        ne_protocols.push_back(cfg);
-    }
-
-    std::vector<std::vector<SubstanceBolusConfig>> substance_protocols;
-    for (const auto& params_vec : SUBSTANCE_PROTOCOLS_TO_TEST) {
-        std::vector<SubstanceBolusConfig> protocol;
-        for (const auto& params : params_vec) {
-            SubstanceBolusConfig cfg;
-            cfg.substance_name = params.name;
-            cfg.concentration_ug_per_mL = params.concentration;
-            cfg.concentration_unit = params.unit;
-            cfg.volume_mL = params.volume_mL;
-            cfg.at_time_s = params.at_time_s;
-            protocol.push_back(cfg);
-        }
-        substance_protocols.push_back(protocol);
-    }
-
-    std::vector<std::vector<ConditionalBolusConfig>> conditional_protocols;
-    for (const auto& params_vec : CONDITIONAL_PROTOCOLS_TO_TEST) {
-        std::vector<ConditionalBolusConfig> protocol;
-        for (const auto& params : params_vec) {
-            ConditionalBolusConfig cfg;
-            cfg.trigger_type = ConditionalBolusConfig::TriggerType::MAP_BELOW;
-            cfg.trigger_value = params.map_threshold;
-            cfg.sustain_duration_s = params.sustain_s;
-            cfg.therapy_type = ConditionalBolusConfig::CompoundOrSubstance::COMPOUND;
-            cfg.therapy_name = params.therapy_name;
-            cfg.volume_mL = params.volume_mL;
-            cfg.duration_s = params.duration_s;
-            cfg.max_administrations = params.max_admin;
-            cfg.cooldown_s = params.cooldown_s;
-            protocol.push_back(cfg);
-        }
-        conditional_protocols.push_back(protocol);
-    }
-
-    //------------------------------------------------------------------------------------------------
-    // Create hemorrhage states
-    //------------------------------------------------------------------------------------------------
-    std::vector<std::string> hemorrhage_states;
-    for (size_t i = 0; i < injuries.size(); ++i) {
-        // Generate descriptive filename from injury parameters
-        const auto& inj_params = INJURIES_TO_TEST[i];
-        std::stringstream ss;
-        ss << "hemorrhage_state_"
-           << "S" << static_cast<int>((inj_params.phase1_pct + inj_params.phase2_pct) * 100)  // Total severity
-           << "_D" << static_cast<int>(inj_params.delay_s / 60.0)  // Delay in minutes
-           << "_" << inj_params.label  // User-defined label
-           << ".json";
-        std::string state_file = std::string(OUTPUT_DIR) + "/" + ss.str();
-
-        if (!InjuryProtocol::CreateHemorrhageState(
-            injuries[i], state_file, INITIAL_PATIENT_STATE, SIMULATION_STEP_S, *ctrl.GetLogger()))
-        {
-            ctrl.Fatal("Unable to create hemorrhage state: " + state_file);
-            return 1;
-        }
-        hemorrhage_states.push_back(state_file);
-    }
-
-    //------------------------------------------------------------------------------------------------
-    // Generate scenarios
-    //------------------------------------------------------------------------------------------------
-    std::vector<ScenarioConfig> all_scenarios;
-
-    if (USE_SIMPLE_FACTORIAL) {
-        all_scenarios = ScenarioFactory::GenerateFactorialScenarios(
-            injuries, fluid_protocols, ne_protocols
-        );
-    }
-
-    if (INCLUDE_ADVANCED_SCENARIOS) {
-        auto advanced = ScenarioFactory::GenerateCustomScenarios(
-            injuries, fluid_protocols, substance_protocols, ne_protocols, conditional_protocols
-        );
-        all_scenarios.insert(all_scenarios.end(), advanced.begin(), advanced.end());
-    }
-
-    //------------------------------------------------------------------------------------------------
     // Create simulations
-    //------------------------------------------------------------------------------------------------
     std::vector<PulseEngineThreadController::Simulation*> sims;
-    for (const auto& scenario : all_scenarios) {
-        size_t injury_idx = 0;
-        for (size_t i = 0; i < injuries.size(); ++i) {
-            if (std::fabs(scenario.injury.phase1_loss_pct - injuries[i].phase1_loss_pct) < 1e-6 &&
-                std::fabs(scenario.injury.phase2_loss_pct - injuries[i].phase2_loss_pct) < 1e-6) {
-                injury_idx = i;
-                break;
-            }
-        }
-        sims.push_back(new HemorrhageResuscitationAlgorithms(
-            scenario, hemorrhage_states[injury_idx], outputsDir, *ctrl.GetLogger()
-        ));
+    for (const auto& scenario : SCENARIOS) {
+        sims.push_back(new HemorrhageTestSimulation(scenario, OUTPUT_DIR, patientStateFile, *ctrl.GetLogger()));
     }
 
-    //------------------------------------------------------------------------------------------------
-    // Run
-    //------------------------------------------------------------------------------------------------
-    ctrl.GetLogger()->Info("Starting " + std::to_string(sims.size()) + " simulations...");
+    // Run all simulations
+    ctrl.GetLogger()->Info("Starting simulations...");
     ctrl.Run(sims);
     ctrl.GetLogger()->Info("All simulations complete.");
+
+    // Summary
+    ctrl.GetLogger()->Info("\n=== SUMMARY ===");
+    ctrl.GetLogger()->Info("Output directory: " + std::string(OUTPUT_DIR));
+    ctrl.GetLogger()->Info("CSV files: InjuryTest_*.csv");
+    ctrl.GetLogger()->Info("Log files: InjuryTest_*.log");
 
     return 0;
 }
