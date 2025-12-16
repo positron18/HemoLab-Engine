@@ -4,7 +4,7 @@
 #include "engine/PulseEngineThreadController.h"
 
 #include "cdm/engine/SEDataRequestManager.h"
-#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/system/physiology/SERespiratorySystem.h"
@@ -67,31 +67,6 @@ namespace InjuryTestConfig {
          "Validation protocol: 40% hemorrhage (20% over 10min + 20% over 30min)"}
     };
 }
-//==================================================================================================
-// Helper function for advancing time with tracking
-//==================================================================================================
-bool AdvanceAndTrackTime(PhysiologyEngine& engine, double time_s = -1)
-{
-    if (time_s <= 0)
-    {
-        if (!engine.AdvanceModelTime())
-            return false;
-        engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
-    }
-    else
-    {
-        double dT_s = engine.GetTimeStep(TimeUnit::s);
-        int count = static_cast<int>(time_s / dT_s);
-        for (int i = 0; i < count; i++)
-        {
-            if (!engine.AdvanceModelTime())
-                return false;
-            engine.GetEngineTracker()->TrackData(engine.GetSimulationTime(TimeUnit::s));
-        }
-    }
-    return true;
-}
-
 //==================================================================================================
 // Hemorrhage Testing Simulation Class
 //==================================================================================================
@@ -184,6 +159,26 @@ protected:
         }
     }
 
+    // Helper method to advance simulation time
+    bool AdvanceAndTrackTime_s(double time_s)
+    {
+        if (m_StopRequested)
+            return false;
+            
+        double dT_s = m_Pulse->GetTimeStep(TimeUnit::s);
+        int count = static_cast<int>(time_s / dT_s);
+        for (int i = 0; i < count; i++)
+        {
+            if (!m_Pulse->AdvanceModelTime())
+                return false;
+            // Data tracking happens automatically via the data request tracker
+            StopCheck();
+            if (m_StopRequested)
+                return false;
+        }
+        return true;
+    }
+
 private:
     // Helper function to extract patient name from state file path
     static std::string ExtractPatientNameFromPath(const std::string& filepath)
@@ -209,7 +204,8 @@ private:
     
     void ConfigureDataRequests()
     {
-        auto& drm = m_Pulse->GetEngineTracker()->GetDataRequestManager();
+        // Create a separate data request manager
+        SEDataRequestManager drm(m_Pulse->GetLogger());
         drm.Clear();
 
         // Cardiovascular
@@ -246,6 +242,9 @@ private:
         drm.CreateLiquidCompartmentDataRequest("Aorta", "Bicarbonate", "Molarity", AmountPerVolumeUnit::mmol_Per_L);
 
         drm.SetResultsFilename(m_csvFilename);
+        
+        // Setup the tracker with our data requests
+        m_Pulse->GetDataRequestTracker().SetupDataRequests(drm);
     }
 
     bool ExecuteHemorrhageProtocol()
@@ -274,7 +273,7 @@ private:
             if (m_Scenario.stabilize_gap_s > 0.0) {
                 m_Pulse->GetLogger()->Info("Stabilization gap...");
                 StopHemorrhage();
-                if (!AdvanceAndTrackTime(*m_Pulse, m_Scenario.stabilize_gap_s)) {
+                if (!AdvanceAndTrackTime_s(m_Scenario.stabilize_gap_s)) {
                     return false;
                 }
             }
@@ -333,7 +332,7 @@ private:
         int step_count = 0;
 
         while (current_volume > target_mL) {
-            if (!AdvanceAndTrackTime(*m_Pulse, InjuryTestConfig::SIMULATION_STEP_S)) {
+            if (!AdvanceAndTrackTime_s(InjuryTestConfig::SIMULATION_STEP_S)) {
                 return false;
             }
 
@@ -384,7 +383,7 @@ private:
         int step_count = 0;
 
         while (!m_StopRequested && elapsed_s < InjuryTestConfig::MAX_SIMULATION_TIME_S) {
-            if (!AdvanceAndTrackTime(*m_Pulse, InjuryTestConfig::SIMULATION_STEP_S)) {
+            if (!AdvanceAndTrackTime_s(InjuryTestConfig::SIMULATION_STEP_S)) {
                 return false;
             }
 
