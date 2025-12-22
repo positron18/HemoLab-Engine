@@ -5,18 +5,10 @@
 ECMO Transient Analysis Script for Publication
 
 This script simulates the transient physiological response to venovenous ECMO therapy
-in a patient with severe ARDS receiving mechanical ventilation support.
-
-The simulation:
-1. Starts with a standard male patient
-2. Applies ARDS
-3. Provides mechanical ventilator support
-4. Stabilizes before recording data
-5. Applies VV-ECMO with varying blood flow and sweep gas flow rates
-6. Records data every 1 second to CSV
-7. Generates plots showing transient physiological responses
+in a patient with ARDS receiving mechanical ventilation support.
 """
 
+import csv
 import os
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -29,13 +21,13 @@ from pulse.cdm.patient_actions import SEAcuteRespiratoryDistressSyndromeExacerba
     eIntubationType
 from pulse.cdm.physiology import eLungCompartment
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
-from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorPressureControl, \
-    eMechanicalVentilator_PressureControlMode
+from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
+    eMechanicalVentilator_VolumeControlMode
 from pulse.cdm.extracorporeal_membrane_oxygenation_device import \
     eExtracorporealMembraneOxygenationDevice_CannulationLocation
 from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
-from pulse.cdm.scalars import FrequencyUnit, PressureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit, \
+from pulse.cdm.scalars import FrequencyUnit, MassUnit, PressureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit, \
     VolumePerTimePressureUnit, AmountPerVolumeUnit
 
 # ================================================================================================
@@ -44,18 +36,28 @@ from pulse.cdm.scalars import FrequencyUnit, PressureUnit, TimeUnit, VolumeUnit,
 
 # Patient Settings
 PATIENT_STATE_FILE = "./states/StandardMale@0s.json"
+PATIENT_WEIGHT_KG = 86.0  # Patient body weight in kg
 
 # ARDS Severity Settings
-ARDS_SEVERITY = 0.9  # 0.0-1.0 scale
+ARDS_INITIAL_SEVERITY = 0.6  # Starting severity (0.0-1.0 scale)
+ARDS_MIN_SEVERITY = 0.1  # Minimum ARDS severity
+ARDS_MAX_SEVERITY = 0.95  # Maximum ARDS severity
+ARDS_SEVERITY_INCREMENT = 0.05  # Increment for each adjustment step
 
-# Ventilator Settings
-# Ultraprotective mechanical ventilation to minimize ventilator-induced lung injury while on vv-ECMO
-# Source = SchmidtEtAl
-VENTILATOR_PRESSURE = 13.5  # cmH2O
-INSPIRATORY_PERIOD = 1.0  # s
-VENTILATOR_FIO2 = 0.4  # 40% oxygen for ARDS
-VENTILATOR_PEEP = 9.0  # cmH2O
-VENTILATOR_RESP_RATE = 30.0  # breaths/min
+# SvO2 Target Settings for Pre-ECMO Stabilization
+TARGET_SVO2 = 0.50  # Target SvO2 = 50% before starting ECMO
+SVO2_CONVERGENCE_TOLERANCE = 0.02  # Acceptable difference from target (2%)
+STABILIZATION_STEP_TIME_S = 60 * 20  # Seconds to run between ARDS adjustments
+MAX_STABILIZATION_ITERATIONS = 20  # Maximum adjustment iterations
+
+# Ventilator Settings (Volume Control Mode)
+# Settings based on ventilator screen parameters
+VENTILATOR_TIDAL_VOLUME = 500.0  # mL
+VENTILATOR_FLOW = 35.0  # L/min (inspiratory flow)
+INSPIRATORY_PERIOD = 0.9  # s
+VENTILATOR_FIO2 = 0.21  # 21% oxygen (room air)
+VENTILATOR_PEEP = 5.0  # cmH2O
+VENTILATOR_RESP_RATE = 18.0  # breaths/min
 
 # Initial ECMO Settings
 #ECMO_INLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.SuperiorVenaCava
@@ -68,29 +70,37 @@ ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.7  # mL/min/mmHg
 ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
 
 # Simulation Settings
-STABILIZATION_TIME_MIN = 10  # Minutes to run before recording data
+# Final stabilization after ARDS severity adjustment converges
+STABILIZATION_TIME_MIN = 0  # Minutes of final stabilization before starting ECMO
 DATA_LOGGING_INTERVAL_S = 1  # Seconds between data points
 
 # ECMO Sequence Configuration
 # Each tuple: (Blood Flow L/min, Sweep Gas Flow L/min, Duration seconds, FiO2 in sweep)
+# Sweep gas flow is constant at 0.6 L/min throughout the simulation
+# Blood flow changes at specific time points as specified
+ECMO_SWEEP_GAS_FLOW = 0.6  # L/min - constant throughout simulation
 ECMO_SEQUENCE = [
-    (0.0, 0.0, 300, 1.0),   # Sequence 1: Baseline (ECMO off)
-    (1.0, 1.0, 300, 1.0),   # Sequence 2
-    (1.0, 2.0, 300, 1.0),   # Sequence 3
-    (2.0, 2.0, 300, 1.0),   # Sequence 4
-    (2.0, 4.0, 300, 1.0),   # Sequence 5
-    (4.0, 4.0, 300, 1.0),   # Sequence 6
-    (4.0, 2.0, 300, 1.0),   # Sequence 7
-    (2.0, 2.0, 300, 1.0),   # Sequence 8
-    (2.0, 1.0, 300, 1.0),   # Sequence 9
-    (1.0, 1.0, 300, 1.0),   # Sequence 10
-    (0.0, 0.0, 300, 1.0),   # Sequence 11: Return to baseline
+    # Time t=0s: start ECMO blood flow at 5.0 L/min
+    (5.0, ECMO_SWEEP_GAS_FLOW, 225, 1.0),   # t=0 to t=225s
+    # Time t=225s: decrease ECMO blood flow to 3.5 L/min
+    (3.5, ECMO_SWEEP_GAS_FLOW, 350, 1.0),   # t=225 to t=575s
+    # Time t=575s: decrease ECMO blood flow to 2.0 L/min
+    (2.0, ECMO_SWEEP_GAS_FLOW, 450, 1.0),   # t=575 to t=1025s
+    # Time t=1025s: increase ECMO blood flow to 3.5 L/min
+    (3.5, ECMO_SWEEP_GAS_FLOW, 335, 1.0),   # t=1025 to t=1360s
+    # Time t=1360s: increase ECMO blood flow to 5.0 L/min
+    (5.0, ECMO_SWEEP_GAS_FLOW, 340, 1.0),   # t=1360 to t=1700s
+    # Time t=1700s: decrease ECMO blood flow to 3.5 L/min
+    (3.5, ECMO_SWEEP_GAS_FLOW, 300, 1.0),   # t=1700 to t=2000s
+    # Time t=2000s: decrease ECMO blood flow to 2.0 L/min
+    (2.0, ECMO_SWEEP_GAS_FLOW, 500, 1.0),   # t=2000 to t=2500s (end simulation)
 ]
 
 # Output Settings
 OUTPUT_DIR = "./test_results/study/ECMO_Transient"
-CSV_FILENAME = "ECMO_Transient_Analysis.csv"
 LOG_FILENAME = "ECMO_Transient_Analysis.log"
+CSV_FILENAME = "ECMO_Transient_Analysis.csv"
+STABILIZATION_CSV_FILENAME = "ECMO_Transient_Analysis-Stabilization.csv"
 
 
 def setup_data_requests():
@@ -114,6 +124,8 @@ def setup_data_requests():
         # Venous bicarbonate
         SEDataRequest.create_liquid_compartment_substance_request(
             "VenaCava", "Bicarbonate", "Molarity", unit=AmountPerVolumeUnit.mmol_Per_L),
+        # Venous pH
+        SEDataRequest.create_liquid_compartment_request("VenaCava", "PH"),
 
         # ===== Oxygenator Inlet (Blood entering oxygenator) =====
         # Inlet oxygen saturation
@@ -127,6 +139,8 @@ def setup_data_requests():
         # Inlet bicarbonate
         SEDataRequest.create_liquid_compartment_substance_request(
             "ExtracorporealMembraneOxygenationDeviceInletProbe", "Bicarbonate", "Molarity", unit=AmountPerVolumeUnit.mmol_Per_L),
+        # Inlet pH
+        SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceInletProbe", "PH"),
 
         # ===== Oxygenator Outlet (Blood exiting oxygenator) =====
         # Outlet oxygen saturation
@@ -140,6 +154,8 @@ def setup_data_requests():
         # Outlet bicarbonate
         SEDataRequest.create_liquid_compartment_substance_request(
             "ExtracorporealMembraneOxygenationDeviceOutletProbe", "Bicarbonate", "Molarity", unit=AmountPerVolumeUnit.mmol_Per_L),
+        # Outlet pH
+        SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceOutletProbe", "PH"),
 
         # ===== Arterial (Aorta) =====
         # Arterial oxygen saturation
@@ -154,10 +170,8 @@ def setup_data_requests():
         # Arterial bicarbonate
         SEDataRequest.create_liquid_compartment_substance_request(
             "Aorta", "Bicarbonate", "Molarity", unit=AmountPerVolumeUnit.mmol_Per_L),
-
-        # ===== Systemic pH =====
-        # Note: pH is computed at the systemic level in Pulse, not per-compartment
-        SEDataRequest.create_physiology_request("BloodPH"),
+        # Arterial pH
+        SEDataRequest.create_liquid_compartment_request("Aorta", "PH"),
 
         # ===== Oxygenator Gas Exhaust =====
         # CO2 volume fraction in exhaust gas (can convert to partial pressure using total pressure)
@@ -190,32 +204,92 @@ def setup_data_requests():
         'PvO2': 2,
         'PvCO2': 3,
         'VenousBicarb': 4,
-        'InletSO2': 5,
-        'InletPO2': 6,
-        'InletPCO2': 7,
-        'InletBicarb': 8,
-        'OutletSO2': 9,
-        'OutletPO2': 10,
-        'OutletPCO2': 11,
-        'OutletBicarb': 12,
-        'SaO2': 13,
-        'PaO2': 14,
-        'PaCO2': 15,
-        'ArterialBicarb': 16,
-        'pH': 17,
-        'ExhaustCO2Frac': 18,
-        'ExhaustCO2': 19,
-        'ECMOBloodFlow': 20,
-        'SweepGasFlow': 21,
-        'VO2_ECMO': 22,
-        'VCO2_ECMO': 23,
-        'HR': 24,
-        'SpO2': 25,
-        'RR': 26,
-        'MAP': 27,
+        'VenousPH': 5,
+        'InletSO2': 6,
+        'InletPO2': 7,
+        'InletPCO2': 8,
+        'InletBicarb': 9,
+        'InletPH': 10,
+        'OutletSO2': 11,
+        'OutletPO2': 12,
+        'OutletPCO2': 13,
+        'OutletBicarb': 14,
+        'OutletPH': 15,
+        'SaO2': 16,
+        'PaO2': 17,
+        'PaCO2': 18,
+        'ArterialBicarb': 19,
+        'ArterialPH': 20,
+        'ExhaustCO2Frac': 21,
+        'ExhaustCO2': 22,
+        'ECMOBloodFlow': 23,
+        'SweepGasFlow': 24,
+        'VO2_ECMO': 25,
+        'VCO2_ECMO': 26,
+        'HR': 27,
+        'SpO2': 28,
+        'RR': 29,
+        'MAP': 30,
     }
 
     return data_requests, data_request_indexes
+
+
+def adjust_ards_for_target_svo2(pulse, ards, current_severity, target_svo2, current_svo2):
+    """
+    Adjusts the ARDS severity to achieve target SvO2.
+
+    Logic:
+    - If SvO2 is too HIGH (above target), INCREASE ARDS severity (worsen lungs)
+    - If SvO2 is too LOW (below target), DECREASE ARDS severity (improve lungs)
+
+    Args:
+        pulse: The Pulse engine instance
+        ards: The ARDS action object
+        current_severity: Current ARDS severity (0.0-1.0)
+        target_svo2: Target SvO2 value (e.g., 0.50 for 50%)
+        current_svo2: Current SvO2 value
+
+    Returns:
+        tuple: (new_severity, convergence_achieved)
+    """
+    # Calculate the error (difference from target)
+    error = target_svo2 - current_svo2
+
+    # Check if we're already within acceptable range
+    if abs(error) <= SVO2_CONVERGENCE_TOLERANCE:
+        print(f"  SvO2 at {current_svo2*100:.1f}% is within tolerance of target {target_svo2*100:.1f}%")
+        return current_severity, True
+
+    # Determine direction of adjustment
+    # Note: This is OPPOSITE to pump flow/tidal volume adjustments
+    # - If SvO2 too HIGH -> increase severity (worsen lungs) to reduce O2 transfer
+    # - If SvO2 too LOW -> decrease severity (improve lungs) to increase O2 transfer
+    if error < 0:  # SvO2 is too high, need to increase ARDS severity
+        new_severity = min(current_severity + ARDS_SEVERITY_INCREMENT, ARDS_MAX_SEVERITY)
+        direction = "increased"
+    else:  # SvO2 is too low, need to decrease ARDS severity
+        new_severity = max(current_severity - ARDS_SEVERITY_INCREMENT, ARDS_MIN_SEVERITY)
+        direction = "decreased"
+
+    # Apply the new ARDS severity
+    if new_severity != current_severity:
+        ards.get_severity(eLungCompartment.LeftLung).set_value(new_severity)
+        ards.get_severity(eLungCompartment.RightLung).set_value(new_severity)
+        pulse.process_action(ards)
+        print(f"  ARDS severity {direction} from {current_severity:.2f} to {new_severity:.2f}")
+    else:
+        # We've hit the min/max limits
+        if error < 0 and current_severity >= ARDS_MAX_SEVERITY:
+            print(f"  WARNING: Cannot increase ARDS severity beyond maximum {ARDS_MAX_SEVERITY}")
+        elif error > 0 and current_severity <= ARDS_MIN_SEVERITY:
+            print(f"  WARNING: Cannot decrease ARDS severity below minimum {ARDS_MIN_SEVERITY}")
+
+    # Check if we've reached the limits of adjustment
+    convergence_achieved = (new_severity == current_severity and
+                           new_severity in [ARDS_MIN_SEVERITY, ARDS_MAX_SEVERITY])
+
+    return new_severity, convergence_achieved
 
 
 def run_ecmo_transient_simulation():
@@ -236,10 +310,18 @@ def run_ecmo_transient_simulation():
     data_requests, idx = setup_data_requests()
     data_req_mgr = SEDataRequestManager(data_requests)
     csv_path = os.path.join(OUTPUT_DIR, CSV_FILENAME)
-    data_req_mgr.set_results_filename(csv_path)
+    # Store stabilization outputs for debugging
+    stabilization_csv_path = os.path.join(OUTPUT_DIR, STABILIZATION_CSV_FILENAME)
+    data_req_mgr.set_results_filename(stabilization_csv_path)  # Must be set before serialize_from_file
 
     # Load initial patient state
-    print("\n=== Loading Standard Male Patient ===")
+    # Note: Patient weight (86 kg) and hemoglobin (12 g/dL) are specified in settings
+    # The StandardMale state file provides baseline patient - modify as needed
+    print("\n=== Loading Patient State ===")
+    print(f"  Target Weight: {PATIENT_WEIGHT_KG} kg")
+    print(f"  Target Hemoglobin: 12 g/dL")
+    print(f"  Target Starting SvO2: 50%")
+
     if not pulse.serialize_from_file(PATIENT_STATE_FILE, data_req_mgr):
         print("Unable to load initial state file")
         return None
@@ -247,17 +329,21 @@ def run_ecmo_transient_simulation():
     # Get initial patient info
     initial_patient = SEPatient()
     pulse.get_initial_patient(initial_patient)
-    print(f"Patient: {initial_patient.get_sex()}, Age: {initial_patient.get_age()}")
+    print(f"Patient: {initial_patient.get_sex()}")
+    print(f"  Age: {initial_patient.get_age()}")
+    if initial_patient.has_weight():
+        print(f"  Weight: {initial_patient.get_weight()}")
 
     # Get initial data
     results = pulse.pull_data()
     data_req_mgr.to_console(results)
 
-    # ===== Apply Severe ARDS =====
-    print(f"\n=== Applying Severe ARDS (Severity: {ARDS_SEVERITY}) ===")
+    # ===== Apply Initial ARDS =====
+    print(f"\n=== Applying Initial ARDS (Severity: {ARDS_INITIAL_SEVERITY}) ===")
     ards = SEAcuteRespiratoryDistressSyndromeExacerbation()
-    ards.get_severity(eLungCompartment.LeftLung).set_value(ARDS_SEVERITY)
-    ards.get_severity(eLungCompartment.RightLung).set_value(ARDS_SEVERITY)
+    current_ards_severity = ARDS_INITIAL_SEVERITY
+    ards.get_severity(eLungCompartment.LeftLung).set_value(current_ards_severity)
+    ards.get_severity(eLungCompartment.RightLung).set_value(current_ards_severity)
     pulse.process_action(ards)
 
     # Apply apnea (patient cannot breathe spontaneously)
@@ -265,25 +351,26 @@ def run_ecmo_transient_simulation():
     dyspnea.get_tidal_volume_severity().set_value(1.0)
     pulse.process_action(dyspnea)
 
-    # ===== Setup Mechanical Ventilator =====
-    print("\n=== Setting Up Mechanical Ventilator ===")
+    # ===== Setup Mechanical Ventilator (Volume Control Mode) =====
+    print("\n=== Setting Up Mechanical Ventilator (Volume Control) ===")
+    print(f"  Tidal Volume: {VENTILATOR_TIDAL_VOLUME} mL")
+    print(f"  Respiratory Rate: {VENTILATOR_RESP_RATE} breaths/min")
     print(f"  FiO2: {VENTILATOR_FIO2 * 100:.0f}%")
     print(f"  PEEP: {VENTILATOR_PEEP} cmH2O")
-    print(f"  Inspiratory Pressure: {VENTILATOR_PRESSURE} cmH2O")
-    print(f"  Respiratory Rate: {VENTILATOR_RESP_RATE} breaths/min")
 
     # Intubate patient
     intubation = SEIntubation()
     intubation.set_type(eIntubationType.Tracheal)
     pulse.process_action(intubation)
 
-    # Configure ventilator
-    ventilator = SEMechanicalVentilatorPressureControl()
+    # Configure ventilator - Volume Control Mode
+    ventilator = SEMechanicalVentilatorVolumeControl()
     ventilator.set_connection(eSwitch.On)
-    ventilator.set_mode(eMechanicalVentilator_PressureControlMode.ContinuousMandatoryVentilation)
+    ventilator.set_mode(eMechanicalVentilator_VolumeControlMode.ContinuousMandatoryVentilation)
     ventilator.set_inspiration_waveform(eDriverWaveform.Square)
     ventilator.get_inspiratory_period().set_value(INSPIRATORY_PERIOD, TimeUnit.s)
-    ventilator.get_inspiratory_pressure().set_value(VENTILATOR_PRESSURE, PressureUnit.cmH2O)
+    ventilator.get_flow().set_value(VENTILATOR_FLOW, VolumePerTimeUnit.L_Per_min)
+    ventilator.get_tidal_volume().set_value(VENTILATOR_TIDAL_VOLUME, VolumeUnit.mL)
     ventilator.get_fraction_inspired_oxygen().set_value(VENTILATOR_FIO2)
     ventilator.get_positive_end_expired_pressure().set_value(VENTILATOR_PEEP, PressureUnit.cmH2O)
     ventilator.get_respiration_rate().set_value(VENTILATOR_RESP_RATE, FrequencyUnit.Per_min)
@@ -305,45 +392,107 @@ def run_ecmo_transient_simulation():
     ecmo_settings.get_sweep_gas_flow().set_value(0.0, VolumePerTimeUnit.L_Per_min)
     pulse.process_action(ecmo_config)
 
-    # ===== Stabilization Period =====
-    print(f"\n=== Stabilizing for {STABILIZATION_TIME_MIN} minutes before recording ===")
+    # ===== Stabilization Period with ARDS Adjustment =====
+    # Iteratively adjust ARDS severity until SvO2 stabilizes near the target value prior to ECMO
+    print(f"\n=== Stabilizing Patient to Target SvO2 = {TARGET_SVO2*100:.0f}% ===")
+    print(f"  Initial ARDS Severity: {current_ards_severity:.2f}")
+    print(f"  Convergence Tolerance: ±{SVO2_CONVERGENCE_TOLERANCE*100:.0f}%")
+    print(f"  Max Iterations: {MAX_STABILIZATION_ITERATIONS}")
+
+    # Initial stabilization period to let the system settle
+    print(f"\n  Running initial stabilization ({STABILIZATION_STEP_TIME_S}s)...")
+    pulse.advance_time_s(STABILIZATION_STEP_TIME_S)
+    results = pulse.pull_data()
+    current_svo2 = results[idx['SvO2']]
+    print(f"  Initial SvO2: {current_svo2*100:.1f}%")
+
+    # Iteratively adjust ARDS severity to reach target SvO2
+    convergence_achieved = False
+    for iteration in range(MAX_STABILIZATION_ITERATIONS):
+        print(f"\n  --- Iteration {iteration + 1}/{MAX_STABILIZATION_ITERATIONS} ---")
+        print(f"  Current SvO2: {current_svo2*100:.1f}%, Target: {TARGET_SVO2*100:.0f}%, "
+              f"ARDS Severity: {current_ards_severity:.2f}")
+
+        # Check for convergence and adjust ARDS if needed
+        current_ards_severity, convergence_achieved = adjust_ards_for_target_svo2(
+            pulse, ards, current_ards_severity, TARGET_SVO2, current_svo2
+        )
+
+        if convergence_achieved:
+            print(f"\n  *** Convergence achieved at SvO2 = {current_svo2*100:.1f}% ***")
+            break
+
+        # Run simulation to allow system to respond to ARDS change
+        pulse.advance_time_s(STABILIZATION_STEP_TIME_S)
+        results = pulse.pull_data()
+        current_svo2 = results[idx['SvO2']]
+
+    if not convergence_achieved:
+        print(f"\n  WARNING: Did not converge after {MAX_STABILIZATION_ITERATIONS} iterations")
+        print(f"  Final SvO2: {current_svo2*100:.1f}%, Final ARDS Severity: {current_ards_severity:.2f}")
+
+    # Final stabilization period
+    print(f"\n  Running final stabilization period ({STABILIZATION_TIME_MIN} minutes)...")
     pulse.advance_time_s(STABILIZATION_TIME_MIN * 60)
     results = pulse.pull_data()
-    print("\n--- Post-Stabilization Values ---")
+
+    print("\n--- Post-Stabilization Values (Pre-ECMO) ---")
+    print(f"  Final ARDS Severity: {current_ards_severity:.2f}")
+    print(f"  SvO2: {results[idx['SvO2']]*100:.1f}%")
     data_req_mgr.to_console(results)
 
     # ===== Run ECMO Sequence with Data Recording =====
+    # Manually write CSV for ECMO sequence
     print("\n=== Starting ECMO Transient Analysis Sequence ===")
+    print(f"Recording data to: {csv_path}")
     print(f"Recording data every {DATA_LOGGING_INTERVAL_S} second(s)")
 
-    total_time = 0
+    # Calculate expected total duration for verification
+    expected_duration = sum(seq[2] for seq in ECMO_SEQUENCE)
+    print(f"Expected total ECMO sequence duration: {expected_duration}s")
 
-    for seq_num, (blood_flow, sweep_flow, duration, fio2) in enumerate(ECMO_SEQUENCE, 1):
-        print(f"\n--- Sequence {seq_num}: Blood Flow = {blood_flow} L/min, "
-              f"Sweep = {sweep_flow} L/min, Duration = {duration}s ---")
+    # Open CSV file for manual writing (using context manager for safety)
+    with open(csv_path, 'w', newline='') as csv_file:
+        csv_writer = csv.writer(csv_file)
 
-        # Update ECMO settings
-        ecmo_settings.get_pump_flow().set_value(blood_flow, VolumePerTimeUnit.L_Per_min)
-        ecmo_settings.get_sweep_gas_flow().set_value(sweep_flow, VolumePerTimeUnit.L_Per_min)
-        ecmo_settings.get_fraction_of_inspired_oxygen().set_value(fio2)
-        pulse.process_action(ecmo_config)
+        # Write header row using data request string representations
+        header = ['Time(s)']
+        for dr in data_requests:
+            header.append(str(dr))  # SEDataRequest.__repr__ generates the column name
+        csv_writer.writerow(header)
 
-        # Run for the specified duration, logging data at intervals
-        elapsed = 0
-        while elapsed < duration:
-            pulse.advance_time_s(DATA_LOGGING_INTERVAL_S)
-            elapsed += DATA_LOGGING_INTERVAL_S
-            total_time += DATA_LOGGING_INTERVAL_S
+        total_time = 0
 
-            # Data is automatically written to CSV by the data request manager
-            results = pulse.pull_data()
+        for seq_num, (blood_flow, sweep_flow, duration, fio2) in enumerate(ECMO_SEQUENCE, 1):
+            print(f"\n--- Sequence {seq_num}/{len(ECMO_SEQUENCE)}: Blood Flow = {blood_flow} L/min, "
+                  f"Sweep = {sweep_flow} L/min, Duration = {duration}s ---")
 
-            # Print progress every 60 seconds
-            if elapsed % 60 == 0:
-                print(f"  Time: {total_time}s | SvO2: {results[idx['SvO2']]*100:.1f}% | "
-                      f"PaO2: {results[idx['PaO2']]:.1f} mmHg | "
-                      f"PaCO2: {results[idx['PaCO2']]:.1f} mmHg | "
-                      f"pH: {results[idx['pH']]:.2f}")
+            # Update ECMO settings
+            ecmo_settings.get_pump_flow().set_value(blood_flow, VolumePerTimeUnit.L_Per_min)
+            ecmo_settings.get_sweep_gas_flow().set_value(sweep_flow, VolumePerTimeUnit.L_Per_min)
+            ecmo_settings.get_fraction_of_inspired_oxygen().set_value(fio2)
+            pulse.process_action(ecmo_config)
+
+            # Run for the specified duration, logging data at intervals
+            elapsed = 0
+            while elapsed < duration:
+                pulse.advance_time_s(DATA_LOGGING_INTERVAL_S)
+                elapsed += DATA_LOGGING_INTERVAL_S
+                total_time += DATA_LOGGING_INTERVAL_S
+
+                # Pull data and write to CSV manually
+                results = pulse.pull_data()
+                csv_writer.writerow(results)
+
+                # Print progress every 60 seconds
+                if elapsed % 60 == 0:
+                    print(f"  Time: {total_time}s | SvO2: {results[idx['SvO2']]*100:.1f}% | "
+                          f"PaO2: {results[idx['PaO2']]:.1f} mmHg | "
+                          f"PaCO2: {results[idx['PaCO2']]:.1f} mmHg | "
+                          f"pH: {results[idx['ArterialPH']]:.2f}")
+
+            # Flush after each sequence to ensure data is written
+            csv_file.flush()
 
     print(f"\n=== Simulation Complete ===")
     print(f"Total simulation time: {total_time} seconds")
@@ -357,10 +506,13 @@ def run_ecmo_transient_simulation():
     # Clean up
     pulse.clear()
 
-    return csv_path
+    # Note: Stabilization CSV kept for debugging at: stabilization_csv_path
+    print(f"Stabilization data saved to: {stabilization_csv_path}")
+
+    return csv_path, stabilization_csv_path
 
 
-def generate_plots(csv_path):
+def generate_plots(csv_path, filename_prefix="", skip_transient=True):
     """
     Generate plots from the simulation CSV data.
 
@@ -368,27 +520,32 @@ def generate_plots(csv_path):
         1. All O2 Saturations (SvO2, Inlet SO2, Outlet SO2, SaO2)
         2. All O2 Partial Pressures (PvO2, Inlet PO2, Outlet PO2, PaO2)
         3. All CO2 Partial Pressures (PvCO2, Inlet PCO2, Outlet PCO2, PaCO2, Exhaust PCO2)
-        4. pH (Systemic Blood pH)
+        4. All pH (Venous, Inlet, Outlet, Arterial)
         5. All Bicarbonates (Venous, Inlet, Outlet, Arterial)
         6. ECMO Settings (Blood Flow, Sweep Flow)
 
     Args:
         csv_path: Path to the CSV file with simulation results
+        filename_prefix: Prefix to add to output filenames (e.g., "Stabilization_")
+        skip_transient: Whether to skip initial transient period for y-axis limits
     """
     print(f"\n=== Generating Plots from {csv_path} ===")
 
-    # Load data
-    df = pd.read_csv(csv_path)
+    # Load data (use low_memory=False to avoid mixed type warnings)
+    # Note: CSV only contains ECMO sequence data (stabilization is not recorded)
+    df = pd.read_csv(csv_path, low_memory=False)
 
-    # Filter out stabilization period (first 10 minutes = 600 seconds)
-    stabilization_time = STABILIZATION_TIME_MIN * 60  # Convert to seconds
-    df = df[df['Time(s)'] > stabilization_time].copy()
-
-    # Reset time to start from 0 after stabilization
-    df['Time(s)'] = df['Time(s)'] - stabilization_time
+    # Reset time to start from 0 (simulation time includes stabilization period)
+    start_time = df['Time(s)'].iloc[0]
+    df['Time(s)'] = df['Time(s)'] - start_time
     time = df['Time(s)']
 
-    print(f"Filtered out {stabilization_time}s stabilization period. Plotting {len(df)} data points.")
+    print(f"Loaded {len(df)} data points from ECMO sequence (time offset: {start_time:.0f}s).")
+
+    # Convert all numeric columns to proper numeric types (handles mixed types from ECMO probes)
+    for col in df.columns:
+        if col != 'Time(s)':
+            df[col] = pd.to_numeric(df[col], errors='coerce')
 
     # Create figure directory
     fig_dir = os.path.dirname(csv_path)
@@ -400,23 +557,25 @@ def generate_plots(csv_path):
         'PvO2': 'VenaCava-Oxygen-PartialPressure(mmHg)',
         'PvCO2': 'VenaCava-CarbonDioxide-PartialPressure(mmHg)',
         'VenousBicarb': 'VenaCava-Bicarbonate-Molarity(mmol/L)',
+        'VenousPH': 'VenaCava-PH',
         # Oxygenator Inlet
         'InletSO2': 'ExtracorporealMembraneOxygenationDevice-InletOxygenSaturation',
         'InletPO2': 'ExtracorporealMembraneOxygenationDeviceInletProbe-Oxygen-PartialPressure(mmHg)',
         'InletPCO2': 'ExtracorporealMembraneOxygenationDeviceInletProbe-CarbonDioxide-PartialPressure(mmHg)',
         'InletBicarb': 'ExtracorporealMembraneOxygenationDeviceInletProbe-Bicarbonate-Molarity(mmol/L)',
+        'InletPH': 'ExtracorporealMembraneOxygenationDeviceInletProbe-PH',
         # Oxygenator Outlet
         'OutletSO2': 'ExtracorporealMembraneOxygenationDevice-OutletOxygenSaturation',
         'OutletPO2': 'ExtracorporealMembraneOxygenationDeviceOutletProbe-Oxygen-PartialPressure(mmHg)',
         'OutletPCO2': 'ExtracorporealMembraneOxygenationDeviceOutletProbe-CarbonDioxide-PartialPressure(mmHg)',
         'OutletBicarb': 'ExtracorporealMembraneOxygenationDeviceOutletProbe-Bicarbonate-Molarity(mmol/L)',
+        'OutletPH': 'ExtracorporealMembraneOxygenationDeviceOutletProbe-PH',
         # Arterial
         'SaO2': 'Aorta-Oxygen-Saturation',
         'PaO2': 'Aorta-Oxygen-PartialPressure(mmHg)',
         'PaCO2': 'Aorta-CarbonDioxide-PartialPressure(mmHg)',
         'ArterialBicarb': 'Aorta-Bicarbonate-Molarity(mmol/L)',
-        # Systemic
-        'pH': 'BloodPH',
+        'ArterialPH': 'Aorta-PH',
         # Exhaust Gas
         'ExhaustCO2Frac': 'ExtracorporealMembraneOxygenationDeviceOxygenatorGas-CarbonDioxide-VolumeFraction',
         'ExhaustCO2': 'ExtracorporealMembraneOxygenationDeviceOxygenatorGas-CarbonDioxide-PartialPressure(mmHg)',
@@ -425,11 +584,16 @@ def generate_plots(csv_path):
         'SweepFlow': 'ExtracorporealMembraneOxygenationDevice-SweepGasFlow(L/min)',
     }
 
-    # Helper to safely get column data
+    # Helper to safely get column data (ensures numeric type)
     def get_col(key):
         col_name = col_map.get(key, key)
         if col_name in df.columns:
-            return df[col_name]
+            data = pd.to_numeric(df[col_name], errors='coerce')
+            # Return None if all values are NaN
+            if data.isna().all():
+                print(f"Warning: Column '{col_name}' contains no valid numeric data")
+                return None
+            return data
         print(f"Warning: Column '{col_name}' not found in data")
         return None
 
@@ -444,9 +608,64 @@ def generate_plots(csv_path):
         'sweep_flow': 'orange',
     }
 
+    # Time to skip for axis limit calculation (seconds) - excludes initial ECMO startup transients
+    TRANSIENT_SKIP_TIME = 30 if skip_transient else 0  # Skip first 30 seconds of data for y-axis limits
+
+    def get_robust_ylim(data_series_list, margin_fraction=0.1, percentile_low=1, percentile_high=99):
+        """
+        Calculate robust y-axis limits from multiple data series, excluding initial transients.
+
+        Args:
+            data_series_list: List of pandas Series (can include None values)
+            margin_fraction: Fraction of range to add as margin (default 10%)
+            percentile_low: Lower percentile for robust min (default 1st)
+            percentile_high: Upper percentile for robust max (default 99th)
+
+        Returns:
+            tuple: (ymin, ymax) or None if no valid data
+        """
+        # Filter out None series and get data after transient period
+        valid_data = []
+        for series in data_series_list:
+            if series is not None:
+                # Skip initial transient period if configured
+                if TRANSIENT_SKIP_TIME > 0:
+                    mask = time >= TRANSIENT_SKIP_TIME
+                    filtered = series[mask].dropna()
+                else:
+                    filtered = series.dropna()
+                if len(filtered) > 0:
+                    valid_data.append(filtered)
+
+        if not valid_data:
+            return None
+
+        # Combine all valid data
+        combined = pd.concat(valid_data)
+
+        # Calculate percentile-based limits
+        ymin = np.percentile(combined, percentile_low)
+        ymax = np.percentile(combined, percentile_high)
+
+        # Add margin
+        data_range = ymax - ymin
+        if data_range > 0:
+            margin = data_range * margin_fraction
+            ymin -= margin
+            ymax += margin
+        else:
+            # If range is 0, add small absolute margin
+            ymin -= 0.1
+            ymax += 0.1
+
+        return (ymin, ymax)
+
+    # Title prefix for plots
+    title_prefix = filename_prefix.replace('_', ' ').strip() + ' - ' if filename_prefix else ''
+
     # ========== Plot 1: All O2 Saturations ==========
     fig1, ax1 = plt.subplots(figsize=(14, 6))
-    fig1.suptitle('Oxygen Saturations', fontsize=14, fontweight='bold')
+    fig1.suptitle(f'{title_prefix}Oxygen Saturations', fontsize=14, fontweight='bold')
 
     svo2 = get_col('SvO2')
     inlet_so2 = get_col('InletSO2')
@@ -464,17 +683,21 @@ def generate_plots(csv_path):
 
     ax1.set_ylabel('Oxygen Saturation (%)', fontsize=11)
     ax1.set_xlabel('Time (s)', fontsize=11)
-    ax1.set_ylim(0, 105)
-    ax1.legend(loc='best')
+    # Scale saturation data to percentage for limit calculation
+    sat_data_pct = [s * 100 if s is not None else None for s in [svo2, inlet_so2, outlet_so2, sao2]]
+    ylim = get_robust_ylim(sat_data_pct)
+    if ylim:
+        ax1.set_ylim(ylim)
+    ax1.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
     ax1.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    fig1.savefig(os.path.join(fig_dir, 'Plot1_O2_Saturations.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 1: O2 Saturations")
+    fig1.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot1_O2_Saturations.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 1: O2 Saturations")
 
     # ========== Plot 2: All O2 Partial Pressures ==========
     fig2, ax2 = plt.subplots(figsize=(14, 6))
-    fig2.suptitle('Oxygen Partial Pressures', fontsize=14, fontweight='bold')
+    fig2.suptitle(f'{title_prefix}Oxygen Partial Pressures', fontsize=14, fontweight='bold')
 
     pvo2 = get_col('PvO2')
     inlet_po2 = get_col('InletPO2')
@@ -492,16 +715,19 @@ def generate_plots(csv_path):
 
     ax2.set_ylabel('PO2 (mmHg)', fontsize=11)
     ax2.set_xlabel('Time (s)', fontsize=11)
-    ax2.legend(loc='best')
+    ylim = get_robust_ylim([pvo2, inlet_po2, outlet_po2, pao2])
+    if ylim:
+        ax2.set_ylim(ylim)
+    ax2.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
     ax2.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    fig2.savefig(os.path.join(fig_dir, 'Plot2_O2_PartialPressures.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 2: O2 Partial Pressures")
+    fig2.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot2_O2_PartialPressures.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 2: O2 Partial Pressures")
 
     # ========== Plot 3: All CO2 Partial Pressures ==========
     fig3, ax3 = plt.subplots(figsize=(14, 6))
-    fig3.suptitle('Carbon Dioxide Partial Pressures', fontsize=14, fontweight='bold')
+    fig3.suptitle(f'{title_prefix}Carbon Dioxide Partial Pressures', fontsize=14, fontweight='bold')
 
     pvco2 = get_col('PvCO2')
     inlet_pco2 = get_col('InletPCO2')
@@ -522,33 +748,49 @@ def generate_plots(csv_path):
 
     ax3.set_ylabel('PCO2 (mmHg)', fontsize=11)
     ax3.set_xlabel('Time (s)', fontsize=11)
-    ax3.legend(loc='best')
+    ylim = get_robust_ylim([pvco2, inlet_pco2, outlet_pco2, paco2, exhaust_co2])
+    if ylim:
+        ax3.set_ylim(ylim)
+    ax3.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
     ax3.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    fig3.savefig(os.path.join(fig_dir, 'Plot3_CO2_PartialPressures.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 3: CO2 Partial Pressures")
+    fig3.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot3_CO2_PartialPressures.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 3: CO2 Partial Pressures")
 
-    # ========== Plot 4: pH ==========
+    # ========== Plot 4: All pH values ==========
     fig4, ax4 = plt.subplots(figsize=(14, 6))
-    fig4.suptitle('Blood pH', fontsize=14, fontweight='bold')
+    fig4.suptitle(f'{title_prefix}Blood pH by Compartment', fontsize=14, fontweight='bold')
 
-    ph = get_col('pH')
-    if ph is not None:
-        ax4.plot(time, ph, color='purple', linewidth=1.5, label='Systemic Blood pH')
+    venous_ph = get_col('VenousPH')
+    inlet_ph = get_col('InletPH')
+    outlet_ph = get_col('OutletPH')
+    arterial_ph = get_col('ArterialPH')
+
+    if venous_ph is not None:
+        ax4.plot(time, venous_ph, color=colors['venous'], linewidth=1.5, label='Venous pH (Vena Cava)')
+    if inlet_ph is not None:
+        ax4.plot(time, inlet_ph, color=colors['inlet'], linewidth=1.5, label='Inlet pH (ECMO)')
+    if outlet_ph is not None:
+        ax4.plot(time, outlet_ph, color=colors['outlet'], linewidth=1.5, label='Outlet pH (ECMO)')
+    if arterial_ph is not None:
+        ax4.plot(time, arterial_ph, color=colors['arterial'], linewidth=1.5, label='Arterial pH (Aorta)')
 
     ax4.set_ylabel('pH', fontsize=11)
     ax4.set_xlabel('Time (s)', fontsize=11)
-    ax4.legend(loc='best')
+    ylim = get_robust_ylim([venous_ph, inlet_ph, outlet_ph, arterial_ph])
+    if ylim:
+        ax4.set_ylim(ylim)
+    ax4.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
     ax4.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    fig4.savefig(os.path.join(fig_dir, 'Plot4_pH.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 4: pH")
+    fig4.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot4_pH.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 4: pH (All Compartments)")
 
     # ========== Plot 5: All Bicarbonates ==========
     fig5, ax5 = plt.subplots(figsize=(14, 6))
-    fig5.suptitle('Bicarbonate Concentrations', fontsize=14, fontweight='bold')
+    fig5.suptitle(f'{title_prefix}Bicarbonate Concentrations', fontsize=14, fontweight='bold')
 
     venous_bicarb = get_col('VenousBicarb')
     inlet_bicarb = get_col('InletBicarb')
@@ -566,16 +808,19 @@ def generate_plots(csv_path):
 
     ax5.set_ylabel('Bicarbonate (mmol/L)', fontsize=11)
     ax5.set_xlabel('Time (s)', fontsize=11)
-    ax5.legend(loc='best')
+    ylim = get_robust_ylim([venous_bicarb, inlet_bicarb, outlet_bicarb, arterial_bicarb])
+    if ylim:
+        ax5.set_ylim(ylim)
+    ax5.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
     ax5.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    fig5.savefig(os.path.join(fig_dir, 'Plot5_Bicarbonates.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 5: Bicarbonates")
+    fig5.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot5_Bicarbonates.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 5: Bicarbonates")
 
     # ========== Plot 6: ECMO Settings ==========
     fig6, ax6 = plt.subplots(figsize=(14, 6))
-    fig6.suptitle('ECMO Settings', fontsize=14, fontweight='bold')
+    fig6.suptitle(f'{title_prefix}ECMO Settings', fontsize=14, fontweight='bold')
 
     blood_flow = get_col('BloodFlow')
     sweep_flow = get_col('SweepFlow')
@@ -587,16 +832,22 @@ def generate_plots(csv_path):
 
     ax6.set_ylabel('Flow Rate (L/min)', fontsize=11)
     ax6.set_xlabel('Time (s)', fontsize=11)
-    ax6.legend(loc='best')
+    ylim = get_robust_ylim([blood_flow, sweep_flow])
+    if ylim:
+        # Ensure y-axis starts at 0 for flow rates
+        ax6.set_ylim(0, ylim[1])
+    ax6.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
     ax6.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    fig6.savefig(os.path.join(fig_dir, 'Plot6_ECMO_Settings.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 6: ECMO Settings")
+    fig6.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot6_ECMO_Settings.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 6: ECMO Settings")
 
     # ========== Plot 7: Overview ==========
-    fig7, axes7 = plt.subplots(3, 2, figsize=(16, 12))
-    fig7.suptitle('ECMO Transient Analysis - Overview', fontsize=16, fontweight='bold')
+    fig7, axes7 = plt.subplots(3, 2, figsize=(18, 12))  # Wider figure for external legends
+    fig7.suptitle(f'{title_prefix}ECMO Transient Analysis - Overview', fontsize=16, fontweight='bold')
+    # Adjust subplot spacing to make room for legends on the right
+    fig7.subplots_adjust(right=0.85, hspace=0.3, wspace=0.35)
 
     # Row 1, Col 1: O2 Saturations
     ax = axes7[0, 0]
@@ -609,8 +860,11 @@ def generate_plots(csv_path):
     if sao2 is not None:
         ax.plot(time, sao2 * 100, color=colors['arterial'], linewidth=1.5, label='SaO2')
     ax.set_ylabel('O2 Saturation (%)')
+    ylim = get_robust_ylim(sat_data_pct)  # Reuse scaled saturation data from Plot 1
+    if ylim:
+        ax.set_ylim(ylim)
     ax.set_title('Oxygen Saturations')
-    ax.legend(loc='best', fontsize=8)
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
     # Row 1, Col 2: O2 Partial Pressures
@@ -624,8 +878,11 @@ def generate_plots(csv_path):
     if pao2 is not None:
         ax.plot(time, pao2, color=colors['arterial'], linewidth=1.5, label='PaO2')
     ax.set_ylabel('PO2 (mmHg)')
+    ylim = get_robust_ylim([pvo2, inlet_po2, outlet_po2, pao2])
+    if ylim:
+        ax.set_ylim(ylim)
     ax.set_title('Oxygen Partial Pressures')
-    ax.legend(loc='best', fontsize=8)
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
     # Row 2, Col 1: CO2 Partial Pressures
@@ -641,17 +898,29 @@ def generate_plots(csv_path):
     if exhaust_co2 is not None:
         ax.plot(time, exhaust_co2, color=colors['exhaust'], linewidth=1.5, label='Exhaust PCO2')
     ax.set_ylabel('PCO2 (mmHg)')
+    ylim = get_robust_ylim([pvco2, inlet_pco2, outlet_pco2, paco2, exhaust_co2])
+    if ylim:
+        ax.set_ylim(ylim)
     ax.set_title('CO2 Partial Pressures')
-    ax.legend(loc='best', fontsize=8)
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
-    # Row 2, Col 2: pH
+    # Row 2, Col 2: pH (All Compartments)
     ax = axes7[1, 1]
-    if ph is not None:
-        ax.plot(time, ph, color='purple', linewidth=1.5, label='Blood pH')
+    if venous_ph is not None:
+        ax.plot(time, venous_ph, color=colors['venous'], linewidth=1.5, label='Venous')
+    if inlet_ph is not None:
+        ax.plot(time, inlet_ph, color=colors['inlet'], linewidth=1.5, label='Inlet')
+    if outlet_ph is not None:
+        ax.plot(time, outlet_ph, color=colors['outlet'], linewidth=1.5, label='Outlet')
+    if arterial_ph is not None:
+        ax.plot(time, arterial_ph, color=colors['arterial'], linewidth=1.5, label='Arterial')
     ax.set_ylabel('pH')
-    ax.set_title('Blood pH')
-    ax.legend(loc='best', fontsize=8)
+    ylim = get_robust_ylim([venous_ph, inlet_ph, outlet_ph, arterial_ph])
+    if ylim:
+        ax.set_ylim(ylim)
+    ax.set_title('Blood pH by Compartment')
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
     # Row 3, Col 1: Bicarbonates
@@ -666,8 +935,11 @@ def generate_plots(csv_path):
         ax.plot(time, arterial_bicarb, color=colors['arterial'], linewidth=1.5, label='Arterial')
     ax.set_ylabel('HCO3- (mmol/L)')
     ax.set_xlabel('Time (s)')
+    ylim = get_robust_ylim([venous_bicarb, inlet_bicarb, outlet_bicarb, arterial_bicarb])
+    if ylim:
+        ax.set_ylim(ylim)
     ax.set_title('Bicarbonates')
-    ax.legend(loc='best', fontsize=8)
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
     # Row 3, Col 2: ECMO Settings
@@ -678,16 +950,18 @@ def generate_plots(csv_path):
         ax.plot(time, sweep_flow, color=colors['sweep_flow'], linewidth=1.5, label='Sweep Flow')
     ax.set_ylabel('Flow (L/min)')
     ax.set_xlabel('Time (s)')
+    ylim = get_robust_ylim([blood_flow, sweep_flow])
+    if ylim:
+        ax.set_ylim(0, ylim[1])  # Start at 0 for flow rates
     ax.set_title('ECMO Settings')
-    ax.legend(loc='best', fontsize=8)
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
-    plt.tight_layout()
-    fig7.savefig(os.path.join(fig_dir, 'Plot7_Overview.png'), dpi=300, bbox_inches='tight')
-    print("Saved Plot 7: Overview")
+    # Note: Using subplots_adjust instead of tight_layout for external legends
+    fig7.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot7_Overview.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 7: Overview")
 
-    print(f"\nAll plots saved to: {fig_dir}")
-    plt.show()
+    print(f"\nAll {filename_prefix}plots saved to: {fig_dir}")
 
 
 def main():
@@ -699,13 +973,31 @@ def main():
     print("=" * 70)
 
     # Run simulation
-    csv_path = run_ecmo_transient_simulation()
+    result = run_ecmo_transient_simulation()
 
+    if result is None:
+        print("Simulation failed.")
+        return
+
+    csv_path, stabilization_csv_path = result
+
+    # Generate plots for ECMO sequence data
     if csv_path and os.path.exists(csv_path):
-        # Generate plots
-        generate_plots(csv_path)
+        generate_plots(csv_path, filename_prefix="", skip_transient=True)
     else:
-        print("Simulation failed or CSV file not created.")
+        print("ECMO sequence CSV file not created.")
+
+    # Generate plots for stabilization data (for debugging)
+    if stabilization_csv_path and os.path.exists(stabilization_csv_path):
+        print("\n" + "=" * 70)
+        print("GENERATING STABILIZATION PLOTS FOR DEBUGGING")
+        print("=" * 70)
+        generate_plots(stabilization_csv_path, filename_prefix="Stabilization_", skip_transient=False)
+    else:
+        print("Stabilization CSV file not found.")
+
+    # Show all plots at the end
+    plt.show()
 
 
 if __name__ == "__main__":
