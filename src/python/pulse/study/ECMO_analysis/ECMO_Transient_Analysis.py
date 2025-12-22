@@ -16,7 +16,7 @@ import numpy as np
 
 from pulse.engine.PulseEngine import PulseEngine, version, hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest
-from pulse.cdm.patient import SEPatient, SEPatientConfiguration
+from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEAcuteRespiratoryDistressSyndromeExacerbation, SEDyspnea, SEIntubation, \
     eIntubationType
 from pulse.cdm.physiology import eLungCompartment
@@ -27,16 +27,18 @@ from pulse.cdm.extracorporeal_membrane_oxygenation_device import \
     eExtracorporealMembraneOxygenationDevice_CannulationLocation
 from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
-from pulse.cdm.scalars import FrequencyUnit, MassUnit, PressureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit, \
-    VolumePerTimePressureUnit, AmountPerVolumeUnit
+from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, PressureUnit, TimeUnit, VolumeUnit, \
+    VolumePerTimeUnit, VolumePerTimePressureUnit, AmountPerVolumeUnit
 
 # ================================================================================================
 # CONFIGURATION SETTINGS
 # ================================================================================================
 
 # Patient Settings
-PATIENT_STATE_FILE = "./states/StandardMale@0s.json"
-PATIENT_WEIGHT_KG = 86.0  # Patient body weight in kg
+# Creating a new male patient with specified characteristics
+PATIENT_NAME = "ECMO_Study_Patient"
+PATIENT_SEX = eSex.Male
+PATIENT_WEIGHT_KG = 86.0  # kg
 
 # ARDS Severity Settings
 ARDS_INITIAL_SEVERITY = 0.6  # Starting severity (0.0-1.0 scale)
@@ -312,27 +314,34 @@ def run_ecmo_transient_simulation():
     csv_path = os.path.join(OUTPUT_DIR, CSV_FILENAME)
     # Store stabilization outputs for debugging
     stabilization_csv_path = os.path.join(OUTPUT_DIR, STABILIZATION_CSV_FILENAME)
-    data_req_mgr.set_results_filename(stabilization_csv_path)  # Must be set before serialize_from_file
+    data_req_mgr.set_results_filename(stabilization_csv_path)  # Must be set before initialize_engine
 
-    # Load initial patient state
-    # Note: Patient weight (86 kg) and hemoglobin (12 g/dL) are specified in settings
-    # The StandardMale state file provides baseline patient - modify as needed
-    print("\n=== Loading Patient State ===")
-    print(f"  Target Weight: {PATIENT_WEIGHT_KG} kg")
-    print(f"  Target Hemoglobin: 12 g/dL")
-    print(f"  Target Starting SvO2: 50%")
+    # Create a new patient with specified characteristics
+    print("\n=== Creating New Patient ===")
+    print(f"  Name: {PATIENT_NAME}")
+    print(f"  Sex: {PATIENT_SEX}")
+    print(f"  Weight: {PATIENT_WEIGHT_KG} kg")
 
-    if not pulse.serialize_from_file(PATIENT_STATE_FILE, data_req_mgr):
-        print("Unable to load initial state file")
+    # Setup patient configuration
+    patient_config = SEPatientConfiguration()
+    patient_config.set_data_root_dir("./")
+
+    # Configure patient properties
+    patient = patient_config.get_patient()
+    patient.set_name(PATIENT_NAME)
+    patient.set_sex(PATIENT_SEX)
+    patient.get_weight().set_value(PATIENT_WEIGHT_KG, MassUnit.kg)
+
+    # Initialize engine with patient configuration (this will stabilize the patient)
+    print("\n=== Initializing and Stabilizing Patient ===")
+    if not pulse.initialize_engine(patient_config, data_req_mgr):
+        print("Unable to initialize engine with patient configuration")
         return None
 
-    # Get initial patient info
+    # Get the stabilized patient info
     initial_patient = SEPatient()
     pulse.get_initial_patient(initial_patient)
-    print(f"Patient: {initial_patient.get_sex()}")
-    print(f"  Age: {initial_patient.get_age()}")
-    if initial_patient.has_weight():
-        print(f"  Weight: {initial_patient.get_weight()}")
+    print(f"\n=== Patient Stabilized ===")
 
     # Get initial data
     results = pulse.pull_data()
@@ -786,7 +795,7 @@ def generate_plots(csv_path, filename_prefix="", skip_transient=True):
 
     plt.tight_layout()
     fig4.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot4_pH.png'), dpi=300, bbox_inches='tight')
-    print(f"Saved {filename_prefix}Plot 4: pH (All Compartments)")
+    print(f"Saved {filename_prefix}Plot 4: pH Values")
 
     # ========== Plot 5: All Bicarbonates ==========
     fig5, ax5 = plt.subplots(figsize=(14, 6))
@@ -905,7 +914,7 @@ def generate_plots(csv_path, filename_prefix="", skip_transient=True):
     ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), fontsize=8)
     ax.grid(True, alpha=0.3)
 
-    # Row 2, Col 2: pH (All Compartments)
+    # Row 2, Col 2: pH Values
     ax = axes7[1, 1]
     if venous_ph is not None:
         ax.plot(time, venous_ph, color=colors['venous'], linewidth=1.5, label='Venous')
