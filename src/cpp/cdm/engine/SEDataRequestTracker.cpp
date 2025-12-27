@@ -122,10 +122,11 @@ void SEEngineTracker::OpenResultsFile(double currentTime_s)
 {
   if (m_Mode == TrackMode::CSV && !m_ResultsStream->is_open())
   {
-    // Assumes that the DataTrack has the current time data (hence TrackData won't write to the file)
     Info("Creating csv request file: " + m_DataRequestMgr->GetResultFilename());
     m_DataTrack->CreateFile(m_DataRequestMgr->GetResultFilename().c_str(), *m_ResultsStream);
-    m_DataTrack->StreamProbesToFile(currentTime_s, *m_ResultsStream);
+    // Force a pull just in case any data requests have been added after load/initialization, but before advance time
+    m_LastPullTime_s = -1;
+    TrackData(currentTime_s, 0);
   }
 }
 
