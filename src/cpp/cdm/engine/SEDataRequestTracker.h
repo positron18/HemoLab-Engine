@@ -85,7 +85,7 @@ public:
   // Makes a copy of this data request
   // Creates, connects, and manages SEDataRequestScalars for all data requests provided
   // DataRequests and order of DataRequests from this manager can be used to easily get values of the connected engine scalars
-  virtual bool SetupDataRequests(const SEDataRequestManager& drMgr) = 0;
+  virtual bool SetupDataRequests(const SEDataRequestManager& drMgr, double timeStep_s) = 0;
 
   virtual size_t NumTracks() const = 0;
   virtual double GetValue(size_t idx) const = 0;
@@ -110,7 +110,7 @@ public:
   void OpenResultsFile(double currentTime_s);
   void CloseResultsFile() override;
 
-  bool SetupDataRequests(const SEDataRequestManager& drMgr) override;
+  bool SetupDataRequests(const SEDataRequestManager& drMgr, double timeStep_s) override;
 
   size_t NumTracks() const override;
   double GetValue(size_t idx) const override;
@@ -139,7 +139,7 @@ public:
   DataTrack& GetDataTrack() { return *m_DataTrack; }
 
   // CDM Values to DataTrack, also write to file if a results file was specified
-  void TrackData(double currentTime_s, double dt_s);
+  void TrackData(double currentTime_s);
 
   ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   // These 2 methods instantiates the scalar object in the engine associated with the data request
@@ -160,7 +160,8 @@ protected:
 
   TrackMode                    m_Mode;
   double                       m_LastPullTime_s;
-  double                       m_CurrentSampleTime_s;
+  size_t                       m_CurrentSampleStep;
+  size_t                       m_StepsPerSample;
 
   std::stringstream            m_ss;
   std::ofstream*               m_ResultsStream;
