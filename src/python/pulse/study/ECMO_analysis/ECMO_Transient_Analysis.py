@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from pulse.engine.PulseEngine import PulseEngine, version, hash
-from pulse.cdm.engine import SEDataRequestManager, SEDataRequest
+from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEAcuteRespiratoryDistressSyndromeExacerbation, SEDyspnea, SEIntubation, \
     eIntubationType
@@ -47,9 +47,9 @@ ARDS_MAX_SEVERITY = 0.95  # Maximum ARDS severity
 ARDS_SEVERITY_INCREMENT = 0.05  # Increment for each adjustment step
 
 # SvO2 Target Settings for Pre-ECMO Stabilization
-TARGET_SVO2 = 0.50  # Target SvO2 = 50% before starting ECMO
+TARGET_SVO2 = 0.78  # Target SvO2 before starting ECMO
 SVO2_CONVERGENCE_TOLERANCE = 0.02  # Acceptable difference from target (2%)
-STABILIZATION_STEP_TIME_S = 60 * 20  # Seconds to run between ARDS adjustments
+STABILIZATION_STEP_TIME_S = 60 * 10  # Seconds to run between ARDS adjustments
 MAX_STABILIZATION_ITERATIONS = 20  # Maximum adjustment iterations
 
 # Ventilator Settings (Volume Control Mode)
@@ -198,6 +198,7 @@ def setup_data_requests():
         SEDataRequest.create_physiology_request("OxygenSaturation"),  # SpO2
         SEDataRequest.create_physiology_request("RespirationRate", unit=FrequencyUnit.Per_min),
         SEDataRequest.create_physiology_request("MeanArterialPressure", unit=PressureUnit.mmHg),
+        SEDataRequest.create_physiology_request("TidalVolume", unit=VolumeUnit.mL),
     ]
 
     # Index mapping (0 is always Time in results array)
@@ -232,6 +233,7 @@ def setup_data_requests():
         'SpO2': 28,
         'RR': 29,
         'MAP': 30,
+        'Vt': 31,
     }
 
     return data_requests, data_request_indexes
@@ -385,21 +387,30 @@ def run_ecmo_transient_simulation():
     ventilator.get_respiration_rate().set_value(VENTILATOR_RESP_RATE, FrequencyUnit.Per_min)
     pulse.process_action(ventilator)
 
-    # ===== Initialize ECMO (Off initially) =====
-    print("\n=== Initializing ECMO Device (Off) ===")
+    # ===== Initialize ECMO with first/low settings from the sequence =====
+    # Use the first settings from ECMO_SEQUENCE for stabilization phase
+    initial_blood_flow = ECMO_SEQUENCE[0][0]
+    initial_sweep_flow = ECMO_SEQUENCE[0][1]
+    initial_fio2 = ECMO_SEQUENCE[0][3]
+    print(f"\n=== Initializing ECMO Device (Blood Flow: {initial_blood_flow} L/min, Sweep: {initial_sweep_flow} L/min) ===")
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
     ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
     ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
-    ecmo_settings.get_pump_flow().set_value(0.0, VolumePerTimeUnit.L_Per_min)
-    ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)
+    ecmo_settings.get_pump_flow().set_value(initial_blood_flow, VolumePerTimeUnit.L_Per_min)
+    ecmo_settings.get_fraction_of_inspired_oxygen().set_value(initial_fio2)
     ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
         ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
     ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
         ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
     ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
-    ecmo_settings.get_sweep_gas_flow().set_value(0.0, VolumePerTimeUnit.L_Per_min)
+    ecmo_settings.get_sweep_gas_flow().set_value(initial_sweep_flow, VolumePerTimeUnit.L_Per_min)
     pulse.process_action(ecmo_config)
+
+    # ===== Initialize by advancing until stable =====
+    print("  Advancing until stable...")
+    adv_stable = SEAdvanceUntilStable()
+    pulse.process_action(adv_stable)
 
     # ===== Stabilization Period with ARDS Adjustment =====
     # Iteratively adjust ARDS severity until SvO2 stabilizes near the target value prior to ECMO
@@ -591,6 +602,11 @@ def generate_plots(csv_path, filename_prefix="", skip_transient=True):
         # ECMO Settings
         'BloodFlow': 'ExtracorporealMembraneOxygenationDevice-BloodFlow(L/min)',
         'SweepFlow': 'ExtracorporealMembraneOxygenationDevice-SweepGasFlow(L/min)',
+        # Vitals
+        'HR': 'HeartRate(1/min)',
+        'MAP': 'MeanArterialPressure(mmHg)',
+        'RR': 'RespirationRate(1/min)',
+        'Vt': 'TidalVolume(mL)',
     }
 
     # Helper to safely get column data (ensures numeric type)
@@ -969,6 +985,86 @@ def generate_plots(csv_path, filename_prefix="", skip_transient=True):
     # Note: Using subplots_adjust instead of tight_layout for external legends
     fig7.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot7_Overview.png'), dpi=300, bbox_inches='tight')
     print(f"Saved {filename_prefix}Plot 7: Overview")
+
+    # ========== Plot 8: Heart Rate and Mean Arterial Pressure (dual y-axes) ==========
+    fig8, ax8_hr = plt.subplots(figsize=(14, 6))
+    fig8.suptitle(f'{title_prefix}Heart Rate and Mean Arterial Pressure', fontsize=14, fontweight='bold')
+
+    hr = get_col('HR')
+    map_data = get_col('MAP')
+
+    color_hr = 'blue'
+    color_map = 'red'
+
+    if hr is not None:
+        ax8_hr.plot(time, hr, color=color_hr, linewidth=1.5, label='Heart Rate')
+        ax8_hr.set_ylabel('Heart Rate (bpm)', color=color_hr, fontsize=11)
+        ax8_hr.tick_params(axis='y', labelcolor=color_hr)
+        ylim = get_robust_ylim([hr])
+        if ylim:
+            ax8_hr.set_ylim(0, ylim[1] * 1.1)
+
+    ax8_hr.set_xlabel('Time (s)', fontsize=11)
+    ax8_hr.grid(True, alpha=0.3)
+
+    # Create second y-axis for MAP
+    ax8_map = ax8_hr.twinx()
+    if map_data is not None:
+        ax8_map.plot(time, map_data, color=color_map, linewidth=1.5, label='MAP')
+        ax8_map.set_ylabel('Mean Arterial Pressure (mmHg)', color=color_map, fontsize=11)
+        ax8_map.tick_params(axis='y', labelcolor=color_map)
+        ylim = get_robust_ylim([map_data])
+        if ylim:
+            ax8_map.set_ylim(0, ylim[1] * 1.1)
+
+    # Combined legend
+    lines1, labels1 = ax8_hr.get_legend_handles_labels()
+    lines2, labels2 = ax8_map.get_legend_handles_labels()
+    ax8_hr.legend(lines1 + lines2, labels1 + labels2, loc='upper right')
+
+    plt.tight_layout()
+    fig8.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot8_HR_MAP.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 8: HR and MAP")
+
+    # ========== Plot 9: Respiration Rate and Tidal Volume (dual y-axes) ==========
+    fig9, ax9_rr = plt.subplots(figsize=(14, 6))
+    fig9.suptitle(f'{title_prefix}Respiration Rate and Tidal Volume', fontsize=14, fontweight='bold')
+
+    rr = get_col('RR')
+    vt = get_col('Vt')
+
+    color_rr = 'blue'
+    color_vt = 'red'
+
+    if rr is not None:
+        ax9_rr.plot(time, rr, color=color_rr, linewidth=1.5, label='Respiration Rate')
+        ax9_rr.set_ylabel('Respiration Rate (breaths/min)', color=color_rr, fontsize=11)
+        ax9_rr.tick_params(axis='y', labelcolor=color_rr)
+        ylim = get_robust_ylim([rr])
+        if ylim:
+            ax9_rr.set_ylim(0, ylim[1] * 1.1)
+
+    ax9_rr.set_xlabel('Time (s)', fontsize=11)
+    ax9_rr.grid(True, alpha=0.3)
+
+    # Create second y-axis for Tidal Volume
+    ax9_vt = ax9_rr.twinx()
+    if vt is not None:
+        ax9_vt.plot(time, vt, color=color_vt, linewidth=1.5, label='Tidal Volume')
+        ax9_vt.set_ylabel('Tidal Volume (mL)', color=color_vt, fontsize=11)
+        ax9_vt.tick_params(axis='y', labelcolor=color_vt)
+        ylim = get_robust_ylim([vt])
+        if ylim:
+            ax9_vt.set_ylim(0, ylim[1] * 1.1)
+
+    # Combined legend
+    lines1, labels1 = ax9_rr.get_legend_handles_labels()
+    lines2, labels2 = ax9_vt.get_legend_handles_labels()
+    ax9_rr.legend(lines1 + lines2, labels1 + labels2, loc='upper right')
+
+    plt.tight_layout()
+    fig9.savefig(os.path.join(fig_dir, f'{filename_prefix}Plot9_RR_Vt.png'), dpi=300, bbox_inches='tight')
+    print(f"Saved {filename_prefix}Plot 9: RR and Tidal Volume")
 
     print(f"\nAll {filename_prefix}plots saved to: {fig_dir}")
 
