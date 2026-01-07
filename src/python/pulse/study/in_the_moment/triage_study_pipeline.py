@@ -764,7 +764,7 @@ class TriageStudy:
         if vitals["respiratory_rate_bpm"] > 30.0:
             tag.apply(TriageColor.Red, "Casualty respiratory rate greater than 30 breaths per minute.")
 
-        if not vitals["healthy_capillary_refill_time"]:
+        if not vitals["healthy_capillary_refill_time"] or not vitals["peripheral_pulse"]:
             tag.apply(TriageColor.Red, "Casualty does not have a healthy capillary refill time.")
 
         if vitals["avpu"] == AVPU.Alert:

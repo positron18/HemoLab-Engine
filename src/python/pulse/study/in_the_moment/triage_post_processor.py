@@ -1024,7 +1024,7 @@ def main():
                 plot_sankey_hemorrhage_ais_tag_count(tag_counts, results_stem)
 
             if opts.markdown:
-                create_markdown(dataset.value, f"eval{set_name}", eval_study, output_md_dir)
+                create_markdown(dataset.value, set_name, eval_study, output_md_dir)
 
             if opts.to_align_input:
                 eval_align = create_align_dataset(eval_study, "")
