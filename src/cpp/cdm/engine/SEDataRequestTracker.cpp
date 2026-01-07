@@ -66,7 +66,8 @@
 SEEngineTracker::SEEngineTracker(Logger* logger) : SEDataRequestTracker(logger)
 {
   m_LastPullTime_s = SEScalar::dNaN();
-  m_CurrentSampleTime_s = 0;
+  m_CurrentSampleStep = 0;
+  m_StepsPerSample = 0;
 
   m_DataTrack = new DataTrack(logger);
   m_DataRequestMgr = new SEDataRequestManager(logger);
@@ -116,6 +117,19 @@ void SEEngineTracker::Reset()
   m_DataTrack->Clear();
 
   DELETE_MAP_SECOND(m_Request2Scalar);
+}
+
+void SEEngineTracker::OpenResultsFile(double currentTime_s)
+{
+  if (m_Mode == TrackMode::CSV && !m_ResultsStream->is_open())
+  {
+    Info("Creating csv request file: " + m_DataRequestMgr->GetResultFilename());
+    m_DataTrack->CreateFile(m_DataRequestMgr->GetResultFilename().c_str(), *m_ResultsStream);
+    // Force a pull just in case any data requests have been added after load/initialization, but before advance time
+    m_LastPullTime_s = -1;
+    m_CurrentSampleStep = m_StepsPerSample;
+    TrackData(currentTime_s);
+  }
 }
 
 void SEEngineTracker::CloseResultsFile()
@@ -246,7 +260,7 @@ void SEEngineTracker::LogRequestedValues() const
   }
 }
 
-bool SEEngineTracker::SetupDataRequests(const SEDataRequestManager& drMgr)
+bool SEEngineTracker::SetupDataRequests(const SEDataRequestManager& drMgr, double timeStep_s)
 {
   Reset();
   m_DataRequestMgr->Copy(drMgr);
@@ -284,26 +298,21 @@ bool SEEngineTracker::SetupDataRequests(const SEDataRequestManager& drMgr)
     success = false;
   }
 
-  if (m_Mode == TrackMode::CSV)
+  m_ResultsStream = &m_OutputFiles[m_DataRequestMgr->GetResultFilename()];
+  for (auto& pair : m_OutputFiles)
   {
-    m_ResultsStream = &m_OutputFiles[m_DataRequestMgr->GetResultFilename()];
-    if (!m_ResultsStream->is_open())
-    {
-      m_CurrentSampleTime_s = 0;
-      m_LastPullTime_s = SEScalar::dNaN();
-      Info("Creating csv request file: " + m_DataRequestMgr->GetResultFilename());
-      m_DataTrack->CreateFile(m_DataRequestMgr->GetResultFilename().c_str(), *m_ResultsStream);
-    }
-    for (auto& pair : m_OutputFiles)
-    {
-      // CLose out other streams we may have
-      if (pair.first == m_DataRequestMgr->GetResultFilename())
-        continue;
       if (pair.second.is_open())
-        pair.second.close();
+          pair.second.close();
       pair.second.clear();
-    }
   }
+  m_CurrentSampleStep = 0;
+  m_LastPullTime_s = SEScalar::dNaN();
+
+  // How many steps to take before our next sample
+  double sampleTime_s = m_DataRequestMgr->GetSamplesPerSecond();
+  if (sampleTime_s != 0)
+    sampleTime_s = 1 / sampleTime_s;
+  m_StepsPerSample = static_cast<size_t>(std::floor(sampleTime_s / timeStep_s));
 
   return success;
 }
@@ -587,21 +596,16 @@ bool SEEngineTracker::ConnectRequest(SEDataRequest& dr, SEDataRequestScalar& ds)
   return false;
 }
 
-void SEEngineTracker::TrackData(double time_s, double dt_s)
+void SEEngineTracker::TrackData(double time_s)
 {
   if (!m_DataRequestMgr->HasDataRequests())
     return;// Nothing to do here...
   if (time_s == m_LastPullTime_s)
     return;
 
-  double sampleTime_s = m_DataRequestMgr->GetSamplesPerSecond();
-  if (sampleTime_s != 0)
-    sampleTime_s = 1 / sampleTime_s;
-
-  m_CurrentSampleTime_s += dt_s;
-  if (m_CurrentSampleTime_s >= sampleTime_s)
+  if (m_CurrentSampleStep >= m_StepsPerSample)
   {
-    m_CurrentSampleTime_s = 0;
+    m_CurrentSampleStep = 0;
 
     for (SEDataRequest* dr : m_DataRequestMgr->GetDataRequests())
     {
@@ -634,11 +638,12 @@ void SEEngineTracker::TrackData(double time_s, double dt_s)
         m_DataTrack->Probe(ds->idx, SEScalar::dNaN());
     }
 
-    if (m_Mode == TrackMode::CSV)
+    if (m_Mode == TrackMode::CSV && m_ResultsStream->is_open())
       m_DataTrack->StreamProbesToFile(time_s, *m_ResultsStream);
   }
 
   m_LastPullTime_s = time_s;
+  m_CurrentSampleStep++;
 }
 
 const SEDataRequestScalar* SEEngineTracker::GetScalar(const SEDataRequest& dr) const

@@ -305,7 +305,7 @@ namespace pulse
       // Engine Tracker will make a copy of this drMgr
       SEDataRequestManager drMgr(dst.GetLogger());
       PBEngine::Load(src.datarequestmanager(), drMgr);
-      dst.m_EngineTracker->SetupDataRequests(drMgr);
+      dst.m_EngineTracker->SetupDataRequests(drMgr, dst.GetTimeStep_s());
     }
     else
     {

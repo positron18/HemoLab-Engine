@@ -155,7 +155,7 @@ namespace pulse { namespace human_adult_whole_body
 
     // Close csv file so it gets remade with all the new headers
     pulse->GetDataRequestTracker().CloseResultsFile();
-    if (!pulse->GetDataRequestTracker().SetupDataRequests(drMgr))
+    if (!pulse->GetDataRequestTracker().SetupDataRequests(drMgr, pulse->GetTimeStep(TimeUnit::s)))
     {
       pulse->GetLogger()->Error("Could not setup data requests");
       Error("Could not setup data requests");
@@ -269,7 +269,7 @@ namespace pulse { namespace human_adult_whole_body
 
     // Close csv file so it gets remade with all the new headers
     pulse->GetDataRequestTracker().CloseResultsFile();
-    if (!pulse->GetDataRequestTracker().SetupDataRequests(drMgr))
+    if (!pulse->GetDataRequestTracker().SetupDataRequests(drMgr, pulse->GetTimeStep(TimeUnit::s)))
     {
       pulse->GetLogger()->Error("Could not setup data requests");
       Error("Could not setup data requests");
