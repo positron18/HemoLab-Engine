@@ -17,9 +17,7 @@ import numpy as np
 from pulse.engine.PulseEngine import PulseEngine, version, hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
-from pulse.cdm.patient_actions import SEAcuteRespiratoryDistressSyndromeExacerbation, SEDyspnea, SEIntubation, \
-    eIntubationType
-from pulse.cdm.physiology import eLungCompartment
+from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
 from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
     eMechanicalVentilator_VolumeControlMode
@@ -40,22 +38,19 @@ PATIENT_NAME = "ECMO_Study_Patient"
 PATIENT_SEX = eSex.Male
 PATIENT_WEIGHT_KG = 86.0  # kg
 
-# ARDS Severity Settings
-ARDS_INITIAL_SEVERITY = 0.6  # Starting severity (0.0-1.0 scale)
-ARDS_MIN_SEVERITY = 0.1  # Minimum ARDS severity
-ARDS_MAX_SEVERITY = 0.95  # Maximum ARDS severity
-ARDS_SEVERITY_INCREMENT = 0.05  # Increment for each adjustment step
-
 # SvO2 Target Settings for Pre-ECMO Stabilization
-TARGET_SVO2 = 0.78  # Target SvO2 before starting ECMO
+TARGET_SVO2 = 0.8  # Target SvO2 before starting ECMO
 SVO2_CONVERGENCE_TOLERANCE = 0.02  # Acceptable difference from target (2%)
-STABILIZATION_STEP_TIME_S = 60 * 10  # Seconds to run between ARDS adjustments
+STABILIZATION_STEP_TIME_S = 60 * 10  # Seconds to run between VT adjustments
 MAX_STABILIZATION_ITERATIONS = 20  # Maximum adjustment iterations
 
 # Ventilator Settings (Volume Control Mode)
 # Settings based on ventilator screen parameters
-VENTILATOR_TIDAL_VOLUME = 500.0  # mL
-VENTILATOR_FLOW = 35.0  # L/min (inspiratory flow)
+VENTILATOR_TIDAL_VOLUME = 320.0  # mL - Initial tidal volume (will be adjusted)
+VT_MIN = 200.0  # mL - Minimum tidal volume
+VT_MAX = 800.0  # mL - Maximum tidal volume
+VT_INCREMENT = 25.0  # mL - Increment for each adjustment step
+VENTILATOR_FLOW = 60.0  # L/min (inspiratory flow)
 INSPIRATORY_PERIOD = 0.9  # s
 VENTILATOR_FIO2 = 0.21  # 21% oxygen (room air)
 VENTILATOR_PEEP = 5.0  # cmH2O
@@ -72,7 +67,7 @@ ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.7  # mL/min/mmHg
 ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
 
 # Simulation Settings
-# Final stabilization after ARDS severity adjustment converges
+# Final stabilization after VT adjustment converges
 STABILIZATION_TIME_MIN = 0  # Minutes of final stabilization before starting ECMO
 DATA_LOGGING_INTERVAL_S = 1  # Seconds between data points
 
@@ -239,23 +234,23 @@ def setup_data_requests():
     return data_requests, data_request_indexes
 
 
-def adjust_ards_for_target_svo2(pulse, ards, current_severity, target_svo2, current_svo2):
+def adjust_vt_for_target_svo2(pulse, ventilator, current_vt, target_svo2, current_svo2):
     """
-    Adjusts the ARDS severity to achieve target SvO2.
+    Adjusts the tidal volume to achieve target SvO2.
 
     Logic:
-    - If SvO2 is too HIGH (above target), INCREASE ARDS severity (worsen lungs)
-    - If SvO2 is too LOW (below target), DECREASE ARDS severity (improve lungs)
+    - If SvO2 is too HIGH (above target), DECREASE VT (less ventilation = less O2)
+    - If SvO2 is too LOW (below target), INCREASE VT (more ventilation = more O2)
 
     Args:
         pulse: The Pulse engine instance
-        ards: The ARDS action object
-        current_severity: Current ARDS severity (0.0-1.0)
-        target_svo2: Target SvO2 value (e.g., 0.50 for 50%)
+        ventilator: The ventilator action object
+        current_vt: Current tidal volume (mL)
+        target_svo2: Target SvO2 value (e.g., 0.78 for 78%)
         current_svo2: Current SvO2 value
 
     Returns:
-        tuple: (new_severity, convergence_achieved)
+        tuple: (new_vt, convergence_achieved)
     """
     # Calculate the error (difference from target)
     error = target_svo2 - current_svo2
@@ -263,37 +258,35 @@ def adjust_ards_for_target_svo2(pulse, ards, current_severity, target_svo2, curr
     # Check if we're already within acceptable range
     if abs(error) <= SVO2_CONVERGENCE_TOLERANCE:
         print(f"  SvO2 at {current_svo2*100:.1f}% is within tolerance of target {target_svo2*100:.1f}%")
-        return current_severity, True
+        return current_vt, True
 
     # Determine direction of adjustment
-    # Note: This is OPPOSITE to pump flow/tidal volume adjustments
-    # - If SvO2 too HIGH -> increase severity (worsen lungs) to reduce O2 transfer
-    # - If SvO2 too LOW -> decrease severity (improve lungs) to increase O2 transfer
-    if error < 0:  # SvO2 is too high, need to increase ARDS severity
-        new_severity = min(current_severity + ARDS_SEVERITY_INCREMENT, ARDS_MAX_SEVERITY)
-        direction = "increased"
-    else:  # SvO2 is too low, need to decrease ARDS severity
-        new_severity = max(current_severity - ARDS_SEVERITY_INCREMENT, ARDS_MIN_SEVERITY)
+    # - If SvO2 too HIGH -> decrease VT (less ventilation = less O2 delivery)
+    # - If SvO2 too LOW -> increase VT (more ventilation = more O2 delivery)
+    if error < 0:  # SvO2 is too high, need to decrease VT
+        new_vt = max(current_vt - VT_INCREMENT, VT_MIN)
         direction = "decreased"
+    else:  # SvO2 is too low, need to increase VT
+        new_vt = min(current_vt + VT_INCREMENT, VT_MAX)
+        direction = "increased"
 
-    # Apply the new ARDS severity
-    if new_severity != current_severity:
-        ards.get_severity(eLungCompartment.LeftLung).set_value(new_severity)
-        ards.get_severity(eLungCompartment.RightLung).set_value(new_severity)
-        pulse.process_action(ards)
-        print(f"  ARDS severity {direction} from {current_severity:.2f} to {new_severity:.2f}")
+    # Apply the new tidal volume
+    if new_vt != current_vt:
+        ventilator.get_tidal_volume().set_value(new_vt, VolumeUnit.mL)
+        pulse.process_action(ventilator)
+        print(f"  Tidal volume {direction} from {current_vt:.0f} mL to {new_vt:.0f} mL")
     else:
         # We've hit the min/max limits
-        if error < 0 and current_severity >= ARDS_MAX_SEVERITY:
-            print(f"  WARNING: Cannot increase ARDS severity beyond maximum {ARDS_MAX_SEVERITY}")
-        elif error > 0 and current_severity <= ARDS_MIN_SEVERITY:
-            print(f"  WARNING: Cannot decrease ARDS severity below minimum {ARDS_MIN_SEVERITY}")
+        if error < 0 and current_vt < VT_MIN:
+            print(f"  WARNING: Cannot decrease VT below minimum {VT_MIN} mL")
+        elif error > 0 and current_vt > VT_MAX:
+            print(f"  WARNING: Cannot increase VT beyond maximum {VT_MAX} mL")
 
     # Check if we've reached the limits of adjustment
-    convergence_achieved = (new_severity == current_severity and
-                           new_severity in [ARDS_MIN_SEVERITY, ARDS_MAX_SEVERITY])
+    convergence_achieved = (new_vt == current_vt and
+                           new_vt in [VT_MIN, VT_MAX])
 
-    return new_severity, convergence_achieved
+    return new_vt, convergence_achieved
 
 
 def run_ecmo_transient_simulation():
@@ -348,14 +341,6 @@ def run_ecmo_transient_simulation():
     # Get initial data
     results = pulse.pull_data()
     data_req_mgr.to_console(results)
-
-    # ===== Apply Initial ARDS =====
-    print(f"\n=== Applying Initial ARDS (Severity: {ARDS_INITIAL_SEVERITY}) ===")
-    ards = SEAcuteRespiratoryDistressSyndromeExacerbation()
-    current_ards_severity = ARDS_INITIAL_SEVERITY
-    ards.get_severity(eLungCompartment.LeftLung).set_value(current_ards_severity)
-    ards.get_severity(eLungCompartment.RightLung).set_value(current_ards_severity)
-    pulse.process_action(ards)
 
     # Apply apnea (patient cannot breathe spontaneously)
     dyspnea = SEDyspnea()
@@ -412,10 +397,11 @@ def run_ecmo_transient_simulation():
     adv_stable = SEAdvanceUntilStable()
     pulse.process_action(adv_stable)
 
-    # ===== Stabilization Period with ARDS Adjustment =====
-    # Iteratively adjust ARDS severity until SvO2 stabilizes near the target value prior to ECMO
+    # ===== Stabilization Period with VT Adjustment =====
+    # Iteratively adjust tidal volume until SvO2 stabilizes near the target value
+    current_vt = VENTILATOR_TIDAL_VOLUME
     print(f"\n=== Stabilizing Patient to Target SvO2 = {TARGET_SVO2*100:.0f}% ===")
-    print(f"  Initial ARDS Severity: {current_ards_severity:.2f}")
+    print(f"  Initial Tidal Volume: {current_vt:.0f} mL")
     print(f"  Convergence Tolerance: ±{SVO2_CONVERGENCE_TOLERANCE*100:.0f}%")
     print(f"  Max Iterations: {MAX_STABILIZATION_ITERATIONS}")
 
@@ -426,30 +412,30 @@ def run_ecmo_transient_simulation():
     current_svo2 = results[idx['SvO2']]
     print(f"  Initial SvO2: {current_svo2*100:.1f}%")
 
-    # Iteratively adjust ARDS severity to reach target SvO2
+    # Iteratively adjust tidal volume to reach target SvO2
     convergence_achieved = False
     for iteration in range(MAX_STABILIZATION_ITERATIONS):
         print(f"\n  --- Iteration {iteration + 1}/{MAX_STABILIZATION_ITERATIONS} ---")
         print(f"  Current SvO2: {current_svo2*100:.1f}%, Target: {TARGET_SVO2*100:.0f}%, "
-              f"ARDS Severity: {current_ards_severity:.2f}")
+              f"Tidal Volume: {current_vt:.0f} mL")
 
-        # Check for convergence and adjust ARDS if needed
-        current_ards_severity, convergence_achieved = adjust_ards_for_target_svo2(
-            pulse, ards, current_ards_severity, TARGET_SVO2, current_svo2
+        # Check for convergence and adjust VT if needed
+        current_vt, convergence_achieved = adjust_vt_for_target_svo2(
+            pulse, ventilator, current_vt, TARGET_SVO2, current_svo2
         )
 
         if convergence_achieved:
             print(f"\n  *** Convergence achieved at SvO2 = {current_svo2*100:.1f}% ***")
             break
 
-        # Run simulation to allow system to respond to ARDS change
+        # Run simulation to allow system to respond to VT change
         pulse.advance_time_s(STABILIZATION_STEP_TIME_S)
         results = pulse.pull_data()
         current_svo2 = results[idx['SvO2']]
 
     if not convergence_achieved:
         print(f"\n  WARNING: Did not converge after {MAX_STABILIZATION_ITERATIONS} iterations")
-        print(f"  Final SvO2: {current_svo2*100:.1f}%, Final ARDS Severity: {current_ards_severity:.2f}")
+        print(f"  Final SvO2: {current_svo2*100:.1f}%, Final Tidal Volume: {current_vt:.0f} mL")
 
     # Final stabilization period
     print(f"\n  Running final stabilization period ({STABILIZATION_TIME_MIN} minutes)...")
@@ -457,7 +443,7 @@ def run_ecmo_transient_simulation():
     results = pulse.pull_data()
 
     print("\n--- Post-Stabilization Values (Pre-ECMO) ---")
-    print(f"  Final ARDS Severity: {current_ards_severity:.2f}")
+    print(f"  Final Tidal Volume: {current_vt:.0f} mL")
     print(f"  SvO2: {results[idx['SvO2']]*100:.1f}%")
     data_req_mgr.to_console(results)
 
