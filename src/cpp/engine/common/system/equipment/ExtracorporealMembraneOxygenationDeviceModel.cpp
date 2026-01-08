@@ -381,15 +381,11 @@ namespace pulse
       Warning("OxygenatorGasVolume not provided an initial volume, defaulting to " + m_nOxygenatorGas->GetVolumeBaseline().ToString());
     }
 
-    // Set blender substances
+    // Set blender substances (supply gas composition)
     if (!usingRates)
     {
-      // Reset the substance quantities
+      // Reset the blender substance quantities (supply gas)
       for (SEGasSubstanceQuantity* subQ : m_cBlender->GetSubstanceQuantities())
-      {
-        subQ->SetToZero();
-      }
-      for (SEGasSubstanceQuantity* subQ : m_cOxygenatorGas->GetSubstanceQuantities())
       {
         subQ->SetToZero();
       }
@@ -418,14 +414,10 @@ namespace pulse
       N2Fraction = LIMIT(N2Fraction, 0.0, 1.0);
 
       m_cBlender->GetSubstanceQuantity(*O2)->GetVolumeFraction().SetValue(O2Fraction);
-      m_cOxygenatorGas->GetSubstanceQuantity(*O2)->GetVolumeFraction().SetValue(O2Fraction);
       m_cBlender->GetSubstanceQuantity(*CO2)->GetVolumeFraction().SetValue(CO2Fraction);
-      m_cOxygenatorGas->GetSubstanceQuantity(*CO2)->GetVolumeFraction().SetValue(CO2Fraction);
       m_cBlender->GetSubstanceQuantity(*N2)->GetVolumeFraction().SetValue(N2Fraction);
-      m_cOxygenatorGas->GetSubstanceQuantity(*N2)->GetVolumeFraction().SetValue(N2Fraction);
 
       m_cBlender->Balance(BalanceGasBy::VolumeFraction);
-      m_cOxygenatorGas->Balance(BalanceGasBy::VolumeFraction);
     }
 
     // Connect to the circuit/graph
