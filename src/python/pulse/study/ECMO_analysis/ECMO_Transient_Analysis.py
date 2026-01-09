@@ -17,7 +17,9 @@ import numpy as np
 from pulse.engine.PulseEngine import PulseEngine, version, hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
-from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType
+from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
+    SEAcuteRespiratoryDistressSyndromeExacerbation
+from pulse.cdm.physiology import eLungCompartment
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
 from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
     eMechanicalVentilator_VolumeControlMode
@@ -27,6 +29,54 @@ from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
 from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, PressureUnit, TimeUnit, VolumeUnit, \
     VolumePerTimeUnit, VolumePerTimePressureUnit, AmountPerVolumeUnit
+
+# ================================================================================================
+# STUDY MODE SELECTION
+# ================================================================================================
+# Set these flags to control which studies to run (any combination)
+RUN_HEALTHY_PATIENT = False       # Healthy patient with standard plots
+RUN_ARDS_SEVERITY_STUDY = True   # Step through ARDS severities (mild, moderate, severe)
+RUN_PATIENT_SIZE_STUDY = False    # Step through patient sizes (small woman, standard male, big man)
+
+# ================================================================================================
+# ARDS SEVERITY STUDY CONFIGURATION
+# ================================================================================================
+# ARDS severities to test (applied equally to both lungs)
+# These are applied at the first stabilization step
+ARDS_SEVERITY_CONFIGS = [
+    {"name": "Mild ARDS", "severity": 0.3, "label": "Mild (0.3)"},
+    {"name": "Moderate ARDS", "severity": 0.6, "label": "Moderate (0.6)"},
+    {"name": "Severe ARDS", "severity": 0.9, "label": "Severe (0.9)"},
+]
+
+# ================================================================================================
+# PATIENT SIZE STUDY CONFIGURATION
+# ================================================================================================
+# Patient size configurations - applied before patient initialization
+# Height and weight define the patient size; blood volume is determined after initialization
+PATIENT_SIZE_CONFIGS = [
+    {
+        "name": "Small_Woman",
+        "sex": eSex.Female,
+        "weight_kg": 45.0,      # Very small woman ~99 lbs
+        "height_cm": 150.0,     # 4'11"
+        "label": "Small Woman"
+    },
+    {
+        "name": "Standard_Male",
+        "sex": eSex.Male,
+        "weight_kg": 77.0,      # ~170 lbs (matches StandardMale.json)
+        "height_cm": 180.0,     # 5'11"
+        "label": "Standard Male"
+    },
+    {
+        "name": "Large_Man",
+        "sex": eSex.Male,
+        "weight_kg": 115.0,     # ~253 lbs (max BMI ~29.3 to stay under 30 limit)
+        "height_cm": 198.0,     # 6'6"
+        "label": "Large Man"
+    },
+]
 
 # ================================================================================================
 # CONFIGURATION SETTINGS
@@ -289,33 +339,64 @@ def adjust_vt_for_target_svo2(pulse, ventilator, current_vt, target_svo2, curren
     return new_vt, convergence_achieved
 
 
-def run_ecmo_transient_simulation():
+def run_ecmo_transient_simulation(patient_size_config=None, ards_severity=None, output_prefix=""):
     """
     Run the ECMO transient analysis simulation.
+
+    Args:
+        patient_size_config: Optional dict with patient size configuration
+                            {"name": str, "sex": eSex, "weight_kg": float, "height_cm": float, "label": str}
+        ards_severity: Optional float (0.0-1.0) for ARDS severity to apply at first stabilization
+        output_prefix: String prefix for output files (e.g., "ARDS_Mild_")
+
+    Returns:
+        dict with keys: 'csv_path', 'stabilization_csv_path', 'blood_volume_mL', 'label'
+        or None if simulation fails
     """
     print(f"Using Pulse Version {version()}-{hash()}")
 
     # Create output directory
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
+    # Determine output filenames based on prefix
+    log_filename = f"{output_prefix}{LOG_FILENAME}" if output_prefix else LOG_FILENAME
+    csv_filename = f"{output_prefix}{CSV_FILENAME}" if output_prefix else CSV_FILENAME
+    stab_csv_filename = f"{output_prefix}{STABILIZATION_CSV_FILENAME}" if output_prefix else STABILIZATION_CSV_FILENAME
+
     # Initialize engine
     pulse = PulseEngine()
-    pulse.set_log_filename(os.path.join(OUTPUT_DIR, LOG_FILENAME))
+    pulse.set_log_filename(os.path.join(OUTPUT_DIR, log_filename))
     pulse.log_to_console(True)
 
     # Setup data requests
     data_requests, idx = setup_data_requests()
     data_req_mgr = SEDataRequestManager(data_requests)
-    csv_path = os.path.join(OUTPUT_DIR, CSV_FILENAME)
+    csv_path = os.path.join(OUTPUT_DIR, csv_filename)
     # Store stabilization outputs for debugging
-    stabilization_csv_path = os.path.join(OUTPUT_DIR, STABILIZATION_CSV_FILENAME)
+    stabilization_csv_path = os.path.join(OUTPUT_DIR, stab_csv_filename)
     data_req_mgr.set_results_filename(stabilization_csv_path)  # Must be set before initialize_engine
+
+    # Determine patient settings
+    if patient_size_config is not None:
+        patient_name = patient_size_config["name"]
+        patient_sex = patient_size_config["sex"]
+        patient_weight_kg = patient_size_config["weight_kg"]
+        patient_height_cm = patient_size_config.get("height_cm")
+        label = patient_size_config.get("label", patient_name)
+    else:
+        patient_name = PATIENT_NAME
+        patient_sex = PATIENT_SEX
+        patient_weight_kg = PATIENT_WEIGHT_KG
+        patient_height_cm = None  # Use Pulse default
+        label = "Healthy"
 
     # Create a new patient with specified characteristics
     print("\n=== Creating New Patient ===")
-    print(f"  Name: {PATIENT_NAME}")
-    print(f"  Sex: {PATIENT_SEX}")
-    print(f"  Weight: {PATIENT_WEIGHT_KG} kg")
+    print(f"  Name: {patient_name}")
+    print(f"  Sex: {patient_sex}")
+    print(f"  Weight: {patient_weight_kg} kg")
+    if patient_height_cm:
+        print(f"  Height: {patient_height_cm} cm")
 
     # Setup patient configuration
     patient_config = SEPatientConfiguration()
@@ -323,9 +404,11 @@ def run_ecmo_transient_simulation():
 
     # Configure patient properties
     patient = patient_config.get_patient()
-    patient.set_name(PATIENT_NAME)
-    patient.set_sex(PATIENT_SEX)
-    patient.get_weight().set_value(PATIENT_WEIGHT_KG, MassUnit.kg)
+    patient.set_name(patient_name)
+    patient.set_sex(patient_sex)
+    patient.get_weight().set_value(patient_weight_kg, MassUnit.kg)
+    if patient_height_cm:
+        patient.get_height().set_value(patient_height_cm, LengthUnit.cm)
 
     # Initialize engine with patient configuration (this will stabilize the patient)
     print("\n=== Initializing and Stabilizing Patient ===")
@@ -333,9 +416,13 @@ def run_ecmo_transient_simulation():
         print("Unable to initialize engine with patient configuration")
         return None
 
-    # Get the stabilized patient info
+    # Get the stabilized patient info and blood volume
     initial_patient = SEPatient()
     pulse.get_initial_patient(initial_patient)
+    blood_volume_mL = None
+    if initial_patient.has_blood_volume_baseline():
+        blood_volume_mL = initial_patient.get_blood_volume_baseline().get_value(VolumeUnit.mL)
+        print(f"  Blood Volume: {blood_volume_mL:.0f} mL")
     print(f"\n=== Patient Stabilized ===")
 
     # Get initial data
@@ -391,6 +478,14 @@ def run_ecmo_transient_simulation():
     ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
     ecmo_settings.get_sweep_gas_flow().set_value(initial_sweep_flow, VolumePerTimeUnit.L_Per_min)
     pulse.process_action(ecmo_config)
+
+    # ===== Apply ARDS Exacerbation if specified =====
+    if ards_severity is not None and ards_severity > 0:
+        print(f"\n=== Applying ARDS Exacerbation (Severity: {ards_severity}) ===")
+        ards_exacerbation = SEAcuteRespiratoryDistressSyndromeExacerbation()
+        ards_exacerbation.get_severity(eLungCompartment.LeftLung).set_value(ards_severity)
+        ards_exacerbation.get_severity(eLungCompartment.RightLung).set_value(ards_severity)
+        pulse.process_action(ards_exacerbation)
 
     # ===== Initialize by advancing until stable =====
     print("  Advancing until stable...")
@@ -515,7 +610,12 @@ def run_ecmo_transient_simulation():
     # Note: Stabilization CSV kept for debugging at: stabilization_csv_path
     print(f"Stabilization data saved to: {stabilization_csv_path}")
 
-    return csv_path, stabilization_csv_path
+    return {
+        'csv_path': csv_path,
+        'stabilization_csv_path': stabilization_csv_path,
+        'blood_volume_mL': blood_volume_mL,
+        'label': label
+    }
 
 
 def generate_plots(csv_path, filename_prefix="", skip_transient=True):
@@ -1055,37 +1155,231 @@ def generate_plots(csv_path, filename_prefix="", skip_transient=True):
     print(f"\nAll {filename_prefix}plots saved to: {fig_dir}")
 
 
+def generate_svo2_comparison_plot(results_list, title, filename, label_key='label'):
+    """
+    Generate a comparison plot of SvO2 results from multiple simulations.
+
+    Args:
+        results_list: List of result dicts from run_ecmo_transient_simulation
+                     Each dict should have 'csv_path', 'label', and optionally 'blood_volume_mL'
+        title: Title for the plot
+        filename: Output filename (without path)
+        label_key: Key to use for legend labels ('label' or 'blood_volume_label')
+    """
+    print(f"\n=== Generating SvO2 Comparison Plot: {title} ===")
+
+    fig, ax = plt.subplots(figsize=(14, 8))
+    fig.suptitle(title, fontsize=14, fontweight='bold')
+
+    # Define a color palette for the lines
+    colors = plt.cm.tab10.colors
+
+    # Column name for SvO2 in the CSV
+    svo2_col = 'VenaCava-Oxygen-Saturation'
+
+    for i, result in enumerate(results_list):
+        csv_path = result['csv_path']
+        label = result.get(label_key, result.get('label', f'Run {i+1}'))
+
+        if not os.path.exists(csv_path):
+            print(f"Warning: CSV file not found: {csv_path}")
+            continue
+
+        df = pd.read_csv(csv_path, low_memory=False)
+
+        # Reset time to start from 0
+        start_time = df['Time(s)'].iloc[0]
+        time = df['Time(s)'] - start_time
+
+        # Get SvO2 data
+        if svo2_col in df.columns:
+            svo2 = pd.to_numeric(df[svo2_col], errors='coerce') * 100  # Convert to percentage
+            color = colors[i % len(colors)]
+            ax.plot(time, svo2, linewidth=1.5, label=label, color=color)
+        else:
+            print(f"Warning: SvO2 column not found in {csv_path}")
+
+    ax.set_xlabel('Time (s)', fontsize=11)
+    ax.set_ylabel('SvO2 (%)', fontsize=11)
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
+    ax.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    output_path = os.path.join(OUTPUT_DIR, filename)
+    fig.savefig(output_path, dpi=300, bbox_inches='tight')
+    print(f"Saved comparison plot: {output_path}")
+
+    return output_path
+
+
+def run_ards_severity_study():
+    """
+    Run ECMO simulation for each ARDS severity level and generate comparison plot.
+
+    Returns:
+        List of result dicts from each simulation
+    """
+    print("\n" + "=" * 70)
+    print("ARDS SEVERITY STUDY")
+    print("=" * 70)
+
+    results = []
+    for ards_config in ARDS_SEVERITY_CONFIGS:
+        severity = ards_config["severity"]
+        name = ards_config["name"]
+        label = ards_config["label"]
+        output_prefix = f"ARDS_{name.replace(' ', '_')}_"
+
+        print(f"\n--- Running simulation for {name} (severity={severity}) ---")
+
+        result = run_ecmo_transient_simulation(
+            patient_size_config=None,
+            ards_severity=severity,
+            output_prefix=output_prefix
+        )
+
+        if result is not None:
+            result['label'] = label
+            results.append(result)
+
+            # Generate individual plots for this run
+            if result['csv_path'] and os.path.exists(result['csv_path']):
+                generate_plots(result['csv_path'], filename_prefix=output_prefix, skip_transient=True)
+        else:
+            print(f"Warning: Simulation failed for {name}")
+
+    # Generate comparison plot
+    if results:
+        generate_svo2_comparison_plot(
+            results,
+            title="SvO2 Comparison - ARDS Severity Levels",
+            filename="ARDS_SvO2_Comparison.png",
+            label_key='label'
+        )
+
+    return results
+
+
+def run_patient_size_study():
+    """
+    Run ECMO simulation for each patient size and generate comparison plot with blood volume labels.
+
+    Returns:
+        List of result dicts from each simulation
+    """
+    print("\n" + "=" * 70)
+    print("PATIENT SIZE STUDY")
+    print("=" * 70)
+
+    results = []
+    for patient_config in PATIENT_SIZE_CONFIGS:
+        name = patient_config["name"]
+        label = patient_config["label"]
+        output_prefix = f"PatientSize_{name}_"
+
+        print(f"\n--- Running simulation for {label} ---")
+
+        result = run_ecmo_transient_simulation(
+            patient_size_config=patient_config,
+            ards_severity=None,
+            output_prefix=output_prefix
+        )
+
+        if result is not None:
+            # Create label with blood volume
+            blood_vol = result.get('blood_volume_mL')
+            if blood_vol is not None:
+                result['blood_volume_label'] = f"{label} ({blood_vol:.0f} mL)"
+            else:
+                result['blood_volume_label'] = label
+            results.append(result)
+
+            # Generate individual plots for this run
+            if result['csv_path'] and os.path.exists(result['csv_path']):
+                generate_plots(result['csv_path'], filename_prefix=output_prefix, skip_transient=True)
+        else:
+            print(f"Warning: Simulation failed for {label}")
+
+    # Generate comparison plot with blood volume labels
+    if results:
+        generate_svo2_comparison_plot(
+            results,
+            title="SvO2 Comparison - Patient Sizes (by Blood Volume)",
+            filename="PatientSize_SvO2_Comparison.png",
+            label_key='blood_volume_label'
+        )
+
+    return results
+
+
 def main():
     """
     Main entry point for the ECMO Transient Analysis.
+
+    Runs the studies selected by the configuration flags:
+    - RUN_HEALTHY_PATIENT: Healthy patient
+    - RUN_ARDS_SEVERITY_STUDY: Step through ARDS severities
+    - RUN_PATIENT_SIZE_STUDY: Step through patient sizes
     """
     print("=" * 70)
     print("ECMO TRANSIENT ANALYSIS FOR PUBLICATION")
     print("=" * 70)
 
-    # Run simulation
-    result = run_ecmo_transient_simulation()
+    # Report which studies will be run
+    print("\nStudies to run:")
+    if RUN_HEALTHY_PATIENT:
+        print("  - Healthy Patient")
+    if RUN_ARDS_SEVERITY_STUDY:
+        print("  - ARDS Severity Study (mild, moderate, severe)")
+    if RUN_PATIENT_SIZE_STUDY:
+        print("  - Patient Size Study (small woman, standard male, large man)")
 
-    if result is None:
-        print("Simulation failed.")
+    if not (RUN_HEALTHY_PATIENT or RUN_ARDS_SEVERITY_STUDY or RUN_PATIENT_SIZE_STUDY):
+        print("\nNo studies selected. Set at least one RUN_* flag to True.")
         return
 
-    csv_path, stabilization_csv_path = result
-
-    # Generate plots for ECMO sequence data
-    if csv_path and os.path.exists(csv_path):
-        generate_plots(csv_path, filename_prefix="", skip_transient=True)
-    else:
-        print("ECMO sequence CSV file not created.")
-
-    # Generate plots for stabilization data (for debugging)
-    if stabilization_csv_path and os.path.exists(stabilization_csv_path):
+    # ===== Run Healthy Patient Study =====
+    if RUN_HEALTHY_PATIENT:
         print("\n" + "=" * 70)
-        print("GENERATING STABILIZATION PLOTS FOR DEBUGGING")
+        print("HEALTHY PATIENT STUDY")
         print("=" * 70)
-        generate_plots(stabilization_csv_path, filename_prefix="Stabilization_", skip_transient=False)
-    else:
-        print("Stabilization CSV file not found.")
+
+        result = run_ecmo_transient_simulation()
+
+        if result is None:
+            print("Healthy patient simulation failed.")
+        else:
+            csv_path = result['csv_path']
+            stabilization_csv_path = result['stabilization_csv_path']
+
+            # Generate plots for ECMO sequence data
+            if csv_path and os.path.exists(csv_path):
+                generate_plots(csv_path, filename_prefix="", skip_transient=True)
+            else:
+                print("ECMO sequence CSV file not created.")
+
+            # Generate plots for stabilization data (for debugging)
+            if stabilization_csv_path and os.path.exists(stabilization_csv_path):
+                print("\n" + "=" * 70)
+                print("GENERATING STABILIZATION PLOTS FOR DEBUGGING")
+                print("=" * 70)
+                generate_plots(stabilization_csv_path, filename_prefix="Stabilization_", skip_transient=False)
+            else:
+                print("Stabilization CSV file not found.")
+
+    # ===== Run ARDS Severity Study =====
+    if RUN_ARDS_SEVERITY_STUDY:
+        run_ards_severity_study()
+
+    # ===== Run Patient Size Study =====
+    if RUN_PATIENT_SIZE_STUDY:
+        run_patient_size_study()
+
+    # ===== Summary =====
+    print("\n" + "=" * 70)
+    print("ALL STUDIES COMPLETE")
+    print("=" * 70)
+    print(f"Results saved to: {OUTPUT_DIR}")
 
     # Show all plots at the end
     plt.show()
