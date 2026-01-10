@@ -458,6 +458,7 @@ namespace pulse
       m_Tracking = eSwitch::On;
       m_SimulationTime.SetValue(0, TimeUnit::s);
       m_EngineTracker->TrackData(0);
+      Info("Tracking stabilization");
     }
 
     if (!Stabilize(patient_configuration))
@@ -478,6 +479,7 @@ namespace pulse
       m_Tracking = eSwitch::On;
       m_SimulationTime.SetValue(0, TimeUnit::s);
       m_EngineTracker->TrackData(0);
+      Info("Tracking post stabilization");
     }
 
     // Hook up the handlers (Note events will still be in the log)
