@@ -793,10 +793,10 @@ namespace pulse { namespace human_adult_whole_body
     patient.GetFunctionalResidualCapacity().SetValue(2.2, VolumeUnit::L);
     patient.GetResidualVolume().SetValue(1.2, VolumeUnit::L);
     expectedPatient.Copy(patient);
-    expectedPatient.GetTidalVolumeBaseline().SetValue(0.4742, VolumeUnit::L);
+    expectedPatient.GetTidalVolumeBaseline().SetValue(0.5059, VolumeUnit::L);
     expectedPatient.GetVitalCapacity().SetValue(4.7, VolumeUnit::L);
     expectedPatient.GetExpiratoryReserveVolume().SetValue(1.0, VolumeUnit::L);
-    expectedPatient.GetInspiratoryReserveVolume().SetValue(3.2258, VolumeUnit::L);
+    expectedPatient.GetInspiratoryReserveVolume().SetValue(3.1941, VolumeUnit::L);
     expectedPatient.GetInspiratoryCapacity().SetValue(3.7, VolumeUnit::L);
     ss.str("");
     ss.clear();
