@@ -116,7 +116,7 @@ void SEThermalBurn::Copy(const SEThermalBurn& src, bool preserveState)
 {
   double tbsa = SEScalar::dNaN();
   if (preserveState && HasTotalBodySurfaceArea())
-    tbsa = GetTotalBodySurfaceArea();
+    tbsa = GetTotalBodySurfaceArea().GetValue();
   PBPatientAction::Copy(src, *this);
   // Restore state
   if (preserveState && !std::isnan(tbsa))
