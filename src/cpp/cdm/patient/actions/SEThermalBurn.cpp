@@ -94,12 +94,13 @@ double SEBurnWound::GetSeverity() const
 
 SEThermalBurn::SEThermalBurn(Logger* logger) : SEPatientAction(logger)
 {
-
+  m_TotalBodySurfaceArea = nullptr;
 }
 
 SEThermalBurn::~SEThermalBurn()
 {
   DELETE_MAP_SECOND(m_Wounds);
+  SAFE_DELETE(m_TotalBodySurfaceArea);
 }
 
 void SEThermalBurn::Clear()
@@ -108,11 +109,18 @@ void SEThermalBurn::Clear()
   for (auto itr : m_Wounds)
     if (itr.second != nullptr)
       itr.second->Clear();
+  INVALIDATE_PROPERTY(m_TotalBodySurfaceArea);
 }
 
-void SEThermalBurn::Copy(const SEThermalBurn& src, bool /*preserveState*/)
+void SEThermalBurn::Copy(const SEThermalBurn& src, bool preserveState)
 {
+  double tbsa = SEScalar::dNaN();
+  if (preserveState && HasTotalBodySurfaceArea())
+    tbsa = GetTotalBodySurfaceArea();
   PBPatientAction::Copy(src, *this);
+  // Restore state
+  if (preserveState && !std::isnan(tbsa))
+    GetTotalBodySurfaceArea().SetValue(tbsa);
 }
 
 bool SEThermalBurn::IsValid() const
@@ -138,8 +146,10 @@ void SEThermalBurn::Deactivate()
   Clear();
 }
 
-const SEScalar* SEThermalBurn::GetScalar(const std::string& /*name*/)
+const SEScalar* SEThermalBurn::GetScalar(const std::string& name)
 {
+  if (name == "TotalBodySurfaceArea")
+    return &GetTotalBodySurfaceArea();
   return nullptr;
 }
 
@@ -184,4 +194,21 @@ const SEBurnWound* SEThermalBurn::GetWound(eThermalBurn_Compartment cmpt) const
   if (w == m_Wounds.end())
     return nullptr;
   return w->second;
+}
+
+bool SEThermalBurn::HasTotalBodySurfaceArea() const
+{
+  return m_TotalBodySurfaceArea == nullptr ? false : m_TotalBodySurfaceArea->IsValid();
+}
+SEScalar0To1& SEThermalBurn::GetTotalBodySurfaceArea()
+{
+  if (m_TotalBodySurfaceArea == nullptr)
+    m_TotalBodySurfaceArea = new SEScalar0To1();
+  return *m_TotalBodySurfaceArea;
+}
+double SEThermalBurn::GetTotalBodySurfaceArea() const
+{
+  if (m_TotalBodySurfaceArea == nullptr)
+    return SEScalar::dNaN();
+  return m_TotalBodySurfaceArea->GetValue();
 }

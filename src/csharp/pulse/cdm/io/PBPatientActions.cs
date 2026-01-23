@@ -1750,6 +1750,8 @@ namespace Pulse.CDM
         if (woundData.Severity != null)
           PBProperty.Load(woundData.Severity, wound.GetSeverity());
       }
+      if (src.TotalBodySurfaceArea != null)
+        PBProperty.Load(src.TotalBodySurfaceArea, dst.GetTotalBodySurfaceArea());
     }
     public static pulse.cdm.bind.ThermalBurnData Unload(SEThermalBurn src)
     {
@@ -1776,6 +1778,8 @@ namespace Pulse.CDM
           dst.Wounds.Add(woundData);
         }
       }
+      if (src.HasTotalBodySurfaceArea())
+        dst.TotalBodySurfaceArea = PBProperty.Unload(src.GetTotalBodySurfaceArea());
     }
     #endregion
 

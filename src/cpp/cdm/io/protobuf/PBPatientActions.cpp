@@ -1589,6 +1589,8 @@ void PBPatientAction::Serialize(const CDM_BIND::ThermalBurnData& src, SEThermalB
     if (woundData.has_severity())
       PBProperty::Load(woundData.severity(), wound.GetSeverity());
   }
+  if (src.has_totalbodysurfacearea())
+    PBProperty::Load(src.totalbodysurfacearea(), dst.GetTotalBodySurfaceArea());
 }
 CDM_BIND::ThermalBurnData* PBPatientAction::Unload(const SEThermalBurn& src)
 {
@@ -1613,6 +1615,8 @@ void PBPatientAction::Serialize(const SEThermalBurn& src, CDM_BIND::ThermalBurnD
         wound->set_allocated_severity(PBProperty::Unload(*itr.second->m_Severity));
     }
   }
+  if (src.HasTotalBodySurfaceArea())
+    dst.set_allocated_totalbodysurfacearea(PBProperty::Unload(*src.m_TotalBodySurfaceArea));
 }
 void PBPatientAction::Copy(const SEThermalBurn& src, SEThermalBurn& dst)
 {

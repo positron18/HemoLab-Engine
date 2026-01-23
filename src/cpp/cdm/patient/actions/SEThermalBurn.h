@@ -93,6 +93,11 @@ public:
   virtual SEBurnWound& GetWound(eThermalBurn_Compartment cmpt);
   virtual const SEBurnWound* GetWound(eThermalBurn_Compartment cmpt) const;
 
+  virtual bool HasTotalBodySurfaceArea() const;
+  virtual SEScalar0To1& GetTotalBodySurfaceArea();
+  virtual double GetTotalBodySurfaceArea() const;
+
 protected:
-  BurnWoundMap m_Wounds;
+  BurnWoundMap   m_Wounds;
+  SEScalar0To1*  m_TotalBodySurfaceArea;
 };

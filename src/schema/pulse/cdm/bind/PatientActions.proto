@@ -574,8 +574,13 @@ message ThermalBurnData
     Scalar0To1Data     Severity                                       = 4; /**<< @brief Burn severity: 0.3=Superficial/1st degree, 0.6=Partial-Thickness/2nd degree, 0.9=Full-Thickness/3rd degree. */
   }
 
+  /** The intended usage of this action is:
+   *    - TotalBodySurfaceArea is only set by the engine (user cannot set)
+   */
+
   PatientActionData                         PatientAction                   = 1;
   repeated BurnWoundData                    Wounds                          = 2;/**<<@brief A list of burn wounds for each affected body surface compartment*/
+  Scalar0To1Data                            TotalBodySurfaceArea            = 3;/**<<@brief Total body surface area affected by burns (computed by engine). */
 }
 
 /** @brief Empty the bladder of its contents */

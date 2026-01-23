@@ -79,10 +79,12 @@ public class SEThermalBurn extends SEPatientAction
   }
 
   protected Map<eCompartment, SEBurnWound> wounds;
+  protected SEScalar0To1 totalBodySurfaceArea;
 
   public SEThermalBurn()
   {
     wounds = new HashMap<eCompartment, SEBurnWound>();
+    totalBodySurfaceArea = null;
   }
 
   public void copy(SEThermalBurn other)
@@ -102,6 +104,8 @@ public class SEThermalBurn extends SEPatientAction
       if (otherWound.hasSeverity())
         wound.getSeverity().set(otherWound.getSeverity());
     }
+    if (other.hasTotalBodySurfaceArea())
+      getTotalBodySurfaceArea().set(other.getTotalBodySurfaceArea());
   }
 
   @Override
@@ -110,6 +114,8 @@ public class SEThermalBurn extends SEPatientAction
     super.clear();
     for (SEBurnWound wound : wounds.values())
       wound.clear();
+    if (totalBodySurfaceArea != null)
+      totalBodySurfaceArea.invalidate();
   }
 
   @Override
@@ -131,6 +137,8 @@ public class SEThermalBurn extends SEPatientAction
       if (woundData.hasSeverity())
         SEScalar0To1.load(woundData.getSeverity(), wound.getSeverity());
     }
+    if (src.hasTotalBodySurfaceArea())
+      SEScalar0To1.load(src.getTotalBodySurfaceArea(), dst.getTotalBodySurfaceArea());
   }
 
   public static ThermalBurnData unload(SEThermalBurn src)
@@ -158,6 +166,8 @@ public class SEThermalBurn extends SEPatientAction
         dst.addWounds(woundData);
       }
     }
+    if (src.hasTotalBodySurfaceArea())
+      dst.setTotalBodySurfaceArea(SEScalar0To1.unload(src.totalBodySurfaceArea));
   }
 
   public boolean hasWound()
@@ -187,11 +197,24 @@ public class SEThermalBurn extends SEPatientAction
     return wounds;
   }
 
+  public boolean hasTotalBodySurfaceArea()
+  {
+    return totalBodySurfaceArea == null ? false : totalBodySurfaceArea.isValid();
+  }
+  public SEScalar0To1 getTotalBodySurfaceArea()
+  {
+    if (totalBodySurfaceArea == null)
+      totalBodySurfaceArea = new SEScalar0To1();
+    return totalBodySurfaceArea;
+  }
+
   @Override
   public String toString()
   {
     StringBuilder sb = new StringBuilder();
     sb.append("ThermalBurn");
+    if (hasTotalBodySurfaceArea())
+      sb.append("\n\tTotalBodySurfaceArea=").append(getTotalBodySurfaceArea());
     for (Map.Entry<eCompartment, SEBurnWound> entry : wounds.entrySet())
     {
       if (entry.getValue().isValid())

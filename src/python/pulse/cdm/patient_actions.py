@@ -1686,16 +1686,19 @@ class SEBurnWound:
         return self._severity
 
 class SEThermalBurn(SEPatientAction):
-    __slots__ = ["_wounds"]
+    __slots__ = ["_wounds", "_total_body_surface_area"]
 
     def __init__(self):
         super().__init__()
         self._wounds = {}
+        self._total_body_surface_area = None
 
     def clear(self):
         super().clear()
         for wound in self._wounds.values():
             wound.clear()
+        if self._total_body_surface_area is not None:
+            self._total_body_surface_area.invalidate()
 
     def is_valid(self):
         return self.has_wound()
@@ -1719,13 +1722,23 @@ class SEThermalBurn(SEPatientAction):
     def get_wounds(self):
         return self._wounds
 
+    def has_total_body_surface_area(self):
+        return False if self._total_body_surface_area is None else self._total_body_surface_area.is_valid()
+    def get_total_body_surface_area(self):
+        if self._total_body_surface_area is None:
+            self._total_body_surface_area = SEScalar0To1()
+        return self._total_body_surface_area
+
     def __repr__(self):
+        tbsa_str = ""
+        if self.has_total_body_surface_area():
+            tbsa_str = "\n  TotalBodySurfaceArea: {}".format(self._total_body_surface_area)
         wounds_str = ""
         for cmpt, wound in self._wounds.items():
             if wound.is_valid():
                 wounds_str += "\n  {}: AreaFraction={}, Severity={}".format(
                     cmpt.name, wound._surface_area_fraction, wound._severity)
-        return "Thermal Burn" + wounds_str
+        return "Thermal Burn" + tbsa_str + wounds_str
 
 class SETubeThoracostomy(SEPatientAction):
     __slots__ = ["_side", "_flow_rate"]

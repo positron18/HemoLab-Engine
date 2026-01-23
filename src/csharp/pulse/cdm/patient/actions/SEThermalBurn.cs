@@ -94,10 +94,12 @@ namespace Pulse.CDM
   public class SEThermalBurn : SEPatientAction
   {
     protected Dictionary<eThermalBurn_Compartment, SEBurnWound> wounds;
+    protected SEScalar0To1 total_body_surface_area;
 
     public SEThermalBurn()
     {
       wounds = new Dictionary<eThermalBurn_Compartment, SEBurnWound>();
+      total_body_surface_area = null;
     }
 
     public override void Clear()
@@ -105,6 +107,8 @@ namespace Pulse.CDM
       base.Clear();
       foreach (var wound in wounds.Values)
         wound.Clear();
+      if (total_body_surface_area != null)
+        total_body_surface_area.Invalidate();
     }
 
     public override bool IsValid()
@@ -137,6 +141,17 @@ namespace Pulse.CDM
     public Dictionary<eThermalBurn_Compartment, SEBurnWound> GetWounds()
     {
       return wounds;
+    }
+
+    public bool HasTotalBodySurfaceArea()
+    {
+      return total_body_surface_area == null ? false : total_body_surface_area.IsValid();
+    }
+    public SEScalar0To1 GetTotalBodySurfaceArea()
+    {
+      if (total_body_surface_area == null)
+        total_body_surface_area = new SEScalar0To1();
+      return total_body_surface_area;
     }
   }
 }
