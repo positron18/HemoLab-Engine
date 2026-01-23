@@ -1942,20 +1942,16 @@ namespace pulse
 
   //--------------------------------------------------------------------------------------------------
   /// \brief
-  /// Processes thermal burn injuries and calculates total body surface area affected
+  /// Processes thermal burn injuries
   ///
   /// \details
   /// This method processes thermal burn actions and computes the total body surface area (TBSA)
-  /// affected by burns. The TBSA is calculated using adult Lund-Browder chart percentages for each
-  /// body compartment. The computed TBSA is stored back in the action for use by other systems.
+  /// affected by burns using adult Lund-Browder chart percentages for each body compartment.
   ///
   /// Burn depth determines which tissue layers are affected:
   /// - Superficial (severity <= 0.3): Skin only
   /// - Partial-thickness (0.3 < severity <= 0.6): Skin + Fat
   /// - Full-thickness (severity > 0.6): Skin + Fat + Muscle
-  ///
-  /// Circuit modifications include increased vascular resistance in affected regions to model
-  /// capillary leak and edema formation characteristic of burn injury.
   //--------------------------------------------------------------------------------------------------
   void TissueModel::Burn()
   {
@@ -1963,33 +1959,33 @@ namespace pulse
       return;
 
     // Tuning/calibration parameters - adjust these during validation
-    double burnTissueModifier = 20.0;  // Factor for resistance decrease and compliance increase in burned tissue
+    double burnTissueModifier = 10.0;  // Factor for resistance decrease and compliance increase in burned tissue
 
     SEThermalBurn& burn = m_data.GetActions().GetPatientActions().GetThermalBurn();
 
     // Adult Lund-Browder chart percentages for each body compartment
     // These values represent the percentage of total body surface area for each region in adults
     // These are different for children, but Pulse currently only supports adults
-    std::map<eThermalBurn_Compartment, double> compartmentTBSA;
-    compartmentTBSA[eThermalBurn_Compartment::Head] = 0.07;            // 7%
-    compartmentTBSA[eThermalBurn_Compartment::Neck] = 0.02;            // 2%
-    compartmentTBSA[eThermalBurn_Compartment::AnteriorTrunk] = 0.13;   // 13%
-    compartmentTBSA[eThermalBurn_Compartment::PosteriorTrunk] = 0.13;  // 13%
-    compartmentTBSA[eThermalBurn_Compartment::RightUpperArm] = 0.04;   // 4%
-    compartmentTBSA[eThermalBurn_Compartment::LeftUpperArm] = 0.04;    // 4%
-    compartmentTBSA[eThermalBurn_Compartment::RightLowerArm] = 0.03;   // 3%
-    compartmentTBSA[eThermalBurn_Compartment::LeftLowerArm] = 0.03;    // 3%
-    compartmentTBSA[eThermalBurn_Compartment::RightHand] = 0.025;      // 2.5%
-    compartmentTBSA[eThermalBurn_Compartment::LeftHand] = 0.025;       // 2.5%
-    compartmentTBSA[eThermalBurn_Compartment::RightButtock] = 0.025;   // 2.5%
-    compartmentTBSA[eThermalBurn_Compartment::LeftButtock] = 0.025;    // 2.5%
-    compartmentTBSA[eThermalBurn_Compartment::Genitalia] = 0.01;       // 1%
-    compartmentTBSA[eThermalBurn_Compartment::RightThigh] = 0.095;     // 9.5%
-    compartmentTBSA[eThermalBurn_Compartment::LeftThigh] = 0.095;      // 9.5%
-    compartmentTBSA[eThermalBurn_Compartment::RightLeg] = 0.07;        // 7%
-    compartmentTBSA[eThermalBurn_Compartment::LeftLeg] = 0.07;         // 7%
-    compartmentTBSA[eThermalBurn_Compartment::RightFoot] = 0.035;      // 3.5%
-    compartmentTBSA[eThermalBurn_Compartment::LeftFoot] = 0.035;       // 3.5%
+    std::map<eThermalBurn_Compartment, double> compartmentSurfaceAreaFraction;
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::Head] = 0.07;            // 7%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::Neck] = 0.02;            // 2%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::AnteriorTrunk] = 0.13;   // 13%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::PosteriorTrunk] = 0.13;  // 13%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightUpperArm] = 0.04;   // 4%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftUpperArm] = 0.04;    // 4%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightLowerArm] = 0.03;   // 3%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftLowerArm] = 0.03;    // 3%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightHand] = 0.025;      // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftHand] = 0.025;       // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightButtock] = 0.025;   // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftButtock] = 0.025;    // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::Genitalia] = 0.01;       // 1%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightThigh] = 0.095;     // 9.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftThigh] = 0.095;      // 9.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightLeg] = 0.07;        // 7%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftLeg] = 0.07;         // 7%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightFoot] = 0.035;      // 3.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftFoot] = 0.035;       // 3.5%
 
     // Tissue-level burn severity accumulators
     // Since the tissue circuit has single compartments for Skin, Fat, and Muscle (not regional),
@@ -1999,7 +1995,7 @@ namespace pulse
     double totalMuscleBurnEffect = 0.0; // Full thickness burns affect muscle
 
     // Calculate total body surface area affected and accumulate tissue-level effects
-    double totalTBSA = 0.0;
+    double totalBodySurfaceArea = 0.0;
     for (auto& entry : burn.GetWounds())
     {
       eThermalBurn_Compartment cmpt = entry.first;
@@ -2018,22 +2014,27 @@ namespace pulse
       {
         // Convert absolute area to fraction using patient's body surface area
         double bodySurfaceArea_m2 = m_data.GetCurrentPatient().GetSkinSurfaceArea(AreaUnit::m2);
-        double compartmentArea_m2 = compartmentTBSA[cmpt] * bodySurfaceArea_m2;
+        double compartmentArea_m2 = compartmentSurfaceAreaFraction[cmpt] * bodySurfaceArea_m2;
         burnedFraction = wound->GetSurfaceArea(AreaUnit::m2) / compartmentArea_m2;
         burnedFraction = std::min(burnedFraction, 1.0); // Cap at 100% of compartment
       }
 
       // Add this compartment's contribution to total TBSA
-      double compartmentMaxTBSA = compartmentTBSA[cmpt];
+      double compartmentMaxTBSA = compartmentSurfaceAreaFraction[cmpt];
       double compartmentTBSAContribution = burnedFraction * compartmentMaxTBSA;
-      totalTBSA += compartmentTBSAContribution;
+      totalBodySurfaceArea += compartmentTBSAContribution;
 
       // Get burn severity and calculate tissue layer involvement
       // Severity thresholds for burn depth:
-      // - Superficial (1st degree): severity <= 0.33 - affects skin only
-      // - Partial-thickness (2nd degree): 0.33 < severity <= 0.66 - affects skin + fat
-      // - Full-thickness (3rd degree): severity > 0.66 - affects skin + fat + muscle
-      double severity = wound->HasSeverity() ? wound->GetSeverity().GetValue() : 0.5;
+      // - Superficial (1st degree): severity <= 0.3 - affects skin only
+      // - Partial-thickness (2nd degree): 0.3 < severity <= 0.6 - affects skin + fat
+      // - Full-thickness (3rd degree): severity > 0.6 - affects skin + fat + muscle
+      if (!wound->HasSeverity())
+      {
+        continue;
+      }
+
+      double severity =  wound->GetSeverity().GetValue();
 
       // Accumulate effects on each tissue type, weighted by TBSA contribution and severity
       // The effect is proportional to both the area burned and the depth of the burn
@@ -2046,8 +2047,9 @@ namespace pulse
         totalMuscleBurnEffect += compartmentTBSAContribution * severity;
     }
 
-    // Store the computed TBSA back in the action
-    burn.GetTotalBodySurfaceArea().SetValue(totalTBSA);
+    // Store the computed TBSA and weighted severity back in the action
+    burn.GetTotalBodySurfaceArea().SetValue(totalBodySurfaceArea);
+    burn.GetTotalWeightedSeverity().SetValue(totalSkinBurnEffect);
 
     // Apply circuit modifications based on tissue burn severity
     // Burns cause increased vascular permeability (decreased resistance) and edema (increased compliance)
@@ -2055,17 +2057,13 @@ namespace pulse
     ApplyBurnTissueModifiers(m_FatT2ToFatT1, m_FatT1ToFatT3, totalFatBurnEffect, burnTissueModifier);
     ApplyBurnTissueModifiers(m_MuscleT2ToMuscleT1, m_MuscleT1ToMuscleT3, totalMuscleBurnEffect, burnTissueModifier);
 
-    // TODO in Tissue:
-    // - Albumin loss into interstitium - affects oncotic pressures and fluid shifts
-
-    // TODO: Additional burn physiology to implement in other systems:
-    // - Increased metabolic rate - Energy system
-    // - Reduce skin-to-environment thermal resistance - Energy system
-    // - Sympathetic response - Nervous system
-
     // Expected downstream effects:
     // - Cardiac compensation for fluid shifts - Cardiovascular system
     // - Decreased renal perfusion - Renal system
+
+    // TODO:
+    // - Albumin loss into interstitium - affects oncotic pressures and fluid shifts
+    // - Sympathetic responsein nervous system
   }
 
   //--------------------------------------------------------------------------------------------------

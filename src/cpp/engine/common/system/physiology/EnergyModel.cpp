@@ -14,6 +14,7 @@
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/actions/SEExercise.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
@@ -80,7 +81,9 @@ namespace pulse
     m_coreNode = nullptr;
     m_skinNode = nullptr;
     m_groundToCorePath = nullptr;
+    m_coreToGroundPath = nullptr;
     m_coreToSkinPath = nullptr;
+    m_skinToGroundPath = nullptr;
     m_skinExtravascularToSweatingGroundPath = nullptr;
     m_InternalTemperatureCircuit = nullptr;
     m_TemperatureCircuit = nullptr;
@@ -156,6 +159,7 @@ namespace pulse
     m_groundToCorePath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::GroundToInternalCore); //Heat source
     m_coreToGroundPath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::InternalCoreToGround); //Capacitance
     m_coreToSkinPath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::InternalCoreToInternalSkin);
+    m_skinToGroundPath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::InternalSkinToGround); //Skin Capacitance
     m_skinExtravascularToSweatingGroundPath = m_data.GetCircuits().GetActiveCardiovascularCircuit().GetPath(pulse::TissuePath::SkinSweating);
     //Substances
     m_Sweat = m_data.GetSubstances().GetCompound("Sweat");
@@ -273,6 +277,7 @@ namespace pulse
     Perspiration();
     UpdateHeatResistance();
     Exercise();
+    Burn();
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -784,5 +789,84 @@ namespace pulse
     double heatFlow_W = capacitance_J_Per_K * coreTemperatureChange_K / m_data.GetTimeStep_s();
 
     m_groundToCorePath->GetNextHeatSource().SetValue(heatFlow_W, PowerUnit::W);
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Apply burn effects to metabolism and skin thermal capacitance.
+  ///
+  /// \details
+  /// Thermal burns trigger two main thermal effects:
+  ///
+  /// 1. Hypermetabolic response: Increased metabolic rate, oxygen consumption, and heat production
+  ///    driven by catecholamine release, inflammatory mediators, and wound healing demands.
+  ///
+  /// 2. Reduced skin thermal capacitance: Burned skin has reduced heat storage capacity.
+  ///
+  /// Both effects are proportional to the TotalWeightedSeverity (TBSA * severity) computed
+  /// by the Tissue system.
+  //--------------------------------------------------------------------------------------------------
+  void EnergyModel::Burn()
+  {
+    if (!m_data.GetActions().GetPatientActions().HasThermalBurn())
+    {
+      return;
+    }
+
+    SEThermalBurn& burn = m_data.GetActions().GetPatientActions().GetThermalBurn();
+    if (!burn.HasTotalWeightedSeverity())
+    {
+      return;
+    }
+
+    // Use the pre-calculated TotalWeightedSeverity (TBSA * average severity)
+    // This is computed by the Tissue system each timestep
+    double burnEffect = burn.GetTotalWeightedSeverity().GetValue();
+    if (burnEffect <= 0.0)
+    {
+      return;
+    }
+    burnEffect = std::min(burnEffect, 1.0);
+
+    //--------------------------------------------------------------------------------------------------
+    // 1. Hypermetabolic Response
+    //--------------------------------------------------------------------------------------------------
+    // Tuning parameter: Maximum metabolic rate multiplier for severe burns
+    // Clinical data suggests up to 2x BMR increase for >40% TBSA full-thickness burns
+    double maxMetabolicMultiplier = 1.0001;
+
+    // Calculate the metabolic rate increase
+    // Linear interpolation from 1.0 (no burn) to maxMetabolicMultiplier (severe burn)
+    double metabolicMultiplier = 1.0 + (maxMetabolicMultiplier - 1.0) * burnEffect;
+
+    // Get the current metabolic rate and heat source
+    double metabolicRate_W = GetTotalMetabolicRate(PowerUnit::W);
+    double heatSource_W = m_groundToCorePath->GetNextHeatSource(PowerUnit::W);
+
+    // Apply the metabolic increase
+    metabolicRate_W *= metabolicMultiplier;
+    heatSource_W *= metabolicMultiplier;
+
+    // Update the metabolic rate and heat source
+    GetTotalMetabolicRate().SetValue(metabolicRate_W, PowerUnit::W);
+    m_groundToCorePath->GetNextHeatSource().SetValue(heatSource_W, PowerUnit::W);
+
+    //--------------------------------------------------------------------------------------------------
+    // 2. Reduced Skin Thermal Capacitance
+    //--------------------------------------------------------------------------------------------------
+    // Tuning parameter: Base capacitance retention factor for severe burns
+    // A value of 0.5 means severely burned skin retains 50% of its thermal mass before metabolic scaling
+    double baseCapacitanceRetention = 0.5;
+
+    // Calculate the base capacitance reduction from burn damage
+    // Linear interpolation from 1.0 (no burn) to baseCapacitanceRetention (severe burn)
+    double capacitanceMultiplier = 1.0 - (1.0 - baseCapacitanceRetention) * burnEffect;
+
+    // Get the baseline skin capacitance and apply reduction
+    double capacitance_J_Per_K = m_skinToGroundPath->GetCapacitanceBaseline(HeatCapacitanceUnit::J_Per_K);
+    capacitance_J_Per_K *= capacitanceMultiplier;
+
+    // Update the skin capacitance
+    m_skinToGroundPath->GetNextCapacitance().SetValue(capacitance_J_Per_K, HeatCapacitanceUnit::J_Per_K);
   }
 }

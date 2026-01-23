@@ -50,6 +50,7 @@ namespace pulse
     void UpdateHeatResistance();
     // Actions/Conditions
     void Exercise();
+    void Burn();
     // These are both part of the consume meal condition.
     //void Dehydration(double time); // Need to revisit
     //void Starvation(double time); // Need to revisit
@@ -79,6 +80,7 @@ namespace pulse
     SEThermalCircuitPath*       m_groundToCorePath;
     SEThermalCircuitPath*       m_coreToGroundPath;
     SEThermalCircuitPath*       m_coreToSkinPath;
+    SEThermalCircuitPath*       m_skinToGroundPath;
     SEFluidCircuitPath*         m_skinExtravascularToSweatingGroundPath;
     //Circuits
     SEThermalCircuit*           m_InternalTemperatureCircuit;
