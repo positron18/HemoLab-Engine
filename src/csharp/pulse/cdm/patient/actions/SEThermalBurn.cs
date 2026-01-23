@@ -95,11 +95,13 @@ namespace Pulse.CDM
   {
     protected Dictionary<eThermalBurn_Compartment, SEBurnWound> wounds;
     protected SEScalar0To1 total_body_surface_area;
+    protected SEScalar0To1 total_weighted_severity;
 
     public SEThermalBurn()
     {
       wounds = new Dictionary<eThermalBurn_Compartment, SEBurnWound>();
       total_body_surface_area = null;
+      total_weighted_severity = null;
     }
 
     public override void Clear()
@@ -109,6 +111,8 @@ namespace Pulse.CDM
         wound.Clear();
       if (total_body_surface_area != null)
         total_body_surface_area.Invalidate();
+      if (total_weighted_severity != null)
+        total_weighted_severity.Invalidate();
     }
 
     public override bool IsValid()
@@ -152,6 +156,17 @@ namespace Pulse.CDM
       if (total_body_surface_area == null)
         total_body_surface_area = new SEScalar0To1();
       return total_body_surface_area;
+    }
+
+    public bool HasTotalWeightedSeverity()
+    {
+      return total_weighted_severity == null ? false : total_weighted_severity.IsValid();
+    }
+    public SEScalar0To1 GetTotalWeightedSeverity()
+    {
+      if (total_weighted_severity == null)
+        total_weighted_severity = new SEScalar0To1();
+      return total_weighted_severity;
     }
   }
 }

@@ -554,6 +554,8 @@ def serialize_thermal_burn_to_bind(src: SEThermalBurn, dst: ThermalBurnData):
                 serialize_scalar_0to1_to_bind(wound.get_severity(), w.Severity)
     if src.has_total_body_surface_area():
         serialize_scalar_0to1_to_bind(src.get_total_body_surface_area(), dst.TotalBodySurfaceArea)
+    if src.has_total_weighted_severity():
+        serialize_scalar_0to1_to_bind(src.get_total_weighted_severity(), dst.TotalWeightedSeverity)
 
 def serialize_thermal_burn_from_bind(src: ThermalBurnData, dst: SEThermalBurn):
     serialize_patient_action_from_bind(src.PatientAction, dst)

@@ -576,11 +576,13 @@ message ThermalBurnData
 
   /** The intended usage of this action is:
    *    - TotalBodySurfaceArea is only set by the engine (user cannot set)
+   *    - TotalWeightedSeverity is only set by the engine (user cannot set)
    */
 
   PatientActionData                         PatientAction                   = 1;
   repeated BurnWoundData                    Wounds                          = 2;/**<<@brief A list of burn wounds for each affected body surface compartment*/
   Scalar0To1Data                            TotalBodySurfaceArea            = 3;/**<<@brief Total body surface area affected by burns (computed by engine). */
+  Scalar0To1Data                            TotalWeightedSeverity           = 4;/**<<@brief Area-weighted average severity of burns (TBSA * severity, computed by engine). */
 }
 
 /** @brief Empty the bladder of its contents */

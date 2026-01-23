@@ -1686,12 +1686,13 @@ class SEBurnWound:
         return self._severity
 
 class SEThermalBurn(SEPatientAction):
-    __slots__ = ["_wounds", "_total_body_surface_area"]
+    __slots__ = ["_wounds", "_total_body_surface_area", "_total_weighted_severity"]
 
     def __init__(self):
         super().__init__()
         self._wounds = {}
         self._total_body_surface_area = None
+        self._total_weighted_severity = None
 
     def clear(self):
         super().clear()
@@ -1699,6 +1700,8 @@ class SEThermalBurn(SEPatientAction):
             wound.clear()
         if self._total_body_surface_area is not None:
             self._total_body_surface_area.invalidate()
+        if self._total_weighted_severity is not None:
+            self._total_weighted_severity.invalidate()
 
     def is_valid(self):
         return self.has_wound()
@@ -1729,16 +1732,26 @@ class SEThermalBurn(SEPatientAction):
             self._total_body_surface_area = SEScalar0To1()
         return self._total_body_surface_area
 
+    def has_total_weighted_severity(self):
+        return False if self._total_weighted_severity is None else self._total_weighted_severity.is_valid()
+    def get_total_weighted_severity(self):
+        if self._total_weighted_severity is None:
+            self._total_weighted_severity = SEScalar0To1()
+        return self._total_weighted_severity
+
     def __repr__(self):
         tbsa_str = ""
         if self.has_total_body_surface_area():
             tbsa_str = "\n  TotalBodySurfaceArea: {}".format(self._total_body_surface_area)
+        tws_str = ""
+        if self.has_total_weighted_severity():
+            tws_str = "\n  TotalWeightedSeverity: {}".format(self._total_weighted_severity)
         wounds_str = ""
         for cmpt, wound in self._wounds.items():
             if wound.is_valid():
                 wounds_str += "\n  {}: AreaFraction={}, Severity={}".format(
                     cmpt.name, wound._surface_area_fraction, wound._severity)
-        return "Thermal Burn" + tbsa_str + wounds_str
+        return "Thermal Burn" + tbsa_str + tws_str + wounds_str
 
 class SETubeThoracostomy(SEPatientAction):
     __slots__ = ["_side", "_flow_rate"]

@@ -95,12 +95,14 @@ double SEBurnWound::GetSeverity() const
 SEThermalBurn::SEThermalBurn(Logger* logger) : SEPatientAction(logger)
 {
   m_TotalBodySurfaceArea = nullptr;
+  m_TotalWeightedSeverity = nullptr;
 }
 
 SEThermalBurn::~SEThermalBurn()
 {
   DELETE_MAP_SECOND(m_Wounds);
   SAFE_DELETE(m_TotalBodySurfaceArea);
+  SAFE_DELETE(m_TotalWeightedSeverity);
 }
 
 void SEThermalBurn::Clear()
@@ -110,17 +112,23 @@ void SEThermalBurn::Clear()
     if (itr.second != nullptr)
       itr.second->Clear();
   INVALIDATE_PROPERTY(m_TotalBodySurfaceArea);
+  INVALIDATE_PROPERTY(m_TotalWeightedSeverity);
 }
 
 void SEThermalBurn::Copy(const SEThermalBurn& src, bool preserveState)
 {
   double tbsa = SEScalar::dNaN();
+  double tws = SEScalar::dNaN();
   if (preserveState && HasTotalBodySurfaceArea())
     tbsa = GetTotalBodySurfaceArea().GetValue();
+  if (preserveState && HasTotalWeightedSeverity())
+    tws = GetTotalWeightedSeverity().GetValue();
   PBPatientAction::Copy(src, *this);
   // Restore state
   if (preserveState && !std::isnan(tbsa))
     GetTotalBodySurfaceArea().SetValue(tbsa);
+  if (preserveState && !std::isnan(tws))
+    GetTotalWeightedSeverity().SetValue(tws);
 }
 
 bool SEThermalBurn::IsValid() const
@@ -150,6 +158,8 @@ const SEScalar* SEThermalBurn::GetScalar(const std::string& name)
 {
   if (name == "TotalBodySurfaceArea")
     return &GetTotalBodySurfaceArea();
+  if (name == "TotalWeightedSeverity")
+    return &GetTotalWeightedSeverity();
   return nullptr;
 }
 
@@ -211,4 +221,21 @@ double SEThermalBurn::GetTotalBodySurfaceArea() const
   if (m_TotalBodySurfaceArea == nullptr)
     return SEScalar::dNaN();
   return m_TotalBodySurfaceArea->GetValue();
+}
+
+bool SEThermalBurn::HasTotalWeightedSeverity() const
+{
+  return m_TotalWeightedSeverity == nullptr ? false : m_TotalWeightedSeverity->IsValid();
+}
+SEScalar0To1& SEThermalBurn::GetTotalWeightedSeverity()
+{
+  if (m_TotalWeightedSeverity == nullptr)
+    m_TotalWeightedSeverity = new SEScalar0To1();
+  return *m_TotalWeightedSeverity;
+}
+double SEThermalBurn::GetTotalWeightedSeverity() const
+{
+  if (m_TotalWeightedSeverity == nullptr)
+    return SEScalar::dNaN();
+  return m_TotalWeightedSeverity->GetValue();
 }

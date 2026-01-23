@@ -1591,6 +1591,8 @@ void PBPatientAction::Serialize(const CDM_BIND::ThermalBurnData& src, SEThermalB
   }
   if (src.has_totalbodysurfacearea())
     PBProperty::Load(src.totalbodysurfacearea(), dst.GetTotalBodySurfaceArea());
+  if (src.has_totalweightedseverity())
+    PBProperty::Load(src.totalweightedseverity(), dst.GetTotalWeightedSeverity());
 }
 CDM_BIND::ThermalBurnData* PBPatientAction::Unload(const SEThermalBurn& src)
 {
@@ -1617,6 +1619,8 @@ void PBPatientAction::Serialize(const SEThermalBurn& src, CDM_BIND::ThermalBurnD
   }
   if (src.HasTotalBodySurfaceArea())
     dst.set_allocated_totalbodysurfacearea(PBProperty::Unload(*src.m_TotalBodySurfaceArea));
+  if (src.HasTotalWeightedSeverity())
+    dst.set_allocated_totalweightedseverity(PBProperty::Unload(*src.m_TotalWeightedSeverity));
 }
 void PBPatientAction::Copy(const SEThermalBurn& src, SEThermalBurn& dst)
 {

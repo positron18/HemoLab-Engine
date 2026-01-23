@@ -97,7 +97,12 @@ public:
   virtual SEScalar0To1& GetTotalBodySurfaceArea();
   virtual double GetTotalBodySurfaceArea() const;
 
+  virtual bool HasTotalWeightedSeverity() const;
+  virtual SEScalar0To1& GetTotalWeightedSeverity();
+  virtual double GetTotalWeightedSeverity() const;
+
 protected:
   BurnWoundMap   m_Wounds;
   SEScalar0To1*  m_TotalBodySurfaceArea;
+  SEScalar0To1*  m_TotalWeightedSeverity;
 };
