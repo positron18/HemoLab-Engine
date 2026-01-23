@@ -258,6 +258,12 @@ public abstract class SEPatientAction extends SEAction
       SETensionPneumothorax.load(c.getTensionPneumothorax(), dst);
       return dst;
     }
+    case THERMALBURN:
+    {
+      SEThermalBurn dst = new SEThermalBurn();
+      SEThermalBurn.load(c.getThermalBurn(), dst);
+      return dst;
+    }
     case TUBETHORACOSTOMY:
     {
       SETubeThoracostomy dst = new SETubeThoracostomy();
@@ -458,6 +464,11 @@ public abstract class SEPatientAction extends SEAction
     if(c instanceof SETensionPneumothorax)
     {
       dst.setTensionPneumothorax(SETensionPneumothorax.unload((SETensionPneumothorax)c));
+      return dst.build();
+    }
+    if(c instanceof SEThermalBurn)
+    {
+      dst.setThermalBurn(SEThermalBurn.unload((SEThermalBurn)c));
       return dst.build();
     }
     if(c instanceof SETubeThoracostomy)

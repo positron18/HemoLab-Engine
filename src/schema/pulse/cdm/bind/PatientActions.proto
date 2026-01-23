@@ -54,6 +54,7 @@ message AnyPatientActionData
     TensionPneumothoraxData                            TensionPneumothorax                            = 36;
     TubeThoracostomyData                               TubeThoracostomy                               = 37;
     UrinateData                                        Urinate                                        = 38;
+    ThermalBurnData                                    ThermalBurn                                    = 39;
   }
 }
 
@@ -528,6 +529,53 @@ message TubeThoracostomyData
   PatientActionData                         PatientAction                   = 1;
   eSide                                     Side                            = 2;/**<<@brief @ref eSideTable*/
   ScalarVolumePerTimeData                   FlowRate                        = 3;/**<<@brief OPTIONAL Suction flow rate. */
+}
+
+/** @brief A thermal burn injury to the body surface.
+    @details Thermal burns are characterized by location (Lund-Browder chart compartments),
+    affected area (as fraction of total body surface area or absolute area),
+    and severity (0.3=Superficial/1st, 0.6=Partial-Thickness/2nd, 0.9=Full-Thickness/3rd). */
+message ThermalBurnData
+{
+  /** @brief Body surface compartments based on the Lund-Browder chart for burn assessment. */
+  enum eCompartment
+  {
+    None                                                              = 0; /**<< @brief Not provided */
+    Head                                                              = 1; /**<< @brief Head (including face and scalp) */
+    Neck                                                              = 2; /**<< @brief Neck */
+    AnteriorTrunk                                                     = 3; /**<< @brief Anterior trunk (chest and abdomen) */
+    PosteriorTrunk                                                    = 4; /**<< @brief Posterior trunk (back) */
+    RightUpperArm                                                     = 5; /**<< @brief Right upper arm */
+    LeftUpperArm                                                      = 6; /**<< @brief Left upper arm */
+    RightLowerArm                                                     = 7; /**<< @brief Right lower arm */
+    LeftLowerArm                                                      = 8; /**<< @brief Left lower arm */
+    RightHand                                                         = 9; /**<< @brief Right hand */
+    LeftHand                                                          = 10;/**<< @brief Left hand */
+    RightButtock                                                      = 11;/**<< @brief Right buttock */
+    LeftButtock                                                       = 12;/**<< @brief Left buttock */
+    Genitalia                                                         = 13;/**<< @brief Genitalia/Perineum */
+    RightThigh                                                        = 14;/**<< @brief Right thigh */
+    LeftThigh                                                         = 15;/**<< @brief Left thigh */
+    RightLeg                                                          = 16;/**<< @brief Right lower leg */
+    LeftLeg                                                           = 17;/**<< @brief Left lower leg */
+    RightFoot                                                         = 18;/**<< @brief Right foot */
+    LeftFoot                                                          = 19;/**<< @brief Left foot */
+  }
+
+  /** @brief Burn wound data for a specific body surface compartment. */
+  message BurnWoundData
+  {
+    eCompartment       Compartment                                    = 1; /**<< @brief The body surface compartment affected by the burn. */
+    oneof AreaMode
+    {
+      Scalar0To1Data   SurfaceAreaFraction                            = 2; /**<< @brief Fraction of total body surface area affected (0 to 1). */
+      ScalarAreaData   SurfaceArea                                    = 3; /**<< @brief Absolute surface area affected. */
+    }
+    Scalar0To1Data     Severity                                       = 4; /**<< @brief Burn severity: 0.3=Superficial/1st degree, 0.6=Partial-Thickness/2nd degree, 0.9=Full-Thickness/3rd degree. */
+  }
+
+  PatientActionData                         PatientAction                   = 1;
+  repeated BurnWoundData                    Wounds                          = 2;/**<<@brief A list of burn wounds for each affected body surface compartment*/
 }
 
 /** @brief Empty the bladder of its contents */

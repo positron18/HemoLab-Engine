@@ -166,6 +166,7 @@ set(CDM_H_FILES
   cdm/patient/actions/SESubstanceInfusion.h
   cdm/patient/actions/SESupplementalOxygen.h
   cdm/patient/actions/SETensionPneumothorax.h
+  cdm/patient/actions/SEThermalBurn.h
   cdm/patient/actions/SETubeThoracostomy.h
   cdm/patient/actions/SEUrinate.h
   cdm/patient/actions/SEUseInhaler.h
@@ -543,6 +544,7 @@ set(CDM_CPP_FILES
   cdm/patient/actions/SESubstanceInfusion.cpp
   cdm/patient/actions/SESupplementalOxygen.cpp
   cdm/patient/actions/SETensionPneumothorax.cpp
+  cdm/patient/actions/SEThermalBurn.cpp
   cdm/patient/actions/SETubeThoracostomy.cpp
   cdm/patient/actions/SEUrinate.cpp
   cdm/patient/actions/SEUseInhaler.cpp

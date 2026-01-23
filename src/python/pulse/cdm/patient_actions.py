@@ -1623,6 +1623,110 @@ class SETensionPneumothorax(SEPatientAction):
                 "  Side: {}\n"
                 "  Severity: {}").format(self._type, self._side, self._severity)
 
+class eThermalBurn_Compartment(Enum):
+    NullCompartment = 0
+    Head = 1
+    Neck = 2
+    AnteriorTrunk = 3
+    PosteriorTrunk = 4
+    RightUpperArm = 5
+    LeftUpperArm = 6
+    RightLowerArm = 7
+    LeftLowerArm = 8
+    RightHand = 9
+    LeftHand = 10
+    RightButtock = 11
+    LeftButtock = 12
+    Genitalia = 13
+    RightThigh = 14
+    LeftThigh = 15
+    RightLeg = 16
+    LeftLeg = 17
+    RightFoot = 18
+    LeftFoot = 19
+
+class SEBurnWound:
+    __slots__ = ["_surface_area_fraction", "_surface_area", "_severity"]
+
+    def __init__(self):
+        self._surface_area_fraction = None
+        self._surface_area = None
+        self._severity = None
+
+    def clear(self):
+        if self._surface_area_fraction is not None:
+            self._surface_area_fraction.invalidate()
+        if self._surface_area is not None:
+            self._surface_area.invalidate()
+        if self._severity is not None:
+            self._severity.invalidate()
+
+    def is_valid(self):
+        return (self.has_surface_area_fraction() or self.has_surface_area()) and self.has_severity()
+
+    def has_surface_area_fraction(self):
+        return False if self._surface_area_fraction is None else self._surface_area_fraction.is_valid()
+    def get_surface_area_fraction(self):
+        if self._surface_area_fraction is None:
+            self._surface_area_fraction = SEScalar0To1()
+        return self._surface_area_fraction
+
+    def has_surface_area(self):
+        return False if self._surface_area is None else self._surface_area.is_valid()
+    def get_surface_area(self):
+        if self._surface_area is None:
+            self._surface_area = SEScalarArea()
+        return self._surface_area
+
+    def has_severity(self):
+        return False if self._severity is None else self._severity.is_valid()
+    def get_severity(self):
+        if self._severity is None:
+            self._severity = SEScalar0To1()
+        return self._severity
+
+class SEThermalBurn(SEPatientAction):
+    __slots__ = ["_wounds"]
+
+    def __init__(self):
+        super().__init__()
+        self._wounds = {}
+
+    def clear(self):
+        super().clear()
+        for wound in self._wounds.values():
+            wound.clear()
+
+    def is_valid(self):
+        return self.has_wound()
+
+    def has_wound(self):
+        for wound in self._wounds.values():
+            if wound.is_valid():
+                return True
+        return False
+
+    def has_wound_at(self, compartment: eThermalBurn_Compartment):
+        if compartment not in self._wounds:
+            return False
+        return self._wounds[compartment].is_valid()
+
+    def get_wound(self, compartment: eThermalBurn_Compartment):
+        if compartment not in self._wounds:
+            self._wounds[compartment] = SEBurnWound()
+        return self._wounds[compartment]
+
+    def get_wounds(self):
+        return self._wounds
+
+    def __repr__(self):
+        wounds_str = ""
+        for cmpt, wound in self._wounds.items():
+            if wound.is_valid():
+                wounds_str += "\n  {}: AreaFraction={}, Severity={}".format(
+                    cmpt.name, wound._surface_area_fraction, wound._severity)
+        return "Thermal Burn" + wounds_str
+
 class SETubeThoracostomy(SEPatientAction):
     __slots__ = ["_side", "_flow_rate"]
 
