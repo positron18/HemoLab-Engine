@@ -51,6 +51,7 @@ namespace pulse
     // Preprocess Methods
     void ProduceAlbumin(double duration_s);
     void Dehydration();
+    void Burn();
 
     /*Tissue System*/
     void CalculateMetabolicConsumptionAndProduction(double time);

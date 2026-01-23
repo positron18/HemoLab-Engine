@@ -16,6 +16,7 @@
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/actions/SEExercise.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
 #include "cdm/system/physiology/SEEnergySystem.h"
@@ -349,6 +350,7 @@ namespace pulse
   void TissueModel::PreProcess()
   {
     ProduceAlbumin(m_data.GetTimeStep_s());
+    Burn();
     // Glucose and lipid control is currently deactivated for model improvements.
     // GlucoseLipidControl(m_data.GetTimeStep_s());
   }
@@ -1919,5 +1921,88 @@ namespace pulse
 
       }
     }
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Processes thermal burn injuries and calculates total body surface area affected
+  ///
+  /// \details
+  /// This method processes thermal burn actions and computes the total body surface area (TBSA)
+  /// affected by burns. The TBSA is calculated using adult Lund-Browder chart percentages for each
+  /// body compartment. The computed TBSA is stored back in the action for use by other systems.
+  //--------------------------------------------------------------------------------------------------
+  void TissueModel::Burn()
+  {
+    if (!m_data.GetActions().GetPatientActions().HasThermalBurn())
+      return;
+
+    SEThermalBurn& burn = m_data.GetActions().GetPatientActions().GetThermalBurn();
+
+    // Adult Lund-Browder chart percentages for each body compartment
+    // These values represent the percentage of total body surface area for each region in adults
+    std::map<eThermalBurn_Compartment, double> compartmentTBSA;
+    compartmentTBSA[eThermalBurn_Compartment::Head] = 0.07;            // 7%
+    compartmentTBSA[eThermalBurn_Compartment::Neck] = 0.02;            // 2%
+    compartmentTBSA[eThermalBurn_Compartment::AnteriorTrunk] = 0.13;   // 13%
+    compartmentTBSA[eThermalBurn_Compartment::PosteriorTrunk] = 0.13;  // 13%
+    compartmentTBSA[eThermalBurn_Compartment::RightUpperArm] = 0.04;   // 4%
+    compartmentTBSA[eThermalBurn_Compartment::LeftUpperArm] = 0.04;    // 4%
+    compartmentTBSA[eThermalBurn_Compartment::RightLowerArm] = 0.03;   // 3%
+    compartmentTBSA[eThermalBurn_Compartment::LeftLowerArm] = 0.03;    // 3%
+    compartmentTBSA[eThermalBurn_Compartment::RightHand] = 0.025;      // 2.5%
+    compartmentTBSA[eThermalBurn_Compartment::LeftHand] = 0.025;       // 2.5%
+    compartmentTBSA[eThermalBurn_Compartment::RightButtock] = 0.025;   // 2.5%
+    compartmentTBSA[eThermalBurn_Compartment::LeftButtock] = 0.025;    // 2.5%
+    compartmentTBSA[eThermalBurn_Compartment::Genitalia] = 0.01;       // 1%
+    compartmentTBSA[eThermalBurn_Compartment::RightThigh] = 0.095;     // 9.5%
+    compartmentTBSA[eThermalBurn_Compartment::LeftThigh] = 0.095;      // 9.5%
+    compartmentTBSA[eThermalBurn_Compartment::RightLeg] = 0.07;        // 7%
+    compartmentTBSA[eThermalBurn_Compartment::LeftLeg] = 0.07;         // 7%
+    compartmentTBSA[eThermalBurn_Compartment::RightFoot] = 0.035;      // 3.5%
+    compartmentTBSA[eThermalBurn_Compartment::LeftFoot] = 0.035;       // 3.5%
+
+    // Calculate total body surface area affected
+    double totalTBSA = 0.0;
+    for (auto& entry : burn.GetWounds())
+    {
+      eThermalBurn_Compartment cmpt = entry.first;
+      SEBurnWound* wound = entry.second;
+
+      if (wound == nullptr || !wound->IsValid())
+        continue;
+
+      // Get the fraction of this compartment that is burned
+      double burnedFraction = 0.0;
+      if (wound->HasSurfaceAreaFraction())
+      {
+        burnedFraction = wound->GetSurfaceAreaFraction().GetValue();
+      }
+      else if (wound->HasSurfaceArea())
+      {
+        // Convert absolute area to fraction using patient's body surface area
+        double bodySurfaceArea_m2 = m_data.GetCurrentPatient().GetSkinSurfaceArea(AreaUnit::m2);
+        double compartmentArea_m2 = compartmentTBSA[cmpt] * bodySurfaceArea_m2;
+        burnedFraction = wound->GetSurfaceArea(AreaUnit::m2) / compartmentArea_m2;
+        burnedFraction = std::min(burnedFraction, 1.0); // Cap at 100% of compartment
+      }
+
+      // Add this compartment's contribution to total TBSA
+      double compartmentMaxTBSA = compartmentTBSA[cmpt];
+      totalTBSA += burnedFraction * compartmentMaxTBSA;
+
+      // TODO: Process burn severity effects
+      // double severity = wound->GetSeverity();
+      // Severity: 0.3 = Superficial/1st degree, 0.6 = Partial-Thickness/2nd degree, 0.9 = Full-Thickness/3rd degree
+    }
+
+    // Store the computed TBSA back in the action
+    burn.GetTotalBodySurfaceArea().SetValue(totalTBSA);
+
+    // TODO: Implement physiological effects based on TBSA and severity
+    // - Fluid loss (Parkland formula: 4 mL x kg x %TBSA for first 24 hours)
+    // - Increased metabolic rate
+    // - Inflammatory response
+    // - Pain response
   }
 END_NAMESPACE
