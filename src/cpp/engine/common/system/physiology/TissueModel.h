@@ -52,6 +52,7 @@ namespace pulse
     void ProduceAlbumin(double duration_s);
     void Dehydration();
     void Burn();
+    void ApplyBurnTissueModifiers(SEFluidCircuitPath* resistancePath, SEFluidCircuitPath* compliancePath, double burnEffect, double modifier);
 
     /*Tissue System*/
     void CalculateMetabolicConsumptionAndProduction(double time);
@@ -130,5 +131,15 @@ namespace pulse
     std::vector<SEFluidCircuitPath*>                     m_VascularResistances;
     std::map<SETissueCompartment*, SELiquidCompartment*> m_TissueToVascular;
     std::vector<SETissueCompartment*>                    m_ConsumptionProdutionTissues;
+
+    // Burn model members - tissue circuit paths
+    // Resistance paths control fluid exchange between vascular and tissue compartments
+    SEFluidCircuitPath* m_SkinT2ToSkinT1;     // Skin tissue resistance path
+    SEFluidCircuitPath* m_FatT2ToFatT1;       // Fat tissue resistance path
+    SEFluidCircuitPath* m_MuscleT2ToMuscleT1; // Muscle tissue resistance path
+    // Compliance paths control tissue fluid capacity
+    SEFluidCircuitPath* m_SkinT1ToSkinT3;     // Skin tissue compliance path
+    SEFluidCircuitPath* m_FatT1ToFatT3;       // Fat tissue compliance path
+    SEFluidCircuitPath* m_MuscleT1ToMuscleT3; // Muscle tissue compliance path
   };
 END_NAMESPACE
