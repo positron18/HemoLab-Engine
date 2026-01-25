@@ -66,6 +66,7 @@ namespace pulse
     double m_PeakPowerEnergyStore_J;
     double m_MediumPowerEnergyStore_J;
     double m_EnduranceEnergyStore_J;
+    double m_BurnMetabolicContributionIncrement;
     SERunningAverage* m_BloodpH;
     SERunningAverage* m_BicarbonateMolarity_mmol_Per_L;
 

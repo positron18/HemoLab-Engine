@@ -1959,7 +1959,7 @@ namespace pulse
       return;
 
     // Tuning/calibration parameters - adjust these during validation
-    double burnTissueModifier = 10.0;  // Factor for resistance decrease and compliance increase in burned tissue
+    double burnTissueModifier = 20.0;  // Factor for resistance decrease and compliance increase in burned tissue
 
     SEThermalBurn& burn = m_data.GetActions().GetPatientActions().GetThermalBurn();
 
@@ -2015,8 +2015,15 @@ namespace pulse
         // Convert absolute area to fraction using patient's body surface area
         double bodySurfaceArea_m2 = m_data.GetCurrentPatient().GetSkinSurfaceArea(AreaUnit::m2);
         double compartmentArea_m2 = compartmentSurfaceAreaFraction[cmpt] * bodySurfaceArea_m2;
-        burnedFraction = wound->GetSurfaceArea(AreaUnit::m2) / compartmentArea_m2;
-        burnedFraction = std::min(burnedFraction, 1.0); // Cap at 100% of compartment
+        if (compartmentArea_m2 > 0)
+        {
+          burnedFraction = wound->GetSurfaceArea(AreaUnit::m2) / compartmentArea_m2;
+        }
+        else
+        {
+          burnedFraction = 0.0;
+        }
+        burnedFraction = LIMIT(burnedFraction, 0.0, 1.0);
       }
 
       // Add this compartment's contribution to total TBSA
@@ -2038,13 +2045,33 @@ namespace pulse
 
       // Accumulate effects on each tissue type, weighted by TBSA contribution and severity
       // The effect is proportional to both the area burned and the depth of the burn
-      totalSkinBurnEffect += compartmentTBSAContribution * severity;
+      // Depth ramp parameters (can be tuned)      
+      double skinFrac = 1.0; // Skin is always involved
+      double fatStart = 0.3;
+      double fatFull = 0.6;
+      double muscleStart = 0.6;
+      double muscleFull = 1.0;
 
-      if (severity > 0.3)  // Partial and full thickness affect fat
-        totalFatBurnEffect += compartmentTBSAContribution * severity;
+      // Fat ramps from 0 at 0.3 to 1 at 0.6
+      double fatFrac = 0.0;
+      if (severity > fatStart)
+      {
+        fatFrac = (severity - fatStart) / (fatFull - fatStart);
+        fatFrac = LIMIT(fatFrac, 0.0, 1.0);
+      }
 
-      if (severity > 0.6)  // Full thickness affects muscle
-        totalMuscleBurnEffect += compartmentTBSAContribution * severity;
+      // Muscle ramps from 0 at 0.6 to 1 at 1.0
+      double muscleFrac = 0.0;
+      if (severity > muscleStart)
+      {
+        muscleFrac = (severity - muscleStart) / (muscleFull - muscleStart);
+        muscleFrac = LIMIT(muscleFrac, 0.0, 1.0);
+      }
+
+      // Accumulate tissue effects (area × severity × layer fraction)
+      totalSkinBurnEffect += compartmentTBSAContribution * severity * skinFrac;
+      totalFatBurnEffect += compartmentTBSAContribution * severity * fatFrac;
+      totalMuscleBurnEffect += compartmentTBSAContribution * severity * muscleFrac;
     }
 
     // Store the computed TBSA and weighted severity back in the action
@@ -2087,7 +2114,7 @@ namespace pulse
       return;
 
     // Clamp burnEffect to a reasonable range for the modifier calculation
-    burnEffect = std::min(burnEffect, 1.0);
+    burnEffect = LIMIT(burnEffect, 0.0, 1.0);
 
     // Calculate the scaled modifier based on burn effect
     // At burnEffect = 0, scaledModifier = 1.0 (no change)
