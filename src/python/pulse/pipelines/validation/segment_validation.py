@@ -276,11 +276,15 @@ def evaluate(seg_id: int,
             # TODO: Implement gradient?
             change = percent_change(expected_val, engine_val, epsilon)
             c = '"danger"'
+            use_equal_coloring = False
             if '>' in expression:
                 if '=' in expression:
                     compare_type = compare_type.replace(">=", "GreaterThanEqualTo")
                     if not np.isnan(change) and change >= 0.0:
                         c = '"success"'
+                    elif not np.isnan(change):
+                        # The > part didn't pass, but = part may, so use = color coding
+                        use_equal_coloring = True
                 else:
                     compare_type = compare_type.replace(">", "GreaterThan")
                     if not np.isnan(change) and change > 0.0:
@@ -290,11 +294,25 @@ def evaluate(seg_id: int,
                     compare_type = compare_type.replace("<=", "LessThanEqualTo")
                     if not np.isnan(change) and change <= 0.0:
                         c = '"success"'
+                    elif not np.isnan(change):
+                        # The < part didn't pass, but = part may, so use = color coding
+                        use_equal_coloring = True
                 else:
                     compare_type = compare_type.replace("<", "LessThan")
                     if not np.isnan(change) and change < 0.0:
                         c = '"success"'
-            expression_change_str = f'<span class={c}>{format_float(change)}%</span>'
+
+            if use_equal_coloring:
+                # Use percent error with thresholds like the = case
+                err = percent_difference(expected_val, engine_val, epsilon)
+                if abs(err) < epsilon:
+                    err = 0.
+                success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
+                warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
+                expression_error_str = generate_percentage_span(err, success, warning)
+                expression_change_str = f'{format_float(change)}%'
+            else:
+                expression_change_str = f'<span class={c}>{format_float(change)}%</span>'
             expression_expected_str = f"{format_float(expected_val)}"
 
         elif '=' in expression:
