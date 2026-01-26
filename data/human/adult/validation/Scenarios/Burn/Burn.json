@@ -49,7 +49,7 @@
           "Comment": "Mild Burn Validation Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/MildResults.csv" },
-          "Vitals": true, "Ventilator": false, "OutputPrefix": "Mild-",
+          "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "Mild-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/MildResults-Segments.json"
         }
       },
@@ -98,7 +98,7 @@
           "Comment": "Moderate Burn Validation Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/ModerateResults.csv" },
-          "Vitals": true, "Ventilator": false, "OutputPrefix": "Moderate-",
+          "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "Moderate-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/ModerateResults-Segments.json"
         }
       },
@@ -147,7 +147,7 @@
           "Comment": "Severe Burn Validation Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/SevereResults.csv" },
-          "Vitals": true, "Ventilator": false, "OutputPrefix": "Severe-",
+          "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "Severe-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/SevereResults-Segments.json"
         }
       }

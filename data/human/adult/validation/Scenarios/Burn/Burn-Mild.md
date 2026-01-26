@@ -1,6 +1,22 @@
 \anchor MildBurn
 @insert ./validation/scenarios/Burn/Mild-Introduction.md
 
+### Burn Distribution
+
+@htmlonly
+<center>
+<table border="0">
+<tr>
+    <td><a href="./plots/Burn/Mild-LundBrowder.jpg"><img src="./plots/Burn/Mild-LundBrowder.jpg" width="1100"></a></td>
+</tr>
+</table>
+<br>
+</center>
+@endhtmlonly
+<center>
+<i>@figuredef {MildBurnLundBrowder}. Lund-Browder chart showing burn distribution and severity.</i>
+</center><br>
+
 ### Segment Validation
 
 #### Segment 1

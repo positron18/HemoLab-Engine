@@ -1,6 +1,22 @@
 \anchor ModerateBurn
 @insert ./validation/scenarios/Burn/Moderate-Introduction.md
 
+### Burn Distribution
+
+@htmlonly
+<center>
+<table border="0">
+<tr>
+    <td><a href="./plots/Burn/Moderate-LundBrowder.jpg"><img src="./plots/Burn/Moderate-LundBrowder.jpg" width="1100"></a></td>
+</tr>
+</table>
+<br>
+</center>
+@endhtmlonly
+<center>
+<i>@figuredef {ModerateBurnLundBrowder}. Lund-Browder chart showing burn distribution and severity.</i>
+</center><br>
+
 ### Segment Validation
 
 #### Segment 1

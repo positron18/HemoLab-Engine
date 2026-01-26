@@ -1,6 +1,22 @@
 \anchor SevereBurn
 @insert ./validation/scenarios/Burn/Severe-Introduction.md
 
+### Burn Distribution
+
+@htmlonly
+<center>
+<table border="0">
+<tr>
+    <td><a href="./plots/Burn/Severe-LundBrowder.jpg"><img src="./plots/Burn/Severe-LundBrowder.jpg" width="1100"></a></td>
+</tr>
+</table>
+<br>
+</center>
+@endhtmlonly
+<center>
+<i>@figuredef {SevereBurnLundBrowder}. Lund-Browder chart showing burn distribution and severity.</i>
+</center><br>
+
 ### Segment Validation
 
 #### Segment 1
