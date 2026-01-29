@@ -45,7 +45,7 @@ from pulse.engine.PulseEngine import PulseEngine, version, hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
-    SEAcuteRespiratoryDistressSyndromeExacerbation
+    SEAcuteRespiratoryDistressSyndromeExacerbation, SERespiratoryMechanicsConfiguration
 from pulse.cdm.physiology import eLungCompartment
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
 from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
@@ -54,8 +54,9 @@ from pulse.cdm.extracorporeal_membrane_oxygenation_device import \
     eExtracorporealMembraneOxygenationDevice_CannulationLocation
 from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
-from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, PressureUnit, TimeUnit, VolumeUnit, \
-    VolumePerTimeUnit, VolumePerTimePressureUnit, VolumePerTimeAreaUnit, AmountPerVolumeUnit
+from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, PressureUnit, \
+    TimeUnit, VolumeUnit, VolumePerTimeUnit, VolumePerTimePressureUnit, VolumePerTimeAreaUnit, \
+    VolumePerPressureUnit, AmountPerVolumeUnit
 
 # ================================================================================================
 # STEP SELECTION - Set these to True/False to run individual steps
@@ -82,7 +83,7 @@ DIGITIZED_SWEEP_GAS_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedSweepGasFlow.csv"
 # ARDS Settings
 # The publication doesn't specify exact ARDS severity, so we tune this to match
 # clinical observations (PaO2/FiO2 ratio indicates severe ARDS)
-ARDS_SEVERITY_DEFAULT = 0.6  # Starting severity, may need tuning per patient
+ARDS_SEVERITY_DEFAULT = 0.9  # Starting severity, may need tuning per patient
 
 # ECMO Membrane Settings (based on Martine Hexamer and typical oxygenator specs)
 # Diffusing capacity source = Martine Hexamer
@@ -94,9 +95,8 @@ ECMO_SUPPLY_PRESSURE = 0.0  # mmHg
 ECMO_INLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InferiorVenaCava
 ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
 
-# Ventilator settings defaults (will be overridden by patient data)
-VENTILATOR_FLOW = 60.0  # L/min
-INSPIRATORY_PERIOD = 0.9  # s
+# Ventilator I:E ratio for calculating inspiratory period and flow
+VENTILATOR_IE_RATIO = 2.0  # I:E ratio of 1:2 (typical for ARDS lung-protective ventilation)
 
 # Stabilization settings
 STABILIZATION_TIME_S = 600  # Seconds to stabilize after applying ARDS/ECMO
@@ -175,12 +175,45 @@ def setup_data_requests():
         SEDataRequest.create_physiology_request("PulmonaryDiastolicArterialPressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_physiology_request("PulmonaryMeanArterialPressure", unit=PressureUnit.mmHg),
 
-        # ===== Additional Vitals =====
+        # ===== Cardiovascular Vitals =====
         SEDataRequest.create_physiology_request("HeartRate", unit=FrequencyUnit.Per_min),
         SEDataRequest.create_physiology_request("OxygenSaturation"),  # SpO2
         SEDataRequest.create_physiology_request("MeanArterialPressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_physiology_request("CardiacOutput", unit=VolumePerTimeUnit.L_Per_min),
         SEDataRequest.create_physiology_request("CardiacIndex", unit=VolumePerTimeAreaUnit.L_Per_min_m2),
+
+        # ===== Blood Chemistry =====
+        SEDataRequest.create_physiology_request("ArterialOxygenContent"),  # CaO2 (mL O2/dL)
+        SEDataRequest.create_physiology_request("MixedVenousOxygenContent"),  # CvO2 (mL O2/dL)
+        SEDataRequest.create_physiology_request("OxygenDelivery", unit=VolumePerTimeUnit.mL_Per_min),  # DO2
+        SEDataRequest.create_physiology_request("Hematocrit"),
+        SEDataRequest.create_physiology_request("BloodPH"),
+
+        # ===== Hemoglobin and Lactate (Compartment Substances) =====
+        SEDataRequest.create_liquid_compartment_substance_request(
+            "Aorta", "Hemoglobin", "Concentration", unit=MassPerVolumeUnit.g_Per_dL),
+        SEDataRequest.create_liquid_compartment_substance_request(
+            "Aorta", "Lactate", "Molarity", unit=AmountPerVolumeUnit.mmol_Per_L),
+
+        # ===== Respiratory (Physiology) =====
+        SEDataRequest.create_physiology_request("TidalVolume", unit=VolumeUnit.mL),
+        SEDataRequest.create_physiology_request("RespirationRate", unit=FrequencyUnit.Per_min),
+        SEDataRequest.create_physiology_request("HorowitzIndex", unit=PressureUnit.mmHg),  # P/F Ratio
+        SEDataRequest.create_physiology_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
+        SEDataRequest.create_physiology_request("TotalPulmonaryVentilation", unit=VolumePerTimeUnit.L_Per_min),  # Minute ventilation
+        SEDataRequest.create_physiology_request("RespiratoryCompliance", unit=VolumePerPressureUnit.mL_Per_cmH2O),
+
+        # ===== Mechanical Ventilator Outputs =====
+        SEDataRequest.create_mechanical_ventilator_request("TidalVolume", unit=VolumeUnit.mL),
+        SEDataRequest.create_mechanical_ventilator_request("RespirationRate", unit=FrequencyUnit.Per_min),
+        SEDataRequest.create_mechanical_ventilator_request("ExtrinsicPositiveEndExpiratoryPressure", unit=PressureUnit.cmH2O),
+        SEDataRequest.create_mechanical_ventilator_request("TotalPositiveEndExpiratoryPressure", unit=PressureUnit.cmH2O),
+        SEDataRequest.create_mechanical_ventilator_request("PeakInspiratoryPressure", unit=PressureUnit.cmH2O),
+        SEDataRequest.create_mechanical_ventilator_request("PlateauPressure", unit=PressureUnit.cmH2O),
+        SEDataRequest.create_mechanical_ventilator_request("MeanAirwayPressure", unit=PressureUnit.cmH2O),
+        SEDataRequest.create_mechanical_ventilator_request("InspiratoryExpiratoryRatio"),
+        SEDataRequest.create_mechanical_ventilator_request("TotalPulmonaryVentilation", unit=VolumePerTimeUnit.L_Per_min),
+        SEDataRequest.create_mechanical_ventilator_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
     ]
 
     # Index mapping (0 is always Time in results array)
@@ -206,6 +239,30 @@ def setup_data_requests():
         'MAP': 19,
         'CO': 20,
         'CI': 21,         # Cardiac Index
+        'CaO2': 22,       # Arterial Oxygen Content (mL O2/dL)
+        'CvO2': 23,       # Mixed Venous Oxygen Content (mL O2/dL)
+        'DO2': 24,        # Oxygen Delivery (mL/min)
+        'Hct': 25,        # Hematocrit
+        'pH': 26,         # Blood pH
+        'Hb': 27,         # Hemoglobin (g/dL)
+        'Lactate': 28,    # Lactate (mmol/L)
+        'VT': 29,         # Tidal Volume (mL) - physiology
+        'RR': 30,         # Respiration Rate (/min) - physiology
+        'PFRatio': 31,    # Horowitz Index / P/F Ratio (mmHg)
+        'ETCO2': 32,      # End-Tidal CO2 (mmHg) - physiology
+        'MinuteVent': 33, # Minute Ventilation (L/min) - physiology
+        'RespCompliance': 34,  # Respiratory Compliance (mL/cmH2O)
+        # Mechanical Ventilator outputs
+        'MV_VT': 35,      # Ventilator Tidal Volume (mL)
+        'MV_RR': 36,      # Ventilator Respiration Rate (/min)
+        'MV_PEEP': 37,    # Ventilator Extrinsic PEEP (cmH2O)
+        'MV_TotalPEEP': 38,  # Ventilator Total PEEP (cmH2O)
+        'MV_PIP': 39,     # Ventilator Peak Inspiratory Pressure (cmH2O)
+        'MV_Pplat': 40,   # Ventilator Plateau Pressure (cmH2O)
+        'MV_MeanPaw': 41, # Ventilator Mean Airway Pressure (cmH2O)
+        'MV_IE': 42,      # Ventilator I:E Ratio
+        'MV_MinuteVent': 43,  # Ventilator Minute Ventilation (L/min)
+        'MV_ETCO2': 44,   # Ventilator End-Tidal CO2 (mmHg)
     }
 
     return data_requests, data_request_indexes
@@ -262,6 +319,9 @@ def load_patient_data():
             'cardiac_index': float(row['Cardiac index (L/min/m2)']),
             'sao2_pct': float(row['SaO2 (%)']),
             'hb_gdl': float(row['Hb (g/dL)']),
+            'cao2pa_mlo2dl': float(row['CaO2PA (mLO2/dL)']),  # Pulmonary artery O2 content
+            'cao2_mlo2dl': float(row['CaO2 (mLO2/dL)']),  # Arterial O2 content
+            'do2_mlminm2': float(row['DO2 (ml/min/m2)']),  # Oxygen delivery (indexed)
             'lactate': float(row['Lactate (mmol/L)']),
         }
 
@@ -330,15 +390,26 @@ def create_patient_state(patient, data_requests, idx):
     pulse.process_action(intubation)
 
     # Configure mechanical ventilator with patient-specific settings
+    # Calculate appropriate inspiratory period and flow based on RR and VT
+    breath_period_s = 60.0 / patient['rr_per_min']  # Total breath cycle time (s)
+    inspiratory_period_s = breath_period_s / (1.0 + VENTILATOR_IE_RATIO)  # Inspiratory time (s)
+
+    # Calculate flow to deliver VT during the inspiratory period
+    # Flow (L/min) = VT (mL) / inspiratory_period (s) * 60 / 1000
+    ventilator_flow_lpm = (patient['vt_ml'] / inspiratory_period_s) * 60.0 / 1000.0
+    # Give it a little extra flow to make sure to achieve VT
+    ventilator_flow_lpm += 0.5
+
     print(f"  Setting up ventilator: VT={patient['vt_ml']:.0f}mL, PEEP={patient['peep_cmh2o']:.0f}cmH2O, "
           f"RR={patient['rr_per_min']:.0f}/min, FiO2={patient['fio2_pct']:.0f}%")
+    print(f"    Calculated: I:E=1:{VENTILATOR_IE_RATIO:.0f}, Ti={inspiratory_period_s:.2f}s, Flow={ventilator_flow_lpm:.1f}L/min")
 
     ventilator = SEMechanicalVentilatorVolumeControl()
     ventilator.set_connection(eSwitch.On)
     ventilator.set_mode(eMechanicalVentilator_VolumeControlMode.ContinuousMandatoryVentilation)
     ventilator.set_inspiration_waveform(eDriverWaveform.Square)
-    ventilator.get_inspiratory_period().set_value(INSPIRATORY_PERIOD, TimeUnit.s)
-    ventilator.get_flow().set_value(VENTILATOR_FLOW, VolumePerTimeUnit.L_Per_min)
+    ventilator.get_inspiratory_period().set_value(inspiratory_period_s, TimeUnit.s)
+    ventilator.get_flow().set_value(ventilator_flow_lpm, VolumePerTimeUnit.L_Per_min)
     ventilator.get_tidal_volume().set_value(patient['vt_ml'], VolumeUnit.mL)
     ventilator.get_fraction_inspired_oxygen().set_value(patient['fio2_pct'] / 100.0)
     ventilator.get_positive_end_expired_pressure().set_value(patient['peep_cmh2o'], PressureUnit.cmH2O)
@@ -375,6 +446,41 @@ def create_patient_state(patient, data_requests, idx):
     ards.get_severity(eLungCompartment.RightLung).set_value(ards_severity)
     pulse.process_action(ards)
 
+    # Set respiratory compliance based on patient's ventilator data
+    # Static Compliance = VT / (Pplat - PEEP)
+    driving_pressure = patient['pplat_cmh2o'] - patient['peep_cmh2o']
+    if driving_pressure > 0:
+        total_compliance_mL_Per_cmH2O = patient['vt_ml'] / driving_pressure
+        # Each lung side gets half of the total compliance
+        side_compliance_mL_Per_cmH2O = total_compliance_mL_Per_cmH2O / 2.0
+
+        print(f"  Setting respiratory compliance: Total={total_compliance_mL_Per_cmH2O:.1f} mL/cmH2O "
+              f"(VT={patient['vt_ml']:.0f}mL, Pplat={patient['pplat_cmh2o']:.0f}cmH2O, "
+              f"PEEP={patient['peep_cmh2o']:.0f}cmH2O, ΔP={driving_pressure:.0f}cmH2O)")
+
+        resp_config = SERespiratoryMechanicsConfiguration()
+        resp_mechanics = resp_config.get_settings()
+        resp_mechanics.set_active(eSwitch.On)
+
+        # Set left lung compliance curve (constant compliance across all volumes)
+        left_curve = resp_mechanics.get_left_compliance_curve()
+        left_segment = left_curve.add_constant_segment()
+        left_segment.get_begin_volume().set_value(float("-inf"), VolumeUnit.mL)
+        left_segment.get_end_volume().set_value(float("inf"), VolumeUnit.mL)
+        left_segment.get_compliance().set_value(side_compliance_mL_Per_cmH2O, VolumePerPressureUnit.mL_Per_cmH2O)
+
+        # Set right lung compliance curve (constant compliance across all volumes)
+        right_curve = resp_mechanics.get_right_compliance_curve()
+        right_segment = right_curve.add_constant_segment()
+        right_segment.get_begin_volume().set_value(float("-inf"), VolumeUnit.mL)
+        right_segment.get_end_volume().set_value(float("inf"), VolumeUnit.mL)
+        right_segment.get_compliance().set_value(side_compliance_mL_Per_cmH2O, VolumePerPressureUnit.mL_Per_cmH2O)
+
+        pulse.process_action(resp_config)
+    else:
+        print(f"  WARNING: Cannot calculate compliance - driving pressure <= 0 "
+              f"(Pplat={patient['pplat_cmh2o']:.0f}, PEEP={patient['peep_cmh2o']:.0f})")
+
     # Stabilize
     print(f"  Stabilizing patient ({STABILIZATION_TIME_S}s)...")
     adv_stable = SEAdvanceUntilStable()
@@ -383,19 +489,63 @@ def create_patient_state(patient, data_requests, idx):
 
     # Check stabilized values
     results = pulse.pull_data()
+
+    # Cardiovascular
     final_sao2 = results[idx['Art_SO2']] * 100
     final_pao2 = results[idx['Art_PO2']]
     final_paco2 = results[idx['Art_PCO2']]
     final_hr = results[idx['HR']]
     final_map = results[idx['MAP']]
     final_co = results[idx['CO']]
+    final_ci = results[idx['CI']]
     final_spap = results[idx['SPAP']]
     final_svo2 = results[idx['RA_SO2']] * 100  # Mixed venous O2 sat
-    final_ci = results[idx['CI']]
+
+    # Blood Chemistry
+    final_cao2 = results[idx['CaO2']]  # Arterial O2 content (mL O2/dL)
+    final_cvo2 = results[idx['CvO2']]  # Mixed venous O2 content (mL O2/dL)
+    final_do2 = results[idx['DO2']]    # Oxygen delivery (mL/min)
+    final_hct = results[idx['Hct']] * 100  # Hematocrit (as %)
+    final_ph = results[idx['pH']]      # Blood pH
+    final_hb = results[idx['Hb']]      # Hemoglobin (g/dL)
+    final_lactate = results[idx['Lactate']]  # Lactate (mmol/L)
+
+    # Respiratory (physiology)
+    final_vt = results[idx['VT']]      # Tidal volume (mL)
+    final_rr = results[idx['RR']]      # Respiration rate (/min)
+    final_pf_ratio = results[idx['PFRatio']]  # P/F ratio (mmHg)
+    final_etco2 = results[idx['ETCO2']]  # End-tidal CO2 (mmHg)
+    final_minute_vent = results[idx['MinuteVent']]  # Minute ventilation (L/min)
+    final_resp_compliance = results[idx['RespCompliance']]  # Respiratory compliance (mL/cmH2O)
+
+    # Mechanical Ventilator outputs
+    mv_vt = results[idx['MV_VT']]          # Ventilator VT (mL)
+    mv_rr = results[idx['MV_RR']]          # Ventilator RR (/min)
+    mv_peep = results[idx['MV_PEEP']]      # Ventilator extrinsic PEEP (cmH2O)
+    mv_total_peep = results[idx['MV_TotalPEEP']]  # Ventilator total PEEP (cmH2O)
+    mv_pip = results[idx['MV_PIP']]        # Ventilator PIP (cmH2O)
+    mv_pplat = results[idx['MV_Pplat']]    # Ventilator Pplat (cmH2O)
+    mv_mean_paw = results[idx['MV_MeanPaw']]  # Ventilator mean airway pressure (cmH2O)
+    mv_ie = results[idx['MV_IE']]          # Ventilator I:E ratio
+    mv_minute_vent = results[idx['MV_MinuteVent']]  # Ventilator minute ventilation (L/min)
+    mv_etco2 = results[idx['MV_ETCO2']]    # Ventilator ETCO2 (mmHg)
+
+    # Calculate DO2 index (indexed by body surface area)
+    bsa = np.sqrt((patient['height_cm'] * patient['weight_kg']) / 3600)  # Mosteller formula
+    final_do2_idx = final_do2 / bsa  # mL/min/m2
+
+    # Calculate target compliance from patient data
+    target_driving_pressure = patient['pplat_cmh2o'] - patient['peep_cmh2o']
+    target_compliance = patient['vt_ml'] / target_driving_pressure if target_driving_pressure > 0 else 0
 
     print(f"  Final values: SaO2={final_sao2:.1f}%, PaO2={final_pao2:.1f}mmHg, "
           f"PaCO2={final_paco2:.1f}mmHg, HR={final_hr:.0f}bpm")
-    print(f"  Target SaO2={patient['sao2_pct']:.1f}%")
+    print(f"  Target SaO2={patient['sao2_pct']:.1f}%, CI={patient['cardiac_index']:.1f}L/min/m2, "
+          f"Hb={patient['hb_gdl']:.1f}g/dL")
+    print(f"  Ventilator outputs: VT={mv_vt:.0f}mL, RR={mv_rr:.0f}/min, PEEP={mv_peep:.0f}cmH2O, "
+          f"PIP={mv_pip:.0f}cmH2O, Pplat={mv_pplat:.0f}cmH2O")
+    print(f"  Respiratory compliance: Target={target_compliance:.1f}mL/cmH2O, "
+          f"Simulated={final_resp_compliance:.1f}mL/cmH2O")
 
     # Save state
     state_file = os.path.join(STATES_DIR, f"Patient{patient_id}_ARDS_ECMO.json")
@@ -408,25 +558,62 @@ def create_patient_state(patient, data_requests, idx):
     comparison = {
         'patient_id': patient_id,
         'target': {
+            # Ventilator settings from patient data
+            'VT (mL)': patient['vt_ml'],
+            'RR (/min)': patient['rr_per_min'],
+            'PEEP (cmH2O)': patient['peep_cmh2o'],
+            'Pplat (cmH2O)': patient['pplat_cmh2o'],
+            'FiO2 (%)': patient['fio2_pct'],
+            # Calculated respiratory compliance: C = VT / (Pplat - PEEP)
+            'Resp Compliance (mL/cmH2O)': target_compliance,
+            # ECMO settings from patient data
+            'ECMO Flow (L/min)': patient['ecmo_flow_lpm'],
+            # Measured outcomes to compare
             'SaO2 (%)': patient['sao2_pct'],
             'Cardiac Index (L/min/m2)': patient['cardiac_index'],
             'Hb (g/dL)': patient['hb_gdl'],
-            'ECMO Flow (L/min)': patient['ecmo_flow_lpm'],
-            'VT (mL)': patient['vt_ml'],
-            'PEEP (cmH2O)': patient['peep_cmh2o'],
-            'RR (/min)': patient['rr_per_min'],
-            'FiO2 (%)': patient['fio2_pct'],
+            'CaO2 (mL O2/dL)': patient['cao2_mlo2dl'],
+            'CaO2PA (mL O2/dL)': patient['cao2pa_mlo2dl'],
+            'DO2 (mL/min/m2)': patient['do2_mlminm2'],
+            'Lactate (mmol/L)': patient['lactate'],
         },
         'simulated': {
+            # Cardiovascular
             'SaO2 (%)': final_sao2,
             'Cardiac Index (L/min/m2)': final_ci,
+            'CO (L/min)': final_co,
+            'HR (bpm)': final_hr,
+            'MAP (mmHg)': final_map,
+            'sPAP (mmHg)': final_spap,
+            # Blood Chemistry
+            'Hb (g/dL)': final_hb,
+            'CaO2 (mL O2/dL)': final_cao2,
+            'CvO2 (mL O2/dL)': final_cvo2,
+            'DO2 (mL/min/m2)': final_do2_idx,
+            'Hematocrit (%)': final_hct,
+            'Blood pH': final_ph,
+            'Lactate (mmol/L)': final_lactate,
+            # Respiratory (physiology)
             'PaO2 (mmHg)': final_pao2,
             'PaCO2 (mmHg)': final_paco2,
             'SvO2 (%)': final_svo2,
-            'HR (bpm)': final_hr,
-            'MAP (mmHg)': final_map,
-            'CO (L/min)': final_co,
-            'sPAP (mmHg)': final_spap,
+            'VT (mL)': final_vt,
+            'RR (/min)': final_rr,
+            'P/F Ratio (mmHg)': final_pf_ratio,
+            'ETCO2 (mmHg)': final_etco2,
+            'Minute Ventilation (L/min)': final_minute_vent,
+            'Resp Compliance (mL/cmH2O)': final_resp_compliance,
+            # Mechanical Ventilator outputs
+            'MV VT (mL)': mv_vt,
+            'MV RR (/min)': mv_rr,
+            'MV PEEP (cmH2O)': mv_peep,
+            'MV Total PEEP (cmH2O)': mv_total_peep,
+            'MV PIP (cmH2O)': mv_pip,
+            'MV Pplat (cmH2O)': mv_pplat,
+            'MV Mean Paw (cmH2O)': mv_mean_paw,
+            'MV I:E Ratio': mv_ie,
+            'MV Minute Vent (L/min)': mv_minute_vent,
+            'MV ETCO2 (mmHg)': mv_etco2,
         }
     }
 
@@ -668,44 +855,122 @@ def print_comparison_table(comparisons):
     Args:
         comparisons: List of comparison dicts from create_patient_state
     """
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 110)
     print("COMPARISON TABLE: TARGET (GROUND-TRUTH) vs SIMULATED VALUES")
-    print("=" * 100)
+    print("=" * 110)
 
-    # ===== SaO2 Comparison =====
-    print("\n--- Arterial Oxygen Saturation (SaO2) ---")
-    print(f"{'Patient':<10} {'Target (%)':<15} {'Simulated (%)':<15} {'Diff (%)':<15} {'Error (%)':<15}")
-    print("-" * 70)
-    sao2_errors = []
-    for comp in comparisons:
-        target = comp['target']['SaO2 (%)']
-        simulated = comp['simulated']['SaO2 (%)']
-        diff = simulated - target
-        error = abs(diff / target) * 100 if target != 0 else 0
-        sao2_errors.append(error)
-        print(f"{comp['patient_id']:<10} {target:<15.1f} {simulated:<15.1f} {diff:<+15.1f} {error:<15.1f}")
-    print("-" * 70)
-    print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(sao2_errors):<15.1f}")
+    # Helper function for comparison rows
+    def print_comparison_section(title, target_key, sim_key, unit=""):
+        print(f"\n--- {title} ---")
+        print(f"{'Patient':<10} {'Target':<15} {'Simulated':<15} {'Diff':<15} {'Error (%)':<15}")
+        print("-" * 70)
+        errors = []
+        for comp in comparisons:
+            target = comp['target'].get(target_key)
+            simulated = comp['simulated'].get(sim_key)
+            if target is not None and simulated is not None:
+                diff = simulated - target
+                error = abs(diff / target) * 100 if target != 0 else 0
+                errors.append(error)
+                print(f"{comp['patient_id']:<10} {target:<15.1f} {simulated:<15.1f} {diff:<+15.1f} {error:<15.1f}")
+            else:
+                print(f"{comp['patient_id']:<10} {'N/A':<15} {'N/A':<15} {'N/A':<15} {'N/A':<15}")
+        print("-" * 70)
+        if errors:
+            print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(errors):<15.1f}")
+        return errors
 
-    # ===== Cardiac Index Comparison =====
-    print("\n--- Cardiac Index (L/min/m²) ---")
+    # ===== Key Physiological Comparisons =====
+    sao2_errors = print_comparison_section(
+        "Arterial Oxygen Saturation - SaO2 (%)", 'SaO2 (%)', 'SaO2 (%)')
+
+    ci_errors = print_comparison_section(
+        "Cardiac Index (L/min/m²)", 'Cardiac Index (L/min/m2)', 'Cardiac Index (L/min/m2)')
+
+    hb_errors = print_comparison_section(
+        "Hemoglobin (g/dL)", 'Hb (g/dL)', 'Hb (g/dL)')
+
+    cao2_errors = print_comparison_section(
+        "Arterial Oxygen Content - CaO2 (mL O2/dL)", 'CaO2 (mL O2/dL)', 'CaO2 (mL O2/dL)')
+
+    # CaO2PA (pulmonary artery) vs CvO2 (mixed venous - similar location)
+    print("\n--- Mixed Venous O2 Content: CaO2PA vs CvO2 (mL O2/dL) ---")
     print(f"{'Patient':<10} {'Target':<15} {'Simulated':<15} {'Diff':<15} {'Error (%)':<15}")
     print("-" * 70)
-    ci_errors = []
+    cvo2_errors = []
     for comp in comparisons:
-        target = comp['target']['Cardiac Index (L/min/m2)']
-        simulated = comp['simulated']['Cardiac Index (L/min/m2)']
-        diff = simulated - target
-        error = abs(diff / target) * 100 if target != 0 else 0
-        ci_errors.append(error)
-        print(f"{comp['patient_id']:<10} {target:<15.1f} {simulated:<15.1f} {diff:<+15.1f} {error:<15.1f}")
+        target = comp['target'].get('CaO2PA (mL O2/dL)')
+        simulated = comp['simulated'].get('CvO2 (mL O2/dL)')
+        if target is not None and simulated is not None:
+            diff = simulated - target
+            error = abs(diff / target) * 100 if target != 0 else 0
+            cvo2_errors.append(error)
+            print(f"{comp['patient_id']:<10} {target:<15.1f} {simulated:<15.1f} {diff:<+15.1f} {error:<15.1f}")
     print("-" * 70)
-    print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(ci_errors):<15.1f}")
+    if cvo2_errors:
+        print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(cvo2_errors):<15.1f}")
 
-    # ===== Simulated Vitals Summary =====
-    print("\n--- Simulated Vitals Summary ---")
-    print(f"{'Patient':<10} {'PaO2':<12} {'PaCO2':<12} {'SvO2 (%)':<12} {'HR':<12} {'MAP':<12} {'sPAP':<12}")
-    print(f"{'':<10} {'(mmHg)':<12} {'(mmHg)':<12} {'':<12} {'(bpm)':<12} {'(mmHg)':<12} {'(mmHg)':<12}")
+    do2_errors = print_comparison_section(
+        "Oxygen Delivery - DO2 (mL/min/m²)", 'DO2 (mL/min/m2)', 'DO2 (mL/min/m2)')
+
+    lactate_errors = print_comparison_section(
+        "Lactate (mmol/L)", 'Lactate (mmol/L)', 'Lactate (mmol/L)')
+
+    # ===== Ventilator Settings Verification =====
+    print("\n" + "=" * 110)
+    print("VENTILATOR SETTINGS VERIFICATION (Target vs Mechanical Ventilator Output)")
+    print("=" * 110)
+
+    vt_errors = print_comparison_section(
+        "Tidal Volume (mL)", 'VT (mL)', 'MV VT (mL)')
+
+    rr_errors = print_comparison_section(
+        "Respiration Rate (/min)", 'RR (/min)', 'MV RR (/min)')
+
+    peep_errors = print_comparison_section(
+        "PEEP (cmH2O)", 'PEEP (cmH2O)', 'MV PEEP (cmH2O)')
+
+    pplat_errors = print_comparison_section(
+        "Plateau Pressure (cmH2O)", 'Pplat (cmH2O)', 'MV Pplat (cmH2O)')
+
+    compliance_errors = print_comparison_section(
+        "Respiratory Compliance (mL/cmH2O)", 'Resp Compliance (mL/cmH2O)', 'Resp Compliance (mL/cmH2O)')
+
+    # Ventilator outputs summary table
+    print("\n--- Mechanical Ventilator Outputs Summary ---")
+    print(f"{'Patient':<10} {'VT':<10} {'RR':<10} {'PEEP':<10} {'TotalPEEP':<12} {'PIP':<10} {'Pplat':<10} {'MeanPaw':<10} {'I:E':<8}")
+    print(f"{'':<10} {'(mL)':<10} {'(/min)':<10} {'(cmH2O)':<10} {'(cmH2O)':<12} {'(cmH2O)':<10} {'(cmH2O)':<10} {'(cmH2O)':<10} {'':<8}")
+    print("-" * 100)
+    for comp in comparisons:
+        sim = comp['simulated']
+        print(f"{comp['patient_id']:<10} "
+              f"{sim['MV VT (mL)']:<10.0f} "
+              f"{sim['MV RR (/min)']:<10.0f} "
+              f"{sim['MV PEEP (cmH2O)']:<10.0f} "
+              f"{sim['MV Total PEEP (cmH2O)']:<12.1f} "
+              f"{sim['MV PIP (cmH2O)']:<10.0f} "
+              f"{sim['MV Pplat (cmH2O)']:<10.0f} "
+              f"{sim['MV Mean Paw (cmH2O)']:<10.1f} "
+              f"{sim['MV I:E Ratio']:<8.2f}")
+
+    # ===== Simulated Vitals Summary (no target comparison) =====
+    print("\n--- Simulated Cardiovascular Vitals ---")
+    print(f"{'Patient':<10} {'HR':<10} {'MAP':<10} {'CO':<10} {'sPAP':<10} {'pH':<10} {'Hct (%)':<10}")
+    print(f"{'':<10} {'(bpm)':<10} {'(mmHg)':<10} {'(L/min)':<10} {'(mmHg)':<10} {'':<10} {'':<10}")
+    print("-" * 70)
+    for comp in comparisons:
+        sim = comp['simulated']
+        print(f"{comp['patient_id']:<10} "
+              f"{sim['HR (bpm)']:<10.0f} "
+              f"{sim['MAP (mmHg)']:<10.1f} "
+              f"{sim['CO (L/min)']:<10.1f} "
+              f"{sim['sPAP (mmHg)']:<10.1f} "
+              f"{sim['Blood pH']:<10.2f} "
+              f"{sim['Hematocrit (%)']:<10.1f}")
+
+    print("\n--- Simulated Respiratory Values ---")
+    print(f"{'Patient':<10} {'PaO2':<12} {'PaCO2':<12} {'SvO2':<12} {'P/F':<12} {'ETCO2':<12}")
+    print(f"{'':<10} {'(mmHg)':<12} {'(mmHg)':<12} {'(%)':<12} {'(mmHg)':<12} {'(mmHg)':<12}")
     print("-" * 82)
     for comp in comparisons:
         sim = comp['simulated']
@@ -713,21 +978,48 @@ def print_comparison_table(comparisons):
               f"{sim['PaO2 (mmHg)']:<12.1f} "
               f"{sim['PaCO2 (mmHg)']:<12.1f} "
               f"{sim['SvO2 (%)']:<12.1f} "
-              f"{sim['HR (bpm)']:<12.0f} "
-              f"{sim['MAP (mmHg)']:<12.1f} "
-              f"{sim['sPAP (mmHg)']:<12.1f}")
+              f"{sim['P/F Ratio (mmHg)']:<12.1f} "
+              f"{sim['ETCO2 (mmHg)']:<12.1f}")
 
     # ===== Summary Statistics =====
-    print("\n--- Summary Statistics ---")
+    print("\n" + "=" * 110)
+    print("SUMMARY STATISTICS")
+    print("=" * 110)
+
+    all_errors = {
+        'SaO2': sao2_errors,
+        'Cardiac Index': ci_errors,
+        'Hemoglobin': hb_errors,
+        'CaO2': cao2_errors,
+        'CvO2/CaO2PA': cvo2_errors,
+        'DO2': do2_errors,
+        'Lactate': lactate_errors,
+        'Vent VT': vt_errors,
+        'Vent RR': rr_errors,
+        'Vent PEEP': peep_errors,
+        'Vent Pplat': pplat_errors,
+        'Resp Compliance': compliance_errors,
+    }
+
+    print(f"\n{'Metric':<20} {'Mean Error (%)':<20} {'Median Error (%)':<20} {'Max Error (%)':<20}")
+    print("-" * 80)
+    for name, errors in all_errors.items():
+        if errors:
+            print(f"{name:<20} {np.mean(errors):<20.1f} {np.median(errors):<20.1f} {np.max(errors):<20.1f}")
+        else:
+            print(f"{name:<20} {'N/A':<20} {'N/A':<20} {'N/A':<20}")
+
+    # Simulated value ranges
+    print("\n--- Simulated Value Ranges ---")
     pao2_vals = [c['simulated']['PaO2 (mmHg)'] for c in comparisons]
     paco2_vals = [c['simulated']['PaCO2 (mmHg)'] for c in comparisons]
     svo2_vals = [c['simulated']['SvO2 (%)'] for c in comparisons]
+    pf_vals = [c['simulated']['P/F Ratio (mmHg)'] for c in comparisons]
 
-    print(f"  SaO2 Mean Error:           {np.mean(sao2_errors):.1f}%")
-    print(f"  Cardiac Index Mean Error:  {np.mean(ci_errors):.1f}%")
-    print(f"  Simulated PaO2 Range:      {np.min(pao2_vals):.1f} - {np.max(pao2_vals):.1f} mmHg (Median: {np.median(pao2_vals):.1f})")
-    print(f"  Simulated PaCO2 Range:     {np.min(paco2_vals):.1f} - {np.max(paco2_vals):.1f} mmHg (Median: {np.median(paco2_vals):.1f})")
-    print(f"  Simulated SvO2 Range:      {np.min(svo2_vals):.1f} - {np.max(svo2_vals):.1f}% (Median: {np.median(svo2_vals):.1f})")
+    print(f"  PaO2:      {np.min(pao2_vals):.1f} - {np.max(pao2_vals):.1f} mmHg (Median: {np.median(pao2_vals):.1f})")
+    print(f"  PaCO2:     {np.min(paco2_vals):.1f} - {np.max(paco2_vals):.1f} mmHg (Median: {np.median(paco2_vals):.1f})")
+    print(f"  SvO2:      {np.min(svo2_vals):.1f} - {np.max(svo2_vals):.1f}% (Median: {np.median(svo2_vals):.1f})")
+    print(f"  P/F Ratio: {np.min(pf_vals):.1f} - {np.max(pf_vals):.1f} mmHg (Median: {np.median(pf_vals):.1f})")
 
 
 def save_comparison_table(comparisons):
@@ -740,13 +1032,29 @@ def save_comparison_table(comparisons):
     csv_path = os.path.join(OUTPUT_DIR, "SchmidtEtAl_StateComparison.csv")
     print(f"\n  Saving comparison table to: {csv_path}")
 
+    def calc_error(target, simulated):
+        """Calculate percentage error, handling zero and None values."""
+        if target is None or simulated is None or target == 0:
+            return None
+        return abs(simulated - target) / target * 100
+
     header = [
         'Patient',
+        # Ventilator settings verification (Target vs Simulated)
+        'Target VT (mL)', 'Simulated VT (mL)', 'VT Error (%)',
+        'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)',
+        'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)',
+        'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)',
+        # Respiratory compliance (calculated from VT, Pplat, PEEP)
+        'Target Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)',
+        # Physiological comparisons (Target vs Simulated)
         'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)',
         'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)',
-        'Target Hb (g/dL)',
-        'Simulated PaO2 (mmHg)', 'Simulated PaCO2 (mmHg)', 'Simulated SvO2 (%)',
-        'Simulated HR (bpm)', 'Simulated MAP (mmHg)', 'Simulated CO (L/min)', 'Simulated sPAP (mmHg)'
+        'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)',
+        'Target CaO2 (mL O2/dL)', 'Simulated CaO2 (mL O2/dL)', 'CaO2 Error (%)',
+        'Target CaO2PA (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)',
+        'Target DO2 (mL/min/m2)', 'Simulated DO2 (mL/min/m2)', 'DO2 Error (%)',
+        'Target Lactate (mmol/L)', 'Simulated Lactate (mmol/L)', 'Lactate Error (%)',
     ]
 
     rows = []
@@ -754,16 +1062,39 @@ def save_comparison_table(comparisons):
         target = comp['target']
         sim = comp['simulated']
 
-        sao2_error = abs(sim['SaO2 (%)'] - target['SaO2 (%)']) / target['SaO2 (%)'] * 100
-        ci_error = abs(sim['Cardiac Index (L/min/m2)'] - target['Cardiac Index (L/min/m2)']) / target['Cardiac Index (L/min/m2)'] * 100
+        # Calculate errors for ventilator settings
+        vt_error = calc_error(target['VT (mL)'], sim['MV VT (mL)'])
+        rr_error = calc_error(target['RR (/min)'], sim['MV RR (/min)'])
+        peep_error = calc_error(target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'])
+        pplat_error = calc_error(target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'])
+        compliance_error = calc_error(target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'])
+
+        # Calculate errors for physiological values
+        sao2_error = calc_error(target['SaO2 (%)'], sim['SaO2 (%)'])
+        ci_error = calc_error(target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)'])
+        hb_error = calc_error(target['Hb (g/dL)'], sim['Hb (g/dL)'])
+        cao2_error = calc_error(target['CaO2 (mL O2/dL)'], sim['CaO2 (mL O2/dL)'])
+        cvo2_error = calc_error(target['CaO2PA (mL O2/dL)'], sim['CvO2 (mL O2/dL)'])
+        do2_error = calc_error(target['DO2 (mL/min/m2)'], sim['DO2 (mL/min/m2)'])
+        lactate_error = calc_error(target['Lactate (mmol/L)'], sim['Lactate (mmol/L)'])
 
         rows.append([
             comp['patient_id'],
+            # Ventilator settings verification
+            target['VT (mL)'], sim['MV VT (mL)'], vt_error,
+            target['RR (/min)'], sim['MV RR (/min)'], rr_error,
+            target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'], peep_error,
+            target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'], pplat_error,
+            # Respiratory compliance
+            target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'], compliance_error,
+            # Physiological comparisons
             target['SaO2 (%)'], sim['SaO2 (%)'], sao2_error,
             target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)'], ci_error,
-            target['Hb (g/dL)'],
-            sim['PaO2 (mmHg)'], sim['PaCO2 (mmHg)'], sim['SvO2 (%)'],
-            sim['HR (bpm)'], sim['MAP (mmHg)'], sim['CO (L/min)'], sim['sPAP (mmHg)']
+            target['Hb (g/dL)'], sim['Hb (g/dL)'], hb_error,
+            target['CaO2 (mL O2/dL)'], sim['CaO2 (mL O2/dL)'], cao2_error,
+            target['CaO2PA (mL O2/dL)'], sim['CvO2 (mL O2/dL)'], cvo2_error,
+            target['DO2 (mL/min/m2)'], sim['DO2 (mL/min/m2)'], do2_error,
+            target['Lactate (mmol/L)'], sim['Lactate (mmol/L)'], lactate_error,
         ])
 
     with open(csv_path, 'w', newline='') as f:
@@ -924,6 +1255,8 @@ def step_3_compare_results():
 def compare_pump_flow_results(sim_csv_path):
     """
     Compare simulated pump flow results with digitized publication data.
+    Layout: 3x3 grid with rows=metrics (PO2, SO2, PCO2), columns=locations
+    X-axis: Pump Flow in L/min (decreasing from left to right)
     """
     print("\n=== Comparing Pump Flow Results ===")
 
@@ -937,23 +1270,28 @@ def compare_pump_flow_results(sim_csv_path):
 
     dig_df = pd.read_csv(DIGITIZED_PUMP_FLOW_FILE)
 
-    # Create comparison plots
-    fig, axes = plt.subplots(3, 3, figsize=(15, 12))
+    # Create comparison plots - rows=metrics, columns=locations
+    fig, axes = plt.subplots(3, 3, figsize=(12, 10))
     fig.suptitle('Pump Flow Study: Simulation vs Schmidt et al. Data', fontsize=14, fontweight='bold')
 
     locations = ['Right Atrium', 'Pulmonary Artery', 'Peripheral Artery']
     metrics = ['PO2', 'SO2', 'PCO2']
     metric_labels = {'PO2': 'PO₂ (mmHg)', 'SO2': 'SO₂ (%)', 'PCO2': 'PCO₂ (mmHg)'}
 
-    for i, location in enumerate(locations):
-        for j, metric in enumerate(metrics):
-            ax = axes[i, j]
+    # Map percentages to L/min for x-axis positioning
+    # PUMP_FLOW_PERCENTAGES = [100, 80, 60, 40] -> PUMP_FLOW_LEVELS = [5.8, 4.6, 3.5, 2.4]
+    pct_to_lpm = dict(zip(PUMP_FLOW_PERCENTAGES, PUMP_FLOW_LEVELS))
+
+    for row, metric in enumerate(metrics):
+        for col, location in enumerate(locations):
+            ax = axes[row, col]
 
             # Get digitized data for this location/metric
             dig_loc = dig_df[dig_df['Location'] == location].sort_values('ECMO Flow (%)', ascending=False)
 
             # Box plot statistics from digitized data
-            positions = dig_loc['ECMO Flow (%)'].values
+            positions_pct = dig_loc['ECMO Flow (%)'].values
+            positions_lpm = [pct_to_lpm.get(p, p * BASELINE_PUMP_FLOW / 100) for p in positions_pct]
             unit = 'mmHg' if metric != 'SO2' else '%'
 
             q1 = dig_loc[f'{metric} Q1 ({unit})'].values
@@ -962,18 +1300,23 @@ def compare_pump_flow_results(sim_csv_path):
             min_val = dig_loc[f'{metric} Min ({unit})'].values
             max_val = dig_loc[f'{metric} Max ({unit})'].values
 
-            # Create box plots from digitized statistics
-            for k, pos in enumerate(positions):
+            # Create box plots from digitized statistics (gray boxes)
+            for k, pos_lpm in enumerate(positions_lpm):
                 bp_data = [[min_val[k], q1[k], median[k], q3[k], max_val[k]]]
-                bp = ax.boxplot(bp_data, positions=[pos], widths=5,
+                bp = ax.boxplot(bp_data, positions=[pos_lpm], widths=0.4,
                                patch_artist=True, whis=[0, 100])
-                bp['boxes'][0].set_facecolor('lightblue')
-                bp['boxes'][0].set_alpha(0.7)
+                bp['boxes'][0].set_facecolor('lightgray')
+                bp['boxes'][0].set_edgecolor('gray')
+                bp['medians'][0].set_color('black')
+                bp['whiskers'][0].set_color('gray')
+                bp['whiskers'][1].set_color('gray')
+                bp['caps'][0].set_color('gray')
+                bp['caps'][1].set_color('gray')
 
             # Get simulated data for this location/metric
             sim_loc = sim_df[sim_df['Location'] == location]
 
-            # Calculate statistics per flow level using percentage column
+            # Calculate statistics per flow level
             sim_positions = []
             sim_medians = []
             sim_q1 = []
@@ -984,24 +1327,34 @@ def compare_pump_flow_results(sim_csv_path):
                 if len(flow_data) > 0:
                     col_name = f'{metric} ({"mmHg" if metric != "SO2" else "%"})'
                     values = flow_data[col_name].values
-                    sim_positions.append(flow_pct)
+                    sim_positions.append(pct_to_lpm.get(flow_pct, flow_pct * BASELINE_PUMP_FLOW / 100))
                     sim_medians.append(np.median(values))
                     sim_q1.append(np.percentile(values, 25))
                     sim_q3.append(np.percentile(values, 75))
 
-            # Plot simulated results
+            # Plot simulated results (red line with dots and IQR band)
             if sim_positions:
-                ax.plot(sim_positions, sim_medians, 'ro-', markersize=8, linewidth=2, label='Simulation')
+                ax.plot(sim_positions, sim_medians, 'r-o', markersize=6, linewidth=1.5, label='Simulation')
                 ax.fill_between(sim_positions, sim_q1, sim_q3, alpha=0.2, color='red')
 
-            ax.set_xlabel('ECMO Flow (%)' if i == 2 else '')
-            ax.set_ylabel(metric_labels[metric] if j == 0 else '')
-            ax.set_title(f'{location} - {metric}' if i == 0 else '')
-            ax.set_xlim(110, 30)  # Reversed x-axis
+            # Set x-axis limits and ticks (decreasing from left to right)
+            ax.set_xlim(6.5, 1.5)
+            ax.set_xticks(PUMP_FLOW_LEVELS)
+            ax.set_xticklabels([f'{v:.1f}' for v in PUMP_FLOW_LEVELS])
+
+            # Labels
+            if row == 2:
+                ax.set_xlabel('Pump Flow (L/min)')
+            if col == 0:
+                ax.set_ylabel(metric_labels[metric])
+            if row == 0:
+                ax.set_title(location, fontsize=11)
+
             ax.grid(True, alpha=0.3)
 
-            if i == 0 and j == 0:
-                ax.legend(loc='best')
+            # Legend only in top-left
+            if row == 0 and col == 0:
+                ax.legend(loc='best', fontsize=9)
 
     plt.tight_layout()
     output_path = os.path.join(RESULTS_DIR, "PumpFlowComparison.png")
@@ -1034,6 +1387,8 @@ def compare_pump_flow_results(sim_csv_path):
 def compare_sweep_gas_results(sim_csv_path):
     """
     Compare simulated sweep gas results with digitized publication data.
+    Layout: 3x1 vertical with rows=metrics (PaO2, PaCO2, SPAP)
+    X-axis: Sweep Gas Flow in L/min (decreasing from left to right)
     """
     print("\n=== Comparing Sweep Gas Flow Results ===")
 
@@ -1047,15 +1402,15 @@ def compare_sweep_gas_results(sim_csv_path):
 
     dig_df = pd.read_csv(DIGITIZED_SWEEP_GAS_FILE)
 
-    # Create comparison plots
-    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+    # Create comparison plots - vertical 3x1 layout
+    fig, axes = plt.subplots(3, 1, figsize=(8, 10))
     fig.suptitle('Sweep Gas Flow Study: Simulation vs Schmidt et al. Data', fontsize=14, fontweight='bold')
 
     metrics = ['PaO2', 'PaCO2', 'SPAP']
     metric_labels = {'PaO2': 'PaO₂ (mmHg)', 'PaCO2': 'PaCO₂ (mmHg)', 'SPAP': 'sPAP (mmHg)'}
 
-    for i, metric in enumerate(metrics):
-        ax = axes[i]
+    for row, metric in enumerate(metrics):
+        ax = axes[row]
 
         # Get digitized data
         positions = dig_df['Sweep Gas Flow (L/min)'].values
@@ -1065,13 +1420,18 @@ def compare_sweep_gas_results(sim_csv_path):
         min_val = dig_df[f'{metric} Min (mmHg)'].values
         max_val = dig_df[f'{metric} Max (mmHg)'].values
 
-        # Create box plots from digitized statistics
+        # Create box plots from digitized statistics (gray boxes)
         for k, pos in enumerate(positions):
             bp_data = [[min_val[k], q1[k], median[k], q3[k], max_val[k]]]
             bp = ax.boxplot(bp_data, positions=[pos], widths=0.8,
                            patch_artist=True, whis=[0, 100])
-            bp['boxes'][0].set_facecolor('lightblue')
-            bp['boxes'][0].set_alpha(0.7)
+            bp['boxes'][0].set_facecolor('lightgray')
+            bp['boxes'][0].set_edgecolor('gray')
+            bp['medians'][0].set_color('black')
+            bp['whiskers'][0].set_color('gray')
+            bp['whiskers'][1].set_color('gray')
+            bp['caps'][0].set_color('gray')
+            bp['caps'][1].set_color('gray')
 
         # Calculate simulated statistics per sweep level
         sim_positions = []
@@ -1088,18 +1448,26 @@ def compare_sweep_gas_results(sim_csv_path):
                 sim_q1.append(np.percentile(values, 25))
                 sim_q3.append(np.percentile(values, 75))
 
-        # Plot simulated results
+        # Plot simulated results (red line with dots and IQR band)
         if sim_positions:
-            ax.plot(sim_positions, sim_medians, 'ro-', markersize=8, linewidth=2, label='Simulation')
+            ax.plot(sim_positions, sim_medians, 'r-o', markersize=6, linewidth=1.5, label='Simulation')
             ax.fill_between(sim_positions, sim_q1, sim_q3, alpha=0.2, color='red')
 
-        ax.set_xlabel('Sweep Gas Flow (L/min)')
+        # Set x-axis limits and ticks (decreasing from left to right)
+        ax.set_xlim(12, 0)
+        ax.set_xticks(SWEEP_GAS_LEVELS)
+        ax.set_xticklabels([f'{int(v)}' for v in SWEEP_GAS_LEVELS])
+
+        # Labels
+        if row == 2:
+            ax.set_xlabel('Sweep Gas Flow (L/min)')
         ax.set_ylabel(metric_labels[metric])
-        ax.set_xlim(12, 0)  # Reversed x-axis
+
         ax.grid(True, alpha=0.3)
 
-        if i == 0:
-            ax.legend(loc='best')
+        # Legend only in top plot
+        if row == 0:
+            ax.legend(loc='best', fontsize=9)
 
     plt.tight_layout()
     output_path = os.path.join(RESULTS_DIR, "SweepGasFlowComparison.png")
