@@ -45,7 +45,8 @@ from pulse.engine.PulseEngine import PulseEngine, version, hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
-    SEAcuteRespiratoryDistressSyndromeExacerbation, SERespiratoryMechanicsConfiguration
+    SEAcuteRespiratoryDistressSyndromeExacerbation, SERespiratoryMechanicsConfiguration, \
+    SEAcuteAnemia
 from pulse.cdm.physiology import eLungCompartment
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
 from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
@@ -54,7 +55,7 @@ from pulse.cdm.extracorporeal_membrane_oxygenation_device import \
     eExtracorporealMembraneOxygenationDevice_CannulationLocation
 from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
-from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, PressureUnit, \
+from pulse.cdm.scalars import AreaUnit, FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, PressureUnit, \
     TimeUnit, VolumeUnit, VolumePerTimeUnit, VolumePerTimePressureUnit, VolumePerTimeAreaUnit, \
     VolumePerPressureUnit, AmountPerVolumeUnit
 
@@ -99,7 +100,6 @@ ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocat
 VENTILATOR_IE_RATIO = 2.0  # I:E ratio of 1:2 (typical for ARDS lung-protective ventilation)
 
 # Stabilization settings
-STABILIZATION_TIME_S = 600  # Seconds to stabilize after applying ARDS/ECMO
 TARGET_SVO2 = 0.80  # Target SvO2 for stabilization
 SVO2_TOLERANCE = 0.05  # Acceptable SvO2 range
 MAX_ARDS_ADJUSTMENT_ITERATIONS = 10
@@ -178,17 +178,18 @@ def setup_data_requests():
         SEDataRequest.create_physiology_request("MeanArterialPressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_physiology_request("CardiacOutput", unit=VolumePerTimeUnit.L_Per_min),
         SEDataRequest.create_physiology_request("CardiacIndex", unit=VolumePerTimeAreaUnit.L_Per_min_m2),
+        SEDataRequest.create_patient_request("SkinSurfaceArea", unit=AreaUnit.m2),
 
         # ===== Blood Chemistry =====
-        SEDataRequest.create_physiology_request("ArterialOxygenContent"),  # CaO2 (mL O2/dL)
-        SEDataRequest.create_physiology_request("MixedVenousOxygenContent"),  # CvO2 (mL O2/dL)
+        SEDataRequest.create_physiology_request("ArterialOxygenContent"),  # CaO2 (unitless, multiply by 100 for mL O2/dL)
+        SEDataRequest.create_physiology_request("MixedVenousOxygenContent"),  # CvO2 (unitless, multiply by 100 for mL O2/dL)
         SEDataRequest.create_physiology_request("OxygenDelivery", unit=VolumePerTimeUnit.mL_Per_min),  # DO2
         SEDataRequest.create_physiology_request("Hematocrit"),
         SEDataRequest.create_physiology_request("BloodPH"),
+        SEDataRequest.create_substance_request(
+            "Hemoglobin", "BloodConcentration", unit=MassPerVolumeUnit.g_Per_dL),
 
-        # ===== Hemoglobin and Lactate (Compartment Substances) =====
-        SEDataRequest.create_liquid_compartment_substance_request(
-            "Aorta", "Hemoglobin", "Concentration", unit=MassPerVolumeUnit.g_Per_dL),
+        # ===== Lactate (Compartment Substances) =====
         SEDataRequest.create_liquid_compartment_substance_request(
             "Aorta", "Lactate", "Molarity", unit=AmountPerVolumeUnit.mmol_Per_L),
 
@@ -198,7 +199,7 @@ def setup_data_requests():
         SEDataRequest.create_physiology_request("HorowitzIndex", unit=PressureUnit.mmHg),  # P/F Ratio
         SEDataRequest.create_physiology_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_physiology_request("TotalPulmonaryVentilation", unit=VolumePerTimeUnit.L_Per_min),  # Minute ventilation
-        SEDataRequest.create_physiology_request("RespiratoryCompliance", unit=VolumePerPressureUnit.mL_Per_cmH2O),
+        SEDataRequest.create_physiology_request("TotalRespiratoryModelCompliance", unit=VolumePerPressureUnit.mL_Per_cmH2O),
 
         # ===== Mechanical Ventilator Outputs =====
         SEDataRequest.create_mechanical_ventilator_request("TidalVolume", unit=VolumeUnit.mL),
@@ -236,30 +237,31 @@ def setup_data_requests():
         'MAP': 19,
         'CO': 20,
         'CI': 21,         # Cardiac Index
-        'CaO2': 22,       # Arterial Oxygen Content (mL O2/dL)
-        'CvO2': 23,       # Mixed Venous Oxygen Content (mL O2/dL)
-        'DO2': 24,        # Oxygen Delivery (mL/min)
-        'Hct': 25,        # Hematocrit
-        'pH': 26,         # Blood pH
-        'Hb': 27,         # Hemoglobin (g/dL)
-        'Lactate': 28,    # Lactate (mmol/L)
-        'VT': 29,         # Tidal Volume (mL) - physiology
-        'RR': 30,         # Respiration Rate (/min) - physiology
-        'PFRatio': 31,    # Horowitz Index / P/F Ratio (mmHg)
-        'ETCO2': 32,      # End-Tidal CO2 (mmHg) - physiology
-        'MinuteVent': 33, # Minute Ventilation (L/min) - physiology
-        'RespCompliance': 34,  # Respiratory Compliance (mL/cmH2O)
+        'BSA': 22,        # Body Surface Area (m2)
+        'CaO2': 23,       # Arterial Oxygen Content (mL O2/dL)
+        'CvO2': 24,       # Mixed Venous Oxygen Content (mL O2/dL)
+        'DO2': 25,        # Oxygen Delivery (mL/min)
+        'Hct': 26,        # Hematocrit
+        'pH': 27,         # Blood pH
+        'Hb': 28,         # Hemoglobin (g/dL)
+        'Lactate': 29,    # Lactate (mmol/L)
+        'VT': 30,         # Tidal Volume (mL) - physiology
+        'RR': 31,         # Respiration Rate (/min) - physiology
+        'PFRatio': 32,    # Horowitz Index / P/F Ratio (mmHg)
+        'ETCO2': 33,      # End-Tidal CO2 (mmHg) - physiology
+        'MinuteVent': 34, # Minute Ventilation (L/min) - physiology
+        'RespCompliance': 35,  # Respiratory Compliance (mL/cmH2O)
         # Mechanical Ventilator outputs
-        'MV_VT': 35,      # Ventilator Tidal Volume (mL)
-        'MV_RR': 36,      # Ventilator Respiration Rate (/min)
-        'MV_PEEP': 37,    # Ventilator Extrinsic PEEP (cmH2O)
-        'MV_TotalPEEP': 38,  # Ventilator Total PEEP (cmH2O)
-        'MV_PIP': 39,     # Ventilator Peak Inspiratory Pressure (cmH2O)
-        'MV_Pplat': 40,   # Ventilator Plateau Pressure (cmH2O)
-        'MV_MeanPaw': 41, # Ventilator Mean Airway Pressure (cmH2O)
-        'MV_IE': 42,      # Ventilator I:E Ratio
-        'MV_MinuteVent': 43,  # Ventilator Minute Ventilation (L/min)
-        'MV_ETCO2': 44,   # Ventilator End-Tidal CO2 (mmHg)
+        'MV_VT': 36,      # Ventilator Tidal Volume (mL)
+        'MV_RR': 37,      # Ventilator Respiration Rate (/min)
+        'MV_PEEP': 38,    # Ventilator Extrinsic PEEP (cmH2O)
+        'MV_TotalPEEP': 39,  # Ventilator Total PEEP (cmH2O)
+        'MV_PIP': 40,     # Ventilator Peak Inspiratory Pressure (cmH2O)
+        'MV_Pplat': 41,   # Ventilator Plateau Pressure (cmH2O)
+        'MV_MeanPaw': 42, # Ventilator Mean Airway Pressure (cmH2O)
+        'MV_IE': 43,      # Ventilator I:E Ratio
+        'MV_MinuteVent': 44,  # Ventilator Minute Ventilation (L/min)
+        'MV_ETCO2': 45,   # Ventilator End-Tidal CO2 (mmHg)
     }
 
     return data_requests, data_request_indexes
@@ -376,6 +378,24 @@ def create_patient_state(patient, data_requests, idx):
         print(f"  ERROR: Failed to initialize engine for Patient {patient_id}")
         return None
 
+    # Stabilize
+    print(f"  Run for 10s to ensure initialization...")
+    pulse.advance_time_s(10)
+
+    # Apply acute anemia to match target hemoglobin
+    # Get baseline Hb from the engine and calculate reduction factor
+    target_hb = patient['hb_gdl']
+    engine_data = pulse.pull_data()
+    baseline_hb = engine_data[idx['Hb']]
+    if target_hb < baseline_hb:
+        anemia_reduction = 1.0 - (target_hb / baseline_hb)
+        print(f"  Applying acute anemia: Target Hb={target_hb:.1f}g/dL, Baseline={baseline_hb:.1f}g/dL, Reduction={anemia_reduction:.2f}")
+        anemia = SEAcuteAnemia()
+        anemia.get_reduction_factor().set_value(anemia_reduction)
+        pulse.process_action(anemia)
+    else:
+        print(f"  No anemia needed: Target Hb={target_hb:.1f}g/dL >= Baseline={baseline_hb:.1f}g/dL")
+
     # Apply apnea (patient needs mechanical ventilation)
     dyspnea = SEDyspnea()
     dyspnea.get_tidal_volume_severity().set_value(1.0)
@@ -431,7 +451,7 @@ def create_patient_state(patient, data_requests, idx):
     ecmo_settings.get_sweep_gas_flow().set_value(6.0, VolumePerTimeUnit.L_Per_min)
     pulse.process_action(ecmo_config)
 
-    # Apply ARDS - Tune severity to match patient's clinical status
+    # Apply ARDS
     # Higher severity for lower SaO2 values
     # The patients have SaO2 values from 93-100%, indicating they're on ECMO support
     # We need to simulate the underlying severe ARDS that required ECMO
@@ -479,10 +499,13 @@ def create_patient_state(patient, data_requests, idx):
               f"(Pplat={patient['pplat_cmh2o']:.0f}, PEEP={patient['peep_cmh2o']:.0f})")
 
     # Stabilize
-    print(f"  Stabilizing patient ({STABILIZATION_TIME_S}s)...")
+    print(f"  Advance until homeostasis is achieved...")
     adv_stable = SEAdvanceUntilStable()
     pulse.process_action(adv_stable)
-    pulse.advance_time_s(STABILIZATION_TIME_S)
+
+    # Stabilize
+    print(f"  Run for 10s to ensure updated outputs...")
+    pulse.advance_time_s(10)
 
     # Check stabilized values
     results = pulse.pull_data()
@@ -499,12 +522,15 @@ def create_patient_state(patient, data_requests, idx):
     final_svo2 = results[idx['RA_SO2']] * 100  # Mixed venous O2 sat
 
     # Blood Chemistry
-    final_cao2 = results[idx['CaO2']]  # Arterial O2 content (mL O2/dL)
-    final_cvo2 = results[idx['CvO2']]  # Mixed venous O2 content (mL O2/dL)
+    # Note: ArterialOxygenContent and MixedVenousOxygenContent are stored as unitless fractions in Pulse
+    # (multiplied by 0.01 internally), so we multiply by 100 to get mL O2/dL
+    final_cao2 = results[idx['CaO2']] * 100  # Arterial O2 content (mL O2/dL)
+    final_cvo2 = results[idx['CvO2']] * 100  # Mixed venous O2 content (mL O2/dL)
     final_do2 = results[idx['DO2']]    # Oxygen delivery (mL/min)
     final_hct = results[idx['Hct']] * 100  # Hematocrit (as %)
     final_ph = results[idx['pH']]      # Blood pH
     final_hb = results[idx['Hb']]      # Hemoglobin (g/dL)
+    final_bsa = results[idx['BSA']]    # Body surface area (m2)
     final_lactate = results[idx['Lactate']]  # Lactate (mmol/L)
 
     # Respiratory (physiology)
@@ -528,8 +554,7 @@ def create_patient_state(patient, data_requests, idx):
     mv_etco2 = results[idx['MV_ETCO2']]    # Ventilator ETCO2 (mmHg)
 
     # Calculate DO2 index (indexed by body surface area)
-    bsa = np.sqrt((patient['height_cm'] * patient['weight_kg']) / 3600)  # Mosteller formula
-    final_do2_idx = final_do2 / bsa  # mL/min/m2
+    final_do2_idx = final_do2 / final_bsa  # mL/min/m2
 
     # Calculate target compliance from patient data
     target_driving_pressure = patient['pplat_cmh2o'] - patient['peep_cmh2o']
@@ -683,7 +708,7 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
     pulse.process_action(ecmo_config)
 
     # Brief stabilization at baseline
-    pulse.advance_time_s(60)
+    pulse.advance_time_s(STABILIZATION_TIME_PER_SETTING_S)
     baseline_data = pulse.pull_data()
     actual_baseline_flow = baseline_data[idx['ECMO_BloodFlow']]
     print(f"  Actual ECMO blood flow at baseline: {actual_baseline_flow:.2f} L/min (target: {baseline_flow:.1f} L/min)")
@@ -759,6 +784,7 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     """
     patient_id = patient['id']
     baseline_flow = patient['ecmo_flow_lpm']  # Use patient's individual baseline flow
+    baseline_sweep_gas = SWEEP_GAS_LEVELS[0]  # Use initial baseline sweep gas flow
 
     print(f"\n=== Running Sweep Gas Protocol for Patient {patient_id} ===")
     print(f"  ECMO blood flow held at patient baseline: {baseline_flow:.1f} L/min")
@@ -798,6 +824,17 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
         ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
     ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
+
+    # Explicitly set baseline ECMO sweep gas flow before starting protocol
+    print(f"\n  Setting baseline ECMO sweep gas flow to {baseline_sweep_gas:.1f} L/min...")
+    ecmo_settings.get_sweep_gas_flow().set_value(baseline_sweep_gas, VolumePerTimeUnit.L_Per_min)
+    pulse.process_action(ecmo_config)
+
+    # Brief stabilization at baseline
+    pulse.advance_time_s(STABILIZATION_TIME_PER_SETTING_S)
+    baseline_data = pulse.pull_data()
+    actual_baseline_sweep_gas_flow = baseline_data[idx['ECMO_SweepFlow']]
+    print(f"  Actual ECMO sweep gas flow at baseline: {actual_baseline_sweep_gas_flow:.2f} L/min (target: {baseline_sweep_gas:.1f} L/min)")
 
     results = {
         'patient_id': patient_id,
