@@ -91,9 +91,9 @@ ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.7  # mL/min/mmHg
 ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
 ECMO_SUPPLY_PRESSURE = 0.0  # mmHg
 
-# Cannulation locations for VV-ECMO (femoral-jugular as per F-J in the paper)
-ECMO_INLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InferiorVenaCava
-ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
+# Cannulation locations for VV-ECMO (femoral-jugular / femoral-subclavian in paper: drain RA, return SVC)
+ECMO_INLET_LOCATION  = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
+ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.SuperiorVenaCava
 
 # Ventilator I:E ratio for calculating inspiratory period and flow
 VENTILATOR_IE_RATIO = 2.0  # I:E ratio of 1:2 (typical for ARDS lung-protective ventilation)
@@ -107,13 +107,10 @@ MAX_ARDS_ADJUSTMENT_ITERATIONS = 10
 # Protocol timing settings (from Schmidt et al. - 10 min stabilization at each setting)
 STABILIZATION_TIME_PER_SETTING_S = 600  # 10 minutes per setting change
 
-# Pump flow levels from the study
+# Pump flow levels from the study (Schmidt et al.)
 # Paper: "ECMO flow was gradually decreased from 100 to 80 to 60, and finally to 40%"
-# The digitized CSV uses these specific values: 5.8, 4.6, 3.5, 2.4 L/min
-# These correspond to approximately 100%, 79%, 60%, 41% of max
-PUMP_FLOW_MAX = 5.8  # L/min (baseline maximum from study: 5.8 ± 0.8 L/min)
-PUMP_FLOW_LEVELS = [5.8, 4.6, 3.5, 2.4]  # L/min (values from digitized data)
-PUMP_FLOW_PERCENTAGES = [100, 70, 50, 40]  # Percentages as labeled in digitized CSV
+# Each patient uses their own baseline flow from Table 1 (mean 5.8 ± 0.8 L/min)
+PUMP_FLOW_PERCENTAGES = [100, 80, 60, 40]  # Percentages as specified in the paper
 
 # Sweep gas flow levels from the study (L/min)
 # Paper: "sweep gas flow was gradually lowered to 10, 8, 6, 4, and finally to 2 L/min"
@@ -623,10 +620,10 @@ def create_patient_state(patient, data_requests, idx):
 def run_pump_flow_protocol(patient, state_file, data_requests, idx):
     """
     Run the pump flow protocol for a single patient.
-    Varies ECMO blood flow at 100%, 70%, 50%, 40% while maintaining sweep gas.
+    Varies ECMO blood flow at 100%, 80%, 60%, 40% of patient's baseline while maintaining sweep gas.
 
     Args:
-        patient: Dict with patient parameters
+        patient: Dict with patient parameters (includes ecmo_flow_lpm as baseline)
         state_file: Path to the patient's stabilized state
         data_requests: List of data requests
         idx: Data request index mapping
@@ -635,11 +632,19 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
         dict: Results at each flow level
     """
     patient_id = patient['id']
+    baseline_flow = patient['ecmo_flow_lpm']  # Use patient's individual baseline flow
+
     print(f"\n=== Running Pump Flow Protocol for Patient {patient_id} ===")
+    print(f"  Patient baseline ECMO flow: {baseline_flow:.1f} L/min")
+    print(f"  Protocol: Step down to {PUMP_FLOW_PERCENTAGES}% of baseline")
 
     if not os.path.exists(state_file):
         print(f"  ERROR: State file not found: {state_file}")
         return None
+
+    # Calculate flow levels for this patient
+    flow_levels = [baseline_flow * pct / 100.0 for pct in PUMP_FLOW_PERCENTAGES]
+    print(f"  Flow levels: {[f'{f:.2f}' for f in flow_levels]} L/min")
 
     # Initialize engine
     pulse = PulseEngine()
@@ -672,8 +677,20 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
     # Set sweep gas to MAXIMUM (10 L/min) for pump flow study per protocol
     ecmo_settings.get_sweep_gas_flow().set_value(SWEEP_GAS_MAX, VolumePerTimeUnit.L_Per_min)
 
+    # Explicitly set baseline ECMO blood flow before starting protocol
+    print(f"\n  Setting baseline ECMO blood flow to {baseline_flow:.1f} L/min...")
+    ecmo_settings.get_pump_flow().set_value(baseline_flow, VolumePerTimeUnit.L_Per_min)
+    pulse.process_action(ecmo_config)
+
+    # Brief stabilization at baseline
+    pulse.advance_time_s(60)
+    baseline_data = pulse.pull_data()
+    actual_baseline_flow = baseline_data[idx['ECMO_BloodFlow']]
+    print(f"  Actual ECMO blood flow at baseline: {actual_baseline_flow:.2f} L/min (target: {baseline_flow:.1f} L/min)")
+
     results = {
         'patient_id': patient_id,
+        'baseline_flow': baseline_flow,
         'flow_levels': [],
         'flow_percentages': [],
         'right_atrium': {'PO2': [], 'SO2': [], 'PCO2': []},
@@ -681,12 +698,12 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
         'peripheral_artery': {'PO2': [], 'SO2': [], 'PCO2': []},
     }
 
-    # Run through flow levels (100%, 80%, 60%, 40% of max)
-    for i, flow in enumerate(PUMP_FLOW_LEVELS):
-        pct = PUMP_FLOW_PERCENTAGES[i]
-        print(f"  Flow = {flow:.2f} L/min ({pct}% of max)...")
+    # Run through flow levels (100%, 80%, 60%, 40% of patient's baseline)
+    print(f"\n  Starting pump flow step-down protocol...")
+    for pct, target_flow in zip(PUMP_FLOW_PERCENTAGES, flow_levels):
+        print(f"\n  Setting ECMO flow to {pct}% of baseline ({target_flow:.2f} L/min)...")
 
-        ecmo_settings.get_pump_flow().set_value(flow, VolumePerTimeUnit.L_Per_min)
+        ecmo_settings.get_pump_flow().set_value(target_flow, VolumePerTimeUnit.L_Per_min)
         pulse.process_action(ecmo_config)
 
         # Let stabilize (10 min per Schmidt et al. protocol)
@@ -695,7 +712,12 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
         # Record results
         data = pulse.pull_data()
 
-        results['flow_levels'].append(flow)
+        # Log actual achieved ECMO flow
+        actual_flow = data[idx['ECMO_BloodFlow']]
+        flow_diff = actual_flow - target_flow
+        print(f"    Achieved ECMO flow: {actual_flow:.2f} L/min (target: {target_flow:.2f}, diff: {flow_diff:+.2f})")
+
+        results['flow_levels'].append(actual_flow)  # Store actual achieved flow
         results['flow_percentages'].append(pct)
 
         # Right Atrium
@@ -713,9 +735,9 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
         results['peripheral_artery']['SO2'].append(data[idx['Art_SO2']] * 100)
         results['peripheral_artery']['PCO2'].append(data[idx['Art_PCO2']])
 
-        print(f"    RA: PO2={data[idx['RA_PO2']]:.1f}, SO2={data[idx['RA_SO2']]*100:.1f}%")
-        print(f"    PA: PO2={data[idx['PA_PO2']]:.1f}, SO2={data[idx['PA_SO2']]*100:.1f}%")
-        print(f"    Art: PO2={data[idx['Art_PO2']]:.1f}, SO2={data[idx['Art_SO2']]*100:.1f}%")
+        print(f"    RA:  PO2={data[idx['RA_PO2']]:.1f} mmHg, SO2={data[idx['RA_SO2']]*100:.1f}%, PCO2={data[idx['RA_PCO2']]:.1f} mmHg")
+        print(f"    PA:  PO2={data[idx['PA_PO2']]:.1f} mmHg, SO2={data[idx['PA_SO2']]*100:.1f}%, PCO2={data[idx['PA_PCO2']]:.1f} mmHg")
+        print(f"    Art: PO2={data[idx['Art_PO2']]:.1f} mmHg, SO2={data[idx['Art_SO2']]*100:.1f}%, PCO2={data[idx['Art_PCO2']]:.1f} mmHg")
 
     pulse.clear()
     return results
@@ -724,10 +746,10 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
 def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     """
     Run the sweep gas flow protocol for a single patient.
-    Varies sweep gas flow at 10, 8, 6, 4, 2 L/min while maintaining blood flow.
+    Varies sweep gas flow at 10, 8, 6, 4, 2 L/min while maintaining blood flow at patient's baseline.
 
     Args:
-        patient: Dict with patient parameters
+        patient: Dict with patient parameters (includes ecmo_flow_lpm as baseline)
         state_file: Path to the patient's stabilized state
         data_requests: List of data requests
         idx: Data request index mapping
@@ -736,7 +758,11 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
         dict: Results at each sweep gas level
     """
     patient_id = patient['id']
+    baseline_flow = patient['ecmo_flow_lpm']  # Use patient's individual baseline flow
+
     print(f"\n=== Running Sweep Gas Protocol for Patient {patient_id} ===")
+    print(f"  ECMO blood flow held at patient baseline: {baseline_flow:.1f} L/min")
+    print(f"  Protocol: Sweep gas step down from {SWEEP_GAS_LEVELS[0]:.0f} to {SWEEP_GAS_LEVELS[-1]:.0f} L/min")
 
     if not os.path.exists(state_file):
         print(f"  ERROR: State file not found: {state_file}")
@@ -764,8 +790,8 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     ecmo_settings = ecmo_config.get_settings()
     ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
     ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
-    # Use maximum flow (5.8 L/min baseline from study)
-    ecmo_settings.get_pump_flow().set_value(PUMP_FLOW_MAX, VolumePerTimeUnit.L_Per_min)
+    # Use patient's baseline flow
+    ecmo_settings.get_pump_flow().set_value(baseline_flow, VolumePerTimeUnit.L_Per_min)
     ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)  # 100% O2
     ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
         ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
@@ -775,6 +801,7 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
 
     results = {
         'patient_id': patient_id,
+        'baseline_flow': baseline_flow,
         'sweep_levels': [],
         'PaO2': [],
         'PaCO2': [],
@@ -782,8 +809,9 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     }
 
     # Run through sweep gas levels (10, 8, 6, 4, 2 L/min)
+    print(f"\n  Starting sweep gas step-down protocol...")
     for sweep in SWEEP_GAS_LEVELS:
-        print(f"  Sweep Gas = {sweep:.1f} L/min...")
+        print(f"\n  Setting sweep gas flow to {sweep:.1f} L/min...")
 
         ecmo_settings.get_sweep_gas_flow().set_value(sweep, VolumePerTimeUnit.L_Per_min)
         pulse.process_action(ecmo_config)
@@ -794,13 +822,19 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
         # Record results
         data = pulse.pull_data()
 
+        # Log actual achieved flows
+        actual_blood_flow = data[idx['ECMO_BloodFlow']]
+        actual_sweep_flow = data[idx['ECMO_SweepFlow']]
+        print(f"    Achieved ECMO blood flow: {actual_blood_flow:.2f} L/min (target: {baseline_flow:.1f})")
+        print(f"    Achieved sweep gas flow: {actual_sweep_flow:.2f} L/min (target: {sweep:.1f})")
+
         results['sweep_levels'].append(sweep)
         results['PaO2'].append(data[idx['Art_PO2']])
         results['PaCO2'].append(data[idx['Art_PCO2']])
         results['SPAP'].append(data[idx['SPAP']])
 
-        print(f"    PaO2={data[idx['Art_PO2']]:.1f}mmHg, PaCO2={data[idx['Art_PCO2']]:.1f}mmHg, "
-              f"SPAP={data[idx['SPAP']]:.1f}mmHg")
+        print(f"    PaO2={data[idx['Art_PO2']]:.1f} mmHg, PaCO2={data[idx['Art_PCO2']]:.1f} mmHg, "
+              f"SPAP={data[idx['SPAP']]:.1f} mmHg")
 
     pulse.clear()
     return results
@@ -1256,7 +1290,7 @@ def compare_pump_flow_results(sim_csv_path):
     """
     Compare simulated pump flow results with digitized publication data.
     Layout: 3x3 grid with rows=metrics (PO2, SO2, PCO2), columns=locations
-    X-axis: Pump Flow in L/min (decreasing from left to right)
+    X-axis: ECMO Flow as percentage of baseline (decreasing from left to right)
     """
     print("\n=== Comparing Pump Flow Results ===")
 
@@ -1278,10 +1312,6 @@ def compare_pump_flow_results(sim_csv_path):
     metrics = ['PO2', 'SO2', 'PCO2']
     metric_labels = {'PO2': 'PO₂ (mmHg)', 'SO2': 'SO₂ (%)', 'PCO2': 'PCO₂ (mmHg)'}
 
-    # Map percentages to L/min for x-axis positioning
-    # PUMP_FLOW_PERCENTAGES = [100, 80, 60, 40] -> PUMP_FLOW_LEVELS = [5.8, 4.6, 3.5, 2.4]
-    pct_to_lpm = dict(zip(PUMP_FLOW_PERCENTAGES, PUMP_FLOW_LEVELS))
-
     for row, metric in enumerate(metrics):
         for col, location in enumerate(locations):
             ax = axes[row, col]
@@ -1289,9 +1319,8 @@ def compare_pump_flow_results(sim_csv_path):
             # Get digitized data for this location/metric
             dig_loc = dig_df[dig_df['Location'] == location].sort_values('ECMO Flow (%)', ascending=False)
 
-            # Box plot statistics from digitized data
+            # Box plot statistics from digitized data - use percentages directly
             positions_pct = dig_loc['ECMO Flow (%)'].values
-            positions_lpm = [pct_to_lpm.get(p, p * BASELINE_PUMP_FLOW / 100) for p in positions_pct]
             unit = 'mmHg' if metric != 'SO2' else '%'
 
             q1 = dig_loc[f'{metric} Q1 ({unit})'].values
@@ -1301,9 +1330,9 @@ def compare_pump_flow_results(sim_csv_path):
             max_val = dig_loc[f'{metric} Max ({unit})'].values
 
             # Create box plots from digitized statistics (gray boxes)
-            for k, pos_lpm in enumerate(positions_lpm):
+            for k, pos_pct in enumerate(positions_pct):
                 bp_data = [[min_val[k], q1[k], median[k], q3[k], max_val[k]]]
-                bp = ax.boxplot(bp_data, positions=[pos_lpm], widths=0.4,
+                bp = ax.boxplot(bp_data, positions=[pos_pct], widths=5,
                                patch_artist=True, whis=[0, 100])
                 bp['boxes'][0].set_facecolor('lightgray')
                 bp['boxes'][0].set_edgecolor('gray')
@@ -1316,7 +1345,7 @@ def compare_pump_flow_results(sim_csv_path):
             # Get simulated data for this location/metric
             sim_loc = sim_df[sim_df['Location'] == location]
 
-            # Calculate statistics per flow level
+            # Calculate statistics per flow percentage
             sim_positions = []
             sim_medians = []
             sim_q1 = []
@@ -1327,7 +1356,7 @@ def compare_pump_flow_results(sim_csv_path):
                 if len(flow_data) > 0:
                     col_name = f'{metric} ({"mmHg" if metric != "SO2" else "%"})'
                     values = flow_data[col_name].values
-                    sim_positions.append(pct_to_lpm.get(flow_pct, flow_pct * BASELINE_PUMP_FLOW / 100))
+                    sim_positions.append(flow_pct)
                     sim_medians.append(np.median(values))
                     sim_q1.append(np.percentile(values, 25))
                     sim_q3.append(np.percentile(values, 75))
@@ -1337,14 +1366,14 @@ def compare_pump_flow_results(sim_csv_path):
                 ax.plot(sim_positions, sim_medians, 'r-o', markersize=6, linewidth=1.5, label='Simulation')
                 ax.fill_between(sim_positions, sim_q1, sim_q3, alpha=0.2, color='red')
 
-            # Set x-axis limits and ticks (decreasing from left to right)
-            ax.set_xlim(6.5, 1.5)
-            ax.set_xticks(PUMP_FLOW_LEVELS)
-            ax.set_xticklabels([f'{v:.1f}' for v in PUMP_FLOW_LEVELS])
+            # Set x-axis limits and ticks (decreasing from left to right, percentages)
+            ax.set_xlim(110, 30)
+            ax.set_xticks(PUMP_FLOW_PERCENTAGES)
+            ax.set_xticklabels([f'{p}%' for p in PUMP_FLOW_PERCENTAGES])
 
             # Labels
             if row == 2:
-                ax.set_xlabel('Pump Flow (L/min)')
+                ax.set_xlabel('ECMO Flow (% of baseline)')
             if col == 0:
                 ax.set_ylabel(metric_labels[metric])
             if row == 0:
@@ -1373,15 +1402,14 @@ def compare_pump_flow_results(sim_csv_path):
             col_name = f'{metric} ({unit})'
 
             print(f"    {metric}:")
-            for i, flow_pct in enumerate(PUMP_FLOW_PERCENTAGES):
-                flow_lpm = PUMP_FLOW_LEVELS[i]
+            for flow_pct in PUMP_FLOW_PERCENTAGES:
                 pub_median = dig_loc[dig_loc['ECMO Flow (%)'] == flow_pct][f'{metric} Median ({unit})'].values
                 sim_data = sim_loc[sim_loc['ECMO Flow (%)'] == flow_pct][col_name].values
 
                 if len(pub_median) > 0 and len(sim_data) > 0:
                     sim_median = np.median(sim_data)
                     diff = sim_median - pub_median[0]
-                    print(f"      {flow_pct}% ({flow_lpm:.1f} L/min): Pub={pub_median[0]:.1f}, Sim={sim_median:.1f}, Diff={diff:+.1f}")
+                    print(f"      {flow_pct}%: Pub={pub_median[0]:.1f}, Sim={sim_median:.1f}, Diff={diff:+.1f}")
 
 
 def compare_sweep_gas_results(sim_csv_path):
