@@ -32,6 +32,17 @@ def serialize_acute_respiratory_distress_syndrome_exacerbation_from_bind(src: Ac
 
 #################################################################
 
+def serialize_acute_anemia_to_bind(src: SEAcuteAnemia, dst: AcuteAnemiaData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    if src.has_reduction_factor():
+        serialize_scalar_0to1_to_bind(src.get_reduction_factor(), dst.ReductionFactor)
+
+def serialize_acute_anemia_from_bind(src: AcuteAnemiaData, dst: SEAcuteAnemia):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_acute_anemia_from_bind not implemented")
+
+#################################################################
+
 def serialize_acute_stress_to_bind(src: SEAcuteStress, dst: AcuteStressData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
     if src.has_severity():

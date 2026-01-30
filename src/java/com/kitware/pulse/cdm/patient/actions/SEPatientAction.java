@@ -48,6 +48,12 @@ public abstract class SEPatientAction extends SEAction
       SEPatientAssessmentRequest.load(c.getAssessment(), dst);
       return dst;
     }
+    case ACUTEANEMIA:
+    {
+      SEAcuteAnemia dst = new SEAcuteAnemia();
+      SEAcuteAnemia.load(c.getAcuteAnemia(), dst);
+      return dst;
+    }
     case ACUTERESPIRATORYDISTRESSSYNDROMEEXACERBATION:
     {
       SEAcuteRespiratoryDistressSyndromeExacerbation dst = new SEAcuteRespiratoryDistressSyndromeExacerbation();
@@ -283,6 +289,11 @@ public abstract class SEPatientAction extends SEAction
     if(c instanceof SEPatientAssessmentRequest)
     {
       dst.setAssessment(SEPatientAssessmentRequest.unload((SEPatientAssessmentRequest)c));
+      return dst.build();
+    }
+    if(c instanceof SEAcuteAnemia)
+    {
+      dst.setAcuteAnemia(SEAcuteAnemia.unload((SEAcuteAnemia)c));
       return dst.build();
     }
     if(c instanceof SEAcuteRespiratoryDistressSyndromeExacerbation)

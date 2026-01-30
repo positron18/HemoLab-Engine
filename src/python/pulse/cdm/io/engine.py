@@ -182,6 +182,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
                 src,
                 any_action.PatientAction.AcuteRespiratoryDistressSyndromeExacerbation)
             return any_action
+        if isinstance(src, SEAcuteAnemia):
+            serialize_acute_anemia_to_bind(src, any_action.PatientAction.AcuteAnemia)
+            return any_action
         if isinstance(src, SEAcuteStress):
             serialize_acute_stress_to_bind(src, any_action.PatientAction.AcuteStress)
             return any_action
