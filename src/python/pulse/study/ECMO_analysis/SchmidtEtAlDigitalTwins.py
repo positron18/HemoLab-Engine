@@ -21,7 +21,8 @@ Protocol from the publication (3 stages, 10 min stabilization between each setti
 2. FiO2ECMO Reduction Trial (Fig E2 - supplementary):
    - FiO2ECMO reduced from 100% → 90% → 80% → 70% → 60% → 50% → 40%
    - ECMO flow and sweep gas at maximum
-   - TODO: Not yet digitized for comparison
+   - Measured at: Right atrium, Pulmonary artery, Peripheral artery
+   - Metrics: PO2, SO2, PCO2
 
 3. Sweep Gas Flow Reduction Trial (Fig 3):
    - Sweep gas lowered: 10 → 8 → 6 → 4 → 2 L/min
@@ -62,7 +63,7 @@ from pulse.cdm.scalars import AreaUnit, FrequencyUnit, LengthUnit, MassUnit, Mas
 # ================================================================================================
 # STEP SELECTION - Set these to True/False to run individual steps
 # ================================================================================================
-RUN_STEP_1_CREATE_STATES = True    # Create patient states with ARDS and ECMO
+RUN_STEP_1_CREATE_STATES = False    # Create patient states with ARDS and ECMO
 RUN_STEP_2_RUN_PROTOCOLS = True    # Run pump flow and sweep gas protocols
 RUN_STEP_3_COMPARE_RESULTS = True  # Compare results with digitized data
 
@@ -80,6 +81,7 @@ SCRIPT_DIR = Path(__file__).parent
 PATIENT_DATA_FILE = SCRIPT_DIR / "ShmidtEtAl_CombinedTables.csv"
 DIGITIZED_PUMP_FLOW_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedPumpFlow.csv"
 DIGITIZED_SWEEP_GAS_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedSweepGasFlow.csv"
+DIGITIZED_FIO2_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedFiO2.csv"
 
 # ARDS Settings
 # The publication doesn't specify exact ARDS severity, so we tune this to match
@@ -877,6 +879,120 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     return results
 
 
+def run_fio2_protocol(patient, state_file, data_requests, idx):
+    """
+    Run the FiO2ECMO reduction protocol for a single patient.
+    Varies FiO2ECMO from 100% down to 40% while maintaining blood flow and sweep gas at maximum.
+
+    Args:
+        patient: Dict with patient parameters (includes ecmo_flow_lpm as baseline)
+        state_file: Path to the patient's stabilized state
+        data_requests: List of data requests
+        idx: Data request index mapping
+
+    Returns:
+        dict: Results at each FiO2 level
+    """
+    patient_id = patient['id']
+    baseline_flow = patient['ecmo_flow_lpm']  # Use patient's individual baseline flow
+
+    print(f"\n=== Running FiO2 Protocol for Patient {patient_id} ===")
+    print(f"  ECMO blood flow held at patient baseline: {baseline_flow:.1f} L/min")
+    print(f"  Sweep gas flow held at maximum: {SWEEP_GAS_MAX:.0f} L/min")
+    print(f"  Protocol: FiO2ECMO step down from 100% to 40%")
+
+    if not os.path.exists(state_file):
+        print(f"  ERROR: State file not found: {state_file}")
+        return None
+
+    # Initialize engine
+    pulse = PulseEngine()
+    log_file = os.path.join(OUTPUT_DIR, f"Patient{patient_id}_FiO2Protocol.log")
+    pulse.set_log_filename(log_file)
+    pulse.log_to_console(False)
+
+    # Setup data request manager
+    data_req_mgr = SEDataRequestManager(data_requests)
+    csv_file = os.path.join(RESULTS_DIR, f"Patient{patient_id}_FiO2Protocol.csv")
+    data_req_mgr.set_results_filename(csv_file)
+
+    # Load state
+    if not pulse.serialize_from_file(state_file, data_req_mgr):
+        print(f"  ERROR: Failed to load state for Patient {patient_id}")
+        return None
+
+    # Configure ECMO for protocol
+    # Per Schmidt et al.: ECMO flow and sweep gas at maximum during FiO2 reduction study
+    ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
+    ecmo_settings = ecmo_config.get_settings()
+    ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
+    ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
+    ecmo_settings.get_pump_flow().set_value(baseline_flow, VolumePerTimeUnit.L_Per_min)
+    ecmo_settings.get_sweep_gas_flow().set_value(SWEEP_GAS_MAX, VolumePerTimeUnit.L_Per_min)
+    ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
+        ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
+    ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
+        ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
+    ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
+
+    # Explicitly set baseline FiO2ECMO to 100% before starting protocol
+    print(f"\n  Setting baseline FiO2ECMO to 100%...")
+    ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)
+    pulse.process_action(ecmo_config)
+
+    # Brief stabilization at baseline
+    pulse.advance_time_s(STABILIZATION_TIME_PER_SETTING_S)
+    baseline_data = pulse.pull_data()
+    print(f"  Stabilized at baseline FiO2ECMO = 100%")
+
+    results = {
+        'patient_id': patient_id,
+        'fio2_levels': [],
+        'right_atrium': {'PO2': [], 'SO2': [], 'PCO2': []},
+        'pulmonary_artery': {'PO2': [], 'SO2': [], 'PCO2': []},
+        'peripheral_artery': {'PO2': [], 'SO2': [], 'PCO2': []},
+    }
+
+    # Run through FiO2 levels (100%, 90%, 80%, 70%, 60%, 50%, 40%)
+    print(f"\n  Starting FiO2ECMO step-down protocol...")
+    for fio2 in FIO2_ECMO_LEVELS:
+        fio2_pct = int(fio2 * 100)
+        print(f"\n  Setting FiO2ECMO to {fio2_pct}%...")
+
+        ecmo_settings.get_fraction_of_inspired_oxygen().set_value(fio2)
+        pulse.process_action(ecmo_config)
+
+        # Let stabilize (10 min per Schmidt et al. protocol)
+        pulse.advance_time_s(STABILIZATION_TIME_PER_SETTING_S)
+
+        # Record results
+        data = pulse.pull_data()
+
+        results['fio2_levels'].append(fio2_pct)
+
+        # Right Atrium
+        results['right_atrium']['PO2'].append(data[idx['RA_PO2']])
+        results['right_atrium']['SO2'].append(data[idx['RA_SO2']] * 100)  # Convert to %
+        results['right_atrium']['PCO2'].append(data[idx['RA_PCO2']])
+
+        # Pulmonary Artery
+        results['pulmonary_artery']['PO2'].append(data[idx['PA_PO2']])
+        results['pulmonary_artery']['SO2'].append(data[idx['PA_SO2']] * 100)
+        results['pulmonary_artery']['PCO2'].append(data[idx['PA_PCO2']])
+
+        # Peripheral Artery
+        results['peripheral_artery']['PO2'].append(data[idx['Art_PO2']])
+        results['peripheral_artery']['SO2'].append(data[idx['Art_SO2']] * 100)
+        results['peripheral_artery']['PCO2'].append(data[idx['Art_PCO2']])
+
+        print(f"    RA:  PO2={data[idx['RA_PO2']]:.1f} mmHg, SO2={data[idx['RA_SO2']]*100:.1f}%, PCO2={data[idx['RA_PCO2']]:.1f} mmHg")
+        print(f"    PA:  PO2={data[idx['PA_PO2']]:.1f} mmHg, SO2={data[idx['PA_SO2']]*100:.1f}%, PCO2={data[idx['PA_PCO2']]:.1f} mmHg")
+        print(f"    Art: PO2={data[idx['Art_PO2']]:.1f} mmHg, SO2={data[idx['Art_SO2']]*100:.1f}%, PCO2={data[idx['Art_PCO2']]:.1f} mmHg")
+
+    pulse.clear()
+    return results
+
+
 def step_1_create_patient_states():
     """
     Step 1: Create stabilized patient states with ARDS and ECMO.
@@ -1176,7 +1292,7 @@ def save_comparison_table(comparisons):
 
 def step_2_run_protocols():
     """
-    Step 2: Run pump flow and sweep gas protocols for all patients.
+    Step 2: Run pump flow, sweep gas, and FiO2 protocols for all patients.
     """
     print("\n" + "=" * 70)
     print("STEP 2: RUN PROTOCOLS")
@@ -1187,7 +1303,7 @@ def step_2_run_protocols():
     # Load patient data
     patients = load_patient_data()
     if not patients:
-        return None, None
+        return None, None, None
 
     # Setup data requests
     data_requests, idx = setup_data_requests()
@@ -1195,6 +1311,7 @@ def step_2_run_protocols():
     # Collect results
     pump_flow_results = []
     sweep_gas_results = []
+    fio2_results = []
 
     for patient in patients:
         patient_id = patient['id']
@@ -1214,6 +1331,11 @@ def step_2_run_protocols():
         if sg_result:
             sweep_gas_results.append(sg_result)
 
+        # Run FiO2 protocol
+        fio2_result = run_fio2_protocol(patient, state_file, data_requests, idx)
+        if fio2_result:
+            fio2_results.append(fio2_result)
+
     # Save combined results to CSV
     if pump_flow_results:
         save_pump_flow_results(pump_flow_results)
@@ -1221,7 +1343,10 @@ def step_2_run_protocols():
     if sweep_gas_results:
         save_sweep_gas_results(sweep_gas_results)
 
-    return pump_flow_results, sweep_gas_results
+    if fio2_results:
+        save_fio2_results(fio2_results)
+
+    return pump_flow_results, sweep_gas_results, fio2_results
 
 
 def save_pump_flow_results(results):
@@ -1294,6 +1419,49 @@ def save_sweep_gas_results(results):
         writer.writerows(rows)
 
 
+def save_fio2_results(results):
+    """
+    Save FiO2 protocol results to CSV.
+    """
+    csv_path = os.path.join(RESULTS_DIR, "SchmidtEtAl_FiO2Results.csv")
+    print(f"  Saving FiO2 results to: {csv_path}")
+
+    # Create header (matches digitized CSV format for easy comparison)
+    header = ['Patient', 'FiO2 (%)', 'Location',
+              'PO2 (mmHg)', 'SO2 (%)', 'PCO2 (mmHg)']
+
+    rows = []
+    for result in results:
+        patient_id = result['patient_id']
+        for i, fio2 in enumerate(result['fio2_levels']):
+            # Right Atrium
+            rows.append([
+                patient_id, fio2, 'Right Atrium',
+                result['right_atrium']['PO2'][i],
+                result['right_atrium']['SO2'][i],
+                result['right_atrium']['PCO2'][i]
+            ])
+            # Pulmonary Artery
+            rows.append([
+                patient_id, fio2, 'Pulmonary Artery',
+                result['pulmonary_artery']['PO2'][i],
+                result['pulmonary_artery']['SO2'][i],
+                result['pulmonary_artery']['PCO2'][i]
+            ])
+            # Peripheral Artery
+            rows.append([
+                patient_id, fio2, 'Peripheral Artery',
+                result['peripheral_artery']['PO2'][i],
+                result['peripheral_artery']['SO2'][i],
+                result['peripheral_artery']['PCO2'][i]
+            ])
+
+    with open(csv_path, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
 def step_3_compare_results():
     """
     Step 3: Compare simulated results with digitized publication data.
@@ -1305,12 +1473,14 @@ def step_3_compare_results():
     # Load simulated results
     pump_flow_csv = os.path.join(RESULTS_DIR, "SchmidtEtAl_PumpFlowResults.csv")
     sweep_gas_csv = os.path.join(RESULTS_DIR, "SchmidtEtAl_SweepGasFlowResults.csv")
+    fio2_csv = os.path.join(RESULTS_DIR, "SchmidtEtAl_FiO2Results.csv")
 
     # Check if simulation results exist
     has_pump_flow = os.path.exists(pump_flow_csv)
     has_sweep_gas = os.path.exists(sweep_gas_csv)
+    has_fio2 = os.path.exists(fio2_csv)
 
-    if not has_pump_flow and not has_sweep_gas:
+    if not has_pump_flow and not has_sweep_gas and not has_fio2:
         print("  ERROR: No simulation results found. Run Step 2 first.")
         return
 
@@ -1321,6 +1491,10 @@ def step_3_compare_results():
     # Compare sweep gas results
     if has_sweep_gas:
         compare_sweep_gas_results(sweep_gas_csv)
+
+    # Compare FiO2 results
+    if has_fio2:
+        compare_fio2_results(fio2_csv)
 
 
 def compare_pump_flow_results(sim_csv_path):
@@ -1553,6 +1727,135 @@ def compare_sweep_gas_results(sim_csv_path):
                 print(f"    {sweep:.0f} L/min: Pub={pub_median[0]:.1f}, Sim={sim_median:.1f}, Diff={diff:+.1f}")
 
 
+def compare_fio2_results(sim_csv_path):
+    """
+    Compare simulated FiO2 results with digitized publication data.
+    Layout: 3x3 grid with rows=metrics (PO2, SO2, PCO2), columns=locations
+    X-axis: FiO2ECMO percentage (decreasing from left to right)
+    """
+    print("\n=== Comparing FiO2 Results ===")
+
+    # Load simulated data
+    sim_df = pd.read_csv(sim_csv_path)
+
+    # Load digitized data
+    if not DIGITIZED_FIO2_FILE.exists():
+        print(f"  WARNING: Digitized FiO2 data not found: {DIGITIZED_FIO2_FILE}")
+        return
+
+    dig_df = pd.read_csv(DIGITIZED_FIO2_FILE)
+
+    # Create comparison plots - rows=metrics, columns=locations
+    fig, axes = plt.subplots(3, 3, figsize=(12, 10))
+    fig.suptitle('FiO₂ECMO Study: Simulation vs Schmidt et al. Data (Fig. E2)', fontsize=14, fontweight='bold')
+
+    locations = ['Right Atrium', 'Pulmonary Artery', 'Peripheral Artery']
+    metrics = ['PO2', 'SO2', 'PCO2']
+    metric_labels = {'PO2': 'PO₂ (mmHg)', 'SO2': 'SO₂ (%)', 'PCO2': 'PCO₂ (mmHg)'}
+
+    # FiO2 levels as percentages (100, 90, 80, 70, 60, 50, 40)
+    fio2_percentages = [int(f * 100) for f in FIO2_ECMO_LEVELS]
+
+    for row, metric in enumerate(metrics):
+        for col, location in enumerate(locations):
+            ax = axes[row, col]
+
+            # Get digitized data for this location/metric
+            dig_loc = dig_df[dig_df['Location'] == location].sort_values('FiO2 (%)', ascending=False)
+
+            # Box plot statistics from digitized data
+            positions_pct = dig_loc['FiO2 (%)'].values
+            unit = 'mmHg' if metric != 'SO2' else '%'
+
+            q1 = dig_loc[f'{metric} Q1 ({unit})'].values
+            median = dig_loc[f'{metric} Median ({unit})'].values
+            q3 = dig_loc[f'{metric} Q3 ({unit})'].values
+            min_val = dig_loc[f'{metric} Min ({unit})'].values
+            max_val = dig_loc[f'{metric} Max ({unit})'].values
+
+            # Create box plots from digitized statistics (gray boxes)
+            for k, pos_pct in enumerate(positions_pct):
+                bp_data = [[min_val[k], q1[k], median[k], q3[k], max_val[k]]]
+                bp = ax.boxplot(bp_data, positions=[pos_pct], widths=5,
+                               patch_artist=True, whis=[0, 100])
+                bp['boxes'][0].set_facecolor('lightgray')
+                bp['boxes'][0].set_edgecolor('gray')
+                bp['medians'][0].set_color('black')
+                bp['whiskers'][0].set_color('gray')
+                bp['whiskers'][1].set_color('gray')
+                bp['caps'][0].set_color('gray')
+                bp['caps'][1].set_color('gray')
+
+            # Get simulated data for this location/metric
+            sim_loc = sim_df[sim_df['Location'] == location]
+
+            # Calculate statistics per FiO2 percentage
+            sim_positions = []
+            sim_medians = []
+            sim_q1 = []
+            sim_q3 = []
+
+            for fio2_pct in fio2_percentages:
+                fio2_data = sim_loc[sim_loc['FiO2 (%)'] == fio2_pct]
+                if len(fio2_data) > 0:
+                    col_name = f'{metric} ({"mmHg" if metric != "SO2" else "%"})'
+                    values = fio2_data[col_name].values
+                    sim_positions.append(fio2_pct)
+                    sim_medians.append(np.median(values))
+                    sim_q1.append(np.percentile(values, 25))
+                    sim_q3.append(np.percentile(values, 75))
+
+            # Plot simulated results (red line with dots and IQR band)
+            if sim_positions:
+                ax.plot(sim_positions, sim_medians, 'r-o', markersize=6, linewidth=1.5, label='Simulation')
+                ax.fill_between(sim_positions, sim_q1, sim_q3, alpha=0.2, color='red')
+
+            # Set x-axis limits and ticks (decreasing from left to right)
+            ax.set_xlim(110, 30)
+            ax.set_xticks(fio2_percentages)
+            ax.set_xticklabels([f'{p}%' for p in fio2_percentages])
+
+            # Labels
+            if row == 2:
+                ax.set_xlabel('FiO₂ECMO (%)')
+            if col == 0:
+                ax.set_ylabel(metric_labels[metric])
+            if row == 0:
+                ax.set_title(location, fontsize=11)
+
+            ax.grid(True, alpha=0.3)
+
+            # Legend only in top-left
+            if row == 0 and col == 0:
+                ax.legend(loc='best', fontsize=9)
+
+    plt.tight_layout()
+    output_path = os.path.join(RESULTS_DIR, "FiO2Comparison.png")
+    plt.savefig(output_path, dpi=300, bbox_inches='tight')
+    print(f"  Saved comparison plot: {output_path}")
+
+    # Print numerical comparison
+    print("\n  Numerical Comparison (Simulation Median vs Publication Median):")
+    for location in locations:
+        print(f"\n  {location}:")
+        for metric in metrics:
+            dig_loc = dig_df[dig_df['Location'] == location].sort_values('FiO2 (%)', ascending=False)
+            sim_loc = sim_df[sim_df['Location'] == location]
+
+            unit = 'mmHg' if metric != 'SO2' else '%'
+            col_name = f'{metric} ({unit})'
+
+            print(f"    {metric}:")
+            for fio2_pct in fio2_percentages:
+                pub_median = dig_loc[dig_loc['FiO2 (%)'] == fio2_pct][f'{metric} Median ({unit})'].values
+                sim_data = sim_loc[sim_loc['FiO2 (%)'] == fio2_pct][col_name].values
+
+                if len(pub_median) > 0 and len(sim_data) > 0:
+                    sim_median = np.median(sim_data)
+                    diff = sim_median - pub_median[0]
+                    print(f"      {fio2_pct}%: Pub={pub_median[0]:.1f}, Sim={sim_median:.1f}, Diff={diff:+.1f}")
+
+
 def main():
     """
     Main entry point for the Schmidt et al. Digital Twins analysis.
@@ -1567,7 +1870,7 @@ def main():
     if RUN_STEP_1_CREATE_STATES:
         print("  1. Create patient states with ARDS and ECMO")
     if RUN_STEP_2_RUN_PROTOCOLS:
-        print("  2. Run pump flow and sweep gas protocols")
+        print("  2. Run pump flow, sweep gas, and FiO2 protocols")
     if RUN_STEP_3_COMPARE_RESULTS:
         print("  3. Compare results with publication data")
 
