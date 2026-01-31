@@ -994,14 +994,9 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::ApplyAnemia(double reductionFactor)
   {
-    // Maximum 30% reduction
-    if (reductionFactor > 0.3)
-    {
-      Error("Cannot remove more than 30% of hemoglobin in anemia in the Pulse Engine. Setting value to 30% and continuing.");
-      reductionFactor = 0.3;
-    }
     // Empirical resistance modification
     double viscousModifier = 1.0 - (0.15 * reductionFactor);
+    viscousModifier = LIMIT(viscousModifier, 0.9, 1.0);
 
     std::vector<SESubstance*> hemoglobinSubs;
     hemoglobinSubs.push_back(&m_data.GetSubstances().GetHb());
