@@ -93,13 +93,11 @@ USE_PUBLICATION_O2_FORMULAS = True
 # The publication doesn't specify exact ARDS severity, so we tune this to match
 # clinical observations (PaO2/FiO2 ratio indicates severe ARDS)
 ARDS_SEVERITY_DEFAULT = 0.9  # Starting severity, may need tuning per patient
-# Pulmonary shunt fraction increases in severe ARDS due to atelectasis and consolidation
-PULMONARY_SHUNT_SEVERITY = 1.0  # Increased intrapulmonary shunting
 
 # ECMO Membrane Settings (based on Martine Hexamer and typical oxygenator specs)
 # Diffusing capacity source = Martine Hexamer
 ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.7  # mL/min/mmHg
-ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
+ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 15.0  # mL/min/mmHg
 ECMO_SUPPLY_PRESSURE = 0.0  # mmHg
 
 # Cannulation locations for VV-ECMO (femoral-jugular / femoral-subclavian in paper: drain IVC, return RA)
@@ -210,6 +208,7 @@ def setup_data_requests():
         SEDataRequest.create_physiology_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_physiology_request("TotalPulmonaryVentilation", unit=VolumePerTimeUnit.L_Per_min),  # Minute ventilation
         SEDataRequest.create_physiology_request("TotalRespiratoryModelCompliance", unit=VolumePerPressureUnit.mL_Per_cmH2O),
+        SEDataRequest.create_physiology_request("PhysiologicShuntFraction"),  # Qs/Qt
 
         # ===== Mechanical Ventilator Outputs =====
         SEDataRequest.create_mechanical_ventilator_request("TidalVolume", unit=VolumeUnit.mL),
@@ -261,17 +260,18 @@ def setup_data_requests():
         'ETCO2': 33,      # End-Tidal CO2 (mmHg) - physiology
         'MinuteVent': 34, # Minute Ventilation (L/min) - physiology
         'RespCompliance': 35,  # Respiratory Compliance (mL/cmH2O)
+        'ShuntFraction': 36,  # Physiologic Shunt Fraction (Qs/Qt)
         # Mechanical Ventilator outputs
-        'MV_VT': 36,      # Ventilator Tidal Volume (mL)
-        'MV_RR': 37,      # Ventilator Respiration Rate (/min)
-        'MV_PEEP': 38,    # Ventilator Extrinsic PEEP (cmH2O)
-        'MV_TotalPEEP': 39,  # Ventilator Total PEEP (cmH2O)
-        'MV_PIP': 40,     # Ventilator Peak Inspiratory Pressure (cmH2O)
-        'MV_Pplat': 41,   # Ventilator Plateau Pressure (cmH2O)
-        'MV_MeanPaw': 42, # Ventilator Mean Airway Pressure (cmH2O)
-        'MV_IE': 43,      # Ventilator I:E Ratio
-        'MV_MinuteVent': 44,  # Ventilator Minute Ventilation (L/min)
-        'MV_ETCO2': 45,   # Ventilator End-Tidal CO2 (mmHg)
+        'MV_VT': 37,      # Ventilator Tidal Volume (mL)
+        'MV_RR': 38,      # Ventilator Respiration Rate (/min)
+        'MV_PEEP': 39,    # Ventilator Extrinsic PEEP (cmH2O)
+        'MV_TotalPEEP': 40,  # Ventilator Total PEEP (cmH2O)
+        'MV_PIP': 41,     # Ventilator Peak Inspiratory Pressure (cmH2O)
+        'MV_Pplat': 42,   # Ventilator Plateau Pressure (cmH2O)
+        'MV_MeanPaw': 43, # Ventilator Mean Airway Pressure (cmH2O)
+        'MV_IE': 44,      # Ventilator I:E Ratio
+        'MV_MinuteVent': 45,  # Ventilator Minute Ventilation (L/min)
+        'MV_ETCO2': 46,   # Ventilator End-Tidal CO2 (mmHg)
     }
 
     return data_requests, data_request_indexes
@@ -474,9 +474,34 @@ def create_patient_state(patient, data_requests, idx):
     pulse.process_action(ards)
 
     # Apply increased pulmonary shunting (common in severe ARDS)
-    print(f"  Applying pulmonary shunt: Severity={PULMONARY_SHUNT_SEVERITY:.2f}")
+    # Compute physiologic shunt fraction (Qs/Qt) from patient O2 content data
+    fio2_fraction = patient['fio2_pct'] / 100.0  # Convert % to fraction
+    hb = patient['hb_gdl']
+    cao2 = patient['cao2_mlo2dl']  # Arterial O2 content
+    cvo2 = patient['cao2pa_mlo2dl']  # Pulmonary artery O2 content (mixed venous)
+    paco2 = 33.0  # mmHg, assumed if not provided
+
+    # Estimate alveolar PO2: PAO2 = FiO2 * (Patm - PH2O) - PaCO2/RQ
+    pao2 = fio2_fraction * (760 - 47) - paco2 / 0.8
+
+    # Compute ideal end-capillary O2 content (assuming 100% saturation)
+    # CcO2 = 1.34 * Hb * SaO2 + 0.0031 * PO2, with SaO2 = 1.0
+    cco2 = 1.34 * hb + 0.0031 * pao2
+
+    # Compute shunt fraction: Qs/Qt = (CcO2 - CaO2) / (CcO2 - CvO2)
+    denominator = cco2 - cvo2
+    if abs(denominator) < 0.01:  # CaO2PA ≈ CcO2, treat as Qs/Qt ≈ 1
+        shunt_fraction = 1.0
+    else:
+        shunt_fraction = (cco2 - cao2) / denominator
+        # Clamp to [0, 1]
+        shunt_fraction = max(0.0, min(1.0, shunt_fraction))
+
+    # Severity = shunt_fraction
+    shunt_severity = shunt_fraction
+    print(f"  Applying pulmonary shunt: Qs/Qt={shunt_fraction:.2f}, Severity={shunt_severity:.2f}")
     shunt = SEPulmonaryShuntExacerbation()
-    shunt.get_severity().set_value(PULMONARY_SHUNT_SEVERITY)
+    shunt.get_severity().set_value(shunt_severity)
     pulse.process_action(shunt)
 
     # Set respiratory compliance based on patient's ventilator data
@@ -569,6 +594,7 @@ def create_patient_state(patient, data_requests, idx):
     final_etco2 = results[idx['ETCO2']]  # End-tidal CO2 (mmHg)
     final_minute_vent = results[idx['MinuteVent']]  # Minute ventilation (L/min)
     final_resp_compliance = results[idx['RespCompliance']]  # Respiratory compliance (mL/cmH2O)
+    final_shunt_fraction = results[idx['ShuntFraction']]  # Physiologic shunt fraction (Qs/Qt)
 
     # Mechanical Ventilator outputs
     mv_vt = results[idx['MV_VT']]          # Ventilator VT (mL)
@@ -620,6 +646,8 @@ def create_patient_state(patient, data_requests, idx):
             'FiO2 (%)': patient['fio2_pct'],
             # Calculated respiratory compliance: C = VT / (Pplat - PEEP)
             'Resp Compliance (mL/cmH2O)': target_compliance,
+            # Calculated shunt fraction (Qs/Qt) from O2 content data
+            'Shunt Fraction': shunt_fraction,
             # ECMO settings from patient data
             'ECMO Flow (L/min)': patient['ecmo_flow_lpm'],
             # Measured outcomes to compare
@@ -657,6 +685,7 @@ def create_patient_state(patient, data_requests, idx):
             'ETCO2 (mmHg)': final_etco2,
             'Minute Ventilation (L/min)': final_minute_vent,
             'Resp Compliance (mL/cmH2O)': final_resp_compliance,
+            'Shunt Fraction': final_shunt_fraction,
             # Mechanical Ventilator outputs
             'MV VT (mL)': mv_vt,
             'MV RR (/min)': mv_rr,
@@ -1283,7 +1312,9 @@ def save_comparison_table(comparisons):
         'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)',
         'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)',
         # Respiratory compliance (calculated from VT, Pplat, PEEP)
-        'Target Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)',
+        'Target (Calc) Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)',
+        # Shunt fraction (calculated from O2 content data)
+        'Target (Calc) Shunt Fraction', 'Simulated Shunt Fraction', 'Shunt Fraction Error (%)',
         # Physiological comparisons (Target vs Simulated)
         'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)',
         'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)',
@@ -1305,6 +1336,7 @@ def save_comparison_table(comparisons):
         peep_error = calc_error(target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'])
         pplat_error = calc_error(target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'])
         compliance_error = calc_error(target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'])
+        shunt_error = calc_error(target['Shunt Fraction'], sim['Shunt Fraction'])
 
         # Calculate errors for physiological values
         sao2_error = calc_error(target['SaO2 (%)'], sim['SaO2 (%)'])
@@ -1322,8 +1354,10 @@ def save_comparison_table(comparisons):
             target['RR (/min)'], sim['MV RR (/min)'], rr_error,
             target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'], peep_error,
             target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'], pplat_error,
-            # Respiratory compliance
+            # Respiratory compliance (calculated)
             target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'], compliance_error,
+            # Shunt fraction (calculated)
+            target['Shunt Fraction'], sim['Shunt Fraction'], shunt_error,
             # Physiological comparisons
             target['SaO2 (%)'], sim['SaO2 (%)'], sao2_error,
             target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)'], ci_error,
@@ -1368,7 +1402,8 @@ def create_comparison_table_image(csv_path):
         ('RR', '/min', 'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)'),
         ('PEEP', 'cmH2O', 'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)'),
         ('Pplat', 'cmH2O', 'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)'),
-        ('Compl', 'mL/cmH2O', 'Target Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)'),
+        ('Compl (Calc)', 'mL/cmH2O', 'Target (Calc) Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)'),
+        ('Qs/Qt (Calc)', '%', 'Target (Calc) Shunt Fraction', 'Simulated Shunt Fraction', 'Shunt Fraction Error (%)'),
         ('SaO2', '%', 'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)'),
         ('CI', 'L/min/m2', 'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)'),
         ('Hb', 'g/dL', 'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)'),
@@ -1400,28 +1435,25 @@ def create_comparison_table_image(csv_path):
     n_metrics = len(metrics)
     n_cols = 1 + n_metrics * 3  # Patient column + 3 columns per metric
 
-    # Build three header rows
-    # Row 1: Metric names (centered over their 3 columns)
+    # Build two header rows
+    # Row 1: Combined metric name and units (centered in middle cell of 3-column group)
     header_row1 = ['']
-    for name, _, _, _, _ in metrics:
-        header_row1.extend([name, '', ''])
+    for name, unit, _, _, _ in metrics:
+        if unit:
+            header_row1.extend(['', f'{name} ({unit})', ''])
+        else:
+            header_row1.extend(['', name, ''])
 
-    # Row 2: Units (centered over their 3 columns)
-    header_row2 = ['']
-    for _, unit, _, _, _ in metrics:
-        header_row2.extend([f'({unit})', '', ''])
-
-    # Row 3: Column types
-    header_row3 = ['Patient']
+    # Row 2: Column types
+    header_row2 = ['Patient']
     for _ in metrics:
-        header_row3.extend(['Tgt', 'Sim', 'Err%'])
+        header_row2.extend(['Tgt', 'Sim', 'Err%'])
 
     # Build data rows
-    cell_text = [header_row1, header_row2, header_row3]
+    cell_text = [header_row1, header_row2]
     cell_colors = [
         [color_header] * n_cols,  # Header row 1
         [color_header] * n_cols,  # Header row 2
-        [color_header] * n_cols,  # Header row 3
     ]
 
     for _, row in df.iterrows():
@@ -1429,10 +1461,17 @@ def create_comparison_table_image(csv_path):
         data_row = [f'P{patient_id}']
         color_row = ['white']
 
-        for _, _, target_col, sim_col, error_col in metrics:
+        for name, _, target_col, sim_col, error_col in metrics:
             target_val = row[target_col]
             sim_val = row[sim_col]
             error_val = row[error_col] if error_col in row.index else None
+
+            # Convert shunt fraction to percentage for display
+            if 'Qs/Qt' in name:
+                if pd.notna(target_val):
+                    target_val = target_val * 100
+                if pd.notna(sim_val):
+                    sim_val = sim_val * 100
 
             # Format values
             data_row.append(f'{target_val:.1f}' if pd.notna(target_val) else '-')
@@ -1449,7 +1488,7 @@ def create_comparison_table_image(csv_path):
 
     # Calculate figure size
     fig_width = 1 + n_metrics * 2.0
-    fig_height = 2.0 + (n_patients + 3) * 0.3
+    fig_height = 2.0 + (n_patients + 2) * 0.3
 
     fig, ax = plt.subplots(figsize=(fig_width, fig_height))
     ax.axis('off')
@@ -1467,13 +1506,24 @@ def create_comparison_table_image(csv_path):
     table.set_fontsize(7)
     table.scale(1.0, 1.3)
 
-    # Make header rows bold (rows 0, 1, 2)
-    for i in range(3):
+    # Make header rows bold (rows 0, 1)
+    for i in range(2):
         for j in range(n_cols):
             table[(i, j)].set_text_props(fontweight='bold')
 
-    # Make patient column bold (data rows start at row 3)
-    for i in range(3, len(cell_text)):
+    # Merge cells in row 0 for each metric (span 3 columns)
+    # Remove borders between merged cells and hide empty cell text
+    for m in range(n_metrics):
+        col_start = 1 + m * 3  # First column of this metric's triplet
+        # Keep the first cell, hide borders on right side
+        table[(0, col_start)].visible_edges = 'BLT'
+        # Middle cell - hide left and right borders
+        table[(0, col_start + 1)].visible_edges = 'BT'
+        # Last cell - hide left border
+        table[(0, col_start + 2)].visible_edges = 'BTR'
+
+    # Make patient column bold (data rows start at row 2)
+    for i in range(2, len(cell_text)):
         table[(i, 0)].set_text_props(fontweight='bold')
 
     # Title
