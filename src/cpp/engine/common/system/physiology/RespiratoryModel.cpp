@@ -5220,7 +5220,7 @@ namespace pulse
           severity = m_data.GetConditions().GetPulmonaryShunt().GetSeverity().GetValue();
         }
 
-        double scalingFactor = severity;
+        double scalingFactor = severity * 2.0; //Scale 0 to 2 to directly set the shunt fraction from 0 to 100%
         damageScalingFactor = MAX(damageScalingFactor, scalingFactor);
       }
 
@@ -5245,9 +5245,9 @@ namespace pulse
         veinsFlow_mL_Per_s -= flowChange__mL_Per_s;
         shuntFlow_mL_Per_s += flowChange__mL_Per_s;
 
-        arteriesFlow_mL_Per_s = LIMIT(arteriesFlow_mL_Per_s, 0.0, 2000.0);
-        veinsFlow_mL_Per_s = LIMIT(veinsFlow_mL_Per_s, 0.0, 2000.0);
-        shuntFlow_mL_Per_s = LIMIT(shuntFlow_mL_Per_s, 0.0, 2000.0);
+        arteriesFlow_mL_Per_s = LIMIT(arteriesFlow_mL_Per_s, 0.1, 2000.0);
+        veinsFlow_mL_Per_s = LIMIT(veinsFlow_mL_Per_s, 0.1, 2000.0);
+        shuntFlow_mL_Per_s = LIMIT(shuntFlow_mL_Per_s, 0.1, 2000.0);
 
         shuntLink->GetFlow().SetReadOnly(false);
         arteriesLink->GetFlow().SetReadOnly(false);
