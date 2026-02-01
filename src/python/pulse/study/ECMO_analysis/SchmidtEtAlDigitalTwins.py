@@ -36,6 +36,7 @@ Steps:
 """
 
 import csv
+import multiprocessing
 import os
 import pandas as pd
 import numpy as np
@@ -47,7 +48,7 @@ from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntil
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
     SEAcuteRespiratoryDistressSyndromeExacerbation, SERespiratoryMechanicsConfiguration, \
-    SEAcuteAnemia
+    SEAcuteAnemia, SEPulmonaryShuntExacerbation
 from pulse.cdm.physiology import eLungCompartment
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
 from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
@@ -63,7 +64,7 @@ from pulse.cdm.scalars import AreaUnit, FrequencyUnit, LengthUnit, MassUnit, Mas
 # ================================================================================================
 # STEP SELECTION - Set these to True/False to run individual steps
 # ================================================================================================
-RUN_STEP_1_CREATE_STATES = False    # Create patient states with ARDS and ECMO
+RUN_STEP_1_CREATE_STATES = True    # Create patient states with ARDS and ECMO
 RUN_STEP_2_RUN_PROTOCOLS = True    # Run pump flow and sweep gas protocols
 RUN_STEP_3_COMPARE_RESULTS = True  # Compare results with digitized data
 
@@ -83,10 +84,17 @@ DIGITIZED_PUMP_FLOW_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedPumpFlow.csv"
 DIGITIZED_SWEEP_GAS_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedSweepGasFlow.csv"
 DIGITIZED_FIO2_FILE = SCRIPT_DIR / "ShmidtEtAl_DigitizedFiO2.csv"
 
+# Oxygen content calculation method
+# When True: Use publication formulas: CaO2 = 1.36*Hb*SaO2 + 0.0031*PaO2, DO2 = CO*CaO2*10
+# When False: Use Pulse engine's direct ArterialOxygenContent and OxygenDelivery outputs
+USE_PUBLICATION_O2_FORMULAS = True
+
 # ARDS Settings
 # The publication doesn't specify exact ARDS severity, so we tune this to match
 # clinical observations (PaO2/FiO2 ratio indicates severe ARDS)
 ARDS_SEVERITY_DEFAULT = 0.9  # Starting severity, may need tuning per patient
+# Pulmonary shunt fraction increases in severe ARDS due to atelectasis and consolidation
+PULMONARY_SHUNT_SEVERITY = 1.0  # Increased intrapulmonary shunting
 
 # ECMO Membrane Settings (based on Martine Hexamer and typical oxygenator specs)
 # Diffusing capacity source = Martine Hexamer
@@ -94,9 +102,9 @@ ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.7  # mL/min/mmHg
 ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 25.0  # mL/min/mmHg
 ECMO_SUPPLY_PRESSURE = 0.0  # mmHg
 
-# Cannulation locations for VV-ECMO (femoral-jugular / femoral-subclavian in paper: drain RA, return SVC)
-ECMO_INLET_LOCATION  = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
-ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.SuperiorVenaCava
+# Cannulation locations for VV-ECMO (femoral-jugular / femoral-subclavian in paper: drain IVC, return RA)
+ECMO_INLET_LOCATION  = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InferiorVenaCava
+ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
 
 # Ventilator I:E ratio for calculating inspiratory period and flow
 VENTILATOR_IE_RATIO = 2.0  # I:E ratio of 1:2 (typical for ARDS lung-protective ventilation)
@@ -465,6 +473,12 @@ def create_patient_state(patient, data_requests, idx):
     ards.get_severity(eLungCompartment.RightLung).set_value(ards_severity)
     pulse.process_action(ards)
 
+    # Apply increased pulmonary shunting (common in severe ARDS)
+    print(f"  Applying pulmonary shunt: Severity={PULMONARY_SHUNT_SEVERITY:.2f}")
+    shunt = SEPulmonaryShuntExacerbation()
+    shunt.get_severity().set_value(PULMONARY_SHUNT_SEVERITY)
+    pulse.process_action(shunt)
+
     # Set respiratory compliance based on patient's ventilator data
     # Static Compliance = VT / (Pplat - PEEP)
     driving_pressure = patient['pplat_cmh2o'] - patient['peep_cmh2o']
@@ -524,16 +538,29 @@ def create_patient_state(patient, data_requests, idx):
     final_svo2 = results[idx['RA_SO2']] * 100  # Mixed venous O2 sat
 
     # Blood Chemistry
-    # Note: ArterialOxygenContent and MixedVenousOxygenContent are stored as unitless fractions in Pulse
-    # (multiplied by 0.01 internally), so we multiply by 100 to get mL O2/dL
-    final_cao2 = results[idx['CaO2']] * 100  # Arterial O2 content (mL O2/dL)
-    final_cvo2 = results[idx['CvO2']] * 100  # Mixed venous O2 content (mL O2/dL)
-    final_do2 = results[idx['DO2']]    # Oxygen delivery (mL/min)
     final_hct = results[idx['Hct']] * 100  # Hematocrit (as %)
     final_ph = results[idx['pH']]      # Blood pH
     final_hb = results[idx['Hb']]      # Hemoglobin (g/dL)
     final_bsa = results[idx['BSA']]    # Body surface area (m2)
     final_lactate = results[idx['Lactate']]  # Lactate (mmol/L)
+
+    # Oxygen content and delivery - choose calculation method
+    if USE_PUBLICATION_O2_FORMULAS:
+        # Publication formula: CaO2 = 1.36·Hb·SaO2 + 0.0031·PaO2 (mL O2/dL)
+        # where SaO2 is fraction (0-1), Hb in g/dL, PaO2 in mmHg
+        final_cao2 = 1.36 * final_hb * (final_sao2 / 100.0) + 0.0031 * final_pao2
+        # Publication formula: DO2 = CO·CaO2·10 (mL/min)
+        # where CO in L/min, CaO2 in mL O2/dL
+        final_do2 = final_co * final_cao2 * 10
+        # For CvO2, use same formula with mixed venous values
+        final_cvo2 = 1.36 * final_hb * (final_svo2 / 100.0) + 0.0031 * results[idx['RA_PO2']]
+    else:
+        # Use Pulse engine's direct outputs
+        # Note: ArterialOxygenContent and MixedVenousOxygenContent are stored as unitless fractions
+        # (multiplied by 0.01 internally), so we multiply by 100 to get mL O2/dL
+        final_cao2 = results[idx['CaO2']] * 100  # Arterial O2 content (mL O2/dL)
+        final_cvo2 = results[idx['CvO2']] * 100  # Mixed venous O2 content (mL O2/dL)
+        final_do2 = results[idx['DO2']]    # Oxygen delivery (mL/min)
 
     # Respiratory (physiology)
     final_vt = results[idx['VT']]      # Tidal volume (mL)
@@ -570,6 +597,9 @@ def create_patient_state(patient, data_requests, idx):
           f"PIP={mv_pip:.0f}cmH2O, Pplat={mv_pplat:.0f}cmH2O")
     print(f"  Respiratory compliance: Target={target_compliance:.1f}mL/cmH2O, "
           f"Simulated={final_resp_compliance:.1f}mL/cmH2O")
+    o2_method = "publication formula" if USE_PUBLICATION_O2_FORMULAS else "Pulse direct"
+    print(f"  O2 content ({o2_method}): CaO2={final_cao2:.1f}mL/dL, DO2={final_do2:.0f}mL/min, "
+          f"DO2i={final_do2_idx:.0f}mL/min/m2")
 
     # Save state
     state_file = os.path.join(STATES_DIR, f"Patient{patient_id}_ARDS_ECMO.json")
@@ -993,9 +1023,16 @@ def run_fio2_protocol(patient, state_file, data_requests, idx):
     return results
 
 
+def _create_patient_state_wrapper(args):
+    """Wrapper for create_patient_state to work with multiprocessing.Pool.map"""
+    patient, data_requests, idx = args
+    return create_patient_state(patient, data_requests, idx)
+
+
 def step_1_create_patient_states():
     """
     Step 1: Create stabilized patient states with ARDS and ECMO.
+    Uses multiprocessing to create patient states in parallel.
     """
     print("\n" + "=" * 70)
     print("STEP 1: CREATE PATIENT STATES")
@@ -1003,6 +1040,7 @@ def step_1_create_patient_states():
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(STATES_DIR, exist_ok=True)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
 
     # Load patient data
     patients = load_patient_data()
@@ -1012,11 +1050,23 @@ def step_1_create_patient_states():
     # Setup data requests
     data_requests, idx = setup_data_requests()
 
-    # Create state for each patient
+    # Determine number of processes to use
+    num_cpus = multiprocessing.cpu_count()
+    num_processes = max(1, num_cpus - 1)  # Leave one CPU free
+    num_processes = min(num_processes, len(patients))  # Don't use more processes than patients
+    print(f"  Using {num_processes} of {num_cpus} available CPUs for parallel processing")
+
+    # Create argument tuples for each patient
+    args_list = [(patient, data_requests, idx) for patient in patients]
+
+    # Create patient states in parallel
+    with multiprocessing.Pool(processes=num_processes) as pool:
+        results = pool.map(_create_patient_state_wrapper, args_list)
+
+    # Process results
     state_files = []
     comparisons = []
-    for patient in patients:
-        result = create_patient_state(patient, data_requests, idx)
+    for patient, result in zip(patients, results):
         if result:
             state_files.append({
                 'patient_id': patient['id'],
@@ -1216,7 +1266,7 @@ def save_comparison_table(comparisons):
     Args:
         comparisons: List of comparison dicts from create_patient_state
     """
-    csv_path = os.path.join(OUTPUT_DIR, "SchmidtEtAl_StateComparison.csv")
+    csv_path = os.path.join(RESULTS_DIR, "SchmidtEtAl_StateComparison.csv")
     print(f"\n  Saving comparison table to: {csv_path}")
 
     def calc_error(target, simulated):
@@ -1284,15 +1334,187 @@ def save_comparison_table(comparisons):
             target['Lactate (mmol/L)'], sim['Lactate (mmol/L)'], lactate_error,
         ])
 
+    os.makedirs(RESULTS_DIR, exist_ok=True)
     with open(csv_path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(header)
         writer.writerows(rows)
 
+    # Generate visual comparison table image
+    create_comparison_table_image(csv_path)
+
+
+def create_comparison_table_image(csv_path):
+    """
+    Create a visual comparison table image with color-coded error cells.
+
+    Color coding based on absolute error percentage:
+    - Green: <= 10%
+    - Yellow: <= 30%
+    - Red: > 30%
+
+    Args:
+        csv_path: Path to the StateComparison CSV file
+    """
+    from matplotlib.patches import Patch
+
+    # Read the CSV
+    df = pd.read_csv(csv_path)
+
+    # Define the metrics we want to display
+    # Each tuple: (short_name, unit, target_col, sim_col, error_col)
+    metrics = [
+        ('VT', 'mL', 'Target VT (mL)', 'Simulated VT (mL)', 'VT Error (%)'),
+        ('RR', '/min', 'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)'),
+        ('PEEP', 'cmH2O', 'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)'),
+        ('Pplat', 'cmH2O', 'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)'),
+        ('Compl', 'mL/cmH2O', 'Target Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)'),
+        ('SaO2', '%', 'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)'),
+        ('CI', 'L/min/m2', 'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)'),
+        ('Hb', 'g/dL', 'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)'),
+        ('CaO2', 'mL/dL', 'Target CaO2 (mL O2/dL)', 'Simulated CaO2 (mL O2/dL)', 'CaO2 Error (%)'),
+        ('CvO2', 'mL/dL', 'Target CaO2PA (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)'),
+        ('DO2', 'mL/min/m2', 'Target DO2 (mL/min/m2)', 'Simulated DO2 (mL/min/m2)', 'DO2 Error (%)'),
+        ('Lactate', 'mmol/L', 'Target Lactate (mmol/L)', 'Simulated Lactate (mmol/L)', 'Lactate Error (%)'),
+    ]
+
+    # Define colors
+    color_green = '#90EE90'   # Light green
+    color_yellow = '#FFFF99'  # Light yellow
+    color_red = '#FF9999'     # Light red
+    color_header = '#D3D3D3'  # Light gray for headers
+
+    def get_error_color(error):
+        """Return color based on error percentage."""
+        if error is None or pd.isna(error):
+            return 'white'
+        error = abs(error)
+        if error <= 10:
+            return color_green
+        elif error <= 30:
+            return color_yellow
+        else:
+            return color_red
+
+    n_patients = len(df)
+    n_metrics = len(metrics)
+    n_cols = 1 + n_metrics * 3  # Patient column + 3 columns per metric
+
+    # Build three header rows
+    # Row 1: Metric names (centered over their 3 columns)
+    header_row1 = ['']
+    for name, _, _, _, _ in metrics:
+        header_row1.extend([name, '', ''])
+
+    # Row 2: Units (centered over their 3 columns)
+    header_row2 = ['']
+    for _, unit, _, _, _ in metrics:
+        header_row2.extend([f'({unit})', '', ''])
+
+    # Row 3: Column types
+    header_row3 = ['Patient']
+    for _ in metrics:
+        header_row3.extend(['Tgt', 'Sim', 'Err%'])
+
+    # Build data rows
+    cell_text = [header_row1, header_row2, header_row3]
+    cell_colors = [
+        [color_header] * n_cols,  # Header row 1
+        [color_header] * n_cols,  # Header row 2
+        [color_header] * n_cols,  # Header row 3
+    ]
+
+    for _, row in df.iterrows():
+        patient_id = int(row['Patient'])
+        data_row = [f'P{patient_id}']
+        color_row = ['white']
+
+        for _, _, target_col, sim_col, error_col in metrics:
+            target_val = row[target_col]
+            sim_val = row[sim_col]
+            error_val = row[error_col] if error_col in row.index else None
+
+            # Format values
+            data_row.append(f'{target_val:.1f}' if pd.notna(target_val) else '-')
+            data_row.append(f'{sim_val:.1f}' if pd.notna(sim_val) else '-')
+            data_row.append(f'{error_val:.1f}' if pd.notna(error_val) else '-')
+
+            # Colors: only error column is color-coded
+            color_row.append('white')  # Target
+            color_row.append('white')  # Sim
+            color_row.append(get_error_color(error_val))  # Error
+
+        cell_text.append(data_row)
+        cell_colors.append(color_row)
+
+    # Calculate figure size
+    fig_width = 1 + n_metrics * 2.0
+    fig_height = 2.0 + (n_patients + 3) * 0.3
+
+    fig, ax = plt.subplots(figsize=(fig_width, fig_height))
+    ax.axis('off')
+
+    # Create the table (no colLabels, headers are in cell_text)
+    table = ax.table(
+        cellText=cell_text,
+        cellColours=cell_colors,
+        cellLoc='center',
+        loc='center'
+    )
+
+    # Style the table
+    table.auto_set_font_size(False)
+    table.set_fontsize(7)
+    table.scale(1.0, 1.3)
+
+    # Make header rows bold (rows 0, 1, 2)
+    for i in range(3):
+        for j in range(n_cols):
+            table[(i, j)].set_text_props(fontweight='bold')
+
+    # Make patient column bold (data rows start at row 3)
+    for i in range(3, len(cell_text)):
+        table[(i, 0)].set_text_props(fontweight='bold')
+
+    # Title
+    fig.suptitle('Patient State Comparison: Target vs Simulated Values',
+                 fontsize=11, fontweight='bold')
+
+    # Add color legend using patches
+    legend_elements = [
+        Patch(facecolor=color_green, edgecolor='black', label='Error ≤10%'),
+        Patch(facecolor=color_yellow, edgecolor='black', label='Error ≤30%'),
+        Patch(facecolor=color_red, edgecolor='black', label='Error >30%')
+    ]
+    fig.legend(handles=legend_elements, loc='lower center', ncol=3,
+               fontsize=9, frameon=True, bbox_to_anchor=(0.5, 0.01))
+
+    plt.tight_layout(rect=[0, 0.05, 1, 0.95])
+
+    # Save the image
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    output_path = os.path.join(RESULTS_DIR, "StateComparisonTable.png")
+    plt.savefig(output_path, dpi=150, bbox_inches='tight', facecolor='white', edgecolor='none')
+    plt.close(fig)
+    print(f"  Saved comparison table image: {output_path}")
+
+
+def _run_protocol_wrapper(args):
+    """Wrapper for running a single protocol task with multiprocessing.Pool.map"""
+    protocol_type, patient, state_file, data_requests, idx = args
+    if protocol_type == 'pump_flow':
+        return ('pump_flow', run_pump_flow_protocol(patient, state_file, data_requests, idx))
+    elif protocol_type == 'sweep_gas':
+        return ('sweep_gas', run_sweep_gas_protocol(patient, state_file, data_requests, idx))
+    elif protocol_type == 'fio2':
+        return ('fio2', run_fio2_protocol(patient, state_file, data_requests, idx))
+    return (protocol_type, None)
+
 
 def step_2_run_protocols():
     """
     Step 2: Run pump flow, sweep gas, and FiO2 protocols for all patients.
+    Uses multiprocessing to run all protocol tasks in parallel.
     """
     print("\n" + "=" * 70)
     print("STEP 2: RUN PROTOCOLS")
@@ -1308,11 +1530,8 @@ def step_2_run_protocols():
     # Setup data requests
     data_requests, idx = setup_data_requests()
 
-    # Collect results
-    pump_flow_results = []
-    sweep_gas_results = []
-    fio2_results = []
-
+    # Build list of all protocol tasks (3 protocols × N patients)
+    protocol_tasks = []
     for patient in patients:
         patient_id = patient['id']
         state_file = os.path.join(STATES_DIR, f"Patient{patient_id}_ARDS_ECMO.json")
@@ -1321,20 +1540,39 @@ def step_2_run_protocols():
             print(f"  WARNING: State file not found for Patient {patient_id}, skipping...")
             continue
 
-        # Run pump flow protocol
-        pf_result = run_pump_flow_protocol(patient, state_file, data_requests, idx)
-        if pf_result:
-            pump_flow_results.append(pf_result)
+        # Add all three protocol tasks for this patient
+        protocol_tasks.append(('pump_flow', patient, state_file, data_requests, idx))
+        protocol_tasks.append(('sweep_gas', patient, state_file, data_requests, idx))
+        protocol_tasks.append(('fio2', patient, state_file, data_requests, idx))
 
-        # Run sweep gas protocol
-        sg_result = run_sweep_gas_protocol(patient, state_file, data_requests, idx)
-        if sg_result:
-            sweep_gas_results.append(sg_result)
+    if not protocol_tasks:
+        print("  ERROR: No protocol tasks to run")
+        return None, None, None
 
-        # Run FiO2 protocol
-        fio2_result = run_fio2_protocol(patient, state_file, data_requests, idx)
-        if fio2_result:
-            fio2_results.append(fio2_result)
+    # Determine number of processes to use
+    num_cpus = multiprocessing.cpu_count()
+    num_processes = max(1, num_cpus - 1)  # Leave one CPU free
+    num_processes = min(num_processes, len(protocol_tasks))  # Don't use more processes than tasks
+    print(f"  Running {len(protocol_tasks)} protocol tasks using {num_processes} of {num_cpus} available CPUs")
+
+    # Run all protocol tasks in parallel
+    with multiprocessing.Pool(processes=num_processes) as pool:
+        results = pool.map(_run_protocol_wrapper, protocol_tasks)
+
+    # Collect results by protocol type
+    pump_flow_results = []
+    sweep_gas_results = []
+    fio2_results = []
+
+    for protocol_type, result in results:
+        if result is None:
+            continue
+        if protocol_type == 'pump_flow':
+            pump_flow_results.append(result)
+        elif protocol_type == 'sweep_gas':
+            sweep_gas_results.append(result)
+        elif protocol_type == 'fio2':
+            fio2_results.append(result)
 
     # Save combined results to CSV
     if pump_flow_results:
@@ -1470,6 +1708,8 @@ def step_3_compare_results():
     print("STEP 3: COMPARE RESULTS")
     print("=" * 70)
 
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+
     # Load simulated results
     pump_flow_csv = os.path.join(RESULTS_DIR, "SchmidtEtAl_PumpFlowResults.csv")
     sweep_gas_csv = os.path.join(RESULTS_DIR, "SchmidtEtAl_SweepGasFlowResults.csv")
@@ -1595,6 +1835,15 @@ def compare_pump_flow_results(sim_csv_path):
             # Legend only in top-left
             if row == 0 and col == 0:
                 ax.legend(loc='best', fontsize=9)
+
+    # Synchronize y-axis limits across each row (same metric)
+    for row in range(3):
+        y_mins = [axes[row, col].get_ylim()[0] for col in range(3)]
+        y_maxs = [axes[row, col].get_ylim()[1] for col in range(3)]
+        y_min = min(y_mins)
+        y_max = max(y_maxs)
+        for col in range(3):
+            axes[row, col].set_ylim(y_min, y_max)
 
     plt.tight_layout()
     output_path = os.path.join(RESULTS_DIR, "PumpFlowComparison.png")
@@ -1829,6 +2078,15 @@ def compare_fio2_results(sim_csv_path):
             if row == 0 and col == 0:
                 ax.legend(loc='best', fontsize=9)
 
+    # Synchronize y-axis limits across each row (same metric)
+    for row in range(3):
+        y_mins = [axes[row, col].get_ylim()[0] for col in range(3)]
+        y_maxs = [axes[row, col].get_ylim()[1] for col in range(3)]
+        y_min = min(y_mins)
+        y_max = max(y_maxs)
+        for col in range(3):
+            axes[row, col].set_ylim(y_min, y_max)
+
     plt.tight_layout()
     output_path = os.path.join(RESULTS_DIR, "FiO2Comparison.png")
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
@@ -1864,6 +2122,8 @@ def main():
     print("SCHMIDT ET AL. DIGITAL TWINS - ECMO MODEL VALIDATION")
     print("=" * 70)
     print(f"Using Pulse Version {version()}-{hash()}")
+    o2_method = "publication formula (CaO2=1.36*Hb*SaO2+0.0031*PaO2)" if USE_PUBLICATION_O2_FORMULAS else "Pulse direct output"
+    print(f"O2 content calculation: {o2_method}")
 
     # Report which steps will be run
     print("\nSteps to run:")
