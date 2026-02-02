@@ -59,7 +59,7 @@ from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
 from pulse.cdm.scalars import AreaUnit, FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, PressureUnit, \
     TimeUnit, VolumeUnit, VolumePerTimeUnit, VolumePerTimePressureUnit, VolumePerTimeAreaUnit, \
-    VolumePerPressureUnit, AmountPerVolumeUnit
+    VolumePerPressureUnit, AmountPerVolumeUnit, PressureTimePerVolumeUnit
 
 # ================================================================================================
 # STEP SELECTION - Set these to True/False to run individual steps
@@ -94,15 +94,34 @@ USE_PUBLICATION_O2_FORMULAS = True
 # clinical observations (PaO2/FiO2 ratio indicates severe ARDS)
 ARDS_SEVERITY_DEFAULT = 0.9  # Starting severity, may need tuning per patient
 
-# ECMO Membrane Settings (based on Martine Hexamer and typical oxygenator specs)
-# Diffusing capacity source = Martine Hexamer
-ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.7  # mL/min/mmHg
-ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 15.0  # mL/min/mmHg
+# ECMO Circuit Settings (Quadrox PLS oxygenator + RotaFlow pump)
+# Cannulation locations for VV-ECMO (femoral-jugular / femoral-subclavian in paper: drain IVC, return RA)
+ECMO_INLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InferiorVenaCava
+ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
+
+# Oxygenator diffusing capacities (Quadrox PLS specs)
+ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY = 0.53  # mL/min/mmHg
+ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY = 14.0  # mL/min/mmHg
 ECMO_SUPPLY_PRESSURE = 0.0  # mmHg
 
-# Cannulation locations for VV-ECMO (femoral-jugular / femoral-subclavian in paper: drain IVC, return RA)
-ECMO_INLET_LOCATION  = eExtracorporealMembraneOxygenationDevice_CannulationLocation.InferiorVenaCava
-ECMO_OUTLET_LOCATION = eExtracorporealMembraneOxygenationDevice_CannulationLocation.RightAtrium
+# Circuit volumes (mL)
+ECMO_PUMP_VOLUME = 32  # RotaFlow pump volume
+ECMO_OXYGENATOR_LIQUID_VOLUME = 250  # Quadrox PLS liquid volume
+ECMO_OXYGENATOR_GAS_VOLUME = 215  # Quadrox PLS gas volume
+ECMO_INFUSER_VOLUME = 0.01  # mL (No infuser)
+ECMO_DRAINAGE_CANNULA_VOLUME = 18  # mL
+ECMO_RETURN_CANNULA_VOLUME = 4  # mL
+ECMO_DRAINAGE_LIMB_VOLUME = 71  # mL
+ECMO_RETURN_LIMB_VOLUME = 71  # mL
+ECMO_INLET_PROBE_VOLUME = 5  # mL
+ECMO_OUTLET_PROBE_VOLUME = 5  # mL
+
+# Circuit resistances (mmHg-min/L)
+ECMO_DRAINAGE_CANNULA_RESISTANCE = 8.0
+ECMO_RETURN_CANNULA_RESISTANCE = 22.0
+ECMO_DRAINAGE_LIMB_RESISTANCE = 1.5
+ECMO_RETURN_LIMB_RESISTANCE = 1.5
+ECMO_OXYGENATOR_RESISTANCE = 10.0
 
 # Ventilator I:E ratio for calculating inspiratory period and flow
 VENTILATOR_IE_RATIO = 2.0  # I:E ratio of 1:2 (typical for ARDS lung-protective ventilation)
@@ -133,6 +152,50 @@ SWEEP_GAS_MAX = 10.0  # L/min - kept at maximum during pump flow study
 
 # Data logging interval
 DATA_LOGGING_INTERVAL_S = 1  # seconds
+
+
+def configure_ecmo_circuit(ecmo_settings):
+    """
+    Configure all ECMO circuit parameters (volumes and resistances).
+    This sets up the Quadrox PLS oxygenator + RotaFlow pump circuit.
+
+    Args:
+        ecmo_settings: SEExtracorporealMembraneOxygenationDeviceSettings object
+    """
+    # Cannulation locations
+    ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
+    ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
+
+    # Oxygenator diffusing capacities
+    ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
+        ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
+    ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
+        ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
+    ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
+
+    # Circuit volumes
+    ecmo_settings.get_pump_volume().set_value(ECMO_PUMP_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_oxygenator_liquid_volume().set_value(ECMO_OXYGENATOR_LIQUID_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_oxygenator_gas_volume().set_value(ECMO_OXYGENATOR_GAS_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_infuser_volume().set_value(ECMO_INFUSER_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_drainage_cannula_volume().set_value(ECMO_DRAINAGE_CANNULA_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_return_cannula_volume().set_value(ECMO_RETURN_CANNULA_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_drainage_limb_volume().set_value(ECMO_DRAINAGE_LIMB_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_return_limb_volume().set_value(ECMO_RETURN_LIMB_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_inlet_probe_volume().set_value(ECMO_INLET_PROBE_VOLUME, VolumeUnit.mL)
+    ecmo_settings.get_outlet_probe_volume().set_value(ECMO_OUTLET_PROBE_VOLUME, VolumeUnit.mL)
+
+    # Circuit resistances
+    ecmo_settings.get_drainage_cannula_resistance().set_value(
+        ECMO_DRAINAGE_CANNULA_RESISTANCE, PressureTimePerVolumeUnit.mmHg_min_Per_L)
+    ecmo_settings.get_return_cannula_resistance().set_value(
+        ECMO_RETURN_CANNULA_RESISTANCE, PressureTimePerVolumeUnit.mmHg_min_Per_L)
+    ecmo_settings.get_drainage_limb_resistance().set_value(
+        ECMO_DRAINAGE_LIMB_RESISTANCE, PressureTimePerVolumeUnit.mmHg_min_Per_L)
+    ecmo_settings.get_return_limb_resistance().set_value(
+        ECMO_RETURN_LIMB_RESISTANCE, PressureTimePerVolumeUnit.mmHg_min_Per_L)
+    ecmo_settings.get_oxygenator_resistance().set_value(
+        ECMO_OXYGENATOR_RESISTANCE, PressureTimePerVolumeUnit.mmHg_min_Per_L)
 
 
 def setup_data_requests():
@@ -448,15 +511,9 @@ def create_patient_state(patient, data_requests, idx):
 
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
-    ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
-    ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
+    configure_ecmo_circuit(ecmo_settings)
     ecmo_settings.get_pump_flow().set_value(patient['ecmo_flow_lpm'], VolumePerTimeUnit.L_Per_min)
     ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)  # 100% O2 for ECMO
-    ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
-        ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
-        ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
     # Set sweep gas to a nominal value (will be varied in the protocol)
     ecmo_settings.get_sweep_gas_flow().set_value(6.0, VolumePerTimeUnit.L_Per_min)
     pulse.process_action(ecmo_config)
@@ -752,14 +809,8 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
     # Per Schmidt et al.: FiO2ECMO = 100%, sweep gas = 10 L/min (maximum) during pump flow study
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
-    ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
-    ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
+    configure_ecmo_circuit(ecmo_settings)
     ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)  # 100% O2
-    ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
-        ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
-        ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
     # Set sweep gas to MAXIMUM (10 L/min) for pump flow study per protocol
     ecmo_settings.get_sweep_gas_flow().set_value(SWEEP_GAS_MAX, VolumePerTimeUnit.L_Per_min)
 
@@ -875,16 +926,10 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
     # Per Schmidt et al.: ECMO flow and FiO2ECMO at maximum during sweep gas study
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
-    ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
-    ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
+    configure_ecmo_circuit(ecmo_settings)
     # Use patient's baseline flow
     ecmo_settings.get_pump_flow().set_value(baseline_flow, VolumePerTimeUnit.L_Per_min)
     ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)  # 100% O2
-    ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
-        ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
-        ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
 
     # Explicitly set baseline ECMO sweep gas flow before starting protocol
     print(f"\n  Setting baseline ECMO sweep gas flow to {baseline_sweep_gas:.1f} L/min...")
@@ -984,15 +1029,9 @@ def run_fio2_protocol(patient, state_file, data_requests, idx):
     # Per Schmidt et al.: ECMO flow and sweep gas at maximum during FiO2 reduction study
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
-    ecmo_settings.set_inlet_location(ECMO_INLET_LOCATION)
-    ecmo_settings.set_outlet_location(ECMO_OUTLET_LOCATION)
+    configure_ecmo_circuit(ecmo_settings)
     ecmo_settings.get_pump_flow().set_value(baseline_flow, VolumePerTimeUnit.L_Per_min)
     ecmo_settings.get_sweep_gas_flow().set_value(SWEEP_GAS_MAX, VolumePerTimeUnit.L_Per_min)
-    ecmo_settings.get_oxygen_membrane_diffusing_capacity().set_value(
-        ECMO_O2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_carbon_dioxide_membrane_diffusing_capacity().set_value(
-        ECMO_CO2_MEMBRANE_DIFFUSING_CAPACITY, VolumePerTimePressureUnit.mL_Per_min_mmHg)
-    ecmo_settings.get_supply_pressure().set_value(ECMO_SUPPLY_PRESSURE, PressureUnit.mmHg)
 
     # Explicitly set baseline FiO2ECMO to 100% before starting protocol
     print(f"\n  Setting baseline FiO2ECMO to 100%...")
