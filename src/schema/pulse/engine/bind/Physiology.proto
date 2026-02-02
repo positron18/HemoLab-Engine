@@ -149,7 +149,7 @@ message RenalData
 }
 
 message RespiratoryData
-{// Next value : 45
+{// Next value : 63
   pulse.cdm.bind.RespiratorySystemData     Common                                              = 1;
   
   bool                                     BreathingCycle                                      = 2;
@@ -219,6 +219,10 @@ message RespiratoryData
   // Overrides
   double                                   RespiratoryComplianceOverride_L_Per_cmH2O           = 58;
   double                                   RespiratoryResistanceOverride_cmH2O_s_Per_L         = 59;
+  // Model Parameters
+  double                                   TotalRespiratoryModelCompliance_L_Per_cmH2O         = 60;
+  double                                   TotalRespiratoryModelInspiratoryResistance_cmH2O_s_Per_L = 61;
+  double                                   TotalRespiratoryModelExpiratoryResistance_cmH2O_s_Per_L = 62;
 }
 
 message TissueData
