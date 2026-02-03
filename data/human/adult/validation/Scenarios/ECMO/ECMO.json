@@ -228,6 +228,51 @@
           "Vitals": true, "Ventilator": true, "Landing": true, "OutputPrefix": "SchmidtEtAl_SweepGasFlow-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_SweepGasFlowResults-Segments.json"
         }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "ECMO et al FiO2 Validation",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_FiO2Results.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "SchmidtEtAl_FiO2_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "ECMO Validation Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_FiO2Results.csv" },
+          "Vitals": true, "Ventilator": true, "Landing": true, "OutputPrefix": "SchmidtEtAl_FiO2-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_FiO2Results-Segments.json"
+        }
       }
     ]
   },
@@ -344,6 +389,55 @@
         "TableName": "Segment3SegmentTable",
         "ScenarioName": "PolytraumaEvacuation",
         "Segment": 3,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 1,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 3,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment4SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 4,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment5SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 5,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment6SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 6,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment7SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 7,
         "DataRequestFile": ["ECMOTableDataRequests.json"],
         "Header": []
       }
