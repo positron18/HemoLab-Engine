@@ -51,6 +51,7 @@ class PulseLog:
         self._actions = {}
         self._events = {}
         self._event_windows = None
+        self._event_changes = None
 
         self._parse(log_files, actions_filter, events_filter)
 

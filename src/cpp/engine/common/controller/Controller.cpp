@@ -349,9 +349,9 @@ namespace pulse
       return false;
     }
     if (drMgr)
-      m_EngineTracker->SetupDataRequests(*drMgr);
+      m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());
     Info("[Initial SimTime(s)] " + m_SimulationTime.ToString());
-    m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s), GetTimeStep_s());
+    m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s));
     return true;
   }
   bool Controller::SerializeToFile(const std::string& filename) const
@@ -370,9 +370,9 @@ namespace pulse
       return false;
     }
     if (drMgr)
-      m_EngineTracker->SetupDataRequests(*drMgr);
+      m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());
     Info("[Initial SimTime(s)] " + m_SimulationTime.ToString());
-    m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s), GetTimeStep_s());
+    m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s));
     return true;
   }
   bool Controller::SerializeToString(std::string& output, eSerializationFormat m) const
@@ -448,7 +448,7 @@ namespace pulse
     AdvanceCallback(-1);
 
     if (drMgr != nullptr)
-      m_EngineTracker->SetupDataRequests(*drMgr);
+      m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());
 
     // We don't capture events during initialization
     SEEventHandler* event_handler = m_EventManager->GetEventHandler();
@@ -458,7 +458,8 @@ namespace pulse
     {
       m_Tracking = eSwitch::On;
       m_SimulationTime.SetValue(0, TimeUnit::s);
-      m_EngineTracker->TrackData(0, GetTimeStep_s());
+      m_EngineTracker->TrackData(0);
+      Info("Tracking stabilization");
     }
 
     if (!Stabilize(patient_configuration))
@@ -478,7 +479,8 @@ namespace pulse
     {
       m_Tracking = eSwitch::On;
       m_SimulationTime.SetValue(0, TimeUnit::s);
-      m_EngineTracker->TrackData(0, GetTimeStep_s());
+      m_EngineTracker->TrackData(0);
+      Info("Tracking post stabilization");
     }
 
     // Hook up the handlers (Note events will still be in the log)
@@ -753,6 +755,9 @@ namespace pulse
     if (!IsReady())
       return false;
 
+    if (m_Tracking == eSwitch::On)// Create results file if we need to
+      m_EngineTracker->OpenResultsFile(m_SimulationTime.GetValue(TimeUnit::s));
+
     CheckIntubation();
     PreProcess();
     Process();
@@ -770,7 +775,7 @@ namespace pulse
     m_SimulationTime.Increment(m_Config->GetTimeStep());
 
     if (m_Tracking == eSwitch::On)
-      m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s), m_Config->GetTimeStep(TimeUnit::s));
+      m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s));
 
     if (m_AdvanceHandler)
       m_AdvanceHandler->OnAdvance(m_SimulationTime.GetValue(TimeUnit::s));

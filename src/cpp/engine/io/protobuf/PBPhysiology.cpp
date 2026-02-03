@@ -481,6 +481,10 @@ namespace pulse
 
     dst.m_RespiratoryComplianceOverride_L_Per_cmH2O = src.respiratorycomplianceoverride_l_per_cmh2o();
     dst.m_RespiratoryResistanceOverride_cmH2O_s_Per_L = src.respiratoryresistanceoverride_cmh2o_s_per_l();
+
+    dst.GetTotalRespiratoryModelCompliance().SetValue(src.totalrespiratorymodelcompliance_l_per_cmh2o(), VolumePerPressureUnit::L_Per_cmH2O);
+    dst.GetTotalRespiratoryModelInspiratoryResistance().SetValue(src.totalrespiratorymodelinspiratoryresistance_cmh2o_s_per_l(), PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    dst.GetTotalRespiratoryModelExpiratoryResistance().SetValue(src.totalrespiratorymodelexpiratoryresistance_cmh2o_s_per_l(), PressureTimePerVolumeUnit::cmH2O_s_Per_L);
   }
   PULSE_BIND::RespiratoryData* PBPhysiology::Unload(const RespiratoryModel& src)
   {
@@ -563,6 +567,10 @@ namespace pulse
 
     dst.set_respiratorycomplianceoverride_l_per_cmh2o(src.m_RespiratoryComplianceOverride_L_Per_cmH2O);
     dst.set_respiratoryresistanceoverride_cmh2o_s_per_l(src.m_RespiratoryResistanceOverride_cmH2O_s_Per_L);
+
+    dst.set_totalrespiratorymodelcompliance_l_per_cmh2o(src.GetTotalRespiratoryModelCompliance(VolumePerPressureUnit::L_Per_cmH2O));
+    dst.set_totalrespiratorymodelinspiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelInspiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
+    dst.set_totalrespiratorymodelexpiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelExpiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
   }
 
   void PBPhysiology::Load(const PULSE_BIND::TissueData& src, TissueModel& dst)

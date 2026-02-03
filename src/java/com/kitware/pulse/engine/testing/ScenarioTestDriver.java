@@ -93,7 +93,7 @@ public class ScenarioTestDriver implements SETestDriver.Executor
       return false;
     }
 
-    job.execOpts.setLogToConsole(eSwitch.Off);
+    job.execOpts.setLogToConsole(eSwitch.On);
     job.execOpts.setScenarioContent(json);
     job.execOpts.setLogPrepend(job.name);
     String fullSceDir = job.scenarioDirectory+"/"+job.name;

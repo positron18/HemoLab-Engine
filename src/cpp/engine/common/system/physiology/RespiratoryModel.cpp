@@ -1917,7 +1917,21 @@ namespace pulse
       m_DriverPressure_cmH2O = m_PeakInspiratoryPressure_cmH2O * sin(M_PI / 2.0 * m_BreathingCycleTime_s / InspiratoryHoldTimeStart_s);
     }
 
-    if (!m_PatientActions->HasConsciousRespiration() && !HasActiveMechanics())
+    //Override if mechanics are explicitly driving pressure or patient is consciously breathing
+    bool explicitDriverPressure = false;
+    if (HasActiveMechanics())
+    {
+      bool inhaling = m_BreathingCycleTime_s < ExpiratoryRiseTimeStart_s;
+      if (m_Mechanics->HasInspiratoryPeakPressure() && inhaling)
+      {
+        explicitDriverPressure = true;
+      }
+      else if (m_Mechanics->HasExpiratoryPeakPressure() && !inhaling)
+      {
+        explicitDriverPressure = true;
+      }
+    }
+    if (!m_PatientActions->HasConsciousRespiration() && !explicitDriverPressure)
     {
       UpdateDriverPressure();
 

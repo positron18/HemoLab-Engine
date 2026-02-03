@@ -282,7 +282,7 @@ private:
         drm.SetResultsFilename(m_csvFilename);
         
         // Setup the tracker with our data requests
-        m_Pulse->GetDataRequestTracker().SetupDataRequests(drm);
+        m_Pulse->GetDataRequestTracker().SetupDataRequests(drm, m_Pulse->GetTimeStep(TimeUnit::s));
     }
 
     bool ExecuteHemorrhageProtocol()

@@ -51,6 +51,7 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   m_AllowDynamicTimeStep = eSwitch::Off;
   m_TimedStabilization = nullptr;
   m_DynamicStabilization = nullptr;
+  m_TrackStabilization = eSwitch::Off;
 
   // Blood Chemistry
   m_MeanCorpuscularHemoglobin = nullptr;
@@ -304,6 +305,7 @@ void PulseConfiguration::Clear()
   RemoveStabilization();
   m_Overrides.clear();
   m_Modifiers.clear();
+  m_TrackStabilization = eSwitch::Off;
   
   // Blood Chemistry
   INVALIDATE_PROPERTY(m_MeanCorpuscularHemoglobin);
@@ -477,7 +479,7 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
     //if(!GetTimedStabilization().SerializeFromFile(dataDir+"/config/TimedStabilization.json"))
     //  Error("Unable to read " + dataDir + "/config/TimedStabilization.json");
   }
-  //GetDynamicStabilization().TrackStabilization(eSwitch::On);// Hard coded override for debugging
+  m_TrackStabilization = eSwitch::Off; // Hard code to override for debugging
 
   //Blood Chemistry
   GetMeanCorpuscularVolume().SetValue(9.e-8, VolumeUnit::uL);// Guyton p419
