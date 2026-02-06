@@ -318,6 +318,11 @@ def _injury(location_: str, type_: str, severity_: float) -> dict:
     if injury["location"] == "thorax":
         if type_ == "pneumothorax":
             injury["can_intervene"] = True
+        if type_ == "hemothorax" or type_ == "pneumothorax" or type_ == "pulmonary_contusion":
+            if np.random.randint(0, 2) == 1:
+                injury["cmpt"] = "left_lung"
+            else:
+                injury["cmpt"] = "right_lung"
 
     if injury["location"] == "abdomen":
         if type_ == "hemorrhage":  # External Liver/Spleen Hemorrhage
@@ -517,6 +522,29 @@ def population_injury_generation(population_size: int, distributions: dict, opts
                     location_=location,
                     type_=injury_type_str,
                     severity_=injury_severity))
+
+            # When we have 2 of the same injury type, make sure each lung as one of that injury type
+            lung_cmpts = ["left_lung", "right_lung"]
+            if injury_type.count("hemothorax") == 2:
+                lung_side = 0
+                for injury in patient_injuries[-1]:
+                    if injury["type"] == "hemothorax":
+                        injury["cmpt"] = lung_cmpts[lung_side]
+                        lung_side += 1
+            if injury_type.count("pneumothorax") == 2:
+                lung_side = 0
+                for injury in patient_injuries[-1]:
+                    if injury["type"] == "pneumothorax":
+                        injury["cmpt"] = lung_cmpts[lung_side]
+                        lung_side += 1
+            if injury_type.count("pulmonary_contusion") == 2:
+                lung_side = 0
+                for injury in patient_injuries[-1]:
+                    if injury["type"] == "pulmonary_contusion":
+                        injury["cmpt"] = lung_cmpts[lung_side]
+                        lung_side += 1
+            # Make sure our lungs are not doubled up with same type injuries on the same side
+
 
     # Randomize the injuries a few times
     for _ in range(5):
