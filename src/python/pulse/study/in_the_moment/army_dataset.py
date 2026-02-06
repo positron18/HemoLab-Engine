@@ -1,6 +1,7 @@
 # Distributed under the Apache License, Version 2.0.
 # See accompanying NOTICE file for details.
 
+import copy
 import logging
 import math
 
@@ -14,10 +15,8 @@ from typing import List
 from pulse.cdm.physiology import eHeartRhythm
 from pulse.cdm.scalars import FrequencyUnit, PressureUnit
 from pulse.cdm.utils.math_utils import percent_difference
-from pulse.study.in_the_moment.triage_dataset import AVPU, TriageDataset, PulseData, Intervention
-from casualty_generation import (casualty_population_generation, population_injury_generation,
-                                 test_injury, measure_error, _bounded_random_normal, to_specification_lists,
-                                 to_severity_lists, InjurySeverityOpts)
+from pulse.study.in_the_moment.triage_dataset import TriageDataset, PulseData
+from pulse.study.in_the_moment.triage_protocols import AVPU
 
 from pulse.cdm.enums import eGate, eSide, eSwitch
 from pulse.cdm.engine import SEAction, eEvent
@@ -27,6 +26,10 @@ from pulse.cdm.patient_actions import (SEAcuteRespiratoryDistressSyndromeExacerb
                                        SEHemorrhage, eHemorrhage_Compartment,
                                        SEHemothorax, eLungCompartment, SETensionPneumothorax, eHemorrhage_Type,
                                        SENeedleDecompression, SEChestOcclusiveDressing)
+
+from pulse.study.in_the_moment.casualty_generation import (casualty_population_generation, population_injury_generation,
+                                                           test_injury, measure_error, _bounded_random_normal,
+                                                           to_specification_lists, to_severity_lists, InjurySeverityOpts)
 
 _log = logging.getLogger("pulse")
 
@@ -133,33 +136,33 @@ class ArmyDataset(TriageDataset):
             _add_injury(loc="thorax", typ="fracture", sev=5.0, intervene=False)
             _add_injury(loc="thorax", typ="fracture", sev=6.0, intervene=False)
 
-            _add_injury(loc="thorax", typ="hemothorax", sev=1.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemothorax", sev=2.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemothorax", sev=3.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemothorax", sev=4.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemothorax", sev=5.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemothorax", sev=6.0, intervene=False)
+            _add_injury(loc="thorax", typ="hemothorax", sev=1.0, intervene=False, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="hemothorax", sev=2.0, intervene=False, cmpt="right_lung")
+            _add_injury(loc="thorax", typ="hemothorax", sev=3.0, intervene=False, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="hemothorax", sev=4.0, intervene=False, cmpt="right_lung")
+            _add_injury(loc="thorax", typ="hemothorax", sev=5.0, intervene=False, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="hemothorax", sev=6.0, intervene=False, cmpt="right_lung")
 
-            _add_injury(loc="thorax", typ="hemorrhage", sev=1.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemorrhage", sev=2.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemorrhage", sev=3.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemorrhage", sev=4.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemorrhage", sev=5.0, intervene=False)
-            _add_injury(loc="thorax", typ="hemorrhage", sev=6.0, intervene=False)
+            _add_injury(loc="thorax", typ="hemorrhage", sev=1.0, intervene=True)
+            _add_injury(loc="thorax", typ="hemorrhage", sev=2.0, intervene=True)
+            _add_injury(loc="thorax", typ="hemorrhage", sev=3.0, intervene=True)
+            _add_injury(loc="thorax", typ="hemorrhage", sev=4.0, intervene=True)
+            _add_injury(loc="thorax", typ="hemorrhage", sev=5.0, intervene=True)
+            _add_injury(loc="thorax", typ="hemorrhage", sev=6.0, intervene=True)
 
-            _add_injury(loc="thorax", typ="pneumothorax", sev=1.0, intervene=True)
-            _add_injury(loc="thorax", typ="pneumothorax", sev=2.0, intervene=True)
-            _add_injury(loc="thorax", typ="pneumothorax", sev=3.0, intervene=True)
-            _add_injury(loc="thorax", typ="pneumothorax", sev=4.0, intervene=True)
-            _add_injury(loc="thorax", typ="pneumothorax", sev=5.0, intervene=True)
-            _add_injury(loc="thorax", typ="pneumothorax", sev=6.0, intervene=True)
+            _add_injury(loc="thorax", typ="pneumothorax", sev=1.0, intervene=True, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="pneumothorax", sev=2.0, intervene=True, cmpt="right_lung")
+            _add_injury(loc="thorax", typ="pneumothorax", sev=3.0, intervene=True, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="pneumothorax", sev=4.0, intervene=True, cmpt="right_lung")
+            _add_injury(loc="thorax", typ="pneumothorax", sev=5.0, intervene=True, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="pneumothorax", sev=6.0, intervene=True, cmpt="right_lung")
 
-            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=1.0, intervene=False)
-            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=2.0, intervene=False)
-            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=3.0, intervene=False)
-            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=4.0, intervene=False)
-            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=5.0, intervene=False)
-            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=6.0, intervene=False)
+            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=1.0, intervene=False, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=2.0, intervene=False, cmpt="right_lung")
+            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=3.0, intervene=False, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=4.0, intervene=False, cmpt="right_lung")
+            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=5.0, intervene=False, cmpt="left_lung")
+            _add_injury(loc="thorax", typ="pulmonary_contusion", sev=6.0, intervene=False, cmpt="right_lung")
 
             _add_injury(loc="thorax", typ="spinal", sev=1.0, intervene=False)
             _add_injury(loc="thorax", typ="spinal", sev=2.0, intervene=False)
@@ -217,16 +220,15 @@ class ArmyDataset(TriageDataset):
             _add_injury(loc="extremity", typ="hemorrhage", sev=2.0, cmpt="right_leg", intervene=True)
             _add_injury(loc="extremity", typ="hemorrhage", sev=3.0, cmpt="left_arm", intervene=True)
             _add_injury(loc="extremity", typ="hemorrhage", sev=3.0, cmpt="left_leg", intervene=True)
-            _add_injury(loc="extremity", typ="hemorrhage", sev=4.0, cmpt="right_arm", intervene=True)
             _add_injury(loc="extremity", typ="hemorrhage", sev=4.0, cmpt="left_leg", intervene=True)
             _add_injury(loc="extremity", typ="hemorrhage", sev=5.0, cmpt="right_leg", intervene=True)
 
             #  Polytraumas
 
-            casualty_injuries.append([{"location": "thorax", "type": "hemothorax", "sub_type": None, "cmpt": None,
-                                       "severity": 2.0, "can_intervene": False},
-                                      {"location": "thorax", "type": "hemorrhage", "sub_type": None, "cmpt": None,
-                                       "severity": 3.0, "can_intervene": False}])
+            casualty_injuries.append([{"location": "thorax", "type": "pneumothorax", "sub_type": None,
+                                       "cmpt": "left_lung", "severity": 4.0, "can_intervene": True},
+                                      {"location": "thorax", "type": "hemorrhage", "sub_type": None,
+                                       "cmpt": None, "severity": 3.0, "can_intervene": True}])
 
             casualties = {"age_yr": [], "state": []}
             for _ in range(len(casualty_injuries)):
@@ -285,12 +287,7 @@ class ArmyDataset(TriageDataset):
 
         rr = vitals["respiratory_rate_bpm"]
         if not vitals["breathing"]:
-            if "reposition_airway" in vitals["interventions"]:
-                description.append("Casualty was not breathing.")
-                description.append("Repositioning their airway resulted in spontaneous breathing.")
-            else:
-                description.append("Casualty is not breathing.")
-                description.append("Repositioning their airway did not help breathing.")
+            description.append("Casualty is not breathing.")
         elif rr < 12:
             description.append("The casualty is breathing slowly.")
         elif rr < 18:
@@ -322,9 +319,7 @@ class ArmyDataset(TriageDataset):
         return description
 
     def injury_description(self,
-                           duration_min: float,
                            injuries: List[dict],
-                           actions: List[dict],
                            vitals: dict) -> List[str]:
 
         description = []
@@ -403,15 +398,11 @@ class ArmyDataset(TriageDataset):
                         continue
 
                     if typ == "pneumothorax":
-                        if num == 1:
-                            if vitals["avpu"] == AVPU.Alert:
-                                description.append("Casualty is complaining about chest pain.")
-                            continue
-
-                        elif num == 2:
-                            if vitals["avpu"] == AVPU.Alert:
-                                description.append("Casualty is complaining about chest pain.")
-                            continue
+                        if vitals["avpu"] == AVPU.Alert:
+                            description.append("Casualty is complaining about chest pain and trouble breathing.")
+                        else:
+                            description.append("Casualty chest is showing reduced breathing movements.")
+                        continue
 
                     if typ == "pulmonary_contusion":
                         if vitals["avpu"] == AVPU.Alert:
@@ -438,8 +429,6 @@ class ArmyDataset(TriageDataset):
                         else:
                             sev_mod = "critical"
                         description.append(f"The casualty has a {sev_mod} {typ} from their {loc}.")
-                        if Intervention.WoundPack in vitals["interventions"]:
-                            description.append(f"You were able to pack the wound with gauze to reduce the bleeding.")
                         continue
 
                     if typ == "laceration_contusion":
@@ -456,8 +445,6 @@ class ArmyDataset(TriageDataset):
                         styp = items["sub_types"][0]
                         if styp == "laceration":
                             description.append(f"The casualty has a {sev_mod} skin {styp} to their {loc}.")
-                            if Intervention.WoundPack in vitals["interventions"]:
-                                description.append(f"You were able to pack the wound to reduce the bleeding.")
                         else:
                             description.append(f"The casualty has a {sev_mod} abdominal bruising.")
                         continue
@@ -480,8 +467,6 @@ class ArmyDataset(TriageDataset):
                         else:
                             sev_mod = "critical"
                         description.append(f"The casualty has a {sev_mod} {typ} on their {cmpt}.")
-                        if Intervention.Tourniquet in vitals["interventions"]:
-                            description.append(f"You were able to apply a tourniquet to reduce the bleeding.")
                         continue
 
                     if typ == "fracture_dislocation":
@@ -539,44 +524,18 @@ class ArmyDataset(TriageDataset):
 
         if len(description) == 0:
             description.append("There is no visible injury to the casualty.")
-        if vitals["visible_hemorrhage_severity"] == 0:
-            description.append("There is not a visible hemorrhage.")
+        #if vitals["visible_hemorrhage_severity"] == 0:
+        #    description.append("There is not a visible hemorrhage.")
 
         return description
 
     def calculate_triage_vitals(self, synthetic_patient: dict, active_events: dict, pulse_data: PulseData):
         synthetic_injuries = synthetic_patient["injuries"]
-        interventions = []
 
-        def _can_intervene(loc: str, inj: str):
-            for i in synthetic_injuries:
-                if i["can_intervene"] and i["location"] == loc and i["type"] == inj:
-                    return True
-            return False
-
-        # Find the highest severity injury
-        # TODO Current implementation is limited when used to calculate vitals of a intervened casualty
-        # TODO We really need to get the max_severity of an untreated injury
         max_severity = 0
         for injury in synthetic_injuries:
-            if injury['severity'] > max_severity:
-                max_severity = injury['severity']
-
-        # ref: Schluter et al.
-        # ISS has values from 0 to 75
-        # Only the highest AIS score in each body region is used. The
-        # three most severely injured body regions have their score
-        # squared and added together to produce the ISS. An AIS of 6 in
-        # any anatomic region represents a fatal injury and automatically
-        # scores an ISS of 75, regardless of other injuries
-        # This data set does not separate head and neck and facial injuries
-        # This data set also only supports poly trauma on the thorax
-        # Meaning we can just square the max severity for our ISS score
-        # since our severity is AIS
-        iss = max_severity * max_severity
-        # Override iss if severity is high enough
-        if max_severity == 6.0:
-            iss = 75
+            if injury["severity"] > max_severity:
+                max_severity = injury["severity"]
 
         # TODO What is blunt trauma?
         blunt_trauma = True
@@ -589,13 +548,9 @@ class ArmyDataset(TriageDataset):
         rr = pulse_data.get_rr(FrequencyUnit.Per_min)
         if eEvent.Tachypnea in active_events or rr < 6:
             breathing_distressed = True
-            if _can_intervene("thorax", "pneumothorax"):
-                interventions.append(Intervention.NeedleDecompress)
         if rr < 1.0:
             breathing = False
             breathing_distressed = None
-            if _can_intervene("head_and_neck", "airway_obstruction"):
-                interventions.append(Intervention.RepositionAirway)
         else:
             breathing = True
 
@@ -628,34 +583,6 @@ class ArmyDataset(TriageDataset):
                 if injury["severity"] >= 2:
                     ambulatory = False
 
-        # Hemorrhage / Laceration
-        visible_hemorrhage_severity = 0
-        for injury in synthetic_injuries:
-            if injury["type"] == "hemorrhage" or injury["type"] == "laceration_contusion":
-                # TODO support gauze or pressure bandage on thorax hemorrhages?
-                if injury["location"] == "thorax":
-                    visible_hemorrhage_severity = max(visible_hemorrhage_severity, injury["severity"])
-
-                elif injury["location"] == "abdomen":
-                    if injury["type"] == "hemorrhage":
-                        visible_hemorrhage_severity = max(visible_hemorrhage_severity, injury["severity"])
-                    if _can_intervene("abdomen", "hemorrhage"):
-                        interventions.append(Intervention.WoundPack)
-                    elif injury["sub_type"] and injury["sub_type"] == "laceration":
-                        if _can_intervene("abdomen", "laceration_contusion"):
-                            interventions.append(Intervention.WoundPack)
-                        visible_hemorrhage_severity = max(visible_hemorrhage_severity, injury["severity"])
-
-                elif injury["location"] == "extremity":
-                    if _can_intervene("extremity", "hemorrhage"):
-                        interventions.append(Intervention.Tourniquet)
-                    visible_hemorrhage_severity = max(visible_hemorrhage_severity, injury["severity"])
-
-        # NOTE: SALT Protocol
-        survivable_injuries = True
-        if max_severity == 6.0 and len(interventions) == 0:
-            survivable_injuries = False
-
         healthy_capillary_refill_time = True
         if pulse_data.get_ppi() < 0.003:
             healthy_capillary_refill_time = False
@@ -671,16 +598,11 @@ class ArmyDataset(TriageDataset):
                 "healthy_capillary_refill_time": healthy_capillary_refill_time,
                 "heart_rate_bpm": pulse_data.get_hr(FrequencyUnit.Per_min),
                 "heart_rhythm": pulse_data.get_heart_rhythm().name,
-                "interventions": interventions,
-                "iss": iss,
-                "major_injuries": True if max_severity > 3 else False,
                 "peripheral_pulse": peripheral_pulse,
                 "respiratory_rate_bpm": pulse_data.get_rr(FrequencyUnit.Per_min),
                 "spO2": pulse_data.get_spo2(),
                 "systolic_pressure_mmHg": pulse_data.get_systolic_pressure(PressureUnit.mmHg),
-                "diastolic_pressure_mmHg": pulse_data.get_diastolic_pressure(PressureUnit.mmHg),
-                "survivable_injuries": survivable_injuries,
-                "visible_hemorrhage_severity": visible_hemorrhage_severity,
+                "diastolic_pressure_mmHg": pulse_data.get_diastolic_pressure(PressureUnit.mmHg)
                 }
 
     def injury_actions(self, injuries: list) -> List[SEAction]:
@@ -690,6 +612,10 @@ class ArmyDataset(TriageDataset):
                          min_input: float = 1.0, max_input: float = 6.0,
                          min_output: float = 0.15, max_output: float = 1.0) -> float:
             return (value - min_input) / (max_input - min_input) * (max_output - min_output) + min_output
+
+        #for i in range(1, 7):
+        #    print(_ais_2_pulse(i, min_output=0.01, max_output=0.5))
+        #print("here")
 
         def get_action(action_class) -> any:
             for a in actions:
@@ -707,21 +633,26 @@ class ArmyDataset(TriageDataset):
         # We will sum AIS score and join pulse severity ranges
         # We will use the highest min, and the highest max
         # ex. (0, 1) + (0.2, 0.7) = (0.2, 1.0)
-        ledger = {"airway_obstruction": {"ais": 0, "low": 0, "high": 0},
-                  "ards": {"left_lung": {"ais": 0, "low": 0, "high": 0},
-                           "right_lung": {"ais": 0, "low": 0, "high": 0}},
-                  "hemorrhage": {"left_arm": {"ais": 0, "low": 0, "high": 0},
-                                 "left_leg": {"ais": 0, "low": 0, "high": 0},
-                                 "liver": {"ais": 0, "low": 0, "high": 0},
-                                 "muscle": {"ais": 0, "low": 0, "high": 0},
-                                 "right_arm": {"ais": 0, "low": 0, "high": 0},
-                                 "right_leg": {"ais": 0, "low": 0, "high": 0},
-                                 "skin": {"ais": 0, "low": 0, "high": 0},
-                                 "spleen": {"ais": 0, "low": 0, "high": 0}},
-                  "pneumothorax": {"left_lung": {"ais": 0, "low": 0, "high": 0},
-                                   "right_lung": {"ais": 0, "low": 0, "high": 0}},
-                  "stress": {"ais": 0, "low": 0, "high": 0},
-                  "tbi": {"ais": 0, "low": 0, "high": 0},
+        # AIS range of an injury can also be set
+        # We will use the widest range
+        # TODO Test an injury with ais range (1-6) with severity (0, 1)
+        # TODO combined with an injury with ais range (2-5) with severity (0.2, 0.7)
+        page = {"ais": 0, "low": 0, "high": 0}
+        ledger = {"airway_obstruction": copy.deepcopy(page),
+                  "ards": {"left_lung":  copy.deepcopy(page),
+                           "right_lung":  copy.deepcopy(page)},
+                  "hemorrhage": {"left_arm":  copy.deepcopy(page),
+                                 "left_leg":  copy.deepcopy(page),
+                                 "liver":  copy.deepcopy(page),
+                                 "muscle":  copy.deepcopy(page),
+                                 "right_arm":  copy.deepcopy(page),
+                                 "right_leg":  copy.deepcopy(page),
+                                 "skin":  copy.deepcopy(page),
+                                 "spleen":  copy.deepcopy(page)},
+                  "pneumothorax": {"left_lung":  copy.deepcopy(page),
+                                   "right_lung":  copy.deepcopy(page)},
+                  "stress":  copy.deepcopy(page),
+                  "tbi":  copy.deepcopy(page),
                   }
 
         def _post(injury: str, cmpt: str = None, ais: int = 1, low: float = 0.0, high: float = 1.0, sev: float = None):
@@ -749,13 +680,17 @@ class ArmyDataset(TriageDataset):
                         exit(1)
 
                     if t == "airway_obstruction":
-                        _post(injury="airway_obstruction", ais=ais, low=0.15, high=0.83)
+                        _post(injury="airway_obstruction", ais=ais, low=0.15, high=1.00)
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
                         continue
 
                     if t == "superficial":
                         # 5-15 mL/min
-                        _post(injury="hemorrhage", cmpt="skin", ais=ais, low=0.03, high=0.08)
+                        if ais > 1:
+                            _log.fatal(f"Superficial does not support AIS of {ais}")
+                            exit(1)
+                        else:
+                            _post(injury="hemorrhage", cmpt="skin", sev=0.03)  # 5ml, note 15mL = 0.08
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
                         continue
 
@@ -770,16 +705,12 @@ class ArmyDataset(TriageDataset):
 
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
                         if num == 1:
-                            side = np.random.randint(0, 1)
-                            if side == 0:
-                                _post(injury="pneumothorax", cmpt="left_lung", ais=ais, low=0.05, high=0.6)
-                            elif side == 1:
-                                _post(injury="pneumothorax", cmpt="right_lung", ais=ais, low=0.05, high=0.6)
+                            _post(injury="pneumothorax", cmpt=items["cmpts"][0], ais=ais, low=0.01, high=0.4)
                             continue
 
                         elif num == 2:
-                            _post(injury="pneumothorax", cmpt="left_lung", ais=severities[0], low=0.05, high=0.6)
-                            _post(injury="pneumothorax", cmpt="right_lung", ais=severities[1], low=0.05, high=0.6)
+                            _post(injury="pneumothorax", cmpt="left_lung", ais=severities[0], low=0.01, high=0.4)
+                            _post(injury="pneumothorax", cmpt="right_lung", ais=severities[1], low=0.01, high=0.4)
                             continue
 
                         else:
@@ -790,11 +721,7 @@ class ArmyDataset(TriageDataset):
 
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
                         if num == 1:
-                            side = np.random.randint(0, 1)
-                            if side == 0:
-                                _post(injury="ards", cmpt="left_lung", ais=ais, low=0.15, high=1.0)
-                            elif side == 1:
-                                _post(injury="ards", cmpt="right_lung", ais=ais, low=0.15, high=1.0)
+                            _post(injury="ards", cmpt=items["cmpts"][0], ais=ais, low=0.15, high=1.0)
                             continue
 
                         elif num == 2:
@@ -809,18 +736,14 @@ class ArmyDataset(TriageDataset):
                     if t == "hemothorax":
 
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
-                        _post(injury="hemorrhage", cmpt="muscle", ais=ais, low=0.02, high=0.10)  # 11-60 mL/min
+                        _post(injury="hemorrhage", cmpt="muscle", ais=ais, low=0.02, high=0.17)  # 11-60 mL/min
                         if num == 1:
-                            side = np.random.randint(0, 1)
-                            if side == 0:
-                                _post(injury="pneumothorax", cmpt="left_lung", ais=ais, low=0.05, high=0.6)
-                            elif side == 1:
-                                _post(injury="pneumothorax", cmpt="right_lung", ais=ais, low=0.05, high=0.6)
+                            _post(injury="pneumothorax", cmpt=items["cmpts"][0], ais=ais, low=0.01, high=0.4)
                             continue
 
                         elif num == 2:
-                            _post(injury="pneumothorax", cmpt="left_lung", ais=severities[0], low=0.05, high=0.6)
-                            _post(injury="pneumothorax", cmpt="right_lung", ais=severities[1], low=0.05, high=0.6)
+                            _post(injury="pneumothorax", cmpt="left_lung", ais=severities[0], low=0.01, high=0.4)
+                            _post(injury="pneumothorax", cmpt="right_lung", ais=severities[1], low=0.01, high=0.4)
                             continue
 
                         else:
@@ -834,9 +757,9 @@ class ArmyDataset(TriageDataset):
                             exit(1)
 
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
-                        # 15-75 mL/min combined
-                        _post(injury="hemorrhage", cmpt="muscle", ais=ais, low=0.02, high=0.10)
-                        _post(injury="hemorrhage", cmpt="skin", ais=ais, low=0.02, high=0.10)
+                        # 15-73 mL/min combined
+                        _post(injury="hemorrhage", cmpt="muscle", ais=ais, low=0.02, high=0.15)
+                        _post(injury="hemorrhage", cmpt="skin", ais=ais, low=0.02, high=0.15)
                         continue
 
                     if t == "fracture":
@@ -868,32 +791,32 @@ class ArmyDataset(TriageDataset):
                             if cmpt == "spleen":
                                 _post(injury="hemorrhage", cmpt=cmpt, sev=0.11)
                             elif cmpt == "liver":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.02)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.01)
                         elif ais == 2:  # ~27 mL/min
                             if cmpt == "spleen":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.21)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.23)
                             elif cmpt == "liver":
                                 _post(injury="hemorrhage", cmpt=cmpt, sev=0.04)
                         elif ais == 3:  # ~38 mL/min
                             if cmpt == "spleen":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.28)
-                            elif cmpt == "liver":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.05)
-                        elif ais == 4:  # ~50 mL/min
-                            if cmpt == "spleen":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.35)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.39)
                             elif cmpt == "liver":
                                 _post(injury="hemorrhage", cmpt=cmpt, sev=0.06)
+                        elif ais == 4:  # ~50 mL/min
+                            if cmpt == "spleen":
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.54)
+                            elif cmpt == "liver":
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.10)
                         elif ais == 5:  # ~63 mL/min
                             if cmpt == "spleen":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.42)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.67)
                             elif cmpt == "liver":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.07)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.12)
                         elif ais == 6:  # ~75 mL/min
                             if cmpt == "spleen":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.48)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.74)
                             elif cmpt == "liver":
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.09)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.13)
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
                         continue
 
@@ -913,36 +836,37 @@ class ArmyDataset(TriageDataset):
                         # Use explicit severities for a specific flow rate
                         if ais == 1:  # ~13 mL/min
                             if "arm" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.24)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.25)
                             elif "leg" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.07)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.08)
                         elif ais == 2:  # ~27 mL/min
                             if "arm" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.45)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.54)
                             elif "leg" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.14)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.18)
                         elif ais == 3:  # ~38 mL/min
                             if "arm" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.63)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=1.00)
                             elif "leg" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.19)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.29)
                         elif ais == 4:  # ~50 mL/min
                             if "arm" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.84)
+                                _log.fatal(f"AIS of {ais} does not support arm hemorrhages")
+                                exit(1)
                             elif "leg" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.25)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.42)
                         elif ais == 5:  # ~63 mL/min
                             if "arm" in cmpt:
                                 _log.fatal(f"AIS of {ais} does not support arm hemorrhages")
                                 exit(1)
                             elif "leg" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.30)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.51)
                         elif ais == 6:  # ~75 mL/min
                             if "arm" in cmpt:
                                 _log.fatal(f"AIS of {ais} does not support arm hemorrhages")
                                 exit(1)
                             elif "leg" in cmpt:
-                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.35)
+                                _post(injury="hemorrhage", cmpt=cmpt, sev=0.58)
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
                         continue
 
@@ -1349,4 +1273,5 @@ def main():
 
 
 if __name__ == "__main__":
+
     main()

@@ -6,7 +6,6 @@ import dataframe_image as dfi
 import logging
 import pandas as pd
 
-from enum import Enum
 from typing import List
 
 import PyPulse
@@ -17,59 +16,6 @@ from pulse.cdm.utils.markdown import table
 
 
 _log = logging.getLogger("pulse")
-
-
-class AVPU(str, Enum):
-    Alert = "Alert"
-    Voice = "Voice"
-    Pain = "Pain"
-    Unresponsive = "Unresponsive"
-
-
-class Intervention(str, Enum):
-    NeedleDecompress = "needle_decompression"
-    RepositionAirway = "reposition_airway"
-    Tourniquet = "tourniquet"
-    WoundPack = "wound_pack"
-
-
-class TriageColor(str, Enum):
-    Green = "Green"
-    Yellow = "Yellow"
-    Red = "Red"
-    Black = "Black"
-
-
-class TriageTag:
-    __slots__ = ["_color", "_reason"]
-
-    def __init__(self):
-        self._color = None
-        self._reason = None
-
-    def apply(self, t: TriageColor, reason: str):
-        if self._color is None:
-            self._color = t
-            self._reason = reason
-            return
-
-        elif self._color == TriageColor.Yellow:
-            if t == TriageColor.Red or TriageColor.Black:
-                self._color = t
-                self._reason = reason
-            return
-
-        elif self._color == TriageColor.Red:
-            if t == TriageColor.Black:
-                self._color = t
-                self._reason = reason
-
-    @property
-    def color(self): return self._color
-
-    @property
-    def reason(self): return self._reason
-
 
 class PulseData:
     __slots__ = ["_values", "_data_requests"]
@@ -168,9 +114,7 @@ class TriageDataset(metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def injury_description(self,
-                           duration_min: float,
                            injuries: List[dict],
-                           actions: List[dict],
                            vitals: dict) -> List[str]:
         pass
 

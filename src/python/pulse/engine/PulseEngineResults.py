@@ -427,11 +427,28 @@ class PulseEngineReprocessor(PulseLog):
     def get_values_at_time(self, time_s: float):
         # time_s does not need to be in the dataframe
         # Find the nearest time in the data frame to time_s
-        for index, row in self._df.iterrows():
-            if row.iloc[0] >= time_s:
-                return row.values.tolist()
+        for index, row in self._df.itertuples(index=False, name=None):
+            if row[0] >= time_s:
+                return list(row)
         _pulse_logger.error(f"Could not find time {time_s}")
         return []
+
+    def get_values_at_times(self, times_s: list):
+        results = []
+        next_time = 0
+        sorted_times_s = sorted(times_s)
+        time_s = sorted_times_s[next_time]
+        # time_s does not need to be in the dataframe
+        # Find the nearest time in the data frame to time_s
+        for row in self._df.itertuples(index=False, name=None):
+            if row[0] >= time_s:
+                results.append(list(row))
+                next_time += 1
+                if next_time == len(sorted_times_s):
+                    return results
+                time_s = sorted_times_s[next_time]
+        _pulse_logger.error(f"Could not find time {time_s}")
+        return results
 
     def replay(self, modules: List[PulseResultsProcessor]):
         stop = False

@@ -1,5 +1,5 @@
 
-Setup your python environment from the install/bin of your Pulse build
+Set up your python environment from the install/bin directory of your Pulse build
 
 `install/bin$ export PYTHONPATH=$PWD/../python:$PWD`
 

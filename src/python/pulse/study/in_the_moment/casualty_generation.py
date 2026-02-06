@@ -382,7 +382,7 @@ def _injury(location_: str, type_: str, severity_: float) -> dict:
                 injury["cmpt"] = "right_leg"
         elif type_ == "hemorrhage":
             injury["can_intervene"] = True
-            if severity_ <= 4:
+            if severity_ < 4:
                 cmpt = np.random.randint(0, 4)
                 if cmpt == 0:
                     injury["cmpt"] = "left_arm"

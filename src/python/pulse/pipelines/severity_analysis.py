@@ -25,6 +25,8 @@ from pulse.cdm.scalars import VolumePerTimeUnit, FrequencyUnit, PressureUnit, Vo
 from pulse.engine.PulseEngineResults import PulseEngineReprocessor
 from pulse.engine.PulseScenarioExec import PulseScenarioExec
 
+from pulse.study.in_the_moment.triage_study_pipeline import DeathCheckModule
+
 _log = logging.getLogger("pulse")
 
 
@@ -43,7 +45,7 @@ def write_table_image(img_filename: Path, headings: list, data: list, widths=[])
         {'selector': 'th.col_heading', 'props': 'text-align: center; border: 1px black solid;'},
     ], overwrite=False)
     _log.info(f"Writing {img_filename}")
-    dfi.export(df_styler, img_filename, table_conversion='playwright', dpi=800, fontsize=8, max_rows=-1, max_cols=-1)
+    dfi.export(df_styler, img_filename, table_conversion='playwright', dpi=400, fontsize=8, max_rows=-1, max_cols=-1)
 
 
 class SeverityAnalysis(metaclass=abc.ABCMeta):
@@ -83,7 +85,7 @@ class SeverityAnalysis(metaclass=abc.ABCMeta):
     def _execute_scenarios(self, duration_min: float, out_dir: Path):
         sce_dir = out_dir / f"{self._name}/scenarios"
         csv_dir = out_dir / f"{self._name}/outputs"
-        exec_file = out_dir / "exec_status.json"
+        exec_file = out_dir / f"{self._name}/exec_status.json"
 
         name = ""
         if self._cmpt_groups_idx is not None:
@@ -113,7 +115,6 @@ class SeverityAnalysis(metaclass=abc.ABCMeta):
                 s.set_engine_state("./states/StandardMale@0s.json")
                 _log.info(f"Creating scenario for {sim_name}")
                 s.get_data_request_manager().set_data_requests(self._data_requests)
-                s.get_data_request_manager().set_samples_per_second(1.0)
                 s.get_data_request_manager().set_results_filename(f"{csv_dir}/{sim_name}.csv")
                 for action in self.create_actions(severity):
                     s.get_actions().append(action)
@@ -141,6 +142,7 @@ class SeverityAnalysis(metaclass=abc.ABCMeta):
             # You can view the casualty_states_exec to see what happened
             _log.fatal(f"Problem running {exec_filename}")
             exit(1)
+        _log.info(f"Processing {self._name} results")
         # Read in the exec status and return it
         exec_statuses: List[SEScenarioExecStatus] = []
         serialize_scenario_exec_status_list_from_file(exec_filename, exec_statuses)
@@ -247,11 +249,25 @@ class LungAnalysis(SeverityAnalysis):
     def __init__(self, name, severity_ranges: list):
         super().__init__(name, severity_ranges)
         self._data_requests = [
-            SEDataRequest.create_physiology_request("OxygenSaturation"),
+            SEDataRequest.create_physiology_request("HeartRate", unit=FrequencyUnit.Per_min),
+            SEDataRequest.create_physiology_request("HeartRhythm"),
+            SEDataRequest.create_physiology_request("CardiacOutput", unit=VolumePerTimeUnit.L_Per_min),
+            SEDataRequest.create_physiology_request("ArterialPressure", unit=PressureUnit.mmHg),
+            SEDataRequest.create_physiology_request("MeanArterialPressure", unit=PressureUnit.mmHg),
+            SEDataRequest.create_physiology_request("SystolicArterialPressure", unit=PressureUnit.mmHg),
+            SEDataRequest.create_physiology_request("DiastolicArterialPressure", unit=PressureUnit.mmHg),
+            SEDataRequest.create_physiology_request("BloodVolume", unit=VolumeUnit.mL),
+            SEDataRequest.create_physiology_request("TotalHemorrhageRate", unit=VolumePerTimeUnit.mL_Per_min),
+            SEDataRequest.create_physiology_request("TotalHemorrhagedVolume", unit=VolumeUnit.mL),
             SEDataRequest.create_physiology_request("RespirationRate", unit=FrequencyUnit.Per_min),
+            SEDataRequest.create_physiology_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
+            SEDataRequest.create_physiology_request("OxygenSaturation"),
+            SEDataRequest.create_physiology_request("PeripheralPerfusionIndex"),
+            SEDataRequest.create_liquid_compartment_substance_request("BrainVasculature",
+                                                                      "Oxygen", "PartialPressure",
+                                                                      unit=PressureUnit.mmHg),
             SEDataRequest.create_physiology_request("TidalVolume", unit=VolumeUnit.mL),
             SEDataRequest.create_physiology_request("TotalLungVolume", unit=VolumeUnit.mL),
-            SEDataRequest.create_physiology_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
             SEDataRequest.create_gas_compartment_request("LeftLungPulmonary", "Volume", unit=VolumeUnit.mL),
             SEDataRequest.create_gas_compartment_request("RightLungPulmonary", "Volume", unit=VolumeUnit.mL),
             SEDataRequest.create_gas_compartment_substance_request("Trachea", "CarbonDioxide", "PartialPressure",  unit=PressureUnit.mmHg),
@@ -259,7 +275,7 @@ class LungAnalysis(SeverityAnalysis):
             SEDataRequest.create_substance_request("CarbonDioxide", "AlveolarTransfer", VolumePerTimeUnit.mL_Per_s)
         ]
         self._ledger = {}
-        self._sample_min = 1
+        self._sample_min = 5
 
     @abc.abstractmethod
     def create_actions(self, severity: float):
@@ -271,8 +287,16 @@ class LungAnalysis(SeverityAnalysis):
         name = parts[0][:-1]
         severity = parts[1].replace('_', '')
 
+        _log.info(f"Processing {exec_status.get_csv_filename()}")
         r = PulseEngineReprocessor(csv_files=[Path(exec_status.get_csv_filename())],
                                    log_files=[Path(exec_status.get_log_filename())])
+        death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
+        # death_module.include_O2_deficits = True
+        r.replay([death_module])
+        if death_module.cause_of_death:
+            _log.info(f"\t{exec_status.get_csv_filename()} cause of death: "
+                      f"{death_module.cause_of_death} at {death_module.time_of_death_s / 60}min")
+
         actions = r.actions
         if len(actions) != 1:
             _log.fatal("We should have 1 and only 1 time of actions")
@@ -280,12 +304,8 @@ class LungAnalysis(SeverityAnalysis):
         start_time_s = next(iter(actions))
 
         end_time_s = r.end_time_s
-        if r.events:
-            for time_s, events in r.events.items():
-                for event in events:
-                    # TODO figure out how death/irreversible state would occur (if at all)
-                    if event.event == eEvent.CardiovascularCollapse:
-                        end_time_s = time_s
+        if death_module.time_of_death_s:
+            end_time_s = death_module.time_of_death_s
         duration_min = (r.end_time_s - start_time_s) / 60
 
         if name not in self._ledger:
@@ -294,14 +314,16 @@ class LungAnalysis(SeverityAnalysis):
             self._ledger[name][severity] = {}
 
         time_min = self._sample_min
-        while time_min <= duration_min:
-            results = r.get_values_at_time(time_min*60)
-            self._ledger[name][severity][time_min] = (results[1], results[2])  # SpO2, RR
+        times_of_interest_s = [0, self._sample_min*60]
+        while time_min < duration_min:
             time_min += self._sample_min
-            if time_min > end_time_s:  # Patient Died
-                # TODO pad the ledger
-                _log.fatal("Unhandled death in analysis")
-                exit(1)
+            times_of_interest_s.append(time_min*60)
+        results = r.get_values_at_times(times_of_interest_s)
+        for result in results:  # SpO2, RR, Time of Death (min)
+            self._ledger[name][severity][int(result[0]/60)] = (result[13],  # OxygenSaturation
+                                                               result[11],  # Respiration Rate
+                                                               result[15],  # Brain SpO2
+                                                               death_module.time_of_death_s)
 
     def write_table(self, out_dir: Path):
 
@@ -309,29 +331,53 @@ class LungAnalysis(SeverityAnalysis):
             headings = ["Time (min)"]
             rr_rows = {}
             spo2_rows = {}
+            brain_spo2_rows = {}
             for severity, times in severities.items():
                 headings.append(severity)
                 for time, values in times.items():
                     if time not in rr_rows:
                         rr_rows[time] = []
-                    rr_rows[time].append(values[1])
+                    dead = ""
+                    if values[2]:
+                        dead = f" ({values[2]/60:.1f}min)"
+                    rr_rows[time].append(f"{values[1]:.1f}{dead}")
                     if time not in spo2_rows:
                         spo2_rows[time] = []
-                    spo2_rows[time].append(values[0])
+                    spo2_rows[time].append(f"{values[0]*100:.1f}{dead}")
+                    if time not in brain_spo2_rows:
+                        brain_spo2_rows[time] = []
+                    brain_spo2_rows[time].append(f"{values[2]:.1f}{dead}")
             rr_data = []
             for time, rrs in rr_rows.items():
                 rr_row = [time]
                 for rr in rrs:
-                    rr_row.append(f"{rr:.1f}")
+                    rr_row.append(rr)
                 rr_data.append(rr_row)
             write_table_image(out_dir/f"{self._name}_{cmpts}_rr.png", headings, rr_data)
             spo2_data = []
             for time, spo2s in spo2_rows.items():
                 spo2_row = [time]
                 for spo2 in spo2s:
-                    spo2_row.append(f"{(spo2*100):.1f}")
+                    spo2_row.append(spo2)
                 spo2_data.append(spo2_row)
             write_table_image(out_dir / f"{self._name}_{cmpts}_spo2.png", headings, spo2_data)
+            brain_spo2_data = []
+            for time, brain_spo2s in brain_spo2_rows.items():
+                brain_spo2_row = [time]
+                for brain_spo2 in brain_spo2s:
+                    brain_spo2_row.append(brain_spo2)
+                brain_spo2_data.append(brain_spo2_row)
+            write_table_image(out_dir / f"{self._name}_{cmpts}_brain_spo2.png", headings, brain_spo2_data)
+
+
+class AirwayObstructionAnalysis(LungAnalysis):
+
+    def create_actions(self, severity: float):
+        actions = []
+        ao = SEAirwayObstruction()
+        ao.get_severity().set_value(severity)
+        actions.append(ao)
+        return actions
 
 
 class PneumothoraxAnalysis(LungAnalysis):
@@ -360,21 +406,31 @@ class ARDSAnalysis(LungAnalysis):
 
 
 class HemorrhageAnalysis(SeverityAnalysis):
-    __slots__ = ["_ledger"]
+    __slots__ = ["_flow_rate_ledger", "_death_ledger"]
 
     def __init__(self, name, severity_ranges: list):
         super().__init__(name, severity_ranges)
         self._data_requests = [
             SEDataRequest.create_physiology_request("HeartRate", unit=FrequencyUnit.Per_min),
+            SEDataRequest.create_physiology_request("HeartRhythm"),
+            SEDataRequest.create_physiology_request("CardiacOutput", unit=VolumePerTimeUnit.L_Per_min),
+            SEDataRequest.create_physiology_request("ArterialPressure", unit=PressureUnit.mmHg),
             SEDataRequest.create_physiology_request("MeanArterialPressure", unit=PressureUnit.mmHg),
             SEDataRequest.create_physiology_request("SystolicArterialPressure", unit=PressureUnit.mmHg),
             SEDataRequest.create_physiology_request("DiastolicArterialPressure", unit=PressureUnit.mmHg),
-            SEDataRequest.create_physiology_request("CardiacOutput", unit=VolumePerTimeUnit.L_Per_min),
             SEDataRequest.create_physiology_request("BloodVolume", unit=VolumeUnit.mL),
             SEDataRequest.create_physiology_request("TotalHemorrhageRate", unit=VolumePerTimeUnit.mL_Per_min),
-            SEDataRequest.create_physiology_request("TotalHemorrhagedVolume", unit=VolumeUnit.mL)
+            SEDataRequest.create_physiology_request("TotalHemorrhagedVolume", unit=VolumeUnit.mL),
+            SEDataRequest.create_physiology_request("RespirationRate", unit=FrequencyUnit.Per_min),
+            SEDataRequest.create_physiology_request("EndTidalCarbonDioxidePressure", unit=PressureUnit.mmHg),
+            SEDataRequest.create_physiology_request("OxygenSaturation"),
+            SEDataRequest.create_physiology_request("PeripheralPerfusionIndex"),
+            SEDataRequest.create_liquid_compartment_substance_request("BrainVasculature",
+                                                                      "Oxygen", "PartialPressure",
+                                                                      unit=PressureUnit.mmHg)
         ]
-        self._ledger = {}
+        self._flow_rate_ledger = {}
+        self._death_ledger = {}
 
     def create_actions(self, severity: float):
         actions = []
@@ -393,6 +449,12 @@ class HemorrhageAnalysis(SeverityAnalysis):
 
         r = PulseEngineReprocessor(csv_files=[Path(exec_status.get_csv_filename())],
                                    log_files=[Path(exec_status.get_log_filename())])
+        death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
+        r.replay([death_module])
+        if death_module.cause_of_death:
+            _log.info(f"\t{exec_status.get_csv_filename()} cause of death: "
+                      f"{death_module.cause_of_death} at {death_module.time_of_death_s / 60}min")
+
         actions = r.actions
         if len(actions) != 1:
             _log.fatal("We should have 1 and only 1 time of actions")
@@ -408,10 +470,12 @@ class HemorrhageAnalysis(SeverityAnalysis):
         results = r.get_values_at_time(end_time_s)
         duration_min = (r.end_time_s - start_time_s) / 60
 
-        if severity not in self._ledger:
-            self._ledger[severity] = {}
-        if name not in self._ledger[severity]:
-            self._ledger[severity][name] = results[8]/duration_min
+        if severity not in self._flow_rate_ledger:
+            self._flow_rate_ledger[severity] = {}
+            self._death_ledger[severity] = {}
+        if name not in self._flow_rate_ledger[severity]:
+            self._flow_rate_ledger[severity][name] = results[10] / duration_min
+            self._death_ledger[severity][name] = death_module.time_of_death_s
 
     def write_table(self, out_dir: Path):
         headings = ["severity"]
@@ -419,10 +483,13 @@ class HemorrhageAnalysis(SeverityAnalysis):
             headings.append(f"{cmpt[0]} mL/min")
 
         data = []
-        for sev, flows in self._ledger.items():
+        for sev, flows in self._flow_rate_ledger.items():
             row = [sev]
             for cmpt in self._cmpt_groups:
-                row.append(f"{flows[cmpt[0]]:.1f}")
+                death = ""
+                if self._death_ledger[sev][cmpt[0]]:
+                    death = f" ({int(self._death_ledger[sev][cmpt[0]]/60)}min)"
+                row.append(f"{flows[cmpt[0]]:.1f}{death}")
             data.append(tuple(row))
         write_table_image(out_dir/f"{self._name}.png", headings, data)
 
@@ -445,12 +512,15 @@ def main():
     tenth_ranges = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     hundredth_ranges = list(np.arange(0.01, 1.01, 0.01))
     three_hundredth_ranges = list(np.arange(0.03, 1.01, 0.03))
-    high_detail = list(np.arange(0.8, 1.01, 0.01))
+    high_detail = list(np.arange(0.01, 0.51, 0.01))
 
     if mode == Mode.ALL or mode == Mode.AIRWAY_OBSTRUCTION:
-        ao_analysis = SimpleAnalysis("airway_obstruction", SEAirwayObstruction, high_detail,
+        ao_analysis = AirwayObstructionAnalysis("airway_obstruction", three_hundredth_ranges)
+        """
+        ao_analysis = SimpleAnalysis("airway_obstruction", SEAirwayObstruction, three_hundredth_ranges,
                                      data_requests=[SEDataRequest.create_physiology_request("RespirationRate",
                                                                                             unit=FrequencyUnit.Per_min)])
+        """
         ao_analysis.execute(60, out_dir)
 
     if mode == Mode.ALL or mode == Mode.ARDS:
@@ -460,18 +530,18 @@ def main():
         ards_analysis.execute(60, out_dir)
 
     if mode == Mode.ALL or mode == Mode.HEMORRHAGE_ABDOMINAL:
-        hemorrhage_abdominal_analysis = HemorrhageAnalysis("hemorrhage_abdominal", three_hundredth_ranges)
-        hemorrhage_abdominal_analysis.add_compartment_group([eHemorrhage_Compartment.Liver])
+        hemorrhage_abdominal_analysis = HemorrhageAnalysis("hemorrhage_abdominal", high_detail)
+        #hemorrhage_abdominal_analysis.add_compartment_group([eHemorrhage_Compartment.Liver])
         hemorrhage_abdominal_analysis.add_compartment_group([eHemorrhage_Compartment.Spleen])
-        hemorrhage_abdominal_analysis.execute(5, out_dir)
+        hemorrhage_abdominal_analysis.execute(60, out_dir)
 
     if mode == Mode.ALL or mode == Mode.HEMORRHAGE_EXTREMITY:
         hemorrhage_extremities_analysis = HemorrhageAnalysis("hemorrhage_extremities", three_hundredth_ranges)
         hemorrhage_extremities_analysis.add_compartment_group([eHemorrhage_Compartment.LeftArm])
-        hemorrhage_extremities_analysis.add_compartment_group([eHemorrhage_Compartment.RightArm])
+        #hemorrhage_extremities_analysis.add_compartment_group([eHemorrhage_Compartment.RightArm])
         hemorrhage_extremities_analysis.add_compartment_group([eHemorrhage_Compartment.LeftLeg])
-        hemorrhage_extremities_analysis.add_compartment_group([eHemorrhage_Compartment.RightLeg])
-        hemorrhage_extremities_analysis.execute(5, out_dir)
+        #hemorrhage_extremities_analysis.add_compartment_group([eHemorrhage_Compartment.RightLeg])
+        hemorrhage_extremities_analysis.execute(60, out_dir)
 
     if mode == Mode.ALL or mode == Mode.HEMORRHAGE_THORAX:
         # Let's take a look at our hemorrhage model.
@@ -485,13 +555,13 @@ def main():
         hemorrhage_muscle_skin_analysis.add_compartment_group([eHemorrhage_Compartment.Skin])
         hemorrhage_muscle_skin_analysis.add_compartment_group([eHemorrhage_Compartment.Muscle,
                                                                eHemorrhage_Compartment.Skin])
-        hemorrhage_muscle_skin_analysis.execute(5, out_dir)
+        hemorrhage_muscle_skin_analysis.execute(60, out_dir)
 
     if mode == Mode.ALL or mode == Mode.PNEUMOTHORAX:
-        pneumothorax_analysis = PneumothoraxAnalysis("pneumothorax", three_hundredth_ranges)
+        pneumothorax_analysis = PneumothoraxAnalysis("pneumothorax", high_detail)
         pneumothorax_analysis.add_compartment_group([eLungCompartment.LeftLung])
         pneumothorax_analysis.add_compartment_group([eLungCompartment.RightLung])
-        pneumothorax_analysis.execute(5, out_dir)
+        pneumothorax_analysis.execute(60, out_dir)
 
 
 if __name__ == "__main__":

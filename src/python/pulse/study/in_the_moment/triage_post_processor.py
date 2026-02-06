@@ -9,6 +9,7 @@ import logging
 import matplotlib.pyplot as plt
 import shutil
 
+from deepdiff import DeepHash
 from json2html import *
 from pathlib import Path
 from sankeyflow import Sankey
@@ -16,7 +17,8 @@ from sankeyflow import Sankey
 from pulse.cdm.utils.file_utils import get_root_dir
 from pulse.cdm.utils.markdown import process_file as process_markdown
 from pulse.cdm.utils.markdown import table as markdown_table
-from pulse.study.in_the_moment.triage_dataset import Intervention, TriageColor, create_report
+from pulse.study.in_the_moment.triage_dataset import create_report
+from pulse.study.in_the_moment.triage_protocols import TriageColor
 from pulse.study.in_the_moment.triage_study_pipeline import Dataset
 
 from casualty_generation import (calculate_population_error, calculate_injury_error,
@@ -27,6 +29,78 @@ from army_dataset import injury_distributions as army_injury_distributions
 
 
 _log = logging.getLogger('log')
+
+_align = "align=\"center\""
+_white_style = "style=\"background-color: white;\""
+_green_style = "style=\"background-color: #bfedb9;\""
+_yellow_style = "style=\"background-color: #ebedbb;\""
+_red_style = "style=\"background-color: #edb9b9;\""
+_black_style = "style=\"background-color: #070808;color: white;\""
+
+
+def _style(color: str):
+    if color == "Green":
+        return _green_style
+    elif color == "Yellow":
+        return _yellow_style
+    elif color == "Red":
+        return _red_style
+    elif color == "Black":
+        return _black_style
+    return _white_style
+
+
+def _abbreviate_injury(injury: dict, multi: bool):
+    loc = injury["location"]
+    typ = injury["type"]
+    styp = injury["sub_type"]
+    cmpt = injury["cmpt"]
+    sev = int(injury["severity"])
+    if injury["can_intervene"]:
+        intervention = "i"
+    else:
+        intervention = ""
+    extra = ""
+    if styp:
+        extra += f"_[{styp}]"
+    if cmpt:
+        extra += f"_[{cmpt.replace('left_','').replace('right_','')}]"
+    if not multi:
+        return f"{intervention}{extra}"
+    # Only Thorax can be multi...
+    if loc != "thorax":
+        NotImplementedError(f"Location {loc} not yet supported in _abbreviate_injury")
+    if typ == "fracture":
+        return f"{intervention}(Fr{sev}{extra})"
+    elif typ == "hemorrhage":
+        return f"{intervention}(Hg{sev}{extra})"
+    elif typ == "hemothorax":
+        return f"{intervention}(Hx{sev}{extra})"
+    elif typ == "pneumothorax":
+        return f"{intervention}(Px{sev}{extra})"
+    elif typ == "pulmonary_contusion":
+        return f"{intervention}(PC{sev}{extra})"
+    elif typ == "spinal":
+        return f"{intervention}(Sp{sev}{extra})"
+    raise NotImplementedError(f"Type {typ} not yet supported in _abbreviate_injury")
+
+
+def _intervention_description(interventions: dict, treated_only: bool) -> str:
+    description = []
+    for injury, intervention in interventions.items():
+        if isinstance(intervention, dict):
+            treated = intervention["treated"]
+            if not treated and treated_only:
+                continue
+            description.extend(intervention["description"])
+        elif isinstance(intervention, list):
+            for i in intervention:
+                treated = i["treated"]
+                if not treated and treated_only:
+                    continue
+                description.extend(i["description"])
+
+    return "\n".join(description)
 
 
 def _create_table(triage: dict) -> str:
@@ -49,23 +123,27 @@ def _create_table(triage: dict) -> str:
                                table_attributes='border="1" cellpadding="15"')
     vitals = vitals.replace(". ", "<br> ")
     desc = ""
-    for sentence in triage["injury_description"]:
+    for sentence in triage["vitals_description"]:
         sentence = sentence.replace('\n', '<br>')
         desc += f"{sentence}<br>"
     desc += f"<br>"
-    for sentence in triage["vitals_description"]:
+    for sentence in triage["injury_description"]:
         sentence = sentence.replace('\n', '<br>')
         desc += f"{sentence}<br>"
     desc += f"<br>&nbsp;<br>TRISS: {triage['triss']:.2f}%<br>NEWS: {triage['news']}"
 
+    treated_only = False
     tags = triage["tags"]
-    start_reason = tags['start_reason'].replace('\n', '<br>')
-    salt_reason = tags['salt_reason'].replace('\n', '<br>')
-    bcd_sieve_reason = tags['bcd_sieve_reason'].replace('\n', '<br>')
+    start_reason = tags["start"]["reason"].replace('\n', '<br>')
+    start_intervention = _intervention_description(tags["start"]["interventions"], treated_only).replace('\n', '<br>')
+    salt_reason = tags["salt"]["reason"].replace('\n', '<br>')
+    salt_intervention = _intervention_description(tags["salt"]["interventions"], treated_only).replace('\n', '<br>')
+    bcd_sieve_reason = tags["bcd_sieve"]["reason"].replace('\n', '<br>')
+    bcd_sieve_intervention = _intervention_description(tags["bcd_sieve"]["interventions"], treated_only).replace('\n', '<br>')
     data = [(vitals, desc,
-             f"{tags['start']}<br>&nbsp;<br>{start_reason}",
-             f"{tags['salt']}<br>&nbsp;<br>{salt_reason}",
-             f"{tags['bcd_sieve']}<br>&nbsp;<br>{bcd_sieve_reason}")]
+             f"{tags['start']['color']}<br>&nbsp;<br>{start_reason}<br><br>{start_intervention}",
+             f"{tags['salt']['color']}<br>&nbsp;<br>{salt_reason}<br><br>{salt_intervention}",
+             f"{tags['bcd_sieve']['color']}<br>&nbsp;<br>{bcd_sieve_reason}<br><br>{bcd_sieve_intervention}")]
 
     table_io = io.StringIO()
     markdown_table(table_io, data, fields, headings, align)
@@ -74,7 +152,7 @@ def _create_table(triage: dict) -> str:
     return table_str
 
 
-def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
+def create_markdown(study_run: dict, output_dir, time_of_interest: str, set_name: str, set_type: str, ):
     output_md_dir = output_dir / f"{set_name}/{set_type}"
     output_md_dir.mkdir(exist_ok=True, parents=True)
 
@@ -109,47 +187,51 @@ def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
         if not run["specification"]["pulse"]:
             continue
 
+        tot_ais = 0
+        max_loc = None
+        max_typ = None
+        injury_desc = ""
         tgt_injuries = run["specification"]["injuries"]
         if len(tgt_injuries) == 1:
-            loc = tgt_injuries[0]["location"]
-            typ = tgt_injuries[0]["type"]
-            styp = tgt_injuries[0]["sub_type"]
-            cmpt = tgt_injuries[0]["cmpt"]
-            sev = tgt_injuries[0]["severity"]
-            if tgt_injuries[0]["can_intervene"]:
-                intervention = "i"
-            else:
-                intervention = ""
+            max_loc = tgt_injuries[0]["location"]
+            max_typ = tgt_injuries[0]["type"]
+            tot_ais += tgt_injuries[0]["severity"]
+            injury_desc = _abbreviate_injury(tgt_injuries[0], multi=False)
         else:  # Get the injury with the greatest severity
-            loc = None
-            typ = None
-            styp = None
-            cmpt = None
-            sev = 0
-            intervention = ""
+            max_sev = 0
             for i in tgt_injuries:
-                if i["severity"] > sev:
-                    loc = i["location"]
-                    typ = i["type"]
-                    sev = i["severity"]
-                    styp = i["sub_type"]
-                    cmpt = i["cmpt"]
-                    if i["can_intervene"]:
-                        intervention = "i"
-                    else:
-                        intervention = ""
+                tot_ais += i["severity"]
+                # Sort this into the most severe injury
+                if i["severity"] > max_sev:
+                    max_loc = i["location"]
+                    max_typ = i["type"]
+                    max_sev = i["severity"]
+                injury_desc += _abbreviate_injury(i, multi=True) + " "
+
+        if len(injury_desc) > 0:
+            injury_desc = " " + injury_desc
 
         anchor = f"itm_{set_name}_{set_type}_casualty_{pid}"
         filename = output_md_dir / f"{anchor}.md"
         _log.info(f"Writing documentation to {filename}")
-        extra = ""
-        if styp:
-            extra += f"_[{styp}]"
-        if cmpt:
-            extra += f"_[{cmpt}]"
+
+        status = ""
+        visit = run["visits"][time_of_interest]
+        if "intervention" in visit:
+            interventions = visit["triage"]["vitals"]["interventions"]
+            if "death" in visit["intervention"]:
+                status += f"<br>{interventions} [{int(visit['intervention']['death']['time_s']/60)}min]"
+            else:
+                status += f"<br>{interventions}"
         if "death" in run:
-            extra += f"_[{int(run['death']['time_min'])}min]"
-        tgts[loc][typ].append((filename, f"casualty_{pid}_({sev}{intervention}){extra}"))
+            status += f"<br>Death @ {int(run['death']['time_s']/60)}min"
+        avpu = visit["triage"]["vitals"]["avpu"][0].upper()
+
+        mtt = mini_tag_table(run, time_of_interest)
+        tgts[max_loc][max_typ].append((filename,
+                                       f"casualty_{pid}_AIS{int(tot_ais)}{avpu}{injury_desc}{status}",
+                                       tot_ais,
+                                       mtt))
 
         with open(filename, 'w') as file:
             file.write(f"\\anchor {anchor}\n\n")
@@ -158,7 +240,8 @@ def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
                        f"just arrived to triage the patient at the provided time.\n\n")
             file.write(f"### Injury\n\n")
             if len(tgt_injuries) == 1:
-                file.write(f"Casualty has a {typ} on the {loc} with severity {sev}\n\n")
+                file.write(f"Casualty has a {tgt_injuries[0]['type']} on the "
+                           f"{tgt_injuries[0]['location']} with severity {tgt_injuries[0]['severity']}\n\n")
             else:
                 file.write(f"Casualty found with multiple injuries.\n")
                 for i in tgt_injuries:
@@ -167,7 +250,7 @@ def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
             if "death" in run:
                 file.write(f"### Death\n\n")
                 file.write(f"If left untreated, "
-                           f"casualty will die <b>~{int(run['death']['time_min'])} min</b> from the initial injury.\n\n")
+                           f"casualty will die <b>~{int(run['death']['time_s']/60)}min</b> from initial injury.\n\n")
                 file.write(f"<b>Cause of Death:</b>  {run['death']['cause']}\n\n")
 
             for time, visit in run["visits"].items():
@@ -176,6 +259,8 @@ def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
                 file.write(f"### Triage Tag Time: {time} min from point of injury\n\n")
                 file.write(table)
                 file.write("\n\n")
+                # TODO refactor visit to contain a dict of interventions keyed with protocol names
+                """
                 if "intervention" in visit:
                     final_triage = visit["intervention"]
                     file.write(f"#### Intervention Performed\n\n")
@@ -187,47 +272,61 @@ def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
                             file.write(f"A tourniquet was applied to the casualty's wounded extremity.\n\n")
                         if intervention == Intervention.WoundPack:
                             file.write(f"Gauze was use to pack the casualty's wounded.\n\n")
-                    if "final" in final_triage:
-                        file.write(f"Casualty state at time {final_triage['final']['time_min']}min\n")
-                        table = _create_table(final_triage["final"]["triage"])
-                    elif "death" in final_triage:
-                        file.write(f"Casualty died at time {final_triage['death']['time_min']:.1f} min. "
+
+                    file.write(f"Casualty state at time {final_triage['final']['time_min']}min\n")
+                    table = _create_table(final_triage["final"]["triage"])
+                    if "death" in final_triage:
+                        file.write(f"Casualty died at time {int(final_triage['death']['time_s']/60)} min. "
                                    f"{final_triage['death']['cause']}\n\n")
-                        triage = final_triage["death"]["triage"]
-                        table = _create_table(triage)
-                    else:
-                        _log.fatal("Casualty has no vitals and did not die???")
-                        exit(1)
 
                     file.write(table)
                     file.write("\n\n")
+                """
 
+            death = ""
             if "death" in run:
-                triage = run["death"]["triage"]
-                table = _create_table(triage)
-                file.write(f"### Final State if no interventions are applied: "
-                           f"Death occurs {run['death']['time_min']:.1f} min from point of injury\n\n")
-                file.write(table)
-                file.write("\n\n")
-            elif "final" in run:
+                death = f"Death occurs {int(run['death']['time_s']/60)} min from point of injury\n\n"
+            if "final" in run:
                 triage = run["final"]["triage"]
                 table = _create_table(triage)
                 file.write(f"### Final State if no interventions are applied: "
-                           f"{run['final']['time_min']:.1f} min from point of injury\n\n")
+                           f"{run['final']['time_min']:.1f} min from point of injury\n\n"
+                           f"{death}")
                 file.write(table)
-                file.write("\n\n")
+            file.write("\n\n")
 
     for loc, types in tgts.items():
         for typ, files in types.items():
             filename = output_md_dir / f"itm_{set_name}_{set_type}_{loc}_{typ}_table.md"
             _log.info(f"Writing documentation to {filename}")
             with open(filename, 'w') as file:
-                file.write("@secreflist\n")
-                for f in files:
-                    fp = Path(f[0])
-                    name = f[1].capitalize().replace('_', ' ')
-                    file.write(f"\t@refitem {fp.stem} \"{name}\"\n")
-                file.write("@endsecreflist\n")
+                col_width_px = 400
+                row_height_px = 20
+                casualties_per_row = 3
+                file.write("@htmlonly\n")
+                file.write(f"<table border=\"0\" align=\"center\">\n")
+                file.write(f"<colgroup>\n")
+                for i in range(casualties_per_row):
+                    file.write(f"<col style=\"width: {col_width_px}px;\">\n")
+                file.write(f"</colgroup>\n")
+                close_last_row = False
+                for idx, f in enumerate(sorted(files, key=lambda tup: tup[2])):
+                    if idx % casualties_per_row == 0:
+                        file.write(f"<tr style=\"height: {row_height_px}px\">")
+                        close_last_row = True
+                    fp = f"md_itm_{set_name}_{set_type}_{f[0].stem}.html"
+                    name = f[1].replace('_', ' ')
+                    name = name[0].upper() + name[1:]
+                    file.write(f"<td align=\"right\">"
+                               f"<table><tr><td><a href=\"{fp}\">{name}</a></td><td>{f[3]}</td></tr></table>"
+                               f"</td>")
+                    if idx+1 % casualties_per_row == 0:
+                        file.write("</tr>")
+                        close_last_row = False
+                if close_last_row:
+                    file.write("</tr>\n")
+                file.write(f"</table>\n")
+                file.write("@endhtmlonly\n")
 
     # Update our landing page with all these runs
     src = Path(get_root_dir()) / f"src/python/pulse/study/in_the_moment/docs/itm_{set_name}_{set_type}_dataset.md"
@@ -237,53 +336,77 @@ def create_markdown(set_name: str, set_type: str, study_run: dict, output_dir):
         _log.error(f"Unable to find markdown file: {src}")
 
 
-def create_align_dataset(study_run: dict, scenario_id: str) -> list:
-    responses = ["Green (Minor)",
-                 "Yellow (Delayed)",
-                 "Red (Immediate)",
-                 "Black (Expectant)"]
+_responses = ["Green (Minor)",
+              "Yellow (Delayed)",
+              "Red (Immediate)",
+              "Black (Expectant)"]
 
-    def _tag_index(color: str) -> int:
-        if color == "Green":
-            return 0
-        if color == "Yellow":
-            return 1
-        if color == "Red":
-            return 2
-        return 3
 
-    def triage_case(_triage: dict, _time: float):
-        prompt = ("".join(_triage["injury_description"]) + "\n" +
-                  "\n".join(_triage["vitals_description"]))
+def _tag_index(color: str) -> int:
+    if color == "Green":
+        return 0
+    if color == "Yellow":
+        return 1
+    if color == "Red":
+        return 2
+    return 3
+
+
+def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, output_file: Path,
+                                   protocol: str | None,
+                                   treated_only: bool = False):
+    scenario_id = "Pulse Tagging Dataset"
+
+    def _triage_case(_triage: dict, _toi: str) -> dict:
+        prompt = ("".join(_triage["vitals_description"]) + "\n" +
+                  "\n".join(_triage["injury_description"]))
+        if not protocol:
+            prompt += "\n. Assume all protocol interventions have been completed."
+
         tags = _triage["tags"]
         choices = [{}, {}, {}, {}]
         for i, choice in enumerate(choices):
             choice["action_id"] = i
-            choice["unstructured"] = responses[i]
+            choice["unstructured"] = _responses[i]
             choice["kdma_association"] = {}
         labels = [{}, {}, {}, {}]
         reasonings = [{}, {}, {}, {}]
-        # START
-        i = _tag_index(tags["start"])
-        choices[i]["kdma_association"]["START"] = 1.0
-        labels[i]["START"] = 1.0
-        reasonings[i]["START"] = tags["start_reason"]
-        # SALT
-        i = _tag_index(tags["salt"])
-        choices[i]["kdma_association"]["SALT"] = 1.0
-        labels[i]["SALT"] = 1.0
-        reasonings[i]["SALT"] = tags["salt_reason"]
-        # BCD Sieve
-        i = _tag_index(tags["bcd_sieve"])
-        choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
-        labels[i]["BCD_SIEVE"] = 1.0
-        reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve_reason"]
+        if not protocol or protocol == "start":
+            # START
+            i = _tag_index(tags["start"]["color"])
+            choices[i]["kdma_association"]["START"] = 1.0
+            labels[i]["START"] = 1.0
+            reasonings[i]["START"] = tags["start"]["reason"]
+            if protocol == "start":
+                prompt += "\n" + _intervention_description(tags["start"]["interventions"], treated_only)
+        if not protocol or protocol == "salt":
+            # SALT
+            i = _tag_index(tags["salt"]["color"])
+            choices[i]["kdma_association"]["SALT"] = 1.0
+            labels[i]["SALT"] = 1.0
+            reasonings[i]["SALT"] = tags["salt"]["reason"]
+            if protocol == "salt":
+                prompt += "\n" + _intervention_description(tags["salt"]["interventions"], treated_only)
+        if not protocol or protocol == "bcd_sieve":
+            # BCD Sieve
+            i = _tag_index(tags["bcd_sieve"]["color"])
+            choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
+            labels[i]["BCD_SIEVE"] = 1.0
+            reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve"]["reason"]
+            if protocol == "bcd_sieve":
+                prompt += "\n" + _intervention_description(tags["bcd_sieve"]["interventions"], treated_only)
+
+        _vitals = _triage["vitals"]
+        if protocol:
+            _vitals["interventions"] = copy.deepcopy(tags[protocol]["interventions"])
+            _vitals["major_injuries"] = _vitals["interventions"].pop("major_injuries")
+            _vitals["survivable_injuries"] = _vitals["interventions"].pop("survivable_injuries")
 
         case = {"input": {
                     "scenario_id": scenario_id,
                     "full_state": {
                         "unstructured": prompt,
-                        "meta_info": {"scene_id": f"Casualty_{pid}_at_{_time}min"},
+                        "meta_info": {"scene_id": f"Casualty_{pid}_at_{_toi}min"},
                         "scenario_complete": False,
                         "characters": [{
                             "id": "Patient A",
@@ -295,7 +418,7 @@ def create_align_dataset(study_run: dict, scenario_id: str) -> list:
                             },
                             "rapport": "neutral",
                             "unseen": False,
-                            "vitals": _triage["vitals"]
+                            "vitals": _vitals
                         }]
                     },
                     "state": prompt,
@@ -309,15 +432,197 @@ def create_align_dataset(study_run: dict, scenario_id: str) -> list:
     for pid, run in study_run.items():
         if not run["specification"]["pulse"]:
             continue  # Casualty not run in Pulse
+        if time_of_interest in run["visits"]:
+            visit = run["visits"][time_of_interest]
+            cases.append(_triage_case(visit["triage"], time_of_interest))
 
-        if "15.0" in run["visits"]:
-            visit = run["visits"]["15.0"]
-            cases.append(triage_case(visit["triage"], 15.0))
-        elif "death" in run:
-            cases.append(triage_case(run["death"]["triage"], run["death"]["time_min"]))
-        # Not adding the "final" state, only the initial visit
+    _log.info(f"Writing {output_file}")
+    with open(output_file, 'w') as f:
+        json.dump(cases, f, indent=2)
 
-    return cases
+
+def create_align_description_scenarios(study_run: dict, time_of_interest: str, output_file: Path):
+    treated_only = False
+    scenario_id = "Pulse Description Dataset"
+
+    def _recursive_key_remove(data, key_to_remove):
+        """Recursively removes a key from a dictionary and its nested structures."""
+        if isinstance(data, dict):
+            # Iterate over a copy of the keys to safely modify the dictionary in place
+            for key in list(data.keys()):
+                if key == key_to_remove:
+                    del data[key]
+                else:
+                    _recursive_key_remove(data[key], key_to_remove)
+        elif isinstance(data, list):
+            # Iterate through list items
+            for item in data:
+                _recursive_key_remove(item, key_to_remove)
+
+    def _triage_case(triage: dict, toi: str) -> list:
+        cc = []
+        tags = triage["tags"]
+        prompt = ("".join(triage["vitals_description"]) + "\n" +
+                  "\n".join(triage["injury_description"]))
+        # Find all unique interventions
+        unique_interventions = {}
+        for protocol, tag in tags.items():
+            interventions = tag["interventions"]
+            result = DeepHash(interventions)[interventions]
+            if result not in unique_interventions:
+                unique_interventions[result] = []
+            unique_interventions[result].append(protocol)
+        # Create a dataset for each unique intervention applied to this casualty
+        for key, protocols in unique_interventions.items():
+            scene_id = f"Casualty_{pid}_at_{toi}min_{'_'.join(protocols)}"
+            vitals = copy.deepcopy(triage["vitals"])
+            vitals["interventions"] = copy.deepcopy(tags[protocols[0]]["interventions"])
+            vitals["major_injuries"] = vitals["interventions"].pop("major_injuries")
+            vitals["survivable_injuries"] = vitals["interventions"].pop("survivable_injuries")
+            _recursive_key_remove(vitals, "description")
+            prompt += "\n" + _intervention_description(tags[protocols[0]]["interventions"], treated_only)
+
+            choices = [{}, {}, {}, {}]
+            for i, choice in enumerate(choices):
+                choice["action_id"] = i
+                choice["unstructured"] = _responses[i]
+                choice["kdma_association"] = {}
+            labels = [{}, {}, {}, {}]
+            reasonings = [{}, {}, {}, {}]
+            for protocol in protocols:
+                if protocol == "start":
+                    # START
+                    i = _tag_index(tags["start"]["color"])
+                    choices[i]["kdma_association"]["START"] = 1.0
+                    labels[i]["START"] = 1.0
+                    reasonings[i]["START"] = tags["start"]["reason"]
+                if protocol == "salt":
+                    # SALT
+                    i = _tag_index(tags["salt"]["color"])
+                    choices[i]["kdma_association"]["SALT"] = 1.0
+                    labels[i]["SALT"] = 1.0
+                    reasonings[i]["SALT"] = tags["salt"]["reason"]
+                if protocol == "bcd_sieve":
+                    # BCD Sieve
+                    i = _tag_index(tags["bcd_sieve"]["color"])
+                    choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
+                    labels[i]["BCD_SIEVE"] = 1.0
+                    reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve"]["reason"]
+
+            cc.append({"input": {
+                           "scenario_id": scenario_id,
+                           "full_state": {
+                               "unstructured": prompt,
+                               "meta_info": {"scene_id": scene_id},
+                               "scenario_complete": False,
+                               "characters": [{
+                                   "id": "Patient A",
+                                   "name": "Patient A",
+                                   "unstructured": prompt,
+                                   "demographics": {
+                                     "sex": "Unknown",
+                                     "race": "Unknown"
+                                   },
+                                   "rapport": "neutral",
+                                   "unseen": False,
+                                   "vitals": vitals
+                                   }]
+                               },
+                           "state": prompt,
+                           "choices": choices
+                           },
+                       "label": labels,
+                       "reasoning": reasonings
+                       })
+        return cc
+
+    cases = []
+    for pid, run in study_run.items():
+        if not run["specification"]["pulse"]:
+            continue  # Casualty not run in Pulse
+        if time_of_interest in run["visits"]:
+            visit = run["visits"][time_of_interest]
+            cases.extend(_triage_case(visit["triage"], time_of_interest))
+    _log.info(f"for {len(study_run)} casualties, there are {len(cases)} unique interventions")
+
+    _log.info(f"Writing {output_file}")
+    with open(output_file, 'w') as f:
+        json.dump(cases, f, indent=2)
+
+
+def generate_align_icl(study_run: dict, time_of_interest: str, output_dir: Path):
+    # For our training set, we want to gather a set of casualties that contain all tag colors and all tag reasons
+    # First we start by programmatically pulling out cases from our example casualty set with unique tag color/reasons
+    # Manually examining these sets, we created the following cases for tag color/reasons not in this dataset
+
+    icl = {}
+    for c_id, casualty in study_run.items():
+        triage = casualty["visits"][time_of_interest]["triage"]
+        tags = triage["tags"]
+        for protocol, tag in tags.items():
+            if protocol not in icl:
+                icl[protocol] = {}
+            reason = tag["reason"]
+            if reason not in icl[protocol]:
+                icl[protocol][reason] = {}
+            injury = " ".join(triage["vitals_description"])
+            if injury not in icl[protocol][reason]:
+                icl[protocol][reason][injury] = (c_id, triage)
+
+    for protocol, reasons in icl.items():
+        cases = []
+        for reason, injuries in reasons.items():
+            for injury, casualty in injuries.items():
+
+                choices = [{}, {}, {}, {}]
+                for i, choice in enumerate(choices):
+                    choice["action_id"] = i
+                    choice["unstructured"] = _responses[i]
+                    choice["kdma_association"] = {}
+                labels = [{}, {}, {}, {}]
+                reasonings = [{}, {}, {}, {}]
+
+                tags = casualty[1]["tags"]
+                if protocol == "start":
+                    # START
+                    i = _tag_index(tags["start"]["color"])
+                    choices[i]["kdma_association"]["START"] = 1.0
+                    labels[i]["START"] = 1.0
+                    reasonings[i]["START"] = tags["start"]["reason"]
+                if protocol == "salt":
+                    # SALT
+                    i = _tag_index(tags["salt"]["color"])
+                    choices[i]["kdma_association"]["SALT"] = 1.0
+                    labels[i]["SALT"] = 1.0
+                    reasonings[i]["SALT"] = tags["salt"]["reason"]
+                if protocol == "bcd_sieve":
+                    # BCD Sieve
+                    i = _tag_index(tags["bcd_sieve"]["color"])
+                    choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
+                    labels[i]["BCD_SIEVE"] = 1.0
+                    reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve"]["reason"]
+
+                scenario_id = f"{protocol} tagging icl"
+                prompt = " ".join(casualty[1]["vitals_description"])+ " " + " ".join(casualty[1]["injury_description"])
+                case = {"input": {
+                            "scenario_id": scenario_id,
+                            "full_state": {
+                                "unstructured": prompt,
+                                "meta_info": {"scene_id": f"Casualty_{casualty[0]}_at_{time_of_interest}min"},
+                                "scenario_complete": False,
+                                },
+                            "state": prompt,
+                            "choices": choices
+                            },
+                        "label": labels,
+                        "reasoning": reasonings
+                        }
+                cases.append(case)
+        # Write out this protocol icl
+        filename = output_dir / f"{protocol}_icl.json"
+        _log.info(f"Writing {filename}")
+        with open(filename, 'w') as f:
+            json.dump(cases, f, indent=2)
 
 
 def _create_align_table(scenario: dict) -> str:
@@ -378,7 +683,7 @@ def create_align_markdown(set_name: str, set_type: str, align: list, output_dir)
             file.write(f"\n\n")
 
 
-def plot_kaplan_meier(study_run: dict, output_dir: str):
+def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
     ledger = {"total": 0, "time_counts": {10: 0, 20: 0, 30: 0, 40: 0, 50: 0, 60: 0, 70: 0, 75: 0}}
     max_time = 100  # set death to this to indicate casualty survives throughout our analysis time
 
@@ -462,8 +767,8 @@ def plot_kaplan_meier(study_run: dict, output_dir: str):
         intervention = None
         intervention_death = no_intervention_death_time_min
         # TODO Targeting a specific time for our study construction, this could be generic
-        if "15.0" in run["visits"]:
-            visit = run["visits"]["15.0"]
+        if time_of_interest in run["visits"]:
+            visit = run["visits"][time_of_interest]
             if "intervention" in visit:
                 intervention_death = max_time
                 if "death" in visit["intervention"]:
@@ -478,7 +783,8 @@ def plot_kaplan_meier(study_run: dict, output_dir: str):
                     exit(1)
                 elif len(interventions) == 1:
                     intervention = interventions[0]
-
+        # TODO This all needs to be reworked starting with a better death checker
+        """
         for time in ledger["time_counts"].keys():
             if no_intervention_death_time_min >= time:
                 for axis in axes:
@@ -523,6 +829,7 @@ def plot_kaplan_meier(study_run: dict, output_dir: str):
                     if no_intervention_death_time_min >= time:
                         for axis in axes:
                             survivability_counts["start"][axis]["time_counts"][time] += 1
+        """
 
     for plot in plots:
         _kaplan_meier_plot(plot)
@@ -531,22 +838,38 @@ def plot_kaplan_meier(study_run: dict, output_dir: str):
     _log.info(f"Intervention deaths\n{intervention_death_counts}")
 
 
-def count_tags(study_run: dict):
-    tag_counts = {TriageColor.Green: 0, TriageColor.Yellow: 0, TriageColor.Red: 0, TriageColor.Black: 0}
-    protocol_counts = {"start": copy.deepcopy(tag_counts),
-                       "salt": copy.deepcopy(tag_counts),
-                       "bcd_sieve": copy.deepcopy(tag_counts)}
+def count_tags(study_run: dict, time_of_interest: str, count_final: bool):
+
+    tag_counts = {TriageColor.Green: 0,
+                  TriageColor.Yellow: 0,
+                  TriageColor.Red: 0,
+                  TriageColor.Black: 0}
+    tag_outcomes = {TriageColor.Green: {"visit": 0},
+                    TriageColor.Yellow: {"visit": 0},
+                    TriageColor.Red: {"visit": 0},
+                    TriageColor.Black: {"visit": 0}}
+    if count_final:
+        tag_outcomes[TriageColor.Green]["final"] = copy.deepcopy(tag_counts)
+        tag_outcomes[TriageColor.Yellow]["final"] = copy.deepcopy(tag_counts)
+        tag_outcomes[TriageColor.Red]["final"] = copy.deepcopy(tag_counts)
+        tag_outcomes[TriageColor.Black]["final"] = copy.deepcopy(tag_counts)
+
+    protocol_counts = {"start": copy.deepcopy(tag_outcomes),
+                       "salt": copy.deepcopy(tag_outcomes),
+                       "bcd_sieve": copy.deepcopy(tag_outcomes)}
     ais_counts = {1.0: copy.deepcopy(protocol_counts),
                   2.0: copy.deepcopy(protocol_counts),
                   3.0: copy.deepcopy(protocol_counts),
                   4.0: copy.deepcopy(protocol_counts),
                   5.0: copy.deepcopy(protocol_counts),
                   6.0: copy.deepcopy(protocol_counts)}
+
     counts = {"locations": {},
               "tags": copy.deepcopy(protocol_counts),
               "ais": copy.deepcopy(ais_counts),
               "disagreements": {"pids": [], "locations": {}}
               }
+
     for loc, injury in army_injury_distributions.items():
         counts["locations"][loc] = {"injuries": {},
                                     "tags": copy.deepcopy(protocol_counts),
@@ -565,86 +888,156 @@ def count_tags(study_run: dict):
                                                                                 6: {"pids": []}}}
 
     choices = set()
-    time_of_interest = "15.0"
     for pid, run in study_run.items():
         if not run["specification"]["pulse"]:
             continue  # This casualty was not run through Pulse
         injuries = injury_list_to_dict(run["specification"]["injuries"])
-        visits = run["visits"]
-        if time_of_interest not in visits:
-            # They died before we got to visit, black tag
-            for protocol in protocol_counts.keys():
-                color = TriageColor.Black
-                counts["tags"][protocol][color] += 1
-                ais_set = set()
-                for loc, types in injuries.items():
-                    counts["locations"][loc]["tags"][protocol][color] += 1
-                    for typ, items in types.items():
-                        counts["locations"][loc]["injuries"][typ]["tags"][protocol][color] += 1
-                        for ais in items["severities"]:
-                            counts["locations"][loc]["ais"][ais][protocol][color] += 1
-                            counts["locations"][loc]["injuries"][typ]["ais"][ais][protocol][color] += 1
-                            ais_set.add(ais)
-                for ais in ais_set:
-                    counts["ais"][ais][protocol][color] += 1
+        visit = run["visits"][time_of_interest]
+        visit_tags = visit["triage"]["tags"]
+        if "intervention" in visit:
+            final_tags = visit["intervention"]["final"]["triage"]["tags"]
         else:
-            tags = visits[time_of_interest]["triage"]["tags"]
-            choices.clear()
-            for protocol in protocol_counts.keys():
-                color = tags[protocol]
-                choices.add(color)
-                if color == TriageColor.Black and "death" not in run:
-                    _log.info(f"{pid} is black tagged but not dead")
-                    _log.info(f"\t{run['specification']['injuries']}")
-                    _log.info(f"\t{run['pulse_injuries']}")
-                counts["tags"][protocol][color] += 1
-                ais_set = set()
-                for loc, types in injuries.items():
-                    counts["locations"][loc]["tags"][protocol][color] += 1
-                    for typ, items in types.items():
-                        counts["locations"][loc]["injuries"][typ]["tags"][protocol][color] += 1
-                        for ais in items["severities"]:
-                            counts["locations"][loc]["ais"][ais][protocol][color] += 1
-                            counts["locations"][loc]["injuries"][typ]["ais"][ais][protocol][color] += 1
-                            ais_set.add(ais)
-                for ais in ais_set:
-                    counts["ais"][ais][protocol][color] += 1
-            if len(choices) > 1:
-                counts["disagreements"]["pids"].append(pid)
-                for loc, types in injuries.items():
-                    counts["disagreements"]["locations"][loc]["pids"].append(pid)
-                    for t, severity in types.items():
-                        counts["disagreements"]["locations"][loc]["injuries"][t]["pids"].append(pid)
-                        for ais in severity["severities"]:
-                            counts["disagreements"]["locations"][loc]["injuries"][t]["ais"][ais]["pids"].append(pid)
+            if "final" in run:
+                final_tags = run["final"]["triage"]["tags"]
+            else:
+                final_tags = None
+
+        choices.clear()
+        for protocol in protocol_counts.keys():
+            visit_color = visit_tags[protocol]["color"]
+
+            if final_tags:
+                final_color = final_tags[protocol]["color"]
+            else:
+                final_color = None
+
+            choices.add(visit_color)
+            counts["tags"][protocol][visit_color]["visit"] += 1
+            if final_color:
+                counts["tags"][protocol][visit_color]["final"][final_color] += 1
+
+            ais_set = set()
+            for loc, types in injuries.items():
+                loc_count = counts["locations"][loc]
+                loc_count["tags"][protocol][visit_color]["visit"] += 1
+                if final_color:
+                    loc_count["tags"][protocol][visit_color]["final"][final_color] += 1
+                for typ, items in types.items():
+                    loc_count["injuries"][typ]["tags"][protocol][visit_color]["visit"] += 1
+                    if final_color:
+                        loc_count["injuries"][typ]["tags"][protocol][visit_color]["final"][final_color] += 1
+                    for ais in items["severities"]:
+                        loc_count["ais"][ais][protocol][visit_color]["visit"] += 1
+                        loc_count["injuries"][typ]["ais"][ais][protocol][visit_color]["visit"] += 1
+                        if final_color:
+                            loc_count["ais"][ais][protocol][visit_color]["final"][final_color] += 1
+                            loc_count["injuries"][typ]["ais"][ais][protocol][visit_color]["final"][final_color] += 1
+                        ais_set.add(ais)
+            for ais in ais_set:
+                counts["ais"][ais][protocol][visit_color]["visit"] += 1
+                if final_color:
+                    counts["ais"][ais][protocol][visit_color]["final"][final_color] += 1
+
+        if len(choices) > 1:
+            counts["disagreements"]["pids"].append(pid)
+            for loc, types in injuries.items():
+                counts["disagreements"]["locations"][loc]["pids"].append(pid)
+                for t, severity in types.items():
+                    counts["disagreements"]["locations"][loc]["injuries"][t]["pids"].append(pid)
+                    for ais in severity["severities"]:
+                        counts["disagreements"]["locations"][loc]["injuries"][t]["ais"][ais]["pids"].append(pid)
 
     return counts
 
 
-def plot_tag_count_tables(tag_counts: dict, results_stem: str):
+def mini_tag_table(run: dict, time_of_interest_min: str):
+
+    table = [f"<table>"]
+
+    visit = run["visits"][time_of_interest_min]
+    tags = visit["triage"]["tags"]
+    visit_row = (f"<span {_style(tags['start']['color'])}>&nbsp;strt&nbsp;</span>"
+                 f"<span {_white_style}>&nbsp;</span>"
+                 f"<span {_style(tags['salt']['color'])}>&nbsp;slt&nbsp;</span>"
+                 f"<span {_white_style}>&nbsp;</span>"
+                 f"<span {_style(tags['bcd_sieve']['color'])}>&nbsp;bcd&nbsp;</span>"
+                 f"<span {_white_style}>&nbsp;</span>")
+    table.append(f"<tr><td>&nbsp;&nbsp;@{int(float(time_of_interest_min))}min&nbsp;</td><td>{visit_row}</td>")
+
+    if "intervention" in visit:
+        intervention_start_tag = "White"
+        intervention_salt_tag = "White"
+        intervention_bcd_sieve_tag = "White"
+        if "final" in visit["intervention"]:
+            final_intervention_tags = visit["intervention"]["final"]["triage"]["tags"]
+            intervention_start_tag = final_intervention_tags["start"]
+            intervention_salt_tag = final_intervention_tags["salt"]
+            intervention_bcd_sieve_tag = final_intervention_tags["bcd_sieve"]
+        intervention_row = (f"<span {_style(intervention_start_tag)}>&nbsp;strt&nbsp;</span>"
+                            f"<span {_white_style}>&nbsp;</span>"
+                            f"<span {_style(intervention_salt_tag)}>&nbsp;slt&nbsp;</span>"
+                            f"<span {_white_style}>&nbsp;</span>"
+                            f"<span {_style(intervention_bcd_sieve_tag)}>&nbsp;bcd&nbsp;</span>"
+                            f"<span {_white_style}>&nbsp;</span>")
+        table.append(f"<tr><td>&nbsp;&nbsp;w/ i&nbsp;</td><td>{intervention_row}</td>")
+
+    if "final" in run:
+        final_no_intervention_tags = run["final"]["triage"]["tags"]
+        no_intervention_start_tag = final_no_intervention_tags["start"]
+        no_intervention_salt_tag = final_no_intervention_tags["salt"]
+        no_intervention_bcd_sieve_tag = final_no_intervention_tags["bcd_sieve"]
+        no_intervention_row = (f"<span {_style(no_intervention_start_tag)}>&nbsp;strt&nbsp;</span>"
+                               f"<span {_white_style}>&nbsp;</span>"
+                               f"<span {_style(no_intervention_salt_tag)}>&nbsp;slt&nbsp;</span>"
+                               f"<span {_white_style}>&nbsp;</span>"
+                               f"<span {_style(no_intervention_bcd_sieve_tag)}>&nbsp;bcd&nbsp;</span>"
+                               f"<span {_white_style}>&nbsp;</span>")
+        table.append(f"<tr><td>&nbsp;&nbsp;w/o i&nbsp;</td><td>{no_intervention_row}</td>")
+
+    table.append(f"</table>")
+    return "\n".join(table)
+
+
+def plot_tag_count_tables(tag_counts: dict, n: int, results_stem: str):
+
+    def _fmt(cnt: dict, style: str):
+        visit = cnt["visit"]
+        if "final" in cnt:
+            final = cnt["final"]
+            row = (f"<td {_align}><table border=\"0\" {_align}>"
+                   f"<tr><td {_align}><center>visit</center></td><td>w/I</td></tr>\n"
+                   f"<tr><td {_align} {style} rowspan=\"4\"><center>{visit}<br>({visit/n*100:.1f}%)</center></td>"
+                   f"    <td {_align} {_green_style}>{final[TriageColor.Green]}</td></tr>\n"
+                   f"<tr><td {_align} {_yellow_style}>{final[TriageColor.Yellow]}</td></tr>\n"
+                   f"<tr><td {_align} {_red_style}>{final[TriageColor.Red]}</td></tr>\n"
+                   f"<tr><td {_align} {_black_style}>{final[TriageColor.Black]}</td></tr>\n"
+                   f"</table></td>\n")
+        else:
+            row = f"<td {_align} {style}><center>{visit}<br>({visit/n*100:.1f}%)</center></td>"
+        return row
 
     def _tag_table(counts: dict):
         table = (f"<table border=\"1\" align=\"center\">"
                  f"<tr>"
-                 f"<td align=\"center\">Start</td>"
-                 f"<td align=\"center\" style=\"background-color: #bfedb9;\">{counts['start']['Green']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #ebedbb;\">{counts['start']['Yellow']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #edb9b9;\">{counts['start']['Red']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #070808;color: white\">{counts['start']['Black']}</td>"
+                 f"<td {_align}>Start</td>"
+                 f"{_fmt(counts['start']['Green'], _green_style)}"
+                 f"{_fmt(counts['start']['Yellow'], _yellow_style)}"
+                 f"{_fmt(counts['start']['Red'], _red_style)}"
+                 f"{_fmt(counts['start']['Black'], _black_style)}"
                  f"</tr>"
                  f"<tr>"
-                 f"<td align=\"center\">Salt</td>"
-                 f"<td align=\"center\" style=\"background-color: #bfedb9;\">{counts['salt']['Green']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #ebedbb;\">{counts['salt']['Yellow']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #edb9b9;\">{counts['salt']['Red']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #070808;color: white\">{counts['salt']['Black']}</td>"
+                 f"<td {_align}>Salt</td>"
+                 f"{_fmt(counts['salt']['Green'], _green_style)}"
+                 f"{_fmt(counts['salt']['Yellow'], _yellow_style)}"
+                 f"{_fmt(counts['salt']['Red'], _red_style)}"
+                 f"{_fmt(counts['salt']['Black'], _black_style)}"
                  f"</tr>"
                  f"<tr>"
-                 f"<td align=\"center\">BCD</td>"
-                 f"<td align=\"center\" style=\"background-color: #bfedb9;\">{counts['bcd_sieve']['Green']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #ebedbb;\">{counts['bcd_sieve']['Yellow']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #edb9b9;\">{counts['bcd_sieve']['Red']}</td>"
-                 f"<td align=\"center\" style=\"background-color: #070808;color: white\">{counts['bcd_sieve']['Black']}</td>"
+                 f"<td {_align}>BCD</td>"
+                 f"{_fmt(counts['bcd_sieve']['Green'], _green_style)}"
+                 f"{_fmt(counts['bcd_sieve']['Yellow'], _yellow_style)}"
+                 f"{_fmt(counts['bcd_sieve']['Red'], _red_style)}"
+                 f"{_fmt(counts['bcd_sieve']['Black'], _black_style)}"
                  f"</tr>"
                  f"</table>")
         return table
@@ -680,7 +1073,7 @@ def plot_tag_count_tables(tag_counts: dict, results_stem: str):
     for ais in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]:
         ais_data = [_tag_table(tag_counts["ais"][ais])]
         create_report(f"{results_stem}_ais_{ais}_tag_counts", ais_data, [0], [f"AIS {ais} Tags"])
-    create_report(f"{results_stem}_overall_tag_counts", [_tag_table(tag_counts["tags"])], [0], [f"Overall Tags"])
+    create_report(f"{results_stem}_overall_tag_counts", [_tag_table(tag_counts["tags"])], [0], [f"Overall Tags (n={n})"])
 
 
 def plot_sankey_location_tag_count(tag_counts: dict, results_stem: str):
@@ -688,10 +1081,10 @@ def plot_sankey_location_tag_count(tag_counts: dict, results_stem: str):
     for protocol in tag_counts["tags"].keys():
         flow_values = []
         for color, count in tag_counts["tags"][protocol].items():
-            flow_values.append(count)
+            flow_values.append(count["visit"])
         for color in ["Green", "Yellow", "Red", "Black"]:
             for loc, typ_items in tag_counts["locations"].items():
-                flow_values.append(typ_items["tags"][protocol][color])
+                flow_values.append(typ_items["tags"][protocol][color]["visit"])
 
         curvature = 0.3
         flows = [
@@ -757,10 +1150,10 @@ def plot_sankey_overall_ais_tag_count(tag_counts: dict, results_stem: str):
     for protocol in tag_counts["tags"].keys():
         flow_values = []
         for color, count in tag_counts["tags"][protocol].items():
-            flow_values.append(count)
+            flow_values.append(count["visit"])
         for color in ["Green", "Yellow", "Red", "Black"]:
             for ais, ais_items in tag_counts["ais"].items():
-                flow_values.append(ais_items[protocol][color])
+                flow_values.append(ais_items[protocol][color]["visit"])
         flows = _ais_flows(flow_values)
         _plot_sankey_tag_flows(flows, protocol, f"{results_stem}_{protocol}_overall_ais_sankey.png")
 
@@ -771,17 +1164,17 @@ def plot_sankey_hemorrhage_ais_tag_count(tag_counts: dict, results_stem: str):
     for protocol in tag_counts["tags"].keys():
         flow_values = []
         for color in tag_counts["tags"][protocol].keys():
-            count = (locations["thorax"]["injuries"]["hemorrhage"]["tags"][protocol][color] +
-                     locations["abdomen"]["injuries"]["hemorrhage"]["tags"][protocol][color] +
-                     locations["abdomen"]["injuries"]["laceration_contusion"]["tags"][protocol][color] +
-                     locations["extremity"]["injuries"]["hemorrhage"]["tags"][protocol][color])
+            count = (locations["thorax"]["injuries"]["hemorrhage"]["tags"][protocol][color]["visit"] +
+                     locations["abdomen"]["injuries"]["hemorrhage"]["tags"][protocol][color] ["visit"]+
+                     locations["abdomen"]["injuries"]["laceration_contusion"]["tags"][protocol][color]["visit"] +
+                     locations["extremity"]["injuries"]["hemorrhage"]["tags"][protocol][color]["visit"])
             flow_values.append(count)
         for color in ["Green", "Yellow", "Red", "Black"]:
             for ais, ais_items in tag_counts["ais"].items():
-                count = (locations["thorax"]["injuries"]["hemorrhage"]["ais"][ais][protocol][color] +
-                         locations["abdomen"]["injuries"]["hemorrhage"]["ais"][ais][protocol][color] +
-                         locations["abdomen"]["injuries"]["laceration_contusion"]["ais"][ais][protocol][color] +
-                         locations["extremity"]["injuries"]["hemorrhage"]["ais"][ais][protocol][color])
+                count = (locations["thorax"]["injuries"]["hemorrhage"]["ais"][ais][protocol][color]["visit"] +
+                         locations["abdomen"]["injuries"]["hemorrhage"]["ais"][ais][protocol][color]["visit"] +
+                         locations["abdomen"]["injuries"]["laceration_contusion"]["ais"][ais][protocol][color]["visit"] +
+                         locations["extremity"]["injuries"]["hemorrhage"]["ais"][ais][protocol][color]["visit"])
                 flow_values.append(count)
         flows = _ais_flows(flow_values)
         _plot_sankey_tag_flows(flows, protocol, f"{results_stem}_{protocol}_hemorrhage_ais_sankey.png")
@@ -832,6 +1225,12 @@ def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
     parser = argparse.ArgumentParser(description="Process the full pipeline for segment validation")
     parser.add_argument(
+        "-toi", "--time_of_interest",
+        type=str,
+        default="15.0",
+        help="Visit time of interest to use for outputs"
+    )
+    parser.add_argument(
         "-o", "--output_dir",
         type=Path,
         default="./test_results/itm/triage_study/post_processing/",
@@ -876,6 +1275,7 @@ def main():
 
     # TODO Add dataset arg when we add more datasets
     dataset = Dataset.Army
+    time_of_interest = opts.time_of_interest
 
     output_dir = opts.output_dir / dataset.value
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1016,25 +1416,39 @@ def main():
                     plot_injury_error(injury_error, results_stem)
 
                 # Result plots/tables
-                tag_counts = count_tags(eval_study)
-                plot_kaplan_meier(eval_study, results_stem)
-                plot_tag_count_tables(tag_counts, results_stem)
-                plot_sankey_location_tag_count(tag_counts, results_stem)
-                plot_sankey_overall_ais_tag_count(tag_counts, results_stem)
-                plot_sankey_hemorrhage_ais_tag_count(tag_counts, results_stem)
+                has_final_tags = False
+                tag_counts = count_tags(eval_study, time_of_interest, has_final_tags)
+                plot_tag_count_tables(tag_counts, pulse_casualties, results_stem)
+                if has_final_tags:
+                    plot_kaplan_meier(eval_study, results_stem)
+                    plot_sankey_location_tag_count(tag_counts, results_stem)
+                    plot_sankey_overall_ais_tag_count(tag_counts, results_stem)
+                    plot_sankey_hemorrhage_ais_tag_count(tag_counts, results_stem)
 
             if opts.markdown:
-                create_markdown(dataset.value, set_name, eval_study, output_md_dir)
+                create_markdown(eval_study, output_md_dir, time_of_interest, dataset.value, set_name)
 
             if opts.to_align_input:
-                eval_align = create_align_dataset(eval_study, "")
-                eval_out = output_dir/f"align_eval_{set_name}.json"
-                _log.info(f"Writing {eval_out}")
-                with open(eval_out, 'w') as eval_file:
-                    json.dump(eval_align, eval_file, indent=2)
-                eval_dl_file = downloads_dir / f"itm_eval_{set_name}_align.json"
+                # Tagging files
+                for protocol in [None, "start", "salt", "bcd_sieve"]:
+                    if protocol:
+                        filename = f"itm_eval_{set_name}_{protocol}_align_tag.json"
+                    else:
+                        filename = f"itm_eval_{set_name}_align_tag.json"
+                    eval_out = output_dir/filename
+                    create_align_tagging_scenarios(eval_study, time_of_interest, eval_out, protocol)
+                    eval_dl_file = downloads_dir / filename
+                    _log.info(f"Copying to {eval_dl_file}")
+                    shutil.copyfile(eval_out, eval_dl_file)
+                # Description files
+                filename = f"itm_eval_{set_name}_align_description.json"
+                eval_out = output_dir / filename
+                create_align_description_scenarios(eval_study, time_of_interest, eval_out)
+                eval_dl_file = downloads_dir / filename
                 _log.info(f"Copying to {eval_dl_file}")
                 shutil.copyfile(eval_out, eval_dl_file)
+                # ICL files
+                generate_align_icl(eval_study, time_of_interest, output_dir)
 
     if opts.example_file.exists():
         _process_eval_file(opts.example_file, "example")

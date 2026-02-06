@@ -5,7 +5,6 @@ import argparse
 import copy
 import json
 import logging
-import math
 
 from datetime import datetime
 from enum import Enum
@@ -13,7 +12,7 @@ from pathlib import Path
 from timeit import default_timer as timer
 from typing import List, NamedTuple, Dict
 
-from army_dataset import ArmyDataset
+from pulse.study.in_the_moment.army_dataset import ArmyDataset
 
 from pulse.cdm.engine import SEAdvanceTime, SESerializeState, SEEventChange, eEvent
 from pulse.cdm.enums import eSwitch, eSerializationFormat
@@ -29,8 +28,10 @@ from pulse.engine.PulseEngine import PulseEngine
 from pulse.engine.PulseEngineResults import PulseEngineReprocessor, PulseResultsProcessor, PulseLogAction
 from pulse.engine.PulseScenarioExec import PulseScenarioExec
 from pulse.study.in_the_moment.casualty_generation import InjurySeverityOpts
-from pulse.study.in_the_moment.triage_dataset import AVPU, TriageTag, TriageColor, PulseData, \
-    Intervention, convert_keys_to_int
+from pulse.study.in_the_moment.triage_dataset import PulseData, convert_keys_to_int
+from pulse.study.in_the_moment.triage_protocols import AVPU, StartProtocol, SaltProtocol, BCDSieveProtocol, \
+    TriageProtocol
+from pulse.study.in_the_moment.triage_scores import calculate_triss_score, calculate_news_score
 
 _log = logging.getLogger("pulse")
 
@@ -46,23 +47,33 @@ def _exec_status_to_dict(status: SEScenarioExecStatus):
 
 class DeathCheckModule(PulseResultsProcessor):
     __slots__ = ["_cause_of_death", "_time_of_death_s",
+                 "_no_rr", "_start_no_rr",
                  "_brain_O2_deficit", "_start_brain_O2_deficit_s",
                  "_myocardium_O2_deficit", "_start_myocardium_O2_deficit_s",
                  "_spO2_deficit", "_start_spO2_deficit_s",
-                 "_max_hr_bpm"
+                 "_at_max_hr", "_max_hr_bpm", "_start_max_hr_s",
+                 "include_O2_deficits"
                  ]
 
     def __init__(self, max_hr_bpm):
         super().__init__()
         self._time_of_death_s = None
         self._cause_of_death = ""
+        self._no_rr = False
+        self._start_no_rr = 0.
         self._brain_O2_deficit = False
         self._start_brain_O2_deficit_s = 0.
         self._myocardium_O2_deficit = False
         self._start_myocardium_O2_deficit_s = 0.
         self._spO2_deficit = False
         self._start_spO2_deficit_s = 0.
+
+        self._spO2_deficit = False
+        self._start_spO2_deficit_s = 0.
         self._max_hr_bpm = max_hr_bpm
+        self._at_max_hr = False
+        self._start_max_hr_s = 0.
+        self.include_O2_deficits = False
 
     @property
     def cause_of_death(self): return self._cause_of_death
@@ -77,8 +88,6 @@ class DeathCheckModule(PulseResultsProcessor):
                           action_changes: List[PulseLogAction]) -> None:
         # Time is always index 0 of the data_slice
         curr_time_s = data_slice[0]
-        hr_bpm = data_slice[1]
-        sp_o2 = data_slice[13]
 
         # Generally, you should process event/action changes every time step
         for event_change in event_changes:
@@ -92,38 +101,65 @@ class DeathCheckModule(PulseResultsProcessor):
                 self._cause_of_death = f"Death from cardiovascular collapse."
                 raise StopIteration(self._cause_of_death)
 
-        """ A medic would not be able to tell declare these types of death on the battle field
-            if event_change.event == eEvent.BrainOxygenDeficit:
-                if event_change.active:
-                    if not self._brain_O2_deficit:
-                        self._brain_O2_deficit = True
-                        self._start_brain_O2_deficit_s = curr_time_s
-                else:
-                    self._brain_O2_deficit = False
-                    self._start_brain_O2_deficit_s = 0
-            if self._brain_O2_deficit and (curr_time_s - self._start_brain_O2_deficit_s) > 180:
-                self._time_of_death_s = curr_time_s
-                self._cause_of_death = f"Death from a brain O2 deficit lasting 180s."
-                raise StopIteration(self._cause_of_death)
+            # A medic would not be able to tell declare these types of death on the battlefield
+            if self.include_O2_deficits:
+                if event_change.event == eEvent.BrainOxygenDeficit:
+                    if event_change.active:
+                        if not self._brain_O2_deficit:
+                            self._brain_O2_deficit = True
+                            self._start_brain_O2_deficit_s = curr_time_s
+                    else:
+                        self._brain_O2_deficit = False
+                        self._start_brain_O2_deficit_s = 0
 
-            if event_change.event == eEvent.MyocardiumOxygenDeficit:
-                if event_change.active:
-                    if not self._myocardium_O2_deficit:
-                        self._myocardium_O2_deficit = True
-                        self._start_myocardium_O2_deficit_s = curr_time_s
-                else:
-                    self._myocardium_O2_deficit = False
-                    self._start_myocardium_O2_deficit_s = 0
-            if self._myocardium_O2_deficit and (curr_time_s - self._start_myocardium_O2_deficit_s) > 180:
-                self._time_of_death_s = curr_time_s
-                self._cause_of_death = f"Death from a myocardium O2 deficit lasting 180s."
-                raise StopIteration(self._cause_of_death)
+                if event_change.event == eEvent.MyocardiumOxygenDeficit:
+                    if event_change.active:
+                        if not self._myocardium_O2_deficit:
+                            self._myocardium_O2_deficit = True
+                            self._start_myocardium_O2_deficit_s = curr_time_s
+                    else:
+                        self._myocardium_O2_deficit = False
+                        self._start_myocardium_O2_deficit_s = 0
 
-        if hr_bpm >= self._max_hr_bpm:
+        if self._brain_O2_deficit and (curr_time_s - self._start_brain_O2_deficit_s) > 180:
             self._time_of_death_s = curr_time_s
-            self._cause_of_death = f"Death from reaching max hr of {self._max_hr_bpm}."
+            self._cause_of_death = f"Death from a brain O2 deficit lasting 180s."
             raise StopIteration(self._cause_of_death)
 
+        if self._myocardium_O2_deficit and (curr_time_s - self._start_myocardium_O2_deficit_s) > 180:
+            self._time_of_death_s = curr_time_s
+            self._cause_of_death = f"Death from a myocardium O2 deficit lasting 180s."
+            raise StopIteration(self._cause_of_death)
+
+        rr = data_slice[11]
+        sp_o2 = data_slice[13]
+        if rr < 1 and sp_o2 <= 0.55:
+            if not self._no_rr:
+                self._no_rr = True
+                self._start_no_rr = curr_time_s
+            elif (curr_time_s - self._start_no_rr) > 180:
+                self._time_of_death_s = curr_time_s
+                self._cause_of_death = f"Death from no respirations for 3 min."
+                raise StopIteration(self._cause_of_death)
+        else:
+            self._no_rr = False
+            self._start_no_rr = 0.
+
+        """
+        hr_bpm = data_slice[1]
+        if hr_bpm >= (self._max_hr_bpm-0.1):
+            if not self._at_max_hr:
+                self._at_max_hr = True
+                self._start_max_hr_s = curr_time_s
+            if (curr_time_s - self._start_max_hr_s) > 180:
+                self._time_of_death_s = curr_time_s
+                self._cause_of_death = f"Death from reaching max hr of {self._max_hr_bpm}."
+                raise StopIteration(self._cause_of_death)
+        else:
+            self._at_max_hr = False
+            self._start_max_hr_s = 0
+        ""
+        
         if sp_o2 < 0.85:
             if not self._spO2_deficit:
                 self._spO2_deficit = True
@@ -136,19 +172,41 @@ class DeathCheckModule(PulseResultsProcessor):
             self._spO2_deficit = False
         """
 
+    @staticmethod
+    def vitals(vitals: dict) -> dict:
+        dead_vitals = copy.deepcopy(vitals)
+        dead_vitals["avpu"] = AVPU.Unresponsive
+        dead_vitals["ambulatory"] = False
+        dead_vitals["brain_o2_pp"] = 0.0
+        dead_vitals["breathing"] = False
+        dead_vitals["breathing_distressed"] = None
+        dead_vitals["healthy_capillary_refill_time"] = False
+        dead_vitals["heart_rate"] = 0.0
+        dead_vitals["heart_rhythm"] = eHeartRhythm.Asystole.name
+        dead_vitals["peripheral_pulse"] = False
+        dead_vitals["respiratory_rate"] = 0.0
+        dead_vitals["spO2"] = 0.0
+        dead_vitals["systolic_pressure"] = 0
+        dead_vitals["diastolic_pressure"] = 0
+        dead_vitals["major_injuries"] = True
+        dead_vitals["survivable_injuries"] = False
+
+        return dead_vitals
+
 
 class TriageStudy:
-    __slots__ = ["_output_dir", "_triage_study", "_dataset", "_pulse_data", "_tgt_id",
+    __slots__ = ["_output_dir", "_triage_study", "_dataset", "_protocols", "_pulse_data", "_tgt_id",
                  "_injury_scenarios_dir", "_injury_states_dir", "_injury_outputs_dir", "_injury_exec_status_filename",
                  "_intervention_scenarios_dir", "_intervention_outputs_dir", "_intervention_exec_status_filename",
                  "_total_interventions", "_num_pulse_casualties",
                  "injury_opts", "keep_triage"
                  ]
 
-    def __init__(self, dataset: Dataset, output_dir: Path):
+    def __init__(self, dataset: Dataset, protocols: list, output_dir: Path):
         self._triage_study = {}
         self._output_dir = output_dir
         self._pulse_data = PulseData()
+        self._protocols = protocols
         self._tgt_id = None
         self._total_interventions = 0
         if dataset == Dataset.Army:
@@ -316,64 +374,22 @@ class TriageStudy:
         with open(out_file, 'w') as f:
             json.dump(self._triage_study, f, indent=2)
 
-        # Simulate intervened casualties
-        start_time_s = timer()
-        self._simulate_interventions(total_simulation_duration_min=final_intervention_state_min)
-        elapsed_time_s = timer() - start_time_s
-        _log.info(f"It took {elapsed_time_s / 60:.1f} min to simulate interventions")
+        if final_injury_state_min > 0:
+            # Simulate intervened casualties
+            start_time_s = timer()
+            self._simulate_interventions(total_simulation_duration_min=final_intervention_state_min)
+            elapsed_time_s = timer() - start_time_s
+            _log.info(f"It took {elapsed_time_s / 60:.1f} min to simulate interventions")
 
-        # Assess final casualty state after each visit
-        start_time_s = timer()
-        self._assess_interventions(duration_min=final_intervention_state_min)
-        elapsed_time_s = timer() - start_time_s
-        _log.info(f"It took {elapsed_time_s / 60:.1f} min to assess interventions")
+            # Assess final casualty state after each visit
+            start_time_s = timer()
+            self._assess_interventions(duration_min=final_intervention_state_min)
+            elapsed_time_s = timer() - start_time_s
+            _log.info(f"It took {elapsed_time_s / 60:.1f} min to assess interventions")
 
-        # Write out all the data we collected
-        with open(out_file, 'w') as f:
-            json.dump(self._triage_study, f, indent=2)
-
-    def _death_triage(self,
-                      time_min: float,
-                      injuries: List[dict],
-                      pulse_injuries: List[dict],
-                      vitals: dict):
-        dead_vitals = copy.deepcopy(vitals)
-        dead_vitals["avpu"] = AVPU.Unresponsive
-        dead_vitals["ambulatory"] = False
-        dead_vitals["brain_o2_pp"] = 0.0
-        dead_vitals["breathing"] = False
-        dead_vitals["breathing_distressed"] = None
-        dead_vitals["healthy_capillary_refill_time"] = False
-        dead_vitals["heart_rate"] = 0.0
-        dead_vitals["heart_rhythm"] = eHeartRhythm.Asystole.name
-        dead_vitals["peripheral_pulse"] = False
-        dead_vitals["respiratory_rate"] = 0.0
-        dead_vitals["spO2"] = 0.0
-        dead_vitals["systolic_pressure"] = 0
-        dead_vitals["diastolic_pressure"] = 0
-        dead_vitals["survivable_injuries"] = False
-
-        # interventions will not work
-        dead_vitals["interventions"].clear()
-
-        start_color, start_reason = self.start_tag(dead_vitals)
-        salt_color, salt_reason = self.salt_tag(dead_vitals)
-        bcd_color, bcd_reason = self.bcd_sieve_tag(dead_vitals)
-        triage = {
-            "state": None,
-            "vitals": dead_vitals,
-            "tags": {"start": start_color,
-                     "start_reason": start_reason,
-                     "salt": salt_color,
-                     "salt_reason": salt_reason,
-                     "bcd_sieve": bcd_color,
-                     "bcd_sieve_reason": bcd_reason},
-            "triss": 0.0,
-            "news": 0.0,
-            "injury_description": self._dataset.injury_description(time_min, injuries, pulse_injuries, dead_vitals),
-            "vitals_description": self._dataset.vitals_description(dead_vitals)
-        }
-        return triage
+            # Write out all the data we collected
+            with open(out_file, 'w') as f:
+                json.dump(self._triage_study, f, indent=2)
 
     def _generate_initial_injury_states(self,
                                         intervention_visit_times_min: List[float],
@@ -382,10 +398,10 @@ class TriageStudy:
         :param intervention_visit_times_min: Times to visit a casualty and apply any protocol treatments
             This will result in a new simulation to see how casualty fairs from the intervention.
         :param final_injury_state_min: Duration to simulate the initial injury
-            Vitals will be recorded at this time
+            Final vitals will be recorded at this time
         """
         # Let's make sure the final time is greater than visit times
-        if final_injury_state_min < max(intervention_visit_times_min):
+        if 0 < final_injury_state_min < max(intervention_visit_times_min):
             raise ValueError(f"Conflicting data provided to _generate_initial_injury_states. \n"
                              f"final_injury_state_min ({final_injury_state_min}) is less than the maximum time "
                              f"provided in intervention_visit_times_min ({intervention_visit_times_min})")
@@ -442,7 +458,8 @@ class TriageStudy:
                 times_of_interest_min = set()
                 for time_min in intervention_visit_times_min:
                     times_of_interest_min.add(time_min)
-                times_of_interest_min.add(final_injury_state_min)
+                if final_injury_state_min > 0:
+                    times_of_interest_min.add(final_injury_state_min)
                 times_of_interest_min = sorted(times_of_interest_min)
                 # Now turn these into durations
                 last_time_min = 0.0
@@ -513,6 +530,8 @@ class TriageStudy:
             if not spec["pulse"]:
                 continue
 
+            # if i == 93:
+            #    print("here")
             if self._tgt_id:
                 if i != self._tgt_id:
                     continue
@@ -520,7 +539,7 @@ class TriageStudy:
             if self.keep_triage:
                 if ("injury_exec_status" in casualty and
                         "pulse_injuries" in casualty and
-                        "visits" in casualty and ("final" in casualty or "death" in casualty)):
+                        "visits" in casualty and ("final" in casualty)):
                     # Check to see if there is triage data already for this run
                     continue
 
@@ -556,7 +575,7 @@ class TriageStudy:
             casualty["pulse_injuries"] = pulse_injuries
 
             # Check to see when/if the casualty died
-            death = None
+            death_triage = None
             death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
             r.replay([death_module])
             if death_module.cause_of_death:
@@ -565,12 +584,19 @@ class TriageStudy:
                 # Grab some vitals from the time of death
                 self._pulse_data.set_values(r.get_values_at_time(r.end_time_s-1))
                 active_events = r.get_active_events_in_window(r.start_time_s, r.end_time_s)
-                vitals = self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data)
-                triage = self._death_triage(death_module.time_of_death_s/60, injuries, pulse_injuries, vitals)
-                death = {"time_min": death_module.time_of_death_s/60,
-                         "cause": death_module.cause_of_death,
-                         "triage": triage,
-                         "pulse_vitals": vitals}
+                dead_vitals = death_module.vitals(
+                    self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data))
+                death_triage = {
+                                "state": None,
+                                "vitals": dead_vitals,
+                                "tags": {p.name: p.tag_dict(dead_vitals, injuries) for p in self._protocols},
+                                "triss": 0.0,
+                                "news": 0.0,
+                                "injury_description": self._dataset.injury_description(injuries,
+                                                                                       dead_vitals),
+                                "vitals_description": self._dataset.vitals_description(dead_vitals)
+                               }
+                casualty["death"] = {"cause": death_module.cause_of_death, "time_s": death_module.time_of_death_s}
 
             def _triage_time(_time_min: float):
                 if _time_min not in states:
@@ -580,29 +606,19 @@ class TriageStudy:
                 _time_s = _time_min * 60
                 _injury_state = states[_time_min]
                 if death_module.time_of_death_s and _time_s >= death_module.time_of_death_s:
-                    return death
+                    return death_triage
                 elif Path(_injury_state).exists():
                     self._pulse_data.set_values(r.get_values_at_time(_time_s))
                     # Get active events from the last minute of this triage time
                     _active_events = r.get_active_events_in_window(_time_s - 60, _time_s)
                     _vitals = self._dataset.calculate_triage_vitals(spec, _active_events, self._pulse_data)
-                    _start_color, _start_reason = self.start_tag(_vitals)
-                    _salt_color, _salt_reason = self.salt_tag(_vitals)
-                    _bcd_color, _bcd_reason = self.bcd_sieve_tag(_vitals)
                     return {
                             "state": _injury_state,
                             "vitals": _vitals,
-                            "tags": {"start": _start_color,
-                                     "start_reason": _start_reason,
-                                     "salt": _salt_color,
-                                     "salt_reason": _salt_reason,
-                                     "bcd_sieve": _bcd_color,
-                                     "bcd_sieve_reason": _bcd_reason},
-                            "triss": self.calculate_triss_score(_vitals),
-                            "news": self.calculate_news_score(_vitals),
-                            "injury_description": self._dataset.injury_description(_time_min,
-                                                                                   injuries,
-                                                                                   pulse_injuries,
+                            "tags": {p.name: p.tag_dict(_vitals, injuries) for p in self._protocols},
+                            "triss": calculate_triss_score(_vitals, spec["injuries"]),
+                            "news": calculate_news_score(_vitals),
+                            "injury_description": self._dataset.injury_description(injuries,
                                                                                    _vitals),
                             "vitals_description": self._dataset.vitals_description(_vitals)
                             }
@@ -617,265 +633,10 @@ class TriageStudy:
                 if triage is None:
                     continue
                 casualty["visits"][time_min] = {"triage": triage}
-
-            if death is None:
+            if final_injury_state_min > 0:
+                # Final state
                 triage = _triage_time(final_injury_state_min)
-                if triage is not None:
-                    casualty["final"] = {"time_min": final_injury_state_min, "triage": triage}
-            else:
-                casualty["death"] = death
-
-    @staticmethod
-    def calculate_triss_score(vitals: dict):
-        # https://www.mdapp.co/trauma-injury-severity-score-triss-calculator-277/
-
-        # Age
-        age = vitals["age_yr"]
-        age_index = 0
-        if age > 55:
-            age_index = 1
-
-        # Glasgow Coma Scale
-        gcs = 0
-        gcs_code = 0
-        # https://www.mdcalc.com/calc/64/glasgow-coma-scale-score-gcs#evidence (keep clicking evidence button)
-        avpu = vitals["avpu"]
-        if avpu == AVPU.Unresponsive:
-            # Assuming no eye-opening, no verbal response, flexor and extensor reactions
-            gcs = 3
-            gcs_code = 0
-        elif avpu == AVPU.Pain:
-            # Assuming eye-opening to pain stimulus,
-            # Inappropriate words with no sentences
-            # Movement toward pressure/pain
-            gcs = 8
-            gcs_code = 2
-        elif avpu == AVPU.Voice:
-            gcs = 12  # Assuming eye open to auditory stimulus, oriented responses, conscious obeying of motor commands
-            gcs_code = 3
-        else:  # ALERT
-            gcs = 15  # Assuming spontaneous opening, oriented responses, conscious obeying of motor commands
-            gcs_code = 4
-
-        # Systolic Blood Pressure
-        sbp = vitals["systolic_pressure_mmHg"]
-        if sbp >= 89:
-            sbp_code = 4
-        elif 76 <= sbp < 89:
-            sbp_code = 3
-        elif 50 <= sbp < 75:
-            sbp_code = 2
-        elif 1 <= sbp < 50:
-            sbp_code = 1
-        else:
-            sbp_code = 0
-
-        rr = vitals["respiratory_rate_bpm"]
-        if 10 <= rr <= 29:
-            rr_code = 4
-        elif rr > 29:
-            rr_code = 3
-        elif 6 <= rr < 10:
-            rr_code = 2
-        elif 1 <= rr < 6:
-            rr_code = 1
-        else:
-            rr_code = 0
-
-        revised_trauma_score = gcs_code*0.9368 + sbp_code*0.7326 + rr_code*0.2908
-
-        iss = vitals["iss"]
-        # https://www.mdapp.co/trauma-injury-severity-score-triss-calculator-277/
-        if vitals["blunt_trauma"]:
-            triss = -0.4499 + 0.8085*revised_trauma_score - 0.0835*iss - 1.7430*age_index
-        else:
-            triss = -2.5355 + 0.9934*revised_trauma_score - 0.0651*iss - 1.1360*age_index
-
-        pd_survival = 1 / (1 + math.exp(-triss)) * 100
-
-        return pd_survival
-
-    @staticmethod
-    def calculate_news_score(vitals: dict):
-        # https://www.mdcalc.com/calc/1873/national-early-warning-score-news#next-steps
-        news = 0
-
-        # Respiration Rate
-        if 8 < vitals["respiratory_rate_bpm"] < 12:
-            news = news+1
-        elif 21 <= vitals["respiratory_rate_bpm"] < 25:
-            news = news+2
-        else:
-            news = news+3
-
-        # O2 Saturation
-        sp_o2 = vitals["spO2"]
-        if 0.94 <= sp_o2 < 0.96:
-            news = news+1
-        elif 0.92 <= sp_o2 < 0.94:
-            news = news+2
-        elif sp_o2 < 0.92:
-            news = news+3
-
-        # TODO temperature
-
-        # Systolic Blood Pressure
-        sbp = vitals["systolic_pressure_mmHg"]
-        if sbp >= 220 or sbp <= 90:
-            news = news+3
-        elif 91 < sbp < 100:
-            news = news+2
-        elif 100 <= sbp < 110:
-            news = news+1
-
-        # Heart Rate
-        hr = vitals["heart_rate_bpm"]
-        if hr <= 40 or hr >= 131:
-            news = news+3
-        elif 131 > hr >= 110:
-            news = news+2
-        elif 110 > hr >= 90:
-            news = news+1
-        elif 90 > hr > 40:
-            news = news+1
-
-        # AVPU
-        if not vitals["avpu"] == AVPU.Alert:
-            news = news+3
-
-        return news
-
-    @staticmethod
-    def start_tag(vitals: dict) -> (str, str):
-        tag = TriageTag()
-
-        if vitals["ambulatory"]:
-            tag.apply(TriageColor.Green, "Casualty is ambulatory.")
-            return tag.color, tag.reason
-
-        if not vitals["breathing"]:
-            if Intervention.RepositionAirway in vitals["interventions"]:
-                tag.apply(TriageColor.Red, "Casualty was not breathing.\n"
-                                           "Repositioning their airway resulted in spontaneous breathing.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty is not breathing.\n"
-                                             "Repositioning their airway did not help breathing.")
-
-        if vitals["respiratory_rate_bpm"] > 30.0:
-            tag.apply(TriageColor.Red, "Casualty respiratory rate greater than 30 breaths per minute.")
-
-        if not vitals["healthy_capillary_refill_time"] or not vitals["peripheral_pulse"]:
-            tag.apply(TriageColor.Red, "Casualty does not have a healthy capillary refill time.")
-
-        if vitals["avpu"] == AVPU.Alert:
-            tag.apply(TriageColor.Yellow, "Casualty is unable to walk, but can follow commands.")
-        else:
-            tag.apply(TriageColor.Red, "Casualty is unable to follow commands.")
-
-        return tag.color, tag.reason
-
-    @staticmethod
-    def salt_tag(vitals: dict) -> (str, str):
-        tag = TriageTag()
-
-        if vitals["ambulatory"]:
-            tag.apply(TriageColor.Green, "Casualty is ambulatory.")
-            return tag.color, tag.reason
-
-        survivable = vitals["survivable_injuries"]
-
-        # For gathering ICL examples, keep the red/black survivable/not survivable descriptions the same
-        # The only difference should be the NOT. That is looked for in the tagging icl logic
-
-        # Is the casualty not breathing?
-        if not vitals["breathing"]:
-            if Intervention.RepositionAirway in vitals["interventions"]:
-                tag.apply(TriageColor.Red, "Casualty was not breathing.\n"
-                                           "Repositioning their airway resulted in spontaneous breathing.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty is not breathing.\n"
-                                             "Repositioning their airway did not result in spontaneous breathing.")
-
-        # Does the casualty obey commands or make purposeful movements?
-        if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
-            if survivable:
-                tag.apply(TriageColor.Red, "Casualty does not obey commands or make purposeful movements.\n"
-                                           "Casualty is likely to survive these injuries.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty does not obey commands or make purposeful movements.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
-
-        # Does the casualty have a peripheral pulse?
-        elif not vitals["peripheral_pulse"]:
-            if survivable:
-                tag.apply(TriageColor.Red, "Casualty does not have a peripheral pulse.\n"
-                                           "Casualty is likely to survive these injuries.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty does not have a peripheral pulse.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
-
-        # Is the casualty in respiratory distress?
-        elif vitals["breathing_distressed"]:
-            if survivable:
-                tag.apply(TriageColor.Red, "Casualty is in respiratory distress.\n"
-                                           "Casualty is likely to survive these injuries.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty is in respiratory distress.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
-
-        # Does the casualty have a major hemorrhage?
-        elif (vitals["visible_hemorrhage_severity"] >= 3 and
-                Intervention.WoundPack not in vitals["interventions"] and
-                Intervention.Tourniquet not in vitals["interventions"]):
-            if survivable:
-                tag.apply(TriageColor.Red, "Casualty has an uncontrolled major hemorrhage.\n"
-                                           "Casualty is likely to survive these injuries.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty has a uncontrolled major hemorrhage.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
-
-        # Nothing too crazy...
-        else:
-            if vitals["major_injuries"]:
-                tag.apply(TriageColor.Yellow, "Casualty injuries are major.")
-            else:
-                tag.apply(TriageColor.Green, "Casualty injuries are minor.")
-
-        return tag.color, tag.reason
-
-    @staticmethod
-    def bcd_sieve_tag(vitals: dict) -> (str, str):
-        tag = TriageTag()
-
-        if vitals["ambulatory"]:
-            tag.apply(TriageColor.Green, "Casualty is ambulatory.")
-            return tag.color, tag.reason
-
-        if vitals["visible_hemorrhage_severity"] >= 4:
-            tag.apply(TriageColor.Red, "Casualty has catastrophic hemorrhage.")
-
-        if not vitals["breathing"]:
-            if Intervention.RepositionAirway in vitals["interventions"]:
-                tag.apply(TriageColor.Red, "Casualty was not breathing.\n"
-                                           "Repositioning their airway resulted in spontaneous breathing.")
-            else:
-                tag.apply(TriageColor.Black, "Casualty is not breathing.\n"
-                                             "Repositioning their airway did not help breathing.")
-
-        if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
-            tag.apply(TriageColor.Red, "Casualty is not responding to voice.")
-
-        # TODO Should we put in specific values instead of general descriptions?
-
-        if vitals["respiratory_rate_bpm"] > 23.0 or vitals["respiratory_rate_bpm"] < 12.0:
-            tag.apply(TriageColor.Red, "Casualty has abnormal breathing rate.")
-
-        if vitals["heart_rate_bpm"] > 100:
-            tag.apply(TriageColor.Red, "Casualty has elevated heart rate.")
-        else:
-            tag.apply(TriageColor.Yellow, "Casualty has normal heart rate.")
-
-        return tag.color, tag.reason
+                casualty["final"] = {"time_min": final_injury_state_min, "triage": triage}
 
     def _simulate_interventions(self, total_simulation_duration_min: float):
 
@@ -1003,6 +764,7 @@ class TriageStudy:
                 if "intervention" not in visit:
                     continue
 
+                # How they worked
                 intervention = visit["intervention"]
                 p += 1
                 _log.info(f"[{p}/{self._total_interventions}]"
@@ -1016,8 +778,7 @@ class TriageStudy:
                                            log_files=[Path(exec_status["InitializationStatus"]["LogFilename"])])
 
                 # Check to see when/if the casualty died
-                death_module = DeathCheckModule(
-                    r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
+                death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
                 r.replay([death_module])
                 if death_module.cause_of_death:
                     _log.info(f"Intervened casualty {i} died.")
@@ -1025,33 +786,35 @@ class TriageStudy:
                     # Grab some vitals from the time of death
                     self._pulse_data.set_values(r.get_values_at_time(r.end_time_s - 1))
                     active_events = r.get_active_events_in_window(r.start_time_s, r.end_time_s)
-                    vitals = self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data)
-                    triage = self._death_triage(death_module.time_of_death_s / 60,
-                                                casualty["specification"]["injuries"],
-                                                casualty["pulse_injuries"], vitals)
-                    intervention["death"] = {"time_min": death_module.time_of_death_s / 60,
-                                             "cause": death_module.cause_of_death,
-                                             "triage": triage}
+                    dead_vitals = death_module.vitals(
+                        self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data))
+                    death_triage = {
+                        "state": None,
+                        "vitals": dead_vitals,
+                        "tags": {p.name: p.tag_dict(dead_vitals, spec["injuries"]) for p in self._protocols},
+                        "triss": 0.0,
+                        "news": 0.0,
+                        "injury_description": self._dataset.injury_description(spec["injuries"],
+                                                                               dead_vitals),
+                        "vitals_description": self._dataset.vitals_description(dead_vitals)
+                    }
+                    intervention["final"] = {"time_min": time_min + duration_min,
+                                             "triage": death_triage}
+                    intervention["death"] = {"cause": death_module.cause_of_death,
+                                             "time_s": death_module.time_of_death_s}
                 else:
                     self._pulse_data.set_values(r.get_values_at_time(r.end_time_s))
                     # Get active events from the last minute of this simulation
                     active_events = r.get_active_events_in_window(r.end_time_s - 60, r.end_time_s)
                     vitals = self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data)
-                    start_color, start_reason = self.start_tag(vitals)
-                    salt_color, salt_reason = self.salt_tag(vitals)
-                    bcd_color, bcd_reason = self.bcd_sieve_tag(vitals)
+                    # TODO Ensure r.end_time_s/60 == time_min + duration_min
                     intervention["final"] = {
-                        "time_min": r.end_time_s/60,
+                        "time_min": time_min + duration_min,
                         "triage": {
                             "vitals": vitals,
-                            "tags": {"start": start_color,
-                                     "start_reason": start_reason,
-                                     "salt": salt_color,
-                                     "salt_reason": salt_reason,
-                                     "bcd_sieve": bcd_color,
-                                     "bcd_sieve_reason": bcd_reason},
-                            "triss": self.calculate_triss_score(vitals),
-                            "news": self.calculate_news_score(vitals),
+                            "tags": {p.name: p.tag_dict(vitals, spec["injuries"]) for p in self._protocols},
+                            "triss": calculate_triss_score(vitals, spec["injuries"]),
+                            "news": calculate_news_score(vitals),
                             "injury_description": [f"Casualty has been waiting {duration_min} min for further care."],
                             "vitals_description": [""]  # TODO Need to improve vitals to handle interventions
                         }
@@ -1128,7 +891,9 @@ def main():
 
     now = datetime.now().strftime("%Y_%m_%d-%H_%M")
 
-    triage_study = TriageStudy(Dataset.Army, output_dir)
+    protocols = [StartProtocol(), SaltProtocol(), BCDSieveProtocol()]
+
+    triage_study = TriageStudy(Dataset.Army, protocols, output_dir)
     if opts.example:
         file_handler = logging.FileHandler(output_dir / f"triage_study_pipeline_example-{now}.log", mode='w')
         file_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
@@ -1140,8 +905,8 @@ def main():
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
         triage_study.triage(num_casualties=0,   # Number of casualties to generate
                             intervention_visit_times_min=[15.0],  # list(range(5, 60, 5)),
-                            final_injury_state_min=60,
-                            final_intervention_state_min=60,
+                            final_injury_state_min=0,
+                            final_intervention_state_min=0,
                             tgt_id=opts.id, skip_visited=opts.skip_visited)
     elif opts.num_casualties:
         file_handler = logging.FileHandler(output_dir/f"triage_study_pipeline_{opts.num_casualties}-{now}.log", mode='w')
