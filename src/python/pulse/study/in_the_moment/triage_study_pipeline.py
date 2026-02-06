@@ -892,6 +892,8 @@ def main():
     now = datetime.now().strftime("%Y_%m_%d-%H_%M")
 
     protocols = [StartProtocol(), SaltProtocol(), BCDSieveProtocol()]
+    final_injury_state_min = 0
+    final_intervention_state_min = 0
 
     triage_study = TriageStudy(Dataset.Army, protocols, output_dir)
     if opts.example:
@@ -905,8 +907,8 @@ def main():
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
         triage_study.triage(num_casualties=0,   # Number of casualties to generate
                             intervention_visit_times_min=[15.0],  # list(range(5, 60, 5)),
-                            final_injury_state_min=0,
-                            final_intervention_state_min=0,
+                            final_injury_state_min=final_injury_state_min,
+                            final_intervention_state_min=final_intervention_state_min,
                             tgt_id=opts.id, skip_visited=opts.skip_visited)
     elif opts.num_casualties:
         file_handler = logging.FileHandler(output_dir/f"triage_study_pipeline_{opts.num_casualties}-{now}.log", mode='w')
@@ -919,8 +921,8 @@ def main():
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
         triage_study.triage(num_casualties=opts.num_casualties,
                             intervention_visit_times_min=[15.0],
-                            final_injury_state_min=60,
-                            final_intervention_state_min=60,
+                            final_injury_state_min=final_injury_state_min,
+                            final_intervention_state_min=final_intervention_state_min,
                             tgt_id=opts.id, skip_visited=opts.skip_visited)
 
 
