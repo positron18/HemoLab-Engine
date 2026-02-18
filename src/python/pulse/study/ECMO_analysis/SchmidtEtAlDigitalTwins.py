@@ -126,11 +126,6 @@ ECMO_OXYGENATOR_RESISTANCE = 10.0
 # Ventilator I:E ratio for calculating inspiratory period and flow
 VENTILATOR_IE_RATIO = 2.0  # I:E ratio of 1:2 (typical for ARDS lung-protective ventilation)
 
-# Stabilization settings
-TARGET_SVO2 = 0.80  # Target SvO2 for stabilization
-SVO2_TOLERANCE = 0.05  # Acceptable SvO2 range
-MAX_ARDS_ADJUSTMENT_ITERATIONS = 10
-
 # Protocol timing settings (from Schmidt et al. - 10 min stabilization at each setting)
 STABILIZATION_TIME_PER_SETTING_S = 600  # 10 minutes per setting change
 
@@ -665,6 +660,10 @@ def create_patient_state(patient, data_requests, idx):
     mv_minute_vent = results[idx['MV_MinuteVent']]  # Ventilator minute ventilation (L/min)
     mv_etco2 = results[idx['MV_ETCO2']]    # Ventilator ETCO2 (mmHg)
 
+    # ECMO outputs
+    ecmo_blood_flow = results[idx['ECMO_BloodFlow']]  # ECMO blood flow (L/min)
+    ecmo_sweep_flow = results[idx['ECMO_SweepFlow']]  # ECMO sweep gas flow (L/min)
+
     # Calculate DO2 index (indexed by body surface area)
     final_do2_idx = final_do2 / final_bsa  # mL/min/m2
 
@@ -695,6 +694,11 @@ def create_patient_state(patient, data_requests, idx):
     comparison = {
         'patient_id': patient_id,
         'target': {
+            # Patient demographics (not compared, just displayed)
+            'Sex': 'M' if patient['sex'] == eSex.Male else 'F',
+            'Age (years)': patient['age_years'],
+            'Height (cm)': patient['height_cm'],
+            'Weight (kg)': patient['weight_kg'],
             # Ventilator settings from patient data
             'VT (mL)': patient['vt_ml'],
             'RR (/min)': patient['rr_per_min'],
@@ -707,6 +711,8 @@ def create_patient_state(patient, data_requests, idx):
             'Shunt Fraction': shunt_fraction,
             # ECMO settings from patient data
             'ECMO Flow (L/min)': patient['ecmo_flow_lpm'],
+            'ECMO Sweep Gas Flow (L/min)': 6.0,  # Initial sweep gas setting
+            'ECMO FiO2 (%)': 100.0,  # ECMO oxygenator FiO2 (100% per protocol)
             # Measured outcomes to compare
             'SaO2 (%)': patient['sao2_pct'],
             'Cardiac Index (L/min/m2)': patient['cardiac_index'],
@@ -754,6 +760,11 @@ def create_patient_state(patient, data_requests, idx):
             'MV I:E Ratio': mv_ie,
             'MV Minute Vent (L/min)': mv_minute_vent,
             'MV ETCO2 (mmHg)': mv_etco2,
+            'MV FiO2 (%)': patient['fio2_pct'],  # FiO2 is set as input, so matches target
+            # ECMO outputs
+            'ECMO Flow (L/min)': ecmo_blood_flow,
+            'ECMO Sweep Gas Flow (L/min)': ecmo_sweep_flow,
+            'ECMO FiO2 (%)': 100.0,  # ECMO FiO2 is always 100% per protocol
         }
     }
 
@@ -1155,17 +1166,17 @@ def step_1_create_patient_states():
 
 def print_comparison_table(comparisons):
     """
-    Print a formatted comparison table of target vs simulated values.
+    Print 4 formatted comparison tables of target vs simulated values:
+    1. Ventilator Settings
+    2. ECMO Settings
+    3. Patient Settings
+    4. Patient Outcomes
 
     Args:
         comparisons: List of comparison dicts from create_patient_state
     """
-    print("\n" + "=" * 110)
-    print("COMPARISON TABLE: TARGET (GROUND-TRUTH) vs SIMULATED VALUES")
-    print("=" * 110)
-
-    # Helper function for comparison rows
-    def print_comparison_section(title, target_key, sim_key, unit=""):
+    # Helper function for comparison rows with numeric values
+    def print_comparison_section(title, target_key, sim_key):
         print(f"\n--- {title} ---")
         print(f"{'Patient':<10} {'Target':<15} {'Simulated':<15} {'Diff':<15} {'Error (%)':<15}")
         print("-" * 70)
@@ -1185,21 +1196,112 @@ def print_comparison_table(comparisons):
             print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(errors):<15.1f}")
         return errors
 
-    # ===== Key Physiological Comparisons =====
-    sao2_errors = print_comparison_section(
+    all_errors = {}
+
+    # =========================================================================
+    # TABLE 1: VENTILATOR SETTINGS
+    # =========================================================================
+    print("\n" + "=" * 110)
+    print("TABLE 1: VENTILATOR SETTINGS - Target vs Simulated")
+    print("=" * 110)
+
+    all_errors['VT'] = print_comparison_section(
+        "Tidal Volume - VT (mL)", 'VT (mL)', 'MV VT (mL)')
+
+    all_errors['RR'] = print_comparison_section(
+        "Respiration Rate - RR (/min)", 'RR (/min)', 'MV RR (/min)')
+
+    all_errors['PEEP'] = print_comparison_section(
+        "PEEP (cmH2O)", 'PEEP (cmH2O)', 'MV PEEP (cmH2O)')
+
+    all_errors['FiO2'] = print_comparison_section(
+        "FiO2 (%)", 'FiO2 (%)', 'MV FiO2 (%)')
+
+    all_errors['Pplat'] = print_comparison_section(
+        "Plateau Pressure - Pplat (cmH2O)", 'Pplat (cmH2O)', 'MV Pplat (cmH2O)')
+
+    # =========================================================================
+    # TABLE 2: ECMO SETTINGS
+    # =========================================================================
+    print("\n" + "=" * 110)
+    print("TABLE 2: ECMO SETTINGS - Target vs Simulated")
+    print("=" * 110)
+
+    all_errors['ECMO Flow'] = print_comparison_section(
+        "ECMO Blood Flow (L/min)", 'ECMO Flow (L/min)', 'ECMO Flow (L/min)')
+
+    all_errors['ECMO Sweep'] = print_comparison_section(
+        "ECMO Sweep Gas Flow (L/min)", 'ECMO Sweep Gas Flow (L/min)', 'ECMO Sweep Gas Flow (L/min)')
+
+    all_errors['ECMO FiO2'] = print_comparison_section(
+        "ECMO FiO2 (%)", 'ECMO FiO2 (%)', 'ECMO FiO2 (%)')
+
+    # =========================================================================
+    # TABLE 3: PATIENT SETTINGS
+    # =========================================================================
+    print("\n" + "=" * 110)
+    print("TABLE 3: PATIENT SETTINGS - Target vs Simulated")
+    print("=" * 110)
+
+    # Patient demographics (display only, no error calculation)
+    print("\n--- Patient Demographics (Reference Only) ---")
+    print(f"{'Patient':<10} {'Sex':<8} {'Age (yr)':<12} {'Height (cm)':<14} {'Weight (kg)':<14}")
+    print("-" * 58)
+    for comp in comparisons:
+        target = comp['target']
+        print(f"{comp['patient_id']:<10} "
+              f"{target['Sex']:<8} "
+              f"{target['Age (years)']:<12.0f} "
+              f"{target['Height (cm)']:<14.0f} "
+              f"{target['Weight (kg)']:<14.0f}")
+
+    all_errors['Compliance'] = print_comparison_section(
+        "Respiratory Compliance - Compl (mL/cmH2O)", 'Resp Compliance (mL/cmH2O)', 'Resp Compliance (mL/cmH2O)')
+
+    # Shunt fraction (Qs/Qt) - display as percentage
+    print("\n--- Shunt Fraction - Qs/Qt (%) ---")
+    print(f"{'Patient':<10} {'Target':<15} {'Simulated':<15} {'Diff':<15} {'Error (%)':<15}")
+    print("-" * 70)
+    shunt_errors = []
+    for comp in comparisons:
+        target = comp['target'].get('Shunt Fraction')
+        simulated = comp['simulated'].get('Shunt Fraction')
+        if target is not None and simulated is not None:
+            # Convert to percentage for display
+            target_pct = target * 100
+            sim_pct = simulated * 100
+            diff = sim_pct - target_pct
+            error = abs(diff / target_pct) * 100 if target_pct != 0 else 0
+            shunt_errors.append(error)
+            print(f"{comp['patient_id']:<10} {target_pct:<15.1f} {sim_pct:<15.1f} {diff:<+15.1f} {error:<15.1f}")
+        else:
+            print(f"{comp['patient_id']:<10} {'N/A':<15} {'N/A':<15} {'N/A':<15} {'N/A':<15}")
+    print("-" * 70)
+    if shunt_errors:
+        print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(shunt_errors):<15.1f}")
+    all_errors['Qs/Qt'] = shunt_errors
+
+    all_errors['Hb'] = print_comparison_section(
+        "Hemoglobin - Hb (g/dL)", 'Hb (g/dL)', 'Hb (g/dL)')
+
+    # =========================================================================
+    # TABLE 4: PATIENT OUTCOMES
+    # =========================================================================
+    print("\n" + "=" * 110)
+    print("TABLE 4: PATIENT OUTCOMES - Target vs Simulated")
+    print("=" * 110)
+
+    all_errors['SaO2'] = print_comparison_section(
         "Arterial Oxygen Saturation - SaO2 (%)", 'SaO2 (%)', 'SaO2 (%)')
 
-    ci_errors = print_comparison_section(
-        "Cardiac Index (L/min/m²)", 'Cardiac Index (L/min/m2)', 'Cardiac Index (L/min/m2)')
+    all_errors['CI'] = print_comparison_section(
+        "Cardiac Index - CI (L/min/m2)", 'Cardiac Index (L/min/m2)', 'Cardiac Index (L/min/m2)')
 
-    hb_errors = print_comparison_section(
-        "Hemoglobin (g/dL)", 'Hb (g/dL)', 'Hb (g/dL)')
-
-    cao2_errors = print_comparison_section(
+    all_errors['CaO2'] = print_comparison_section(
         "Arterial Oxygen Content - CaO2 (mL O2/dL)", 'CaO2 (mL O2/dL)', 'CaO2 (mL O2/dL)')
 
     # CaO2PA (pulmonary artery) vs CvO2 (mixed venous - similar location)
-    print("\n--- Mixed Venous O2 Content: CaO2PA vs CvO2 (mL O2/dL) ---")
+    print("\n--- Mixed Venous O2 Content - CvO2 (mL O2/dL) ---")
     print(f"{'Patient':<10} {'Target':<15} {'Simulated':<15} {'Diff':<15} {'Error (%)':<15}")
     print("-" * 70)
     cvo2_errors = []
@@ -1214,97 +1316,20 @@ def print_comparison_table(comparisons):
     print("-" * 70)
     if cvo2_errors:
         print(f"{'Mean':<10} {'':<15} {'':<15} {'':<15} {np.mean(cvo2_errors):<15.1f}")
+    all_errors['CvO2'] = cvo2_errors
 
-    do2_errors = print_comparison_section(
-        "Oxygen Delivery - DO2 (mL/min/m²)", 'DO2 (mL/min/m2)', 'DO2 (mL/min/m2)')
+    all_errors['DO2'] = print_comparison_section(
+        "Oxygen Delivery - DO2 (mL/min/m2)", 'DO2 (mL/min/m2)', 'DO2 (mL/min/m2)')
 
-    lactate_errors = print_comparison_section(
+    all_errors['Lactate'] = print_comparison_section(
         "Lactate (mmol/L)", 'Lactate (mmol/L)', 'Lactate (mmol/L)')
 
-    # ===== Ventilator Settings Verification =====
-    print("\n" + "=" * 110)
-    print("VENTILATOR SETTINGS VERIFICATION (Target vs Mechanical Ventilator Output)")
-    print("=" * 110)
-
-    vt_errors = print_comparison_section(
-        "Tidal Volume (mL)", 'VT (mL)', 'MV VT (mL)')
-
-    rr_errors = print_comparison_section(
-        "Respiration Rate (/min)", 'RR (/min)', 'MV RR (/min)')
-
-    peep_errors = print_comparison_section(
-        "PEEP (cmH2O)", 'PEEP (cmH2O)', 'MV PEEP (cmH2O)')
-
-    pplat_errors = print_comparison_section(
-        "Plateau Pressure (cmH2O)", 'Pplat (cmH2O)', 'MV Pplat (cmH2O)')
-
-    compliance_errors = print_comparison_section(
-        "Respiratory Compliance (mL/cmH2O)", 'Resp Compliance (mL/cmH2O)', 'Resp Compliance (mL/cmH2O)')
-
-    # Ventilator outputs summary table
-    print("\n--- Mechanical Ventilator Outputs Summary ---")
-    print(f"{'Patient':<10} {'VT':<10} {'RR':<10} {'PEEP':<10} {'TotalPEEP':<12} {'PIP':<10} {'Pplat':<10} {'MeanPaw':<10} {'I:E':<8}")
-    print(f"{'':<10} {'(mL)':<10} {'(/min)':<10} {'(cmH2O)':<10} {'(cmH2O)':<12} {'(cmH2O)':<10} {'(cmH2O)':<10} {'(cmH2O)':<10} {'':<8}")
-    print("-" * 100)
-    for comp in comparisons:
-        sim = comp['simulated']
-        print(f"{comp['patient_id']:<10} "
-              f"{sim['MV VT (mL)']:<10.0f} "
-              f"{sim['MV RR (/min)']:<10.0f} "
-              f"{sim['MV PEEP (cmH2O)']:<10.0f} "
-              f"{sim['MV Total PEEP (cmH2O)']:<12.1f} "
-              f"{sim['MV PIP (cmH2O)']:<10.0f} "
-              f"{sim['MV Pplat (cmH2O)']:<10.0f} "
-              f"{sim['MV Mean Paw (cmH2O)']:<10.1f} "
-              f"{sim['MV I:E Ratio']:<8.2f}")
-
-    # ===== Simulated Vitals Summary (no target comparison) =====
-    print("\n--- Simulated Cardiovascular Vitals ---")
-    print(f"{'Patient':<10} {'HR':<10} {'MAP':<10} {'CO':<10} {'sPAP':<10} {'pH':<10} {'Hct (%)':<10}")
-    print(f"{'':<10} {'(bpm)':<10} {'(mmHg)':<10} {'(L/min)':<10} {'(mmHg)':<10} {'':<10} {'':<10}")
-    print("-" * 70)
-    for comp in comparisons:
-        sim = comp['simulated']
-        print(f"{comp['patient_id']:<10} "
-              f"{sim['HR (bpm)']:<10.0f} "
-              f"{sim['MAP (mmHg)']:<10.1f} "
-              f"{sim['CO (L/min)']:<10.1f} "
-              f"{sim['sPAP (mmHg)']:<10.1f} "
-              f"{sim['Blood pH']:<10.2f} "
-              f"{sim['Hematocrit (%)']:<10.1f}")
-
-    print("\n--- Simulated Respiratory Values ---")
-    print(f"{'Patient':<10} {'PaO2':<12} {'PaCO2':<12} {'SvO2':<12} {'P/F':<12} {'ETCO2':<12}")
-    print(f"{'':<10} {'(mmHg)':<12} {'(mmHg)':<12} {'(%)':<12} {'(mmHg)':<12} {'(mmHg)':<12}")
-    print("-" * 82)
-    for comp in comparisons:
-        sim = comp['simulated']
-        print(f"{comp['patient_id']:<10} "
-              f"{sim['PaO2 (mmHg)']:<12.1f} "
-              f"{sim['PaCO2 (mmHg)']:<12.1f} "
-              f"{sim['SvO2 (%)']:<12.1f} "
-              f"{sim['P/F Ratio (mmHg)']:<12.1f} "
-              f"{sim['ETCO2 (mmHg)']:<12.1f}")
-
-    # ===== Summary Statistics =====
+    # =========================================================================
+    # SUMMARY STATISTICS
+    # =========================================================================
     print("\n" + "=" * 110)
     print("SUMMARY STATISTICS")
     print("=" * 110)
-
-    all_errors = {
-        'SaO2': sao2_errors,
-        'Cardiac Index': ci_errors,
-        'Hemoglobin': hb_errors,
-        'CaO2': cao2_errors,
-        'CvO2/CaO2PA': cvo2_errors,
-        'DO2': do2_errors,
-        'Lactate': lactate_errors,
-        'Vent VT': vt_errors,
-        'Vent RR': rr_errors,
-        'Vent PEEP': peep_errors,
-        'Vent Pplat': pplat_errors,
-        'Resp Compliance': compliance_errors,
-    }
 
     print(f"\n{'Metric':<20} {'Mean Error (%)':<20} {'Median Error (%)':<20} {'Max Error (%)':<20}")
     print("-" * 80)
@@ -1329,13 +1354,16 @@ def print_comparison_table(comparisons):
 
 def save_comparison_table(comparisons):
     """
-    Save comparison table to CSV file.
+    Save 4 comparison tables to separate CSV files:
+    1. Ventilator Settings
+    2. ECMO Settings
+    3. Patient Settings
+    4. Patient Outcomes
 
     Args:
         comparisons: List of comparison dicts from create_patient_state
     """
-    csv_path = os.path.join(RESULTS_DIR, "SchmidtEtAl_StateComparison.csv")
-    print(f"\n  Saving comparison table to: {csv_path}")
+    os.makedirs(RESULTS_DIR, exist_ok=True)
 
     def calc_error(target, simulated):
         """Calculate percentage error, handling zero and None values."""
@@ -1343,83 +1371,144 @@ def save_comparison_table(comparisons):
             return None
         return abs(simulated - target) / target * 100
 
-    header = [
+    # =========================================================================
+    # TABLE 1: VENTILATOR SETTINGS
+    # =========================================================================
+    csv_path_vent = os.path.join(RESULTS_DIR, "SchmidtEtAl_VentilatorSettings.csv")
+    print(f"\n  Saving ventilator settings table to: {csv_path_vent}")
+
+    header_vent = [
         'Patient',
-        # Ventilator settings verification (Target vs Simulated)
         'Target VT (mL)', 'Simulated VT (mL)', 'VT Error (%)',
         'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)',
         'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)',
+        'Target FiO2 (%)', 'Simulated FiO2 (%)', 'FiO2 Error (%)',
         'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)',
-        # Respiratory compliance (calculated from VT, Pplat, PEEP)
-        'Target (Calc) Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)',
-        # Shunt fraction (calculated from O2 content data)
-        'Target (Calc) Shunt Fraction', 'Simulated Shunt Fraction', 'Shunt Fraction Error (%)',
-        # Physiological comparisons (Target vs Simulated)
+    ]
+
+    rows_vent = []
+    for comp in comparisons:
+        target = comp['target']
+        sim = comp['simulated']
+        rows_vent.append([
+            comp['patient_id'],
+            target['VT (mL)'], sim['MV VT (mL)'], calc_error(target['VT (mL)'], sim['MV VT (mL)']),
+            target['RR (/min)'], sim['MV RR (/min)'], calc_error(target['RR (/min)'], sim['MV RR (/min)']),
+            target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'], calc_error(target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)']),
+            target['FiO2 (%)'], sim['MV FiO2 (%)'], calc_error(target['FiO2 (%)'], sim['MV FiO2 (%)']),
+            target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'], calc_error(target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)']),
+        ])
+
+    with open(csv_path_vent, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(header_vent)
+        writer.writerows(rows_vent)
+
+    # =========================================================================
+    # TABLE 2: ECMO SETTINGS
+    # =========================================================================
+    csv_path_ecmo = os.path.join(RESULTS_DIR, "SchmidtEtAl_ECMOSettings.csv")
+    print(f"  Saving ECMO settings table to: {csv_path_ecmo}")
+
+    header_ecmo = [
+        'Patient',
+        'Target ECMO Flow (L/min)', 'Simulated ECMO Flow (L/min)', 'ECMO Flow Error (%)',
+        'Target Sweep Gas (L/min)', 'Simulated Sweep Gas (L/min)', 'Sweep Gas Error (%)',
+        'Target ECMO FiO2 (%)', 'Simulated ECMO FiO2 (%)', 'ECMO FiO2 Error (%)',
+    ]
+
+    rows_ecmo = []
+    for comp in comparisons:
+        target = comp['target']
+        sim = comp['simulated']
+        rows_ecmo.append([
+            comp['patient_id'],
+            target['ECMO Flow (L/min)'], sim['ECMO Flow (L/min)'], calc_error(target['ECMO Flow (L/min)'], sim['ECMO Flow (L/min)']),
+            target['ECMO Sweep Gas Flow (L/min)'], sim['ECMO Sweep Gas Flow (L/min)'], calc_error(target['ECMO Sweep Gas Flow (L/min)'], sim['ECMO Sweep Gas Flow (L/min)']),
+            target['ECMO FiO2 (%)'], sim['ECMO FiO2 (%)'], calc_error(target['ECMO FiO2 (%)'], sim['ECMO FiO2 (%)']),
+        ])
+
+    with open(csv_path_ecmo, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(header_ecmo)
+        writer.writerows(rows_ecmo)
+
+    # =========================================================================
+    # TABLE 3: PATIENT SETTINGS
+    # =========================================================================
+    csv_path_patient = os.path.join(RESULTS_DIR, "SchmidtEtAl_PatientSettings.csv")
+    print(f"  Saving patient settings table to: {csv_path_patient}")
+
+    header_patient = [
+        'Patient',
+        'Sex', 'Age (years)', 'Height (cm)', 'Weight (kg)',
+        'Target Compl (mL/cmH2O)', 'Simulated Compl (mL/cmH2O)', 'Compl Error (%)',
+        'Target Qs/Qt (%)', 'Simulated Qs/Qt (%)', 'Qs/Qt Error (%)',
+        'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)',
+    ]
+
+    rows_patient = []
+    for comp in comparisons:
+        target = comp['target']
+        sim = comp['simulated']
+        # Convert shunt fraction to percentage
+        target_shunt_pct = target['Shunt Fraction'] * 100 if target['Shunt Fraction'] is not None else None
+        sim_shunt_pct = sim['Shunt Fraction'] * 100 if sim['Shunt Fraction'] is not None else None
+        rows_patient.append([
+            comp['patient_id'],
+            target['Sex'], target['Age (years)'], target['Height (cm)'], target['Weight (kg)'],
+            target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'], calc_error(target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)']),
+            target_shunt_pct, sim_shunt_pct, calc_error(target_shunt_pct, sim_shunt_pct),
+            target['Hb (g/dL)'], sim['Hb (g/dL)'], calc_error(target['Hb (g/dL)'], sim['Hb (g/dL)']),
+        ])
+
+    with open(csv_path_patient, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(header_patient)
+        writer.writerows(rows_patient)
+
+    # =========================================================================
+    # TABLE 4: PATIENT OUTCOMES
+    # =========================================================================
+    csv_path_outcomes = os.path.join(RESULTS_DIR, "SchmidtEtAl_PatientOutcomes.csv")
+    print(f"  Saving patient outcomes table to: {csv_path_outcomes}")
+
+    header_outcomes = [
+        'Patient',
         'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)',
         'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)',
-        'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)',
         'Target CaO2 (mL O2/dL)', 'Simulated CaO2 (mL O2/dL)', 'CaO2 Error (%)',
-        'Target CaO2PA (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)',
+        'Target CvO2 (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)',
         'Target DO2 (mL/min/m2)', 'Simulated DO2 (mL/min/m2)', 'DO2 Error (%)',
         'Target Lactate (mmol/L)', 'Simulated Lactate (mmol/L)', 'Lactate Error (%)',
     ]
 
-    rows = []
+    rows_outcomes = []
     for comp in comparisons:
         target = comp['target']
         sim = comp['simulated']
-
-        # Calculate errors for ventilator settings
-        vt_error = calc_error(target['VT (mL)'], sim['MV VT (mL)'])
-        rr_error = calc_error(target['RR (/min)'], sim['MV RR (/min)'])
-        peep_error = calc_error(target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'])
-        pplat_error = calc_error(target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'])
-        compliance_error = calc_error(target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'])
-        shunt_error = calc_error(target['Shunt Fraction'], sim['Shunt Fraction'])
-
-        # Calculate errors for physiological values
-        sao2_error = calc_error(target['SaO2 (%)'], sim['SaO2 (%)'])
-        ci_error = calc_error(target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)'])
-        hb_error = calc_error(target['Hb (g/dL)'], sim['Hb (g/dL)'])
-        cao2_error = calc_error(target['CaO2 (mL O2/dL)'], sim['CaO2 (mL O2/dL)'])
-        cvo2_error = calc_error(target['CaO2PA (mL O2/dL)'], sim['CvO2 (mL O2/dL)'])
-        do2_error = calc_error(target['DO2 (mL/min/m2)'], sim['DO2 (mL/min/m2)'])
-        lactate_error = calc_error(target['Lactate (mmol/L)'], sim['Lactate (mmol/L)'])
-
-        rows.append([
+        rows_outcomes.append([
             comp['patient_id'],
-            # Ventilator settings verification
-            target['VT (mL)'], sim['MV VT (mL)'], vt_error,
-            target['RR (/min)'], sim['MV RR (/min)'], rr_error,
-            target['PEEP (cmH2O)'], sim['MV PEEP (cmH2O)'], peep_error,
-            target['Pplat (cmH2O)'], sim['MV Pplat (cmH2O)'], pplat_error,
-            # Respiratory compliance (calculated)
-            target['Resp Compliance (mL/cmH2O)'], sim['Resp Compliance (mL/cmH2O)'], compliance_error,
-            # Shunt fraction (calculated)
-            target['Shunt Fraction'], sim['Shunt Fraction'], shunt_error,
-            # Physiological comparisons
-            target['SaO2 (%)'], sim['SaO2 (%)'], sao2_error,
-            target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)'], ci_error,
-            target['Hb (g/dL)'], sim['Hb (g/dL)'], hb_error,
-            target['CaO2 (mL O2/dL)'], sim['CaO2 (mL O2/dL)'], cao2_error,
-            target['CaO2PA (mL O2/dL)'], sim['CvO2 (mL O2/dL)'], cvo2_error,
-            target['DO2 (mL/min/m2)'], sim['DO2 (mL/min/m2)'], do2_error,
-            target['Lactate (mmol/L)'], sim['Lactate (mmol/L)'], lactate_error,
+            target['SaO2 (%)'], sim['SaO2 (%)'], calc_error(target['SaO2 (%)'], sim['SaO2 (%)']),
+            target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)'], calc_error(target['Cardiac Index (L/min/m2)'], sim['Cardiac Index (L/min/m2)']),
+            target['CaO2 (mL O2/dL)'], sim['CaO2 (mL O2/dL)'], calc_error(target['CaO2 (mL O2/dL)'], sim['CaO2 (mL O2/dL)']),
+            target['CaO2PA (mL O2/dL)'], sim['CvO2 (mL O2/dL)'], calc_error(target['CaO2PA (mL O2/dL)'], sim['CvO2 (mL O2/dL)']),
+            target['DO2 (mL/min/m2)'], sim['DO2 (mL/min/m2)'], calc_error(target['DO2 (mL/min/m2)'], sim['DO2 (mL/min/m2)']),
+            target['Lactate (mmol/L)'], sim['Lactate (mmol/L)'], calc_error(target['Lactate (mmol/L)'], sim['Lactate (mmol/L)']),
         ])
 
-    os.makedirs(RESULTS_DIR, exist_ok=True)
-    with open(csv_path, 'w', newline='') as f:
+    with open(csv_path_outcomes, 'w', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(header)
-        writer.writerows(rows)
+        writer.writerow(header_outcomes)
+        writer.writerows(rows_outcomes)
 
-    # Generate visual comparison table image
-    create_comparison_table_image(csv_path)
+    # Generate visual comparison table images for each table
+    create_comparison_table_images(csv_path_vent, csv_path_ecmo, csv_path_patient, csv_path_outcomes)
 
 
-def create_comparison_table_image(csv_path):
+def _create_single_comparison_table_image(csv_path, title, metrics, output_filename, has_demographics=False):
     """
-    Create a visual comparison table image with color-coded error cells.
+    Create a single visual comparison table image with color-coded error cells.
 
     Color coding based on absolute error percentage:
     - Green: <= 10%
@@ -1427,30 +1516,17 @@ def create_comparison_table_image(csv_path):
     - Red: > 30%
 
     Args:
-        csv_path: Path to the StateComparison CSV file
+        csv_path: Path to the CSV file
+        title: Title for the table
+        metrics: List of tuples (short_name, unit, target_col, sim_col, error_col)
+                 For non-comparison columns, error_col can be None
+        output_filename: Name of the output PNG file
+        has_demographics: If True, first 4 columns after Patient are demographics (no error calc)
     """
     from matplotlib.patches import Patch
 
     # Read the CSV
     df = pd.read_csv(csv_path)
-
-    # Define the metrics we want to display
-    # Each tuple: (short_name, unit, target_col, sim_col, error_col)
-    metrics = [
-        ('VT', 'mL', 'Target VT (mL)', 'Simulated VT (mL)', 'VT Error (%)'),
-        ('RR', '/min', 'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)'),
-        ('PEEP', 'cmH2O', 'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)'),
-        ('Pplat', 'cmH2O', 'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)'),
-        ('Compl (Calc)', 'mL/cmH2O', 'Target (Calc) Compliance (mL/cmH2O)', 'Simulated Compliance (mL/cmH2O)', 'Compliance Error (%)'),
-        ('Qs/Qt (Calc)', '%', 'Target (Calc) Shunt Fraction', 'Simulated Shunt Fraction', 'Shunt Fraction Error (%)'),
-        ('SaO2', '%', 'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)'),
-        ('CI', 'L/min/m2', 'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)'),
-        ('Hb', 'g/dL', 'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)'),
-        ('CaO2', 'mL/dL', 'Target CaO2 (mL O2/dL)', 'Simulated CaO2 (mL O2/dL)', 'CaO2 Error (%)'),
-        ('CvO2', 'mL/dL', 'Target CaO2PA (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)'),
-        ('DO2', 'mL/min/m2', 'Target DO2 (mL/min/m2)', 'Simulated DO2 (mL/min/m2)', 'DO2 Error (%)'),
-        ('Lactate', 'mmol/L', 'Target Lactate (mmol/L)', 'Simulated Lactate (mmol/L)', 'Lactate Error (%)'),
-    ]
 
     # Define colors
     color_green = '#90EE90'   # Light green
@@ -1472,21 +1548,34 @@ def create_comparison_table_image(csv_path):
 
     n_patients = len(df)
     n_metrics = len(metrics)
-    n_cols = 1 + n_metrics * 3  # Patient column + 3 columns per metric
+
+    # Calculate number of columns based on metric types
+    n_cols = 1  # Patient column
+    for metric in metrics:
+        if metric[4] is None:  # No error column - single value column
+            n_cols += 1
+        else:  # Has error - Target/Sim/Error triplet
+            n_cols += 3
 
     # Build two header rows
-    # Row 1: Combined metric name and units (centered in middle cell of 3-column group)
     header_row1 = ['']
-    for name, unit, _, _, _ in metrics:
-        if unit:
-            header_row1.extend(['', f'{name} ({unit})', ''])
-        else:
-            header_row1.extend(['', name, ''])
-
-    # Row 2: Column types
     header_row2 = ['Patient']
-    for _ in metrics:
-        header_row2.extend(['Tgt', 'Sim', 'Err%'])
+
+    for name, unit, target_col, sim_col, error_col in metrics:
+        if error_col is None:
+            # Single value column (like demographics)
+            if unit:
+                header_row1.append(f'{name} ({unit})')
+            else:
+                header_row1.append(name)
+            header_row2.append('')
+        else:
+            # Target/Sim/Error triplet
+            if unit:
+                header_row1.extend(['', f'{name} ({unit})', ''])
+            else:
+                header_row1.extend(['', name, ''])
+            header_row2.extend(['Tgt', 'Sim', 'Err%'])
 
     # Build data rows
     cell_text = [header_row1, header_row2]
@@ -1496,37 +1585,46 @@ def create_comparison_table_image(csv_path):
     ]
 
     for _, row in df.iterrows():
-        patient_id = int(row['Patient'])
-        data_row = [f'P{patient_id}']
+        patient_id = row['Patient']
+        # Handle both numeric and string patient IDs
+        if isinstance(patient_id, (int, float)) and not pd.isna(patient_id):
+            data_row = [f'P{int(patient_id)}']
+        else:
+            data_row = [str(patient_id)]
         color_row = ['white']
 
-        for name, _, target_col, sim_col, error_col in metrics:
-            target_val = row[target_col]
-            sim_val = row[sim_col]
-            error_val = row[error_col] if error_col in row.index else None
+        for name, unit, target_col, sim_col, error_col in metrics:
+            if error_col is None:
+                # Single value column (demographics)
+                val = row[target_col]
+                if isinstance(val, str):
+                    data_row.append(val)
+                elif pd.notna(val):
+                    data_row.append(f'{val:.0f}' if val == int(val) else f'{val:.1f}')
+                else:
+                    data_row.append('-')
+                color_row.append('white')
+            else:
+                # Target/Sim/Error triplet
+                target_val = row[target_col]
+                sim_val = row[sim_col]
+                error_val = row[error_col] if error_col in row.index else None
 
-            # Convert shunt fraction to percentage for display
-            if 'Qs/Qt' in name:
-                if pd.notna(target_val):
-                    target_val = target_val * 100
-                if pd.notna(sim_val):
-                    sim_val = sim_val * 100
+                # Format values
+                data_row.append(f'{target_val:.1f}' if pd.notna(target_val) else '-')
+                data_row.append(f'{sim_val:.1f}' if pd.notna(sim_val) else '-')
+                data_row.append(f'{error_val:.1f}' if pd.notna(error_val) else '-')
 
-            # Format values
-            data_row.append(f'{target_val:.1f}' if pd.notna(target_val) else '-')
-            data_row.append(f'{sim_val:.1f}' if pd.notna(sim_val) else '-')
-            data_row.append(f'{error_val:.1f}' if pd.notna(error_val) else '-')
-
-            # Colors: only error column is color-coded
-            color_row.append('white')  # Target
-            color_row.append('white')  # Sim
-            color_row.append(get_error_color(error_val))  # Error
+                # Colors: only error column is color-coded
+                color_row.append('white')  # Target
+                color_row.append('white')  # Sim
+                color_row.append(get_error_color(error_val))  # Error
 
         cell_text.append(data_row)
         cell_colors.append(color_row)
 
     # Calculate figure size
-    fig_width = 1 + n_metrics * 2.0
+    fig_width = 1 + n_metrics * 1.8
     fig_height = 2.0 + (n_patients + 2) * 0.3
 
     fig, ax = plt.subplots(figsize=(fig_width, fig_height))
@@ -1542,7 +1640,7 @@ def create_comparison_table_image(csv_path):
 
     # Style the table
     table.auto_set_font_size(False)
-    table.set_fontsize(7)
+    table.set_fontsize(8)
     table.scale(1.0, 1.3)
 
     # Make header rows bold (rows 0, 1)
@@ -1550,24 +1648,26 @@ def create_comparison_table_image(csv_path):
         for j in range(n_cols):
             table[(i, j)].set_text_props(fontweight='bold')
 
-    # Merge cells in row 0 for each metric (span 3 columns)
-    # Remove borders between merged cells and hide empty cell text
-    for m in range(n_metrics):
-        col_start = 1 + m * 3  # First column of this metric's triplet
-        # Keep the first cell, hide borders on right side
-        table[(0, col_start)].visible_edges = 'BLT'
-        # Middle cell - hide left and right borders
-        table[(0, col_start + 1)].visible_edges = 'BT'
-        # Last cell - hide left border
-        table[(0, col_start + 2)].visible_edges = 'BTR'
+    # Merge cells in row 0 for each metric triplet (span 3 columns)
+    col_idx = 1
+    for name, unit, target_col, sim_col, error_col in metrics:
+        if error_col is None:
+            col_idx += 1
+        else:
+            # Keep the first cell, hide borders on right side
+            table[(0, col_idx)].visible_edges = 'BLT'
+            # Middle cell - hide left and right borders
+            table[(0, col_idx + 1)].visible_edges = 'BT'
+            # Last cell - hide left border
+            table[(0, col_idx + 2)].visible_edges = 'BTR'
+            col_idx += 3
 
     # Make patient column bold (data rows start at row 2)
     for i in range(2, len(cell_text)):
         table[(i, 0)].set_text_props(fontweight='bold')
 
     # Title
-    fig.suptitle('Patient State Comparison: Target vs Simulated Values',
-                 fontsize=11, fontweight='bold')
+    fig.suptitle(title, fontsize=11, fontweight='bold')
 
     # Add color legend using patches
     legend_elements = [
@@ -1582,10 +1682,83 @@ def create_comparison_table_image(csv_path):
 
     # Save the image
     os.makedirs(RESULTS_DIR, exist_ok=True)
-    output_path = os.path.join(RESULTS_DIR, "StateComparisonTable.png")
+    output_path = os.path.join(RESULTS_DIR, output_filename)
     plt.savefig(output_path, dpi=150, bbox_inches='tight', facecolor='white', edgecolor='none')
     plt.close(fig)
     print(f"  Saved comparison table image: {output_path}")
+
+
+def create_comparison_table_images(csv_path_vent, csv_path_ecmo, csv_path_patient, csv_path_outcomes):
+    """
+    Create 4 visual comparison table images with color-coded error cells.
+
+    Args:
+        csv_path_vent: Path to the VentilatorSettings CSV file
+        csv_path_ecmo: Path to the ECMOSettings CSV file
+        csv_path_patient: Path to the PatientSettings CSV file
+        csv_path_outcomes: Path to the PatientOutcomes CSV file
+    """
+    # Table 1: Ventilator Settings
+    vent_metrics = [
+        ('VT', 'mL', 'Target VT (mL)', 'Simulated VT (mL)', 'VT Error (%)'),
+        ('RR', '/min', 'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)'),
+        ('PEEP', 'cmH2O', 'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)'),
+        ('FiO2', '%', 'Target FiO2 (%)', 'Simulated FiO2 (%)', 'FiO2 Error (%)'),
+        ('Pplat', 'cmH2O', 'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)'),
+    ]
+    _create_single_comparison_table_image(
+        csv_path_vent,
+        'Table 1: Ventilator Settings - Target vs Simulated',
+        vent_metrics,
+        'VentilatorSettingsTable.png'
+    )
+
+    # Table 2: ECMO Settings
+    ecmo_metrics = [
+        ('ECMO Flow', 'L/min', 'Target ECMO Flow (L/min)', 'Simulated ECMO Flow (L/min)', 'ECMO Flow Error (%)'),
+        ('Sweep Gas', 'L/min', 'Target Sweep Gas (L/min)', 'Simulated Sweep Gas (L/min)', 'Sweep Gas Error (%)'),
+        ('ECMO FiO2', '%', 'Target ECMO FiO2 (%)', 'Simulated ECMO FiO2 (%)', 'ECMO FiO2 Error (%)'),
+    ]
+    _create_single_comparison_table_image(
+        csv_path_ecmo,
+        'Table 2: ECMO Settings - Target vs Simulated',
+        ecmo_metrics,
+        'ECMOSettingsTable.png'
+    )
+
+    # Table 3: Patient Settings
+    patient_metrics = [
+        ('Sex', '', 'Sex', None, None),  # Demographics - no comparison
+        ('Age', 'yr', 'Age (years)', None, None),
+        ('Height', 'cm', 'Height (cm)', None, None),
+        ('Weight', 'kg', 'Weight (kg)', None, None),
+        ('Compl', 'mL/cmH2O', 'Target Compl (mL/cmH2O)', 'Simulated Compl (mL/cmH2O)', 'Compl Error (%)'),
+        ('Qs/Qt', '%', 'Target Qs/Qt (%)', 'Simulated Qs/Qt (%)', 'Qs/Qt Error (%)'),
+        ('Hb', 'g/dL', 'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)'),
+    ]
+    _create_single_comparison_table_image(
+        csv_path_patient,
+        'Table 3: Patient Settings - Target vs Simulated',
+        patient_metrics,
+        'PatientSettingsTable.png',
+        has_demographics=True
+    )
+
+    # Table 4: Patient Outcomes
+    outcomes_metrics = [
+        ('SaO2', '%', 'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)'),
+        ('CI', 'L/min/m2', 'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)'),
+        ('CaO2', 'mL/dL', 'Target CaO2 (mL O2/dL)', 'Simulated CaO2 (mL O2/dL)', 'CaO2 Error (%)'),
+        ('CvO2', 'mL/dL', 'Target CvO2 (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)'),
+        ('DO2', 'mL/min/m2', 'Target DO2 (mL/min/m2)', 'Simulated DO2 (mL/min/m2)', 'DO2 Error (%)'),
+        ('Lactate', 'mmol/L', 'Target Lactate (mmol/L)', 'Simulated Lactate (mmol/L)', 'Lactate Error (%)'),
+    ]
+    _create_single_comparison_table_image(
+        csv_path_outcomes,
+        'Table 4: Patient Outcomes - Target vs Simulated',
+        outcomes_metrics,
+        'PatientOutcomesTable.png'
+    )
 
 
 def _run_protocol_wrapper(args):
