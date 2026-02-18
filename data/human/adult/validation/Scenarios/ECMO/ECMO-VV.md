@@ -96,7 +96,7 @@
 <table border="0">
 <tr>
     <td><a href="./plots/ECMO/VV_BloodVolume.jpg"><img src="./plots/ECMO/VV_BloodVolume.jpg" width="550"></a></td>
-    <td><a href="./plots/ECMO/VV_TotalHemorrhageRate.jpg"><img src="./plots/ECMO/VV_TotalHemorrhageRate.jpg" width="550"></a></td>
+    <td><a href="./plots/ECMO/VV_HemoglobinContent.jpg"><img src="./plots/ECMO/VV_HemoglobinContent.jpg" width="550"></a></td>
 </tr>
 <tr>
     <td><a href="./plots/ECMO/VV_HeartRate.jpg"><img src="./plots/ECMO/VV_HeartRate.jpg" width="550"></a></td>
@@ -113,10 +113,6 @@
 <tr>
     <td><a href="./plots/ECMO/VV_CardiacOutput.jpg"><img src="./plots/ECMO/VV_CardiacOutput.jpg" width="550"></a></td>
     <td><a href="./plots/ECMO/VV_HeartStrokeVolume.jpg"><img src="./plots/ECMO/VV_HeartStrokeVolume.jpg" width="550"></a></td>
-</tr>
-<tr>
-    <td><a href="./plots/ECMO/VV_HemoglobinContent.jpg"><img src="./plots/ECMO/VV_HemoglobinContent.jpg" width="550"></a></td>
-    <td><a href="./plots/ECMO/VV_BrainVasculature-Oxygen-PartialPressure.jpg"><img src="./plots/ECMO/VV_BrainVasculature-Oxygen-PartialPressure.jpg" width="550"></a></td>
 </tr>
 <tr>
     <td><a href="./plots/ECMO/VV_RespirationRate.jpg"><img src="./plots/ECMO/VV_RespirationRate.jpg" width="550"></a></td>
