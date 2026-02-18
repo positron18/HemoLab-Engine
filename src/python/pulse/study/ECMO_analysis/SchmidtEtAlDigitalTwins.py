@@ -42,6 +42,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
+from plottable import Table, ColumnDefinition
 
 from pulse.engine.PulseEngine import PulseEngine, version, hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
@@ -1506,9 +1507,22 @@ def save_comparison_table(comparisons):
     create_comparison_table_images(csv_path_vent, csv_path_ecmo, csv_path_patient, csv_path_outcomes)
 
 
-def _create_single_comparison_table_image(csv_path, title, metrics, output_filename, has_demographics=False):
+def _error_color_func(val):
+    """Return background color based on error percentage for plottable."""
+    if pd.isna(val) or val is None:
+        return 'white'
+    val = abs(val)
+    if val <= 10:
+        return '#90EE90'  # Light green
+    elif val <= 30:
+        return '#FFFF99'  # Light yellow
+    else:
+        return '#FF9999'  # Light red
+
+
+def _create_comparison_table_image(csv_path, title, column_groups, output_filename):
     """
-    Create a single visual comparison table image with color-coded error cells.
+    Create a visual comparison table image using plottable with color-coded error cells.
 
     Color coding based on absolute error percentage:
     - Green: <= 10%
@@ -1518,167 +1532,113 @@ def _create_single_comparison_table_image(csv_path, title, metrics, output_filen
     Args:
         csv_path: Path to the CSV file
         title: Title for the table
-        metrics: List of tuples (short_name, unit, target_col, sim_col, error_col)
-                 For non-comparison columns, error_col can be None
+        column_groups: List of dicts defining column groups:
+            {
+                'name': 'VT (mL)',           # Group header name
+                'columns': [                  # Columns in this group
+                    {'col': 'Target VT (mL)', 'label': 'Tgt', 'width': 0.8},
+                    {'col': 'Simulated VT (mL)', 'label': 'Sim', 'width': 0.8},
+                    {'col': 'VT Error (%)', 'label': 'Err%', 'width': 0.7, 'is_error': True},
+                ]
+            }
         output_filename: Name of the output PNG file
-        has_demographics: If True, first 4 columns after Patient are demographics (no error calc)
     """
     from matplotlib.patches import Patch
 
     # Read the CSV
     df = pd.read_csv(csv_path)
 
-    # Define colors
-    color_green = '#90EE90'   # Light green
-    color_yellow = '#FFFF99'  # Light yellow
-    color_red = '#FF9999'     # Light red
-    color_header = '#D3D3D3'  # Light gray for headers
+    # Format Patient column
+    df['Patient'] = df['Patient'].apply(lambda x: f'P{int(x)}' if pd.notna(x) and not isinstance(x, str) else str(x))
+    df = df.set_index('Patient')
 
-    def get_error_color(error):
-        """Return color based on error percentage."""
-        if error is None or pd.isna(error):
-            return 'white'
-        error = abs(error)
-        if error <= 10:
-            return color_green
-        elif error <= 30:
-            return color_yellow
-        else:
-            return color_red
+    # Build column definitions for plottable
+    col_defs = []
 
-    n_patients = len(df)
-    n_metrics = len(metrics)
+    for group in column_groups:
+        group_name = group['name']
+        for col_info in group['columns']:
+            col_name = col_info['col']
+            label = col_info.get('label', col_name)
+            width = col_info.get('width', 1.0)
+            is_error = col_info.get('is_error', False)
+            is_text = col_info.get('is_text', False)
 
-    # Calculate number of columns based on metric types
-    n_cols = 1  # Patient column
-    for metric in metrics:
-        if metric[4] is None:  # No error column - single value column
-            n_cols += 1
-        else:  # Has error - Target/Sim/Error triplet
-            n_cols += 3
-
-    # Build two header rows
-    header_row1 = ['']
-    header_row2 = ['Patient']
-
-    for name, unit, target_col, sim_col, error_col in metrics:
-        if error_col is None:
-            # Single value column (like demographics)
-            if unit:
-                header_row1.append(f'{name} ({unit})')
+            if is_error:
+                # Error column with color coding
+                col_defs.append(
+                    ColumnDefinition(
+                        name=col_name,
+                        title=label,
+                        group=group_name,
+                        width=width,
+                        textprops={'ha': 'center', 'fontsize': 8},
+                        formatter='{:.1f}'.format,
+                        cmap=_error_color_func,
+                    )
+                )
+            elif is_text:
+                # Text column (like Sex)
+                col_defs.append(
+                    ColumnDefinition(
+                        name=col_name,
+                        title=label,
+                        group=group_name,
+                        width=width,
+                        textprops={'ha': 'center', 'fontsize': 8},
+                    )
+                )
             else:
-                header_row1.append(name)
-            header_row2.append('')
-        else:
-            # Target/Sim/Error triplet
-            if unit:
-                header_row1.extend(['', f'{name} ({unit})', ''])
-            else:
-                header_row1.extend(['', name, ''])
-            header_row2.extend(['Tgt', 'Sim', 'Err%'])
+                # Numeric column without color coding
+                col_defs.append(
+                    ColumnDefinition(
+                        name=col_name,
+                        title=label,
+                        group=group_name,
+                        width=width,
+                        textprops={'ha': 'center', 'fontsize': 8},
+                        formatter='{:.1f}'.format,
+                    )
+                )
 
-    # Build data rows
-    cell_text = [header_row1, header_row2]
-    cell_colors = [
-        [color_header] * n_cols,  # Header row 1
-        [color_header] * n_cols,  # Header row 2
-    ]
-
-    for _, row in df.iterrows():
-        patient_id = row['Patient']
-        # Handle both numeric and string patient IDs
-        if isinstance(patient_id, (int, float)) and not pd.isna(patient_id):
-            data_row = [f'P{int(patient_id)}']
-        else:
-            data_row = [str(patient_id)]
-        color_row = ['white']
-
-        for name, unit, target_col, sim_col, error_col in metrics:
-            if error_col is None:
-                # Single value column (demographics)
-                val = row[target_col]
-                if isinstance(val, str):
-                    data_row.append(val)
-                elif pd.notna(val):
-                    data_row.append(f'{val:.0f}' if val == int(val) else f'{val:.1f}')
-                else:
-                    data_row.append('-')
-                color_row.append('white')
-            else:
-                # Target/Sim/Error triplet
-                target_val = row[target_col]
-                sim_val = row[sim_col]
-                error_val = row[error_col] if error_col in row.index else None
-
-                # Format values
-                data_row.append(f'{target_val:.1f}' if pd.notna(target_val) else '-')
-                data_row.append(f'{sim_val:.1f}' if pd.notna(sim_val) else '-')
-                data_row.append(f'{error_val:.1f}' if pd.notna(error_val) else '-')
-
-                # Colors: only error column is color-coded
-                color_row.append('white')  # Target
-                color_row.append('white')  # Sim
-                color_row.append(get_error_color(error_val))  # Error
-
-        cell_text.append(data_row)
-        cell_colors.append(color_row)
+    # Select only the columns we need
+    cols_to_use = [col_info['col'] for group in column_groups for col_info in group['columns']]
+    df_display = df[cols_to_use].copy()
 
     # Calculate figure size
-    fig_width = 1 + n_metrics * 1.8
-    fig_height = 2.0 + (n_patients + 2) * 0.3
+    n_cols = len(cols_to_use)
+    n_rows = len(df_display)
+    fig_width = 2 + n_cols * 0.9
+    fig_height = 1.5 + n_rows * 0.35
 
     fig, ax = plt.subplots(figsize=(fig_width, fig_height))
-    ax.axis('off')
 
-    # Create the table (no colLabels, headers are in cell_text)
-    table = ax.table(
-        cellText=cell_text,
-        cellColours=cell_colors,
-        cellLoc='center',
-        loc='center'
+    # Create the table using plottable
+    table = Table(
+        df_display,
+        column_definitions=col_defs,
+        row_dividers=True,
+        col_label_divider=True,
+        footer_divider=True,
+        textprops={'fontsize': 8},
+        row_divider_kw={'linewidth': 0.5, 'linestyle': '-'},
+        col_label_divider_kw={'linewidth': 1, 'linestyle': '-'},
+        ax=ax,
     )
 
-    # Style the table
-    table.auto_set_font_size(False)
-    table.set_fontsize(8)
-    table.scale(1.0, 1.3)
-
-    # Make header rows bold (rows 0, 1)
-    for i in range(2):
-        for j in range(n_cols):
-            table[(i, j)].set_text_props(fontweight='bold')
-
-    # Merge cells in row 0 for each metric triplet (span 3 columns)
-    col_idx = 1
-    for name, unit, target_col, sim_col, error_col in metrics:
-        if error_col is None:
-            col_idx += 1
-        else:
-            # Keep the first cell, hide borders on right side
-            table[(0, col_idx)].visible_edges = 'BLT'
-            # Middle cell - hide left and right borders
-            table[(0, col_idx + 1)].visible_edges = 'BT'
-            # Last cell - hide left border
-            table[(0, col_idx + 2)].visible_edges = 'BTR'
-            col_idx += 3
-
-    # Make patient column bold (data rows start at row 2)
-    for i in range(2, len(cell_text)):
-        table[(i, 0)].set_text_props(fontweight='bold')
-
     # Title
-    fig.suptitle(title, fontsize=11, fontweight='bold')
+    fig.suptitle(title, fontsize=11, fontweight='bold', y=0.98)
 
-    # Add color legend using patches
+    # Add color legend
     legend_elements = [
-        Patch(facecolor=color_green, edgecolor='black', label='Error ≤10%'),
-        Patch(facecolor=color_yellow, edgecolor='black', label='Error ≤30%'),
-        Patch(facecolor=color_red, edgecolor='black', label='Error >30%')
+        Patch(facecolor='#90EE90', edgecolor='black', label='Error ≤10%'),
+        Patch(facecolor='#FFFF99', edgecolor='black', label='Error ≤30%'),
+        Patch(facecolor='#FF9999', edgecolor='black', label='Error >30%')
     ]
     fig.legend(handles=legend_elements, loc='lower center', ncol=3,
-               fontsize=9, frameon=True, bbox_to_anchor=(0.5, 0.01))
+               fontsize=8, frameon=True, bbox_to_anchor=(0.5, 0.02))
 
-    plt.tight_layout(rect=[0, 0.05, 1, 0.95])
+    plt.tight_layout(rect=[0, 0.08, 1, 0.95])
 
     # Save the image
     os.makedirs(RESULTS_DIR, exist_ok=True)
@@ -1690,7 +1650,7 @@ def _create_single_comparison_table_image(csv_path, title, metrics, output_filen
 
 def create_comparison_table_images(csv_path_vent, csv_path_ecmo, csv_path_patient, csv_path_outcomes):
     """
-    Create 4 visual comparison table images with color-coded error cells.
+    Create 4 visual comparison table images with color-coded error cells using plottable.
 
     Args:
         csv_path_vent: Path to the VentilatorSettings CSV file
@@ -1699,64 +1659,187 @@ def create_comparison_table_images(csv_path_vent, csv_path_ecmo, csv_path_patien
         csv_path_outcomes: Path to the PatientOutcomes CSV file
     """
     # Table 1: Ventilator Settings
-    vent_metrics = [
-        ('VT', 'mL', 'Target VT (mL)', 'Simulated VT (mL)', 'VT Error (%)'),
-        ('RR', '/min', 'Target RR (/min)', 'Simulated RR (/min)', 'RR Error (%)'),
-        ('PEEP', 'cmH2O', 'Target PEEP (cmH2O)', 'Simulated PEEP (cmH2O)', 'PEEP Error (%)'),
-        ('FiO2', '%', 'Target FiO2 (%)', 'Simulated FiO2 (%)', 'FiO2 Error (%)'),
-        ('Pplat', 'cmH2O', 'Target Pplat (cmH2O)', 'Simulated Pplat (cmH2O)', 'Pplat Error (%)'),
+    vent_groups = [
+        {
+            'name': 'VT (mL)',
+            'columns': [
+                {'col': 'Target VT (mL)', 'label': 'Tgt'},
+                {'col': 'Simulated VT (mL)', 'label': 'Sim'},
+                {'col': 'VT Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'RR (/min)',
+            'columns': [
+                {'col': 'Target RR (/min)', 'label': 'Tgt'},
+                {'col': 'Simulated RR (/min)', 'label': 'Sim'},
+                {'col': 'RR Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'PEEP (cmH2O)',
+            'columns': [
+                {'col': 'Target PEEP (cmH2O)', 'label': 'Tgt'},
+                {'col': 'Simulated PEEP (cmH2O)', 'label': 'Sim'},
+                {'col': 'PEEP Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'FiO2 (%)',
+            'columns': [
+                {'col': 'Target FiO2 (%)', 'label': 'Tgt'},
+                {'col': 'Simulated FiO2 (%)', 'label': 'Sim'},
+                {'col': 'FiO2 Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'Pplat (cmH2O)',
+            'columns': [
+                {'col': 'Target Pplat (cmH2O)', 'label': 'Tgt'},
+                {'col': 'Simulated Pplat (cmH2O)', 'label': 'Sim'},
+                {'col': 'Pplat Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
     ]
-    _create_single_comparison_table_image(
+    _create_comparison_table_image(
         csv_path_vent,
         'Table 1: Ventilator Settings - Target vs Simulated',
-        vent_metrics,
+        vent_groups,
         'VentilatorSettingsTable.png'
     )
 
     # Table 2: ECMO Settings
-    ecmo_metrics = [
-        ('ECMO Flow', 'L/min', 'Target ECMO Flow (L/min)', 'Simulated ECMO Flow (L/min)', 'ECMO Flow Error (%)'),
-        ('Sweep Gas', 'L/min', 'Target Sweep Gas (L/min)', 'Simulated Sweep Gas (L/min)', 'Sweep Gas Error (%)'),
-        ('ECMO FiO2', '%', 'Target ECMO FiO2 (%)', 'Simulated ECMO FiO2 (%)', 'ECMO FiO2 Error (%)'),
+    ecmo_groups = [
+        {
+            'name': 'ECMO Flow (L/min)',
+            'columns': [
+                {'col': 'Target ECMO Flow (L/min)', 'label': 'Tgt'},
+                {'col': 'Simulated ECMO Flow (L/min)', 'label': 'Sim'},
+                {'col': 'ECMO Flow Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'Sweep Gas (L/min)',
+            'columns': [
+                {'col': 'Target Sweep Gas (L/min)', 'label': 'Tgt'},
+                {'col': 'Simulated Sweep Gas (L/min)', 'label': 'Sim'},
+                {'col': 'Sweep Gas Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'ECMO FiO2 (%)',
+            'columns': [
+                {'col': 'Target ECMO FiO2 (%)', 'label': 'Tgt'},
+                {'col': 'Simulated ECMO FiO2 (%)', 'label': 'Sim'},
+                {'col': 'ECMO FiO2 Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
     ]
-    _create_single_comparison_table_image(
+    _create_comparison_table_image(
         csv_path_ecmo,
         'Table 2: ECMO Settings - Target vs Simulated',
-        ecmo_metrics,
+        ecmo_groups,
         'ECMOSettingsTable.png'
     )
 
     # Table 3: Patient Settings
-    patient_metrics = [
-        ('Sex', '', 'Sex', None, None),  # Demographics - no comparison
-        ('Age', 'yr', 'Age (years)', None, None),
-        ('Height', 'cm', 'Height (cm)', None, None),
-        ('Weight', 'kg', 'Weight (kg)', None, None),
-        ('Compl', 'mL/cmH2O', 'Target Compl (mL/cmH2O)', 'Simulated Compl (mL/cmH2O)', 'Compl Error (%)'),
-        ('Qs/Qt', '%', 'Target Qs/Qt (%)', 'Simulated Qs/Qt (%)', 'Qs/Qt Error (%)'),
-        ('Hb', 'g/dL', 'Target Hb (g/dL)', 'Simulated Hb (g/dL)', 'Hb Error (%)'),
+    patient_groups = [
+        {
+            'name': 'Demographics',
+            'columns': [
+                {'col': 'Sex', 'label': 'Sex', 'is_text': True},
+                {'col': 'Age (years)', 'label': 'Age'},
+                {'col': 'Height (cm)', 'label': 'Ht'},
+                {'col': 'Weight (kg)', 'label': 'Wt'},
+            ]
+        },
+        {
+            'name': 'Compl (mL/cmH2O)',
+            'columns': [
+                {'col': 'Target Compl (mL/cmH2O)', 'label': 'Tgt'},
+                {'col': 'Simulated Compl (mL/cmH2O)', 'label': 'Sim'},
+                {'col': 'Compl Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'Qs/Qt (%)',
+            'columns': [
+                {'col': 'Target Qs/Qt (%)', 'label': 'Tgt'},
+                {'col': 'Simulated Qs/Qt (%)', 'label': 'Sim'},
+                {'col': 'Qs/Qt Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'Hb (g/dL)',
+            'columns': [
+                {'col': 'Target Hb (g/dL)', 'label': 'Tgt'},
+                {'col': 'Simulated Hb (g/dL)', 'label': 'Sim'},
+                {'col': 'Hb Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
     ]
-    _create_single_comparison_table_image(
+    _create_comparison_table_image(
         csv_path_patient,
         'Table 3: Patient Settings - Target vs Simulated',
-        patient_metrics,
-        'PatientSettingsTable.png',
-        has_demographics=True
+        patient_groups,
+        'PatientSettingsTable.png'
     )
 
     # Table 4: Patient Outcomes
-    outcomes_metrics = [
-        ('SaO2', '%', 'Target SaO2 (%)', 'Simulated SaO2 (%)', 'SaO2 Error (%)'),
-        ('CI', 'L/min/m2', 'Target CI (L/min/m2)', 'Simulated CI (L/min/m2)', 'CI Error (%)'),
-        ('CaO2', 'mL/dL', 'Target CaO2 (mL O2/dL)', 'Simulated CaO2 (mL O2/dL)', 'CaO2 Error (%)'),
-        ('CvO2', 'mL/dL', 'Target CvO2 (mL O2/dL)', 'Simulated CvO2 (mL O2/dL)', 'CvO2 Error (%)'),
-        ('DO2', 'mL/min/m2', 'Target DO2 (mL/min/m2)', 'Simulated DO2 (mL/min/m2)', 'DO2 Error (%)'),
-        ('Lactate', 'mmol/L', 'Target Lactate (mmol/L)', 'Simulated Lactate (mmol/L)', 'Lactate Error (%)'),
+    outcomes_groups = [
+        {
+            'name': 'SaO2 (%)',
+            'columns': [
+                {'col': 'Target SaO2 (%)', 'label': 'Tgt'},
+                {'col': 'Simulated SaO2 (%)', 'label': 'Sim'},
+                {'col': 'SaO2 Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'CI (L/min/m2)',
+            'columns': [
+                {'col': 'Target CI (L/min/m2)', 'label': 'Tgt'},
+                {'col': 'Simulated CI (L/min/m2)', 'label': 'Sim'},
+                {'col': 'CI Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'CaO2 (mL/dL)',
+            'columns': [
+                {'col': 'Target CaO2 (mL O2/dL)', 'label': 'Tgt'},
+                {'col': 'Simulated CaO2 (mL O2/dL)', 'label': 'Sim'},
+                {'col': 'CaO2 Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'CvO2 (mL/dL)',
+            'columns': [
+                {'col': 'Target CvO2 (mL O2/dL)', 'label': 'Tgt'},
+                {'col': 'Simulated CvO2 (mL O2/dL)', 'label': 'Sim'},
+                {'col': 'CvO2 Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'DO2 (mL/min/m2)',
+            'columns': [
+                {'col': 'Target DO2 (mL/min/m2)', 'label': 'Tgt'},
+                {'col': 'Simulated DO2 (mL/min/m2)', 'label': 'Sim'},
+                {'col': 'DO2 Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
+        {
+            'name': 'Lactate (mmol/L)',
+            'columns': [
+                {'col': 'Target Lactate (mmol/L)', 'label': 'Tgt'},
+                {'col': 'Simulated Lactate (mmol/L)', 'label': 'Sim'},
+                {'col': 'Lactate Error (%)', 'label': 'Err%', 'is_error': True},
+            ]
+        },
     ]
-    _create_single_comparison_table_image(
+    _create_comparison_table_image(
         csv_path_outcomes,
         'Table 4: Patient Outcomes - Target vs Simulated',
-        outcomes_metrics,
+        outcomes_groups,
         'PatientOutcomesTable.png'
     )
 
