@@ -34,9 +34,9 @@ from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, PressureUnit,
 # STUDY MODE SELECTION
 # ================================================================================================
 # Set these flags to control which studies to run (any combination)
-RUN_HEALTHY_PATIENT = False       # Healthy patient with standard plots
+RUN_HEALTHY_PATIENT = True       # Healthy patient with standard plots
 RUN_ARDS_SEVERITY_STUDY = True   # Step through ARDS severities (mild, moderate, severe)
-RUN_PATIENT_SIZE_STUDY = False    # Step through patient sizes (small woman, standard male, big man)
+RUN_PATIENT_SIZE_STUDY = True    # Step through patient sizes (small woman, standard male, big man)
 
 # ================================================================================================
 # ARDS SEVERITY STUDY CONFIGURATION

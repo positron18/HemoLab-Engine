@@ -14,19 +14,19 @@ Protocol from the publication (3 stages, 10 min stabilization between each setti
 1. ECMO Flow Reduction Trial (Fig 1):
    - ECMO flow decreased from 100% → 80% → 60% → 40% of max
    - Flow values: 5.8 → 4.6 → 3.5 → 2.4 L/min
-   - FiO2ECMO = 100%, Sweep gas = 10 L/min (kept at maximum)
+   - FdO2 = 100%, Sweep gas = 10 L/min (kept at maximum)
    - Measured at: Right atrium, Pulmonary artery, Peripheral artery
    - Metrics: PO2, SO2, PCO2
 
-2. FiO2ECMO Reduction Trial (Fig E2 - supplementary):
-   - FiO2ECMO reduced from 100% → 90% → 80% → 70% → 60% → 50% → 40%
+2. FdO2 Reduction Trial (Fig E2 - supplementary):
+   - FdO2 reduced from 100% → 90% → 80% → 70% → 60% → 50% → 40%
    - ECMO flow and sweep gas at maximum
    - Measured at: Right atrium, Pulmonary artery, Peripheral artery
    - Metrics: PO2, SO2, PCO2
 
 3. Sweep Gas Flow Reduction Trial (Fig 3):
    - Sweep gas lowered: 10 → 8 → 6 → 4 → 2 L/min
-   - ECMO flow and FiO2ECMO at maximum
+   - ECMO flow and FdO2 at maximum
    - Measured: PaO2, PaCO2, sPAP (systolic pulmonary arterial pressure)
 
 Steps:
@@ -139,8 +139,8 @@ PUMP_FLOW_PERCENTAGES = [100, 80, 60, 40]  # Percentages as specified in the pap
 # Paper: "sweep gas flow was gradually lowered to 10, 8, 6, 4, and finally to 2 L/min"
 SWEEP_GAS_LEVELS = [10.0, 8.0, 6.0, 4.0, 2.0]  # L/min
 
-# FiO2ECMO levels from the study (for FiO2 reduction trial - Fig E2)
-# Paper: "FiO2ECMO was gradually reduced from 100 to 90, 80, 70, 60, 50, and finally to 40%"
+# FdO2 levels from the study (for FdO2 reduction trial - Fig E2)
+# Paper: "FdO2 was gradually reduced from 100 to 90, 80, 70, 60, 50, and finally to 40%"
 FIO2_ECMO_LEVELS = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]  # Fraction (100% to 40%)
 
 # Maximum sweep gas flow used during pump flow study
@@ -526,6 +526,9 @@ def create_patient_state(patient, data_requests, idx):
     ards.get_severity(eLungCompartment.RightLung).set_value(ards_severity)
     pulse.process_action(ards)
 
+    # Increase alveolar dead space
+    
+
     # Apply increased pulmonary shunting (common in severe ARDS)
     # Compute physiologic shunt fraction (Qs/Qt) from patient O2 content data
     fio2_fraction = patient['fio2_pct'] / 100.0  # Convert % to fraction
@@ -713,7 +716,7 @@ def create_patient_state(patient, data_requests, idx):
             # ECMO settings from patient data
             'ECMO Flow (L/min)': patient['ecmo_flow_lpm'],
             'ECMO Sweep Gas Flow (L/min)': 6.0,  # Initial sweep gas setting
-            'ECMO FiO2 (%)': 100.0,  # ECMO oxygenator FiO2 (100% per protocol)
+            'ECMO FdO2 (%)': 100.0,  # ECMO oxygenator FdO2 (100% per protocol)
             # Measured outcomes to compare
             'SaO2 (%)': patient['sao2_pct'],
             'Cardiac Index (L/min/m2)': patient['cardiac_index'],
@@ -765,7 +768,7 @@ def create_patient_state(patient, data_requests, idx):
             # ECMO outputs
             'ECMO Flow (L/min)': ecmo_blood_flow,
             'ECMO Sweep Gas Flow (L/min)': ecmo_sweep_flow,
-            'ECMO FiO2 (%)': 100.0,  # ECMO FiO2 is always 100% per protocol
+            'ECMO FdO2 (%)': 100.0,  # ECMO FdO2 is always 100% per protocol
         }
     }
 
@@ -818,7 +821,7 @@ def run_pump_flow_protocol(patient, state_file, data_requests, idx):
         return None
 
     # Configure ECMO for protocol
-    # Per Schmidt et al.: FiO2ECMO = 100%, sweep gas = 10 L/min (maximum) during pump flow study
+    # Per Schmidt et al.: FdO2 = 100%, sweep gas = 10 L/min (maximum) during pump flow study
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
     configure_ecmo_circuit(ecmo_settings)
@@ -935,7 +938,7 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
         return None
 
     # Configure ECMO for protocol
-    # Per Schmidt et al.: ECMO flow and FiO2ECMO at maximum during sweep gas study
+    # Per Schmidt et al.: ECMO flow and FdO2 at maximum during sweep gas study
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
     configure_ecmo_circuit(ecmo_settings)
@@ -997,8 +1000,8 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
 
 def run_fio2_protocol(patient, state_file, data_requests, idx):
     """
-    Run the FiO2ECMO reduction protocol for a single patient.
-    Varies FiO2ECMO from 100% down to 40% while maintaining blood flow and sweep gas at maximum.
+    Run the FdO2 reduction protocol for a single patient.
+    Varies FdO2 from 100% down to 40% while maintaining blood flow and sweep gas at maximum.
 
     Args:
         patient: Dict with patient parameters (includes ecmo_flow_lpm as baseline)
@@ -1015,7 +1018,7 @@ def run_fio2_protocol(patient, state_file, data_requests, idx):
     print(f"\n=== Running FiO2 Protocol for Patient {patient_id} ===")
     print(f"  ECMO blood flow held at patient baseline: {baseline_flow:.1f} L/min")
     print(f"  Sweep gas flow held at maximum: {SWEEP_GAS_MAX:.0f} L/min")
-    print(f"  Protocol: FiO2ECMO step down from 100% to 40%")
+    print(f"  Protocol: FdO2 step down from 100% to 40%")
 
     if not os.path.exists(state_file):
         print(f"  ERROR: State file not found: {state_file}")
@@ -1038,22 +1041,22 @@ def run_fio2_protocol(patient, state_file, data_requests, idx):
         return None
 
     # Configure ECMO for protocol
-    # Per Schmidt et al.: ECMO flow and sweep gas at maximum during FiO2 reduction study
+    # Per Schmidt et al.: ECMO flow and sweep gas at maximum during FdO2 reduction study
     ecmo_config = SEExtracorporealMembraneOxygenationDeviceConfiguration()
     ecmo_settings = ecmo_config.get_settings()
     configure_ecmo_circuit(ecmo_settings)
     ecmo_settings.get_pump_flow().set_value(baseline_flow, VolumePerTimeUnit.L_Per_min)
     ecmo_settings.get_sweep_gas_flow().set_value(SWEEP_GAS_MAX, VolumePerTimeUnit.L_Per_min)
 
-    # Explicitly set baseline FiO2ECMO to 100% before starting protocol
-    print(f"\n  Setting baseline FiO2ECMO to 100%...")
+    # Explicitly set baseline FdO2 to 100% before starting protocol
+    print(f"\n  Setting baseline FdO2 to 100%...")
     ecmo_settings.get_fraction_of_inspired_oxygen().set_value(1.0)
     pulse.process_action(ecmo_config)
 
     # Brief stabilization at baseline
     pulse.advance_time_s(STABILIZATION_TIME_PER_SETTING_S)
     baseline_data = pulse.pull_data()
-    print(f"  Stabilized at baseline FiO2ECMO = 100%")
+    print(f"  Stabilized at baseline FdO2 = 100%")
 
     results = {
         'patient_id': patient_id,
@@ -1064,10 +1067,10 @@ def run_fio2_protocol(patient, state_file, data_requests, idx):
     }
 
     # Run through FiO2 levels (100%, 90%, 80%, 70%, 60%, 50%, 40%)
-    print(f"\n  Starting FiO2ECMO step-down protocol...")
+    print(f"\n  Starting FdO2 step-down protocol...")
     for fio2 in FIO2_ECMO_LEVELS:
         fio2_pct = int(fio2 * 100)
-        print(f"\n  Setting FiO2ECMO to {fio2_pct}%...")
+        print(f"\n  Setting FdO2 to {fio2_pct}%...")
 
         ecmo_settings.get_fraction_of_inspired_oxygen().set_value(fio2)
         pulse.process_action(ecmo_config)
@@ -1234,8 +1237,8 @@ def print_comparison_table(comparisons):
     all_errors['ECMO Sweep'] = print_comparison_section(
         "ECMO Sweep Gas Flow (L/min)", 'ECMO Sweep Gas Flow (L/min)', 'ECMO Sweep Gas Flow (L/min)')
 
-    all_errors['ECMO FiO2'] = print_comparison_section(
-        "ECMO FiO2 (%)", 'ECMO FiO2 (%)', 'ECMO FiO2 (%)')
+    all_errors['ECMO FdO2'] = print_comparison_section(
+        "ECMO FdO2 (%)", 'ECMO FdO2 (%)', 'ECMO FdO2 (%)')
 
     # =========================================================================
     # TABLE 3: PATIENT SETTINGS
@@ -1367,10 +1370,11 @@ def save_comparison_table(comparisons):
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
     def calc_error(target, simulated):
-        """Calculate percentage error, handling zero and None values."""
+        """Calculate percentage error, handling zero and None values.
+        Positive when simulated > target, negative when simulated < target."""
         if target is None or simulated is None or target == 0:
             return None
-        return abs(simulated - target) / target * 100
+        return (simulated - target) / target * 100
 
     # =========================================================================
     # TABLE 1: VENTILATOR SETTINGS
@@ -1415,7 +1419,7 @@ def save_comparison_table(comparisons):
         'Patient',
         'Target ECMO Flow (L/min)', 'Simulated ECMO Flow (L/min)', 'ECMO Flow Error (%)',
         'Target Sweep Gas (L/min)', 'Simulated Sweep Gas (L/min)', 'Sweep Gas Error (%)',
-        'Target ECMO FiO2 (%)', 'Simulated ECMO FiO2 (%)', 'ECMO FiO2 Error (%)',
+        'Target FdO2 (%)', 'Simulated FdO2 (%)', 'FdO2 Error (%)',
     ]
 
     rows_ecmo = []
@@ -1426,7 +1430,7 @@ def save_comparison_table(comparisons):
             comp['patient_id'],
             target['ECMO Flow (L/min)'], sim['ECMO Flow (L/min)'], calc_error(target['ECMO Flow (L/min)'], sim['ECMO Flow (L/min)']),
             target['ECMO Sweep Gas Flow (L/min)'], sim['ECMO Sweep Gas Flow (L/min)'], calc_error(target['ECMO Sweep Gas Flow (L/min)'], sim['ECMO Sweep Gas Flow (L/min)']),
-            target['ECMO FiO2 (%)'], sim['ECMO FiO2 (%)'], calc_error(target['ECMO FiO2 (%)'], sim['ECMO FiO2 (%)']),
+            target['ECMO FdO2 (%)'], sim['ECMO FdO2 (%)'], calc_error(target['ECMO FdO2 (%)'], sim['ECMO FdO2 (%)']),
         ])
 
     with open(csv_path_ecmo, 'w', newline='') as f:
@@ -1727,11 +1731,11 @@ def create_comparison_table_images(csv_path_vent, csv_path_ecmo, csv_path_patien
             ]
         },
         {
-            'name': 'ECMO FiO2 (%)',
+            'name': 'FdO2 (%)',
             'columns': [
-                {'col': 'Target ECMO FiO2 (%)', 'label': 'Tgt'},
-                {'col': 'Simulated ECMO FiO2 (%)', 'label': 'Sim'},
-                {'col': 'ECMO FiO2 Error (%)', 'label': 'Err%', 'is_error': True},
+                {'col': 'Target FdO2 (%)', 'label': 'Tgt'},
+                {'col': 'Simulated FdO2 (%)', 'label': 'Sim'},
+                {'col': 'FdO2 Error (%)', 'label': 'Err%', 'is_error': True},
             ]
         },
     ]
@@ -2169,17 +2173,13 @@ def compare_pump_flow_results(sim_csv_path):
 
             # Labels
             if row == 2:
-                ax.set_xlabel('ECMO Flow (% of baseline)')
+                ax.set_xlabel('ECMO Flow (% of baseline)', fontsize=14)
             if col == 0:
-                ax.set_ylabel(metric_labels[metric])
+                ax.set_ylabel(metric_labels[metric], fontsize=14)
             if row == 0:
-                ax.set_title(location, fontsize=11)
+                ax.set_title(location, fontsize=14)
 
             ax.grid(True, alpha=0.3)
-
-            # Legend only in top-left
-            if row == 0 and col == 0:
-                ax.legend(loc='best', fontsize=9)
 
     # Synchronize y-axis limits across each row (same metric)
     for row in range(3):
@@ -2235,8 +2235,8 @@ def compare_sweep_gas_results(sim_csv_path):
 
     dig_df = pd.read_csv(DIGITIZED_SWEEP_GAS_FILE)
 
-    # Create comparison plots - vertical 3x1 layout
-    fig, axes = plt.subplots(3, 1, figsize=(8, 10))
+    # Create comparison plots - vertical 3x1 layout with square subplots
+    fig, axes = plt.subplots(3, 1, figsize=(5, 12))
     fig.suptitle('Sweep Gas Flow Study: Simulation vs Schmidt et al. Data', fontsize=14, fontweight='bold')
 
     metrics = ['PaO2', 'PaCO2', 'SPAP']
@@ -2293,14 +2293,10 @@ def compare_sweep_gas_results(sim_csv_path):
 
         # Labels
         if row == 2:
-            ax.set_xlabel('Sweep Gas Flow (L/min)')
-        ax.set_ylabel(metric_labels[metric])
+            ax.set_xlabel('Sweep Gas Flow (L/min)', fontsize=14)
+        ax.set_ylabel(metric_labels[metric], fontsize=14)
 
         ax.grid(True, alpha=0.3)
-
-        # Legend only in top plot
-        if row == 0:
-            ax.legend(loc='best', fontsize=9)
 
     plt.tight_layout()
     output_path = os.path.join(RESULTS_DIR, "SweepGasFlowComparison.png")
@@ -2325,7 +2321,7 @@ def compare_fio2_results(sim_csv_path):
     """
     Compare simulated FiO2 results with digitized publication data.
     Layout: 3x3 grid with rows=metrics (PO2, SO2, PCO2), columns=locations
-    X-axis: FiO2ECMO percentage (decreasing from left to right)
+    X-axis: FdO2 percentage (decreasing from left to right)
     """
     print("\n=== Comparing FiO2 Results ===")
 
@@ -2341,7 +2337,7 @@ def compare_fio2_results(sim_csv_path):
 
     # Create comparison plots - rows=metrics, columns=locations
     fig, axes = plt.subplots(3, 3, figsize=(12, 10))
-    fig.suptitle('FiO₂ECMO Study: Simulation vs Schmidt et al. Data (Fig. E2)', fontsize=14, fontweight='bold')
+    fig.suptitle('FdO₂ECMO Study: Simulation vs Schmidt et al. Data (Fig. E2)', fontsize=14, fontweight='bold')
 
     locations = ['Right Atrium', 'Pulmonary Artery', 'Peripheral Artery']
     metrics = ['PO2', 'SO2', 'PCO2']
@@ -2411,17 +2407,13 @@ def compare_fio2_results(sim_csv_path):
 
             # Labels
             if row == 2:
-                ax.set_xlabel('FiO₂ECMO (%)')
+                ax.set_xlabel('FdO₂ECMO (%)', fontsize=14)
             if col == 0:
-                ax.set_ylabel(metric_labels[metric])
+                ax.set_ylabel(metric_labels[metric], fontsize=14)
             if row == 0:
-                ax.set_title(location, fontsize=11)
+                ax.set_title(location, fontsize=14)
 
             ax.grid(True, alpha=0.3)
-
-            # Legend only in top-left
-            if row == 0 and col == 0:
-                ax.legend(loc='best', fontsize=9)
 
     # Synchronize y-axis limits across each row (same metric)
     for row in range(3):
