@@ -46,7 +46,7 @@ MAX_STABILIZATION_ITERATIONS = 20  # Maximum adjustment iterations
 
 # Ventilator Settings (Volume Control Mode)
 # Settings based on ventilator screen parameters
-VENTILATOR_TIDAL_VOLUME = 300.0  # mL - Initial tidal volume (will be adjusted)
+VENTILATOR_TIDAL_VOLUME = 200.0  # mL - Initial tidal volume (will be adjusted)
 VT_MIN = 200.0  # mL - Minimum tidal volume
 VT_MAX = 800.0  # mL - Maximum tidal volume
 VT_INCREMENT = 25.0  # mL - Increment for each adjustment step

@@ -49,7 +49,7 @@ from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntil
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
     SEAcuteRespiratoryDistressSyndromeExacerbation, SERespiratoryMechanicsConfiguration, \
-    SEAcuteAnemia, SEPulmonaryShuntExacerbation
+    SERespiratoryMechanicsModification, SEAcuteAnemia, SEPulmonaryShuntExacerbation
 from pulse.cdm.physiology import eLungCompartment
 from pulse.cdm.mechanical_ventilator import eSwitch, eDriverWaveform
 from pulse.cdm.mechanical_ventilator_actions import SEMechanicalVentilatorVolumeControl, \
@@ -527,7 +527,11 @@ def create_patient_state(patient, data_requests, idx):
     pulse.process_action(ards)
 
     # Increase alveolar dead space
-    
+    # resp_mod = SERespiratoryMechanicsModification()
+    # modifiers = resp_mod.get_modifiers()
+    # modifiers.get_volume_increment(eLungCompartment.LeftLung).set_value(100.0, VolumeUnit.mL)
+    # modifiers.get_volume_increment(eLungCompartment.RightLung).set_value(100.0, VolumeUnit.mL)
+    # pulse.process_action(resp_mod)
 
     # Apply increased pulmonary shunting (common in severe ARDS)
     # Compute physiologic shunt fraction (Qs/Qt) from patient O2 content data
@@ -2110,7 +2114,7 @@ def compare_pump_flow_results(sim_csv_path):
 
     locations = ['Right Atrium', 'Pulmonary Artery', 'Peripheral Artery']
     metrics = ['PO2', 'SO2', 'PCO2']
-    metric_labels = {'PO2': 'PO₂ (mmHg)', 'SO2': 'SO₂ (%)', 'PCO2': 'PCO₂ (mmHg)'}
+    metric_labels = {'PO2': 'PO2 (mmHg)', 'SO2': 'SO2 (%)', 'PCO2': 'PCO2 (mmHg)'}
 
     for row, metric in enumerate(metrics):
         for col, location in enumerate(locations):
@@ -2236,11 +2240,12 @@ def compare_sweep_gas_results(sim_csv_path):
     dig_df = pd.read_csv(DIGITIZED_SWEEP_GAS_FILE)
 
     # Create comparison plots - vertical 3x1 layout with square subplots
+    # Font sizes scaled up to compensate for narrower figure width (5 vs 12 inches)
     fig, axes = plt.subplots(3, 1, figsize=(5, 12))
-    fig.suptitle('Sweep Gas Flow Study: Simulation vs Schmidt et al. Data', fontsize=14, fontweight='bold')
+    fig.suptitle('Sweep Gas Flow Study: Simulation vs Schmidt et al. Data', fontsize=20, fontweight='bold')
 
     metrics = ['PaO2', 'PaCO2', 'SPAP']
-    metric_labels = {'PaO2': 'PaO₂ (mmHg)', 'PaCO2': 'PaCO₂ (mmHg)', 'SPAP': 'sPAP (mmHg)'}
+    metric_labels = {'PaO2': 'PaO2 (mmHg)', 'PaCO2': 'PaCO2 (mmHg)', 'SPAP': 'sPAP (mmHg)'}
 
     for row, metric in enumerate(metrics):
         ax = axes[row]
@@ -2291,10 +2296,11 @@ def compare_sweep_gas_results(sim_csv_path):
         ax.set_xticks(SWEEP_GAS_LEVELS)
         ax.set_xticklabels([f'{int(v)}' for v in SWEEP_GAS_LEVELS])
 
-        # Labels
+        # Labels (scaled up for narrower figure)
         if row == 2:
-            ax.set_xlabel('Sweep Gas Flow (L/min)', fontsize=14)
-        ax.set_ylabel(metric_labels[metric], fontsize=14)
+            ax.set_xlabel('Sweep Gas Flow (L/min)', fontsize=20)
+        ax.set_ylabel(metric_labels[metric], fontsize=20)
+        ax.tick_params(axis='both', labelsize=14)
 
         ax.grid(True, alpha=0.3)
 
@@ -2337,11 +2343,11 @@ def compare_fio2_results(sim_csv_path):
 
     # Create comparison plots - rows=metrics, columns=locations
     fig, axes = plt.subplots(3, 3, figsize=(12, 10))
-    fig.suptitle('FdO₂ECMO Study: Simulation vs Schmidt et al. Data (Fig. E2)', fontsize=14, fontweight='bold')
+    fig.suptitle('FdO2 Study: Simulation vs Schmidt et al. Data (Fig. E2)', fontsize=14, fontweight='bold')
 
     locations = ['Right Atrium', 'Pulmonary Artery', 'Peripheral Artery']
     metrics = ['PO2', 'SO2', 'PCO2']
-    metric_labels = {'PO2': 'PO₂ (mmHg)', 'SO2': 'SO₂ (%)', 'PCO2': 'PCO₂ (mmHg)'}
+    metric_labels = {'PO2': 'PO2 (mmHg)', 'SO2': 'SO2 (%)', 'PCO2': 'PCO2 (mmHg)'}
 
     # FiO2 levels as percentages (100, 90, 80, 70, 60, 50, 40)
     fio2_percentages = [int(f * 100) for f in FIO2_ECMO_LEVELS]
@@ -2407,7 +2413,7 @@ def compare_fio2_results(sim_csv_path):
 
             # Labels
             if row == 2:
-                ax.set_xlabel('FdO₂ECMO (%)', fontsize=14)
+                ax.set_xlabel('FdO2 (%)', fontsize=14)
             if col == 0:
                 ax.set_ylabel(metric_labels[metric], fontsize=14)
             if row == 0:

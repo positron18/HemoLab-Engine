@@ -694,6 +694,6 @@ class SERespiratoryMechanicsModifiers:
     def get_volume_increment(self, cmpt: eLungCompartment):
         s = self._volume_increments.get(cmpt)
         if s is None:
-            s = SEScalarUnsigned()
+            s = SEScalarVolume()
             self._volume_increments[cmpt] = s
         return s

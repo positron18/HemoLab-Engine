@@ -19,7 +19,6 @@
           "Series":
           [
             { "OutputFilename": "VV_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
-            { "OutputFilename": "VV_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
             { "OutputFilename": "VV_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
             { "OutputFilename": "VV_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
             { "OutputFilename": "VV_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
@@ -29,7 +28,6 @@
             { "OutputFilename": "VV_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
             { "OutputFilename": "VV_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
             { "OutputFilename": "VV_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
-            { "OutputFilename": "VV_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
             { "OutputFilename": "VV_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
             { "OutputFilename": "VV_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
             { "OutputFilename": "VV_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
@@ -291,6 +289,13 @@
         "TableName": "Segment2SegmentTable",
         "ScenarioName": "VV",
         "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "VV",
+        "Segment": 3,
         "DataRequestFile": ["ECMOTableDataRequests.json"],
         "Header": []
       },
