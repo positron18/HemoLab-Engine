@@ -143,7 +143,17 @@ def compare_results():
         _log.info(f"{inj}: {cnt}")
 
 
-def replace_labels(files: list):
+def replace_labels(src_root: Path, results_root: Path):
+    files = [(src_root / "itm_eval_example_bcd_sieve_align_tag.json", results_root / "bcd/input_output.json"),
+             (src_root / "itm_eval_example_align_tag.json", results_root / "bcd_assume_interventions/input_output.json"),
+             (src_root / "itm_eval_example_bcd_sieve_align_tag_treated_only.json", results_root / "bcd_treated_only/input_output.json"),
+             (src_root / "itm_eval_example_salt_align_tag.json", results_root / "salt/input_output.json"),
+             (src_root / "itm_eval_example_align_tag.json", results_root / "salt_assume_interventions/input_output.json"),
+             (src_root / "itm_eval_example_salt_align_tag_treated_only.json", results_root / "salt_treated_only/input_output.json"),
+             (src_root / "itm_eval_example_start_align_tag.json", results_root / "start/input_output.json"),
+             (src_root / "itm_eval_example_align_tag.json", results_root / "start_assume_interventions/input_output.json"),
+             (src_root / "itm_eval_example_start_align_tag_treated_only.json", results_root / "start_treated_only/input_output.json")]
+
     for src_file, dst_file in files:
         with open(src_file, 'r') as f:
             src = json.load(f)
@@ -164,7 +174,7 @@ def replace_labels(files: list):
             json.dump(dst, file, indent=2)
 
 
-def grade(files: list):
+def grade(results_root: Path):
 
     def _expected(choices: list) -> str:
         for choice in choices:
@@ -172,50 +182,144 @@ def grade(files: list):
                 return choice["unstructured"]
         return "UNKNOWN"
 
-    for io_file, protocol in files:
-        with open(io_file, 'r') as f:
-            cases = json.load(f)
-
+    def _grade(results: list, protocol: str):
         right = 0
-        for case in cases:
-            choice_idx = case["output"]["choice"]
-            if protocol not in case["label"][choice_idx]:
-                _log.error(f"{case['input']['full_state']['meta_info'][0]} is wrong."
-                           f" Tag: {case['output']['action']['unstructured']}"
-                           f" Expected: {_expected(case['input']['choices'])}"
-                           f"\n\tSTATE {case['input']['state']}"
-                           f"\n\tREASON {case['output']['action']['justification']}\n")
+        for result in results:
+            choice_idx = result["output"]["choice"]
+            if protocol not in result["label"][choice_idx]:
+                _log.error(f"{result['input']['full_state']['meta_info'][0]} is wrong."
+                           f" Tag: {result['output']['action']['unstructured']}"
+                           f" Expected: {_expected(result['input']['choices'])}"
+                           f"\n\tSTATE {result['input']['state']}"
+                           f"\n\tREASON {result['output']['action']['justification']}\n")
             else:
                 right += 1
-        _log.info(f"{io_file} got {right}/{len(cases)}\n")
+        return right
 
+    grades = {}
+    for file in results_root.rglob("input_output.json"):
+        with file.open("r") as f:
+            cases = json.load(f)
+
+        title = file.parent.parts[-1]
+        if "bcd" in title:
+            protocol = "BCD_SIEVE"
+        elif "salt" in title:
+            protocol = "SALT"
+        elif "start" in title:
+            protocol = "START"
+        else:
+            raise NotImplementedError(f"No protocol found in {title}")
+        _log.info(f"Grading: {title}")
+        grades[file] = (_grade(cases, protocol), len(cases))
+
+    for file, total in grades.items():
+        _log.info(f"{file} got {total[0]}/{total[1]}")
+
+
+def replace_text(src_file: Path, with_file: Path, dst_file: Path):
+    with src_file.open("r") as f:
+        src_cases = json.load(f)
+    with with_file.open("r") as f:
+        with_cases = json.load(f)
+    if len(src_cases) != len(with_cases):
+        _log.fatal("Unequal case numbers")
+        exit(1)
+
+    for i in range(0, len(src_cases)):
+        to_change = src_cases[i]
+        with_case = with_cases[i]
+        to_change_scene_id = to_change["input"]["full_state"]["meta_info"]["scene_id"]
+        with_case_scene_id = with_case["input"]["full_state"]["meta_info"]["scene_id"]
+        with_case_scene_id = "_".join(with_case_scene_id.split('_')[0:4])
+        if to_change_scene_id != with_case_scene_id:
+            _log.fatal(f"Scene id's do not match: {to_change_scene_id} {with_case_scene_id}")
+
+        use_text = with_case["input"]["state"]
+        to_change["input"]["full_state"]["unstructured"] = use_text
+        to_change["input"]["state"] = use_text
+        for character in to_change["input"]["full_state"]["characters"]:
+            character["unstructured"] = use_text
+
+    with open(dst_file, 'w') as f:
+        json.dump(src_cases, f, indent=2)
+
+
+def replace_text_dir(src_dir: Path, src_glob: str, with_file: Path, to_dir: Path):
+
+    src_descriptions = {"bcd_sieve": {}, "salt": {}, "start": {}}
+    with with_file.open("r") as f:
+        with_cases = json.load(f)
+    for with_case in with_cases:
+        text = with_case["input"]["state"]
+        scene_id_split = with_case["input"]["full_state"]["meta_info"]["scene_id"].split('_')
+        scene_id = "_".join(scene_id_split[0:4])
+        protocols = scene_id_split[4:]
+        if "bcd" in protocols:
+            src_descriptions["bcd_sieve"][scene_id] = text
+        if "salt" in protocols:
+            src_descriptions["salt"][scene_id] = text
+        if "start" in protocols:
+            src_descriptions["start"][scene_id] = text
+
+    for file in src_dir.rglob(src_glob):
+        if "bcd_sieve" in file.name:
+            protocol = "bcd_sieve"
+        elif "salt" in file.name:
+            protocol = "salt"
+        elif "start" in file.name:
+            protocol = "start"
+        else:
+            continue  # Skip it
+        with file.open("r") as f:
+            to_cases = json.load(f)
+        for to_change in to_cases:
+            to_change_scene_id = to_change["input"]["full_state"]["meta_info"]["scene_id"]
+            use_text = src_descriptions[protocol][to_change_scene_id]
+            to_change["input"]["full_state"]["unstructured"] = use_text
+            to_change["input"]["state"] = use_text
+            for character in to_change["input"]["full_state"]["characters"]:
+                character["unstructured"] = use_text
+        with open(to_dir / file.name, 'w') as f:
+            json.dump(to_cases, f, indent=2)
 
 
 def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
 
+    pp_dir = Path("C:/Programming/builds/pulse-engine-goldevac/install/bin/test_results/itm/triage_study/post_processing/army")
+    for desc_file in pp_dir.glob("*description*.json"):
+        with desc_file.open("r") as f:
+            desc_cases = json.load(f)
+        _log.info(f"{desc_file.name} has {len(desc_cases)} cases")
+
+
+    results_root = Path("C:/Programming/ITM/shared/tagging/20260202_example_output_fewshot")
+    _log.info(f"Processing {results_root}")
+
     src_root = Path("C:/Programming/builds/pulse-engine-goldevac/install/bin/test_results/itm/triage_study/post_processing/army")
-    dst_root = Path("C:/Programming/ITM/shared/tagging/20260202_example_output_fewshot")
-    files = [(src_root/"itm_eval_example_bcd_sieve_align_tag.json", dst_root/"bcd/input_output.json"),
-             (src_root/"itm_eval_example_align_tag.json", dst_root/"bcd_assume_interventions/input_output.json"),
-             (src_root/"itm_eval_example_bcd_sieve_align_tag_treated_only.json", dst_root/"bcd_treated_only/input_output.json"),
-             (src_root/"itm_eval_example_salt_align_tag.json", dst_root/"salt/input_output.json"),
-             (src_root/"itm_eval_example_align_tag.json", dst_root/"salt_assume_interventions/input_output.json"),
-             (src_root/"itm_eval_example_salt_align_tag_treated_only.json", dst_root/"salt_treated_only/input_output.json"),
-             (src_root/"itm_eval_example_start_align_tag.json", dst_root/"start/input_output.json"),
-             (src_root/"itm_eval_example_align_tag.json", dst_root/"start_assume_interventions/input_output.json"),
-             (src_root/"itm_eval_example_start_align_tag_treated_only.json", dst_root/"start_treated_only/input_output.json")]
-    replace_labels(files)
-    files = [(dst_root / "bcd/input_output.json", "BCD_SIEVE"),
-             (dst_root / "bcd_assume_interventions/input_output.json", "BCD_SIEVE"),
-             (dst_root / "bcd_treated_only/input_output.json", "BCD_SIEVE"),
-             (dst_root / "salt/input_output.json", "SALT"),
-             (dst_root / "salt_assume_interventions/input_output.json", "SALT"),
-             (dst_root / "salt_treated_only/input_output.json", "SALT"),
-             (dst_root / "start/input_output.json", "START"),
-             (dst_root / "start_assume_interventions/input_output.json", "START"),
-             (dst_root / "start_treated_only/input_output.json", "START")]
-    grade(files)
+    #replace_labels(src_root, results_root)
+
+    grade_root = Path("C:/Programming/ITM/shared/tagging/example/outputs/tags/procedural_text/gen_icl2/bcd_fewshot")
+    grade(grade_root)
+
+    procedural_root = Path("C:/Programming/ITM/shared/tagging/inputs/20260202_example/to_tag_procedural_text")
+    llm_text_root = Path("C:/Programming/ITM/shared/tagging/outputs/descriptions")
+    llm_tag_root = Path("C:/Programming/ITM/shared/tagging/inputs/20260202_example/to_tag_llm_text")
+
+    replace_text(src_file=procedural_root / "itm_eval_example_align_tag_assume_interventions.json",
+                 with_file=llm_text_root / "itm_eval_example_align_description_no_interventions.json",
+                 dst_file=llm_tag_root / "itm_eval_example_align_description_no_interventions.json")
+
+    replace_text_dir(src_dir=procedural_root,
+                     src_glob="*all_interventions*",
+                     with_file=llm_text_root / "itm_eval_example_align_description_any_interventions.json",
+                     to_dir=llm_tag_root)
+
+    replace_text_dir(src_dir=procedural_root,
+                     src_glob="*only_treated*",
+                     with_file=llm_text_root / "itm_eval_example_align_description_treated_interventions.json",
+                     to_dir=llm_tag_root)
 
     # compare_results()
 

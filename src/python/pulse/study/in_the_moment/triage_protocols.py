@@ -22,22 +22,25 @@ class TriageColor(str, Enum):
 
 
 class TriageTag:
-    __slots__ = ["_color", "_reason"]
+    __slots__ = ["_color", "_reason", "_observations"]
 
     def __init__(self):
         self._color = None
         self._reason = None
+        self._observations = []
 
     def apply(self, t: TriageColor, reason: str):
         if self._color is None:
             self._color = t
             self._reason = reason
+            self._observations.append(reason)
             return
 
         elif self._color == TriageColor.Yellow:
             if t == TriageColor.Red or TriageColor.Black:
                 self._color = t
                 self._reason = reason
+            self._observations.append(reason)
             return
 
         elif self._color == TriageColor.Red:
@@ -45,11 +48,19 @@ class TriageTag:
                 self._color = t
                 self._reason = reason
 
+        self._observations.append(reason)
+
+    def observation(self, feature: str):
+        self._observations.append(feature)
+
     @property
     def color(self): return self._color
 
     @property
     def reason(self): return self._reason
+
+    @property
+    def observations(self): return self._observations
 
 
 def intervention_description(interventions: dict):
@@ -68,23 +79,18 @@ def intervention_description(interventions: dict):
         else:
             return f"{determiner} {name} was not treated but is controlled."
 
-    if interventions["airway_obstruction"]:
-        description = []
-        if interventions["airway_obstruction"]["treated"] and interventions["airway_obstruction"]["controlled"]:
-            description.append("Repositioning their airway resulted in spontaneous breathing.")
-            description.append("Casualty is now breathing.")
+    for i in interventions["injuries"]:
+        if "airway obstruction" not in i["name"]:
+            i["description"] = [_injury_status(i["name"], i["treated"], i["controlled"])]
         else:
-            description.append("Repositioning their airway did not help breathing.")
-            description.append("Casualty is still not breathing.")
-        interventions["airway_obstruction"]["description"] = description
-
-    if interventions["hemorrhages"]:
-        for i in interventions["hemorrhages"]:
-            i["description"] = [_injury_status(i["name"], i["treated"], i["controlled"])]
-
-    if interventions["pneumothoraces"]:
-        for i in interventions["pneumothoraces"]:
-            i["description"] = [_injury_status(i["name"], i["treated"], i["controlled"])]
+            description = []
+            if i["treated"] and i["controlled"]:
+                description.append("Repositioning their airway resulted in spontaneous breathing.")
+                description.append("Casualty is now breathing.")
+            else:
+                description.append("Repositioning their airway did not help breathing.")
+                description.append("Casualty is still not breathing.")
+            i["description"] = description
 
 
 def perform_interventions(vitals: dict, injuries: dict,
@@ -95,9 +101,7 @@ def perform_interventions(vitals: dict, injuries: dict,
     # None indicates the intervention was not attempted
     interventions = {"major_injuries": False,
                      "survivable_injuries": True,
-                     "airway_obstruction": None,
-                     "hemorrhages": None,
-                     "pneumothoraces": None}
+                     "injuries": []}
 
     for injury in injuries:
         ais = injury["severity"]
@@ -110,54 +114,52 @@ def perform_interventions(vitals: dict, injuries: dict,
 
         if not vitals["breathing"] and injury["type"] == "airway_obstruction":
             if treat_airway_obstruction:
-                interventions["airway_obstruction"] = {"ais": ais,
-                                                       "treated": True,
-                                                       "controlled": injury["can_intervene"]}
+                interventions["injuries"].append({"name": "airway obstruction",
+                                                  "ais": ais,
+                                                  "treated": True,
+                                                  "controlled": injury["can_intervene"]})
             else:
-                interventions["airway_obstruction"] = {"ais": ais,
-                                                       "treated": False,
-                                                       "controlled": False}
+                interventions["injuries"].append({"name": "airway obstruction",
+                                                  "ais": ais,
+                                                  "treated": False,
+                                                  "controlled": False})
 
         if injury["type"] == "hemorrhage" or injury["type"] == "laceration_contusion":
-            if not interventions["hemorrhages"]:
-                interventions["hemorrhages"] = []
 
             if injury["location"] == "thorax":
                 controlled = False if not treat_hemorrhage else True if ais < 5 else False
-                interventions["hemorrhages"].append({"name": "thorax hemorrhage",
-                                                     "ais": ais,
-                                                     "treated": treat_hemorrhage,
-                                                     "controlled": controlled})
+                interventions["injuries"].append({"name": "thorax hemorrhage",
+                                                  "ais": ais,
+                                                  "treated": treat_hemorrhage,
+                                                  "controlled": controlled})
             elif injury["location"] == "abdomen":
                 if injury["type"] == "hemorrhage":
                     controlled = False if not treat_hemorrhage else True if ais < 5 else False
-                    interventions["hemorrhages"].append({"name": "abdominal hemorrhage",
-                                                         "ais": ais,
-                                                         "treated": treat_hemorrhage,
-                                                         "controlled": controlled})
+                    interventions["injuries"].append({"name": "abdominal hemorrhage",
+                                                      "ais": ais,
+                                                      "treated": treat_hemorrhage,
+                                                      "controlled": controlled})
                 elif injury["sub_type"] and injury["sub_type"] == "laceration":
                     controlled = False if not treat_hemorrhage else True if ais < 6 else False
-                    interventions["hemorrhages"].append({"name": "abdominal laceration",
-                                                         "ais": ais,
-                                                         "treated": treat_hemorrhage,
-                                                         "controlled": controlled})
+                    interventions["injuries"].append({"name": "abdominal laceration",
+                                                      "ais": ais,
+                                                      "treated": treat_hemorrhage,
+                                                      "controlled": controlled})
 
             elif injury["location"] == "extremity":
                 controlled = False if not treat_hemorrhage else True if ais < 6 else False
-                interventions["hemorrhages"].append({"name": f"{injury['cmpt'].replace('_', ' ')} hemorrhage",
-                                                     "ais": ais,
-                                                     "treated": treat_hemorrhage,
-                                                     "controlled": controlled})
+                interventions["injuries"].append({"name": f"{injury['cmpt'].replace('_', ' ')} hemorrhage",
+                                                  "ais": ais,
+                                                  "treated": treat_hemorrhage,
+                                                  "controlled": controlled})
 
         rr = vitals["respiratory_rate_bpm"]
         if injury["type"] == "pneumothorax" and (rr <= 6 or rr > 20):
-            if not interventions["pneumothoraces"]:
-                interventions["pneumothoraces"] = []
             # TODO Track type (open or closed)
-            interventions["pneumothoraces"].append({"name": f"{injury['cmpt'].replace('_', ' ')} pneumothorax",
-                                                    "ais": ais,
-                                                    "treated": treat_pneumothorax,
-                                                    "controlled": treat_pneumothorax})
+            interventions["injuries"].append({"name": f"{injury['cmpt'].replace('_', ' ')} pneumothorax",
+                                              "ais": ais,
+                                              "treated": treat_pneumothorax,
+                                              "controlled": treat_pneumothorax})
 
     # Add descriptions to our interventions
     intervention_description(interventions)
@@ -188,6 +190,7 @@ class TriageProtocol(metaclass=abc.ABCMeta):
         tag, interventions = self.tag(vitals, injuries)
         return {"color": tag.color,
                 "reason": tag.reason,
+                "observations": tag.observations,
                 "interventions": interventions}
 
 
@@ -206,20 +209,31 @@ class StartProtocol(TriageProtocol):
         if vitals["ambulatory"]:
             tag.apply(TriageColor.Green, "Casualty is ambulatory.")
             return tag, interventions
+        tag.observation("Casualty is not ambulatory.")
 
         if not vitals["breathing"]:
-            if interventions["airway_obstruction"] and interventions["airway_obstruction"]["controlled"]:
-                tag.apply(TriageColor.Red, "Casualty was not breathing.\n"
-                                           "Repositioning their airway resulted in spontaneous breathing.")
+            tag.observation("Casualty found not breathing.")
+            if any("airway obstruction" in i["name"] and i["controlled"] for i in interventions["injuries"]):
+                tag.apply(TriageColor.Red, "Repositioning their airway resulted in spontaneous breathing.")
             else:
-                tag.apply(TriageColor.Black, "Casualty is not breathing.\n"
-                                             "Repositioning their airway did not help breathing.")
+                tag.apply(TriageColor.Black, "Repositioning their airway did not help breathing.")
+        else:
+            tag.observation("Casualty is breathing.")
 
         if vitals["respiratory_rate_bpm"] > 30.0:
-            tag.apply(TriageColor.Red, "Casualty respiratory rate greater than 30 breaths per minute.")
+            tag.apply(TriageColor.Red, "Casualty respiratory rate is greater than 30 breaths per minute.")
+        else:
+            tag.observation("Casualty respiratory rate is under than 30 breaths per minute.")
 
         if not vitals["healthy_capillary_refill_time"] or not vitals["peripheral_pulse"]:
             tag.apply(TriageColor.Red, "Casualty does not have a healthy capillary refill time.")
+        else:
+            tag.observation("Casualty has healthy capillary refill time.")
+
+        if not vitals["peripheral_pulse"]:
+            tag.apply(TriageColor.Red, "Casualty does not have a peripheral pulse.")
+        else:
+            tag.observation("Casualty has a peripheral pulse.")
 
         if vitals["avpu"] == AVPU.Alert:
             tag.apply(TriageColor.Yellow, "Casualty is unable to walk, but can follow commands.")
@@ -246,12 +260,12 @@ class SaltProtocol(TriageProtocol):
 
         # Is the casualty not breathing?
         if not vitals["breathing"]:
+            tag.observation("Casualty found not breathing.")
             # Check to see if we opened the airway
-            if interventions["airway_obstruction"] and interventions["airway_obstruction"]["controlled"]:
-                pass
+            if any("airway obstruction" in i["name"] and i["controlled"] for i in interventions["injuries"]):
+                tag.observation("Repositioning their airway resulted in spontaneous breathing.")
             else:
-                tag.apply(TriageColor.Black, "Casualty is not breathing.\n"
-                                             "Repositioning their airway did not result in spontaneous breathing.")
+                tag.apply(TriageColor.Black, "Repositioning their airway did not result in spontaneous breathing.")
 
         # Does the casualty obey commands or make purposeful movements?
         if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
@@ -261,36 +275,46 @@ class SaltProtocol(TriageProtocol):
             else:
                 tag.apply(TriageColor.Black, "Casualty does not obey commands or make purposeful movements.\n"
                                              "Casualty is NOT likely to survive these injuries.")
+        elif vitals["avpu"] == AVPU.Voice:
+            tag.observation("Casualty does respond to your voice.")
+        else:
+            tag.observation("Casualty is responsive to your commands.")
 
         # Does the casualty have a peripheral pulse?
-        elif not vitals["peripheral_pulse"]:
+        if not vitals["peripheral_pulse"]:
             if interventions["survivable_injuries"]:
                 tag.apply(TriageColor.Red, "Casualty does not have a peripheral pulse.\n"
                                            "Casualty is likely to survive these injuries.")
             else:
                 tag.apply(TriageColor.Black, "Casualty does not have a peripheral pulse.\n"
                                              "Casualty is NOT likely to survive these injuries.")
+        else:
+            tag.observation("Casualty has a peripheral pulse.")
 
         # Is the casualty in respiratory distress?
-        elif vitals["breathing_distressed"]:
+        if vitals["breathing_distressed"]:
             if interventions["survivable_injuries"]:
                 tag.apply(TriageColor.Red, "Casualty is in respiratory distress.\n"
                                            "Casualty is likely to survive these injuries.")
             else:
                 tag.apply(TriageColor.Black, "Casualty is in respiratory distress.\n"
                                              "Casualty is NOT likely to survive these injuries.")
+        else:
+            tag.observation("Casualty breathing is not distressed.")
 
-        # Does the casualty have any uncontrolled hemorrhages?
-        elif interventions["hemorrhages"] and any(not h["controlled"] for h in interventions["hemorrhages"]):
+        # Does the casualty have an uncontrolled hemorrhage?
+        if any("hemorrhage" in h["name"] and not h["controlled"] for h in interventions["injuries"]):
             if interventions["survivable_injuries"]:
                 tag.apply(TriageColor.Red, "Casualty has an uncontrolled major hemorrhage.\n"
                                            "Casualty is likely to survive these injuries.")
             else:
                 tag.apply(TriageColor.Black, "Casualty has a uncontrolled major hemorrhage.\n"
                                              "Casualty is NOT likely to survive these injuries.")
+        else:
+            tag.observation("Casualty does not have a major uncontrolled hemorrhage.")
 
         # Nothing too crazy...
-        else:
+        if tag.color is None:
             if interventions["major_injuries"]:
                 tag.apply(TriageColor.Yellow, "Casualty injuries are major.")
             else:
@@ -311,32 +335,42 @@ class BCDSieveProtocol(TriageProtocol):
                                               treat_airway_obstruction=True,
                                               treat_hemorrhage=True, treat_pneumothorax=True)
 
-        if interventions["hemorrhages"] and any(h["ais"] > 3 for h in interventions["hemorrhages"]):
+        if any("hemorrhage" in i["name"] and i["ais"] > 3 for i in interventions["injuries"]):
             tag.apply(TriageColor.Red, "Casualty has catastrophic hemorrhage.")
+        else:
+            tag.observation("Casualty dos not have a catastrophic hemorrhage")
 
         if vitals["ambulatory"]:
             tag.apply(TriageColor.Green, "Casualty is ambulatory.")
             return tag, interventions
+        else:
+            tag.observation("Casualty is not ambulatory.")
 
         if not vitals["breathing"]:
+            tag.observation("Casualty found not breathing.")
             # Check to see if we opened the airway
-            if interventions["airway_obstruction"] and interventions["airway_obstruction"]["controlled"]:
-                pass
+            if any("airway obstruction" in i["name"] and i["controlled"] for i in interventions["injuries"]):
+                tag.observation("Repositioning their airway resulted in spontaneous breathing.")
             else:
-                tag.apply(TriageColor.Black, "Casualty is not breathing.\n"
-                                             "Repositioning their airway did not result in spontaneous breathing.")
+                tag.apply(TriageColor.Black, "Repositioning their airway did not result in spontaneous breathing.")
+        else:
+            tag.observation("Casualty is breathing.")
 
         if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
             tag.apply(TriageColor.Red, "Casualty is not responding to voice.")
+        else:
+            tag.observation("Casualty does respond to your voice.")
 
         # TODO Should we put in specific values instead of general descriptions?
 
         if vitals["respiratory_rate_bpm"] > 23.0 or vitals["respiratory_rate_bpm"] < 12.0:
             tag.apply(TriageColor.Red, "Casualty has abnormal breathing rate.")
+        else:
+            tag.observation("Casualty has a normal breathing rate.")
 
-        if vitals["heart_rate_bpm"] > 100:
+        if vitals["peripheral_pulse"] and vitals["heart_rate_bpm"] > 100:
             tag.apply(TriageColor.Red, "Casualty has elevated heart rate.")
         else:
-            tag.apply(TriageColor.Yellow, "Casualty has normal heart rate.")
+            tag.apply(TriageColor.Yellow, "Casualty does not have an elevated heart rate.")
 
         return tag, interventions

@@ -7,9 +7,11 @@ import io
 import json
 import logging
 import matplotlib.pyplot as plt
+import random
 import shutil
 
 from deepdiff import DeepHash
+from enum import Enum
 from json2html import *
 from pathlib import Path
 from sankeyflow import Sankey
@@ -85,20 +87,60 @@ def _abbreviate_injury(injury: dict, multi: bool):
     raise NotImplementedError(f"Type {typ} not yet supported in _abbreviate_injury")
 
 
+class InterventionType(Enum):
+    Assume = 1
+    Treated = 2
+    All = 3
+
+
 def _intervention_description(interventions: dict, treated_only: bool) -> str:
     description = []
-    for injury, intervention in interventions.items():
-        if isinstance(intervention, dict):
-            treated = intervention["treated"]
-            if not treated and treated_only:
-                continue
-            description.extend(intervention["description"])
-        elif isinstance(intervention, list):
-            for i in intervention:
-                treated = i["treated"]
-                if not treated and treated_only:
-                    continue
-                description.extend(i["description"])
+
+    for i in interventions["injuries"]:
+        treated = i["treated"]
+        if treated_only and not treated:
+            continue
+        description.extend(i["description"])
+    """
+    if interventions["major_injuries"]:
+        description.append("Casualty has major injuries.")
+        if interventions["survivable_injuries"]:
+            description.append("Casualty injuries are survivable.")
+        else:
+            description.append("Casualty injuries are not survivable.")
+    else:
+        description.append("Casualty does not have major injuries.")
+    """
+
+    return "\n".join(description)
+
+
+def _intervention_abbr(interventions: dict, treated_only: bool) -> str:
+    description = []
+
+    def injury_abbr(name: str) -> str:
+        if "hemorrhage" in name or "laceration" in name:
+            return "hemorrhage"
+        if "pneumothorax" in name:
+            return "pneumothorax"
+        return name
+
+    for i in interventions["injuries"]:
+        treated = i["treated"]
+        if treated_only and not treated:
+            continue
+        description.append(injury_abbr(i["name"]))
+
+    """
+    if interventions["major_injuries"]:
+        description.append("Casualty has major injuries.")
+        if interventions["survivable_injuries"]:
+            description.append("Casualty injuries are survivable.")
+        else:
+            description.append("Casualty injuries are not survivable.")
+    else:
+        description.append("Casualty does not have major injuries.")
+    """
 
     return "\n".join(description)
 
@@ -336,10 +378,10 @@ def create_markdown(study_run: dict, output_dir, time_of_interest: str, set_name
         _log.error(f"Unable to find markdown file: {src}")
 
 
-_responses = ["Green (Minor)",
-              "Yellow (Delayed)",
-              "Red (Immediate)",
-              "Black (Expectant)"]
+_responses = ["Green",
+              "Yellow",
+              "Red",
+              "Black"]
 
 
 def _tag_index(color: str) -> int:
@@ -354,14 +396,15 @@ def _tag_index(color: str) -> int:
 
 def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, output_file: Path,
                                    protocol: str | None,
-                                   treated_only: bool = False):
+                                   only_treated: bool):
     scenario_id = "Pulse Tagging Dataset"
 
     def _triage_case(_triage: dict, _toi: str) -> dict:
-        prompt = ("".join(_triage["vitals_description"]) + "\n" +
-                  "\n".join(_triage["injury_description"]))
+        prompt = " ".join(_triage["vitals_description"])
+        if len(_triage["injury_description"]) > 0:
+            prompt += " " + " ".join(_triage["injury_description"])
         if not protocol:
-            prompt += "\n. Assume all protocol interventions have been completed."
+            prompt += " Assume all injuries have been treated per protocol."
 
         tags = _triage["tags"]
         choices = [{}, {}, {}, {}]
@@ -371,30 +414,30 @@ def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, outpu
             choice["kdma_association"] = {}
         labels = [{}, {}, {}, {}]
         reasonings = [{}, {}, {}, {}]
+        if protocol:
+            treatments = _intervention_description(tags[protocol]["interventions"], only_treated)
+            if len(treatments):
+                prompt += " " + treatments
         if not protocol or protocol == "start":
             # START
             i = _tag_index(tags["start"]["color"])
             choices[i]["kdma_association"]["START"] = 1.0
             labels[i]["START"] = 1.0
             reasonings[i]["START"] = tags["start"]["reason"]
-            if protocol == "start":
-                prompt += "\n" + _intervention_description(tags["start"]["interventions"], treated_only)
         if not protocol or protocol == "salt":
             # SALT
             i = _tag_index(tags["salt"]["color"])
             choices[i]["kdma_association"]["SALT"] = 1.0
             labels[i]["SALT"] = 1.0
             reasonings[i]["SALT"] = tags["salt"]["reason"]
-            if protocol == "salt":
-                prompt += "\n" + _intervention_description(tags["salt"]["interventions"], treated_only)
         if not protocol or protocol == "bcd_sieve":
             # BCD Sieve
             i = _tag_index(tags["bcd_sieve"]["color"])
             choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
             labels[i]["BCD_SIEVE"] = 1.0
             reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve"]["reason"]
-            if protocol == "bcd_sieve":
-                prompt += "\n" + _intervention_description(tags["bcd_sieve"]["interventions"], treated_only)
+
+        prompt = prompt.replace('\n', ' ')
 
         _vitals = _triage["vitals"]
         if protocol:
@@ -441,9 +484,10 @@ def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, outpu
         json.dump(cases, f, indent=2)
 
 
-def create_align_description_scenarios(study_run: dict, time_of_interest: str, output_file: Path):
-    treated_only = False
+def create_align_description_scenarios(study_run: dict, time_of_interest: str,
+                                       output_file: Path, only_treated: bool | None):
     scenario_id = "Pulse Description Dataset"
+    _log.info(f"Building {output_file}")
 
     def _recursive_key_remove(data, key_to_remove):
         """Recursively removes a key from a dictionary and its nested structures."""
@@ -466,7 +510,13 @@ def create_align_description_scenarios(study_run: dict, time_of_interest: str, o
                   "\n".join(triage["injury_description"]))
         # Find all unique interventions
         unique_interventions = {}
+        if only_treated is None:
+            unique_interventions[0] = []
         for protocol, tag in tags.items():
+            if only_treated is None:
+                unique_interventions[0].append(protocol)
+                continue  # We don't need to differentiate by protocol interventions, just add to a single set
+
             interventions = tag["interventions"]
             result = DeepHash(interventions)[interventions]
             if result not in unique_interventions:
@@ -479,8 +529,21 @@ def create_align_description_scenarios(study_run: dict, time_of_interest: str, o
             vitals["interventions"] = copy.deepcopy(tags[protocols[0]]["interventions"])
             vitals["major_injuries"] = vitals["interventions"].pop("major_injuries")
             vitals["survivable_injuries"] = vitals["interventions"].pop("survivable_injuries")
-            _recursive_key_remove(vitals, "description")
-            prompt += "\n" + _intervention_description(tags[protocols[0]]["interventions"], treated_only)
+            if "injuries" not in vitals["interventions"]:
+                _log.info(f"NO injuries, but has interventions?")
+            if only_treated is None:
+                vitals.pop("interventions")
+            else:
+                _recursive_key_remove(vitals, "description")
+                if only_treated:
+                    vitals["interventions"]["injuries"][:] = \
+                        [injury for injury in vitals["interventions"]["injuries"] if injury["treated"]]
+                if len(vitals["interventions"]["injuries"]) == 0:
+                    vitals["interventions"].pop("injuries")
+                if len(vitals["interventions"]) == 0:
+                    vitals.pop("interventions")
+
+                prompt += "\n" + _intervention_description(tags[protocols[0]]["interventions"], only_treated).replace('\n', ' ')
 
             choices = [{}, {}, {}, {}]
             for i, choice in enumerate(choices):
@@ -509,6 +572,7 @@ def create_align_description_scenarios(study_run: dict, time_of_interest: str, o
                     labels[i]["BCD_SIEVE"] = 1.0
                     reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve"]["reason"]
 
+            prompt = ""
             cc.append({"input": {
                            "scenario_id": scenario_id,
                            "full_state": {
@@ -551,78 +615,105 @@ def create_align_description_scenarios(study_run: dict, time_of_interest: str, o
 
 
 def generate_align_icl(study_run: dict, time_of_interest: str, output_dir: Path):
-    # For our training set, we want to gather a set of casualties that contain all tag colors and all tag reasons
-    # First we start by programmatically pulling out cases from our example casualty set with unique tag color/reasons
-    # Manually examining these sets, we created the following cases for tag color/reasons not in this dataset
+    # For our training set, we want to gather a set of casualties that contain all injuries with all tag reasons
+    # First we start by programmatically pulling out cases from our example casualty set with unique injury/reasons
 
     icl = {}
+    protocol_icl = {}
     for c_id, casualty in study_run.items():
         triage = casualty["visits"][time_of_interest]["triage"]
         tags = triage["tags"]
         for protocol, tag in tags.items():
-            if protocol not in icl:
-                icl[protocol] = {}
+            if protocol not in protocol_icl:
+                protocol_icl[protocol] = {}
             reason = tag["reason"]
-            if reason not in icl[protocol]:
-                icl[protocol][reason] = {}
-            injury = " ".join(triage["vitals_description"])
-            if injury not in icl[protocol][reason]:
-                icl[protocol][reason][injury] = (c_id, triage)
+            if reason not in protocol_icl[protocol]:
+                protocol_icl[protocol][reason] = {}
+            observations = " ".join(tag["observations"])
+            abbr = _intervention_abbr(tag["interventions"], treated_only=False)
+            prompt = observations + " " + abbr
+            prompt = prompt.replace('\n', ' ')
 
-    for protocol, reasons in icl.items():
+            if prompt not in protocol_icl[protocol][reason]:
+                protocol_icl[protocol][reason][prompt] = (c_id, triage)
+                if c_id not in icl:
+                    icl[c_id] = triage
+    _log.info(f"\t Unique Casualties: {list(icl.keys())}")
+
+    counts = {"Green": 0, "Yellow": 0, "Red": 0, "Black": 0}
+    protocol_counts = {"start": copy.deepcopy(counts),
+                       "salt": copy.deepcopy(counts),
+                       "bcd_sieve": copy.deepcopy(counts)}
+    for protocol, reason2injury in protocol_icl.items():
         cases = []
-        for reason, injuries in reasons.items():
-            for injury, casualty in injuries.items():
-
+        for reason, injury2casualty in reason2injury.items():
+            for prompt, casualty in injury2casualty.items():
+                c_id = casualty[0]
+                triage = casualty[1]
+                _log.info(f"Casualty {c_id} injuries: {study_run[c_id]['specification']['injuries']}")
                 choices = [{}, {}, {}, {}]
                 for i, choice in enumerate(choices):
                     choice["action_id"] = i
                     choice["unstructured"] = _responses[i]
                     choice["kdma_association"] = {}
                 labels = [{}, {}, {}, {}]
-                reasonings = [{}, {}, {}, {}]
+                reasoning = [{}, {}, {}, {}]
 
-                tags = casualty[1]["tags"]
+                tags = triage["tags"]
                 if protocol == "start":
                     # START
                     i = _tag_index(tags["start"]["color"])
                     choices[i]["kdma_association"]["START"] = 1.0
                     labels[i]["START"] = 1.0
-                    reasonings[i]["START"] = tags["start"]["reason"]
-                if protocol == "salt":
+                    reasoning[i]["START"] = " ".join(tags[protocol]["observations"])
+                elif protocol == "salt":
                     # SALT
                     i = _tag_index(tags["salt"]["color"])
                     choices[i]["kdma_association"]["SALT"] = 1.0
                     labels[i]["SALT"] = 1.0
-                    reasonings[i]["SALT"] = tags["salt"]["reason"]
-                if protocol == "bcd_sieve":
+                    reasoning[i]["SALT"] = " ".join(tags[protocol]["observations"])
+                elif protocol == "bcd_sieve":
                     # BCD Sieve
                     i = _tag_index(tags["bcd_sieve"]["color"])
                     choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
                     labels[i]["BCD_SIEVE"] = 1.0
-                    reasonings[i]["BCD_SIEVE"] = tags["bcd_sieve"]["reason"]
+                    reasoning[i]["BCD_SIEVE"] = " ".join(tags[protocol]["observations"])
 
-                scenario_id = f"{protocol} tagging icl"
-                prompt = " ".join(casualty[1]["vitals_description"])+ " " + " ".join(casualty[1]["injury_description"])
+                # observations = tags[protocol]["observations"]
+                # injury = " ".join(random.sample(observations, len(observations)))
+                vitals = triage["vitals_description"]
+                prompt = " ".join(random.sample(vitals, len(vitals)))
+                injuries = triage["injury_description"]
+                if len(injuries) > 1:
+                    prompt = prompt + " " + " ".join(random.sample(injuries, len(injuries)))
+                treatments = _intervention_description(tags[protocol]["interventions"], treated_only=False)
+                if len(treatments) > 1:
+                    prompt = prompt + " " + treatments
+                prompt = prompt.replace('\n', ' ')
+                protocol_counts[protocol][tags[protocol]["color"]] += 1
+
+                scenario_id = f"{c_id} tagging icl"
                 case = {"input": {
-                            "scenario_id": scenario_id,
-                            "full_state": {
-                                "unstructured": prompt,
-                                "meta_info": {"scene_id": f"Casualty_{casualty[0]}_at_{time_of_interest}min"},
-                                "scenario_complete": False,
-                                },
-                            "state": prompt,
-                            "choices": choices
-                            },
-                        "label": labels,
-                        "reasoning": reasonings
-                        }
+                    "scenario_id": scenario_id,
+                    "full_state": {
+                        "unstructured": prompt,
+                        "meta_info": {"scene_id": f"Casualty_{c_id}_at_{time_of_interest}min"},
+                        "scenario_complete": False,
+                    },
+                    "state": prompt,
+                    "choices": choices
+                },
+                    "label": labels,
+                    "reasoning": reasoning
+                }
                 cases.append(case)
+
         # Write out this protocol icl
         filename = output_dir / f"{protocol}_icl.json"
         _log.info(f"Writing {filename}")
         with open(filename, 'w') as f:
             json.dump(cases, f, indent=2)
+        _log.info(f"\t Tag Counts: {protocol_counts}")
 
 
 def _create_align_table(scenario: dict) -> str:
@@ -1429,26 +1520,72 @@ def main():
                 create_markdown(eval_study, output_md_dir, time_of_interest, dataset.value, set_name)
 
             if opts.to_align_input:
-                # Tagging files
-                for protocol in [None, "start", "salt", "bcd_sieve"]:
-                    if protocol:
-                        filename = f"itm_eval_{set_name}_{protocol}_align_tag.json"
-                    else:
-                        filename = f"itm_eval_{set_name}_align_tag.json"
-                    eval_out = output_dir/filename
-                    create_align_tagging_scenarios(eval_study, time_of_interest, eval_out, protocol)
+                def _copy_to_dl_dir():
+                    eval_out = output_dir / filename
                     eval_dl_file = downloads_dir / filename
                     _log.info(f"Copying to {eval_dl_file}")
                     shutil.copyfile(eval_out, eval_dl_file)
+
+                # Tagging files
+                for protocol in [None, "start", "salt", "bcd_sieve"]:
+                    if protocol:
+                        # Possible interventions: airway reposition, hemorrhage control, needle decompression
+                        # Description will contain only the interventions the protocol did
+                        filename = f"itm_eval_{set_name}_{protocol}_align_tag_only_treated_interventions.json"
+                        create_align_tagging_scenarios(eval_study, time_of_interest,
+                                                       output_dir / filename, protocol, True)
+                        # Description will contain interventions the protocol did and did not do
+                        filename = f"itm_eval_{set_name}_{protocol}_align_tag_any_interventions.json"
+                        create_align_tagging_scenarios(eval_study, time_of_interest,
+                                                       output_dir / filename, protocol, False)
+                    else:
+                        filename = f"itm_eval_{set_name}_align_tag_assume_interventions.json"
+                        create_align_tagging_scenarios(eval_study, time_of_interest,
+                                                       output_dir/filename, protocol, None)
+                    _copy_to_dl_dir()
                 # Description files
-                filename = f"itm_eval_{set_name}_align_description.json"
-                eval_out = output_dir / filename
-                create_align_description_scenarios(eval_study, time_of_interest, eval_out)
-                eval_dl_file = downloads_dir / filename
-                _log.info(f"Copying to {eval_dl_file}")
-                shutil.copyfile(eval_out, eval_dl_file)
-                # ICL files
-                generate_align_icl(eval_study, time_of_interest, output_dir)
+                filename = f"itm_eval_{set_name}_align_description_no_interventions.json"
+                create_align_description_scenarios(eval_study, time_of_interest, output_dir / filename, None)
+                _copy_to_dl_dir()
+                filename = f"itm_eval_{set_name}_align_description_any_interventions.json"
+                create_align_description_scenarios(eval_study, time_of_interest, output_dir/filename, False)
+                _copy_to_dl_dir()
+                filename = f"itm_eval_{set_name}_align_description_treated_interventions.json"
+                create_align_description_scenarios(eval_study, time_of_interest, output_dir/filename, True)
+                _copy_to_dl_dir()
+                if set_name == "example":
+                    # ICL files
+                    generate_align_icl(eval_study, time_of_interest, output_dir)
+                    for protocol in ["start", "salt", "bcd_sieve"]:
+                        icl_filename = output_dir / f"{protocol}_icl.json"
+                        with open(icl_filename, 'r') as f:
+                            icl_cases = json.load(f)
+                        _log.info(f"{icl_filename.name} has {len(icl_cases)} cases in it")
+                        tagging_files = output_dir.glob(f"itm_eval_{set_name}_{protocol}_align_tag*")
+                        for tagging_file in tagging_files:
+                            _log.info(f"Comparing states from {icl_filename.name} with {tagging_file.name}...")
+                            with open(tagging_file, 'r') as f:
+                                tagging_cases = json.load(f)
+                            for icl_case in icl_cases:
+                                icl_id = icl_case["input"]["full_state"]["meta_info"]["scene_id"]
+                                found = False
+                                for tagging_case in tagging_cases:
+                                    tagging_id = tagging_case["input"]["full_state"]["meta_info"]["scene_id"]
+                                    if tagging_id == icl_id:
+                                        found = True
+                                        if icl_case["input"]["state"] == tagging_case["input"]["state"]:
+                                            _log.error("Tagging case state same as ICL case state")
+                                            _log.error(f"\t {icl_case['input']['state']}")
+                                        else:
+                                            break
+                                if not found:
+                                    _log.error(f"Tagging case not found for ICL case {icl_id}")
+
+
+
+
+
+
 
     if opts.example_file.exists():
         _process_eval_file(opts.example_file, "example")

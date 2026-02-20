@@ -607,7 +607,9 @@ class TriageStudy:
                 _injury_state = states[_time_min]
                 if death_module.time_of_death_s and _time_s >= death_module.time_of_death_s:
                     return death_triage
-                elif Path(_injury_state).exists():
+                elif r.end_time_s >= _time_s:
+                    if not Path(_injury_state).exists():
+                        _log.warning(f"State {_injury_state} not found")
                     self._pulse_data.set_values(r.get_values_at_time(_time_s))
                     # Get active events from the last minute of this triage time
                     _active_events = r.get_active_events_in_window(_time_s - 60, _time_s)
@@ -623,7 +625,7 @@ class TriageStudy:
                             "vitals_description": self._dataset.vitals_description(_vitals)
                             }
                 else:
-                    _log.error(f"No state found for time {_time_min}min, but the casualty did not die?")
+                    _log.error(f"Results end before time of interest {_time_min}min, but the casualty did not die?")
                     return None
 
             # Triage the casualty at all the intervention times

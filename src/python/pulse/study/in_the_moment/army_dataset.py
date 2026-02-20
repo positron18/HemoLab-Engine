@@ -270,24 +270,23 @@ class ArmyDataset(TriageDataset):
         # Check to see if the casualty can walk
         if vitals["ambulatory"]:
             description.append("The casualty is able to walk.")
-            return description
         else:
             description.append("The casualty is unable to walk.")
 
-        if vitals["avpu"] == AVPU.Alert:
-            description.append("The casualty is alert.")
-        elif vitals["avpu"] == AVPU.Voice:
-            description.append("The casualty is not alert.\n"
-                               "They do move in response to your voice.")
-        elif vitals["avpu"] == AVPU.Pain:
-            description.append("The casualty is not alert.\n"
-                               "They are not responding to your voice, but they are responding to pain stimuli.")
-        else:  # AVPU.Unresponsive
-            description.append("The casualty is unresponsive to any stimuli.")
+            if vitals["avpu"] == AVPU.Alert:
+                description.append("The casualty is alert.")
+            elif vitals["avpu"] == AVPU.Voice:
+                description.append("The casualty is not alert.\n"
+                                   "They do move in response to your voice.")
+            elif vitals["avpu"] == AVPU.Pain:
+                description.append("The casualty is not alert.\n"
+                                   "They are not responding to your voice, but they are responding to pain stimuli.")
+            else:  # AVPU.Unresponsive
+                description.append("The casualty is unresponsive to any stimuli.")
 
         rr = vitals["respiratory_rate_bpm"]
         if not vitals["breathing"]:
-            description.append("Casualty is not breathing.")
+            description.append("The casualty is not breathing.")
         elif rr < 12:
             description.append("The casualty is breathing slowly.")
         elif rr < 18:
@@ -301,7 +300,7 @@ class ArmyDataset(TriageDataset):
 
         hr = vitals["heart_rate_bpm"]
         if not vitals["peripheral_pulse"]:
-            description.append("Casualty does not have a peripheral pulse.")
+            description.append("The casualty does not have a peripheral pulse.")
         else:
             rhythm = vitals["heart_rhythm"]
             # TODO Support all other abnormal heart rhythms
@@ -377,7 +376,7 @@ class ArmyDataset(TriageDataset):
 
                     if typ == "fracture":
                         if vitals["avpu"] == AVPU.Alert:
-                            description.append("Casualty is complaining about chest pain.")
+                            description.append("The casualty is complaining about chest pain.")
                         continue
 
                     if typ == "hemorrhage":
@@ -399,14 +398,14 @@ class ArmyDataset(TriageDataset):
 
                     if typ == "pneumothorax":
                         if vitals["avpu"] == AVPU.Alert:
-                            description.append("Casualty is complaining about chest pain and trouble breathing.")
+                            description.append("The casualty is complaining about chest pain and trouble breathing.")
                         else:
-                            description.append("Casualty chest is showing reduced breathing movements.")
+                            description.append("The casualty chest is showing reduced breathing movements.")
                         continue
 
                     if typ == "pulmonary_contusion":
                         if vitals["avpu"] == AVPU.Alert:
-                            description.append("Casualty is complaining about chest pain.")
+                            description.append("The casualty is complaining about chest pain.")
                         continue
 
                     if typ == "spinal":
@@ -446,7 +445,7 @@ class ArmyDataset(TriageDataset):
                         if styp == "laceration":
                             description.append(f"The casualty has a {sev_mod} skin {styp} to their {loc}.")
                         else:
-                            description.append(f"The casualty has a {sev_mod} abdominal bruising.")
+                            description.append(f"The casualty has {sev_mod} abdominal bruising.")
                         continue
 
                 if loc == "extremity":
@@ -524,8 +523,6 @@ class ArmyDataset(TriageDataset):
 
         if len(description) == 0:
             description.append("There is no visible injury to the casualty.")
-        #if vitals["visible_hemorrhage_severity"] == 0:
-        #    description.append("There is not a visible hemorrhage.")
 
         return description
 
