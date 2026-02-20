@@ -25,7 +25,12 @@
 #include "cdm/properties/SEScalarLength.h"
 #include "cdm/properties/SEScalarMass.h"
 #include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarAmountPerVolume.h"
 #include "cdm/utils/FileUtils.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include <iostream>
 #include <fstream>
@@ -33,6 +38,39 @@
 #include <sstream>
 #include <vector>
 #include <map>
+#include <filesystem>
+
+// Robust path resolution - works from anywhere
+std::string ResolvePulseDataPath(const std::string& relativePath) {
+    namespace fs = std::filesystem;
+    
+    // Strategy 1: Try current working directory
+    fs::path path1 = fs::current_path() / fs::path(relativePath);
+    if (fs::exists(path1)) {
+        return path1.string();
+    }
+    
+    // Strategy 2: Try relative to executable location
+    #ifdef _WIN32
+        char exePath[MAX_PATH];
+        GetModuleFileNameA(NULL, exePath, MAX_PATH);
+        fs::path exeDir = fs::path(exePath).parent_path();
+        fs::path path2 = exeDir / fs::path(relativePath);
+        if (fs::exists(path2)) {
+            return path2.string();
+        }
+    #endif
+    
+    // Strategy 3: Try known install location (hardcoded fallback)
+    fs::path installBase("C:/A_ResearchLocal_Git/kitware-pulse-engine-build/install/bin");
+    fs::path path3 = installBase / fs::path(relativePath);
+    if (fs::exists(path3)) {
+        return path3.string();
+    }
+    
+    // If nothing works, return the original relative path
+    return relativePath;
+}
 
 //==================================================================================================
 // Parameter Record Structure
@@ -67,6 +105,7 @@ public:
         ExtractCardiovascularParameters();
         ExtractRespiratoryParameters();
         ExtractBloodChemistryParameters();
+        ExtractTrackedParameters();
         ExtractRenalParameters();
     }
     
@@ -254,22 +293,34 @@ private:
     {
         auto bc = m_Engine->GetBloodChemistrySystem();
         
-        // Gases
+        // Blood gases
         AddParameter("Blood Chemistry", "Arterial Oxygen Pressure", bc->GetArterialOxygenPressure(PressureUnit::mmHg), "mmHg", "Computed");
         AddParameter("Blood Chemistry", "Arterial Carbon Dioxide Pressure", bc->GetArterialCarbonDioxidePressure(PressureUnit::mmHg), "mmHg", "Computed");
         
-        // pH - GetBloodPH() may not return an SEScalar object
-        // Try accessing directly or comment out if problematic
-        // AddParameter("Blood Chemistry", "Blood pH", bc->GetBloodPH().GetValue(), "-", "Computed");
-        // AddParameter("Blood Chemistry", "Venous Blood pH", bc->GetVenousBloodPH().GetValue(), "-", "Computed");
+        // pH - returns double directly
+        AddParameter("Blood Chemistry", "Blood pH", bc->GetBloodPH(), "-", "Computed");
         
         // Hemoglobin
         AddParameter("Blood Chemistry", "Hemoglobin Content", bc->GetHemoglobinContent(MassUnit::g), "g", "Computed");
         
-        // Oxygen saturation - may not be accessible
-        // if (bc->HasOxygenSaturation()) {
-        //     AddParameter("Blood Chemistry", "Oxygen Saturation", bc->GetOxygenSaturation().GetValue(), "fraction", "Computed");
-        // }
+        // Oxygen saturation - returns double directly
+        AddParameter("Blood Chemistry", "Oxygen Saturation", bc->GetOxygenSaturation(), "fraction", "Computed");
+    }
+    
+    void ExtractTrackedParameters()
+    {
+        // These parameters are tracked during simulation via data requests but are not
+        // directly accessible as baseline values. They are documented here for completeness.
+        
+        // Note: In actual simulations, the following are tracked:
+        AddParameter("Tracked (Simulation)", "Base Excess", "N/A", "mEq/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Potassium (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Sodium (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Calcium (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Chloride (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Glucose (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Lactate (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
+        AddParameter("Tracked (Simulation)", "Bicarbonate (Aorta)", "N/A", "mmol/L", "Tracked during hemorrhage");
     }
     
     void ExtractRenalParameters()
@@ -294,7 +345,7 @@ private:
 //==================================================================================================
 int main(int argc, char* argv[])
 {
-    std::string patientStateFile = "./states/StandardMale@0s.json";
+    std::string patientStateFile = "states/Soldier@0s.json";
     std::string outputFileCSV = "./ParameterExtraction.csv";
     std::string outputFileMD = "./ParameterExtraction.md";
     bool extractMarkdown = true;
@@ -323,23 +374,35 @@ int main(int argc, char* argv[])
             else if (arg == "--help" || arg == "-h") {
                 std::cout << "Usage: ParameterExtractionUtility [OPTIONS]\n"
                           << "Options:\n"
-                          << "  --patient-state <file>  Patient state to load (default: ./states/StandardMale@0s.json)\n"
+                          << "  --patient-state <file>  Patient state to load (default: states/Soldier@0s.json)\n"
                           << "  --output-csv <file>     CSV output filename (default: ./ParameterExtraction.csv)\n"
                           << "  --output-md <file>      Markdown output filename (default: ./ParameterExtraction.md)\n"
                           << "  --csv-only              Only generate CSV output\n"
                           << "  --md-only               Only generate Markdown output\n"
                           << "  --help, -h              Show this help\n\n"
                           << "Example:\n"
-                          << "  ParameterExtractionUtility --patient-state ./states/swine_validation/Group1_NoResus@0s.json\n";
+                          << "  ParameterExtractionUtility --patient-state states/StandardMale@0s.json\n";
                 return 0;
             }
         }
     }
     
+    // Resolve the patient state file path
+    std::string resolvedPath = ResolvePulseDataPath(patientStateFile);
+    
+    // Verify the file exists
+    if (!std::filesystem::exists(resolvedPath)) {
+        std::cerr << "ERROR: Patient state file not found!" << std::endl;
+        std::cerr << "  Looking for: " << patientStateFile << std::endl;
+        std::cerr << "  Resolved to: " << resolvedPath << std::endl;
+        std::cerr << "  Current working directory: " << std::filesystem::current_path() << std::endl;
+        return 1;
+    }
+    
     std::cout << "====================================================\n";
     std::cout << "PULSE ENGINE PARAMETER EXTRACTION UTILITY\n";
     std::cout << "====================================================\n";
-    std::cout << "Patient state: " << patientStateFile << "\n";
+    std::cout << "Patient state: " << resolvedPath << "\n";
     std::cout << "Loading Pulse Engine...\n";
     
     // Create engine
@@ -353,8 +416,8 @@ int main(int argc, char* argv[])
     
     // Load patient state
     std::cout << "Loading patient state...\n";
-    if (!pulse->SerializeFromFile(patientStateFile)) {
-        std::cerr << "Failed to load patient state: " << patientStateFile << "\n";
+    if (!pulse->SerializeFromFile(resolvedPath)) {
+        std::cerr << "Failed to load patient state: " << resolvedPath << "\n";
         return 1;
     }
     
