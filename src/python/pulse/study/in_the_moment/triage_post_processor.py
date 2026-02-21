@@ -378,10 +378,8 @@ def create_markdown(study_run: dict, output_dir, time_of_interest: str, set_name
         _log.error(f"Unable to find markdown file: {src}")
 
 
-_responses = ["Green",
-              "Yellow",
-              "Red",
-              "Black"]
+# _responses = ["Green", "Yellow", "Red", "Black"]
+_responses = ["Line", "Triangle", "Circle", "Square"]
 
 
 def _tag_index(color: str) -> int:

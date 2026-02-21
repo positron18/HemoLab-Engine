@@ -274,7 +274,7 @@ class ArmyDataset(TriageDataset):
             description.append("The casualty is unable to walk.")
 
             if vitals["avpu"] == AVPU.Alert:
-                description.append("The casualty is alert.")
+                description.append("The casualty is alert with good mental status.")
             elif vitals["avpu"] == AVPU.Voice:
                 description.append("The casualty is not alert.\n"
                                    "They do move in response to your voice.")
