@@ -479,8 +479,9 @@ class ArmyDataset(TriageDataset):
                             sev_mod = "severe"
                         else:
                             sev_mod = "critical"
+                        styp = items["sub_types"][0]
                         cmpt = items["cmpts"][0].replace('_', ' ')
-                        description.append(f"The casualty has a {sev_mod} injury to their {cmpt}.")
+                        description.append(f"The casualty has a {sev_mod} {styp} of their {cmpt}.")
                         continue
 
                     if typ == "contusion_sprain_strain":
@@ -494,8 +495,9 @@ class ArmyDataset(TriageDataset):
                             sev_mod = "severe"
                         else:
                             sev_mod = "critical"
+                        styp = items["sub_types"][0]
                         cmpt = items["cmpts"][0].replace('_', ' ')
-                        description.append(f"The casualty has a {sev_mod} injury to their {cmpt}.")
+                        description.append(f"The casualty has a {sev_mod} {styp} of their {cmpt}.")
                         continue
 
                     if typ == "burn_nerve":
