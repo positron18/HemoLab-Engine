@@ -1,7 +1,8 @@
 {
   "DataRequest":
   [
-    
+    { "DecimalFormat": { "Precision": 3 }, "Category": "Patient",                     "PropertyName": "IdealBodyWeight",                     "Unit": "kg" },
+
     { "DecimalFormat": { "Precision": 4 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "BloodFlow",                              "Unit": "L/min"  },
     { "DecimalFormat": { "Precision": 4 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "InletOxygenSaturation"                                    },
     { "DecimalFormat": { "Precision": 4 }, "Category": "ExtracorporealMembraneOxygenationDevice", "PropertyName": "OutletOxygenSaturation"                                   },

@@ -293,13 +293,6 @@
         "Header": []
       },
       {
-        "TableName": "Segment3SegmentTable",
-        "ScenarioName": "VV",
-        "Segment": 3,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
-        "Header": []
-      },
-      {
         "TableName": "Segment1SegmentTable",
         "ScenarioName": "VA",
         "Segment": 1,

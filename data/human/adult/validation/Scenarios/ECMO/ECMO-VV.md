@@ -89,56 +89,6 @@
 
 @insert ./validation/tables/ECMO/VV/Segment2SegmentTable.md
 
-#### Segment 3
-
-@insert ./validation/tables/ECMO/VV/Segment3ValidationTable.md
-
-@htmlonly
-<center>
-<table border="0">
-<tr>
-    <td colspan="2"><a href="./plots/ECMO/VV-vitals_monitor_3.jpg"><img src="./plots/ECMO/VV-vitals_monitor_3.jpg" width="1100"></a></td>
-</tr>
-</table>
-<br>
-</center>
-@endhtmlonly
-<center>
-<i>@figuredef {VVSegment3Vitals}. Vitals monitor for Segment 3.</i>
-</center><br>
-
-@htmlonly
-<center>
-<table border="0">
-<tr>
-    <tr>
-    <td><a href="./plots/ECMO/VV-ventilator_monitor_3.jpg"><img src="./plots/ECMO/VV-ventilator_monitor_3.jpg" width="1100"></a></td>
-</tr>
-</tr>
-</table>
-<br>
-</center>
-@endhtmlonly
-<center>
-<i>@figuredef {VVSegment3Ventilator}. Ventilator monitor for Segment 3.</i>
-</center><br>
-
-@htmlonly
-<center>
-<table border="0">
-<tr>
-    <td colspan="2"><a href="./plots/ECMO/VV-landing_monitor_3.jpg"><img src="./plots/ECMO/VV-landing_monitor_3.jpg" width="1100"></a></td>
-</tr>
-</table>
-<br>
-</center>
-@endhtmlonly
-<center>
-<i>@figuredef {VVSegment3Landing}. Landing monitor for Segment 3.</i>
-</center><br>
-
-@insert ./validation/tables/ECMO/VV/Segment3SegmentTable.md
-
 ### Scenario Output Plots
 
 @htmlonly
