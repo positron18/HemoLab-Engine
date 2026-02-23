@@ -32,6 +32,8 @@
             { "OutputFilename": "VV_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
             { "OutputFilename": "VV_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
             { "OutputFilename": "VV_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_HorowitzIndex", "YHeader": [ "HorowitzIndex(mmHg)" ] },
+            { "OutputFilename": "VV_MechanicalVentilator-PlateauPressure", "YHeader": [ "MechanicalVentilator-PlateauPressure(cmH2O)" ] },
             { "OutputFilename": "VV_Legend",
                 "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
           ]

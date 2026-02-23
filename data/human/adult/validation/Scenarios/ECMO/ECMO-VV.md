@@ -123,6 +123,10 @@
     <td><a href="./plots/ECMO/VV_Aorta-CarbonDioxide-PartialPressure.jpg"><img src="./plots/ECMO/VV_Aorta-CarbonDioxide-PartialPressure.jpg" width="550"></a></td>
 </tr>
 <tr>
+    <td><a href="./plots/ECMO/VV_HorowitzIndex.jpg"><img src="./plots/ECMO/VV_HorowitzIndex.jpg" width="550"></a></td>
+    <td><a href="./plots/ECMO/VV_MechanicalVentilator-PlateauPressure.jpg"><img src="./plots/ECMO/VV_MechanicalVentilator-PlateauPressure.jpg" width="550"></a></td>
+</tr>
+<tr>
     <td colspan="2"><a href="./plots/ECMO/VV_Legend.jpg"><img src="./plots/ECMO/VV_Legend.jpg" width="1100"></a></td>
 </tr>
 </table>
