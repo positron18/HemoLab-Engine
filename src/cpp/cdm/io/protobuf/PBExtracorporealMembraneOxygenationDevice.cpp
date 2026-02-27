@@ -130,8 +130,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const CDM_BIND::Extrac
     PBProperty::Load(src.fractionofsweepgasoxygen(), dst.GetFractionOfSweepGasOxygen());
   if (src.has_oxygenmembranediffusingcapacity())
     PBProperty::Load(src.oxygenmembranediffusingcapacity(), dst.GetOxygenMembraneDiffusingCapacity());
-  if (src.has_supplypressure())
-    PBProperty::Load(src.supplypressure(), dst.GetSupplyPressure());
+  if (src.has_sweepgaspressure())
+    PBProperty::Load(src.sweepgaspressure(), dst.GetSweepGasPressure());
   if (src.has_sweepgasflow())
     PBProperty::Load(src.sweepgasflow(), dst.GetSweepGasFlow());
 
@@ -216,8 +216,8 @@ void PBExtracorporealMembraneOxygenationDevice::Serialize(const SEExtracorporeal
     dst.set_allocated_fractionofsweepgasoxygen(PBProperty::Unload(*src.m_FractionOfSweepGasOxygen));
   if (src.HasOxygenMembraneDiffusingCapacity())
     dst.set_allocated_oxygenmembranediffusingcapacity(PBProperty::Unload(*src.m_OxygenMembraneDiffusingCapacity));
-  if (src.HasSupplyPressure())
-    dst.set_allocated_supplypressure(PBProperty::Unload(*src.m_SupplyPressure));
+  if (src.HasSweepGasPressure())
+    dst.set_allocated_sweepgaspressure(PBProperty::Unload(*src.m_SweepGasPressure));
   if (src.HasSweepGasFlow())
     dst.set_allocated_sweepgasflow(PBProperty::Unload(*src.m_SweepGasFlow));
 

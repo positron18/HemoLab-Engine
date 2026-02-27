@@ -42,8 +42,8 @@ namespace Pulse.CDM
         PBProperty.Load(src.FractionOfSweepGasOxygen, dst.GetFractionOfSweepGasOxygen());
       if (src.OxygenMembraneDiffusingCapacity != null)
         PBProperty.Load(src.OxygenMembraneDiffusingCapacity, dst.GetOxygenMembraneDiffusingCapacity());
-      if (src.SupplyPressure != null)
-        PBProperty.Load(src.SupplyPressure, dst.GetSupplyPressure());
+      if (src.SweepGasPressure != null)
+        PBProperty.Load(src.SweepGasPressure, dst.GetSweepGasPressure());
       if (src.SweepGasFlow != null)
         PBProperty.Load(src.SweepGasFlow, dst.GetSweepGasFlow());
 
@@ -122,8 +122,8 @@ namespace Pulse.CDM
         dst.FractionOfSweepGasOxygen = PBProperty.Unload(src.GetFractionOfSweepGasOxygen());
       if (src.HasOxygenMembraneDiffusingCapacity())
         dst.OxygenMembraneDiffusingCapacity = PBProperty.Unload(src.GetOxygenMembraneDiffusingCapacity());
-      if (src.HasSupplyPressure())
-        dst.SupplyPressure = PBProperty.Unload(src.GetSupplyPressure());
+      if (src.HasSweepGasPressure())
+        dst.SweepGasPressure = PBProperty.Unload(src.GetSweepGasPressure());
       if (src.HasSweepGasFlow())
         dst.SweepGasFlow = PBProperty.Unload(src.GetSweepGasFlow());
 

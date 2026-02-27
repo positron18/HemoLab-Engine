@@ -28,7 +28,7 @@ def serialize_extracorporeal_membrane_oxygenation_device_settings_to_bind(src: S
     if src.has_oxygen_membrane_diffusing_capacity():
         serialize_scalar_volume_per_time_pressure_to_bind(src.get_oxygen_membrane_diffusing_capacity(), dst.OxygenMembraneDiffusingCapacity)
     if src.has_supply_pressure():
-        serialize_scalar_pressure_to_bind(src.get_supply_pressure(), dst.SupplyPressure)
+        serialize_scalar_pressure_to_bind(src.get_supply_pressure(), dst.SweepGasPressure)
     if src.has_sweep_gas_flow():
         serialize_scalar_volume_per_time_to_bind(src.get_sweep_gas_flow(), dst.SweepGasFlow)
     
@@ -102,8 +102,8 @@ def serialize_extracorporeal_membrane_oxygenation_device_from_bind(src: Extracor
         serialize_scalar_0to1_from_bind(src.FractionOfSweepGasOxygen, dst.get_fraction_of_inspired_oxygen())
     if src.HasField('OxygenMembraneDiffusingCapacity'):
         serialize_scalar_volume_per_time_pressure_from_bind(src.OxygenMembraneDiffusingCapacity, dst.get_oxygen_membrane_diffusing_capacity())
-    if src.HasField('SupplyPressure'):
-        serialize_scalar_pressure_from_bind(src.SupplyPressure, dst.get_supply_pressure())
+    if src.HasField('SweepGasPressure'):
+        serialize_scalar_pressure_from_bind(src.SweepGasPressure, dst.get_supply_pressure())
     if src.HasField('SweepGasFlow'):
         serialize_scalar_volume_per_time_from_bind(src.SweepGasFlow, dst.get_sweep_gas_flow())
     

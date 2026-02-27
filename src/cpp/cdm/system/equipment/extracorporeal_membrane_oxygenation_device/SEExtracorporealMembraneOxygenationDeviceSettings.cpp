@@ -27,7 +27,7 @@ SEExtracorporealMembraneOxygenationDeviceSettings::SEExtracorporealMembraneOxyge
   m_CarbonDioxideMembraneDiffusingCapacity = nullptr;
   m_FractionOfSweepGasOxygen = nullptr;
   m_OxygenMembraneDiffusingCapacity = nullptr;
-  m_SupplyPressure = nullptr;
+  m_SweepGasPressure = nullptr;
   m_SweepGasFlow = nullptr;
 
   m_BagCompound = nullptr;
@@ -65,7 +65,7 @@ SEExtracorporealMembraneOxygenationDeviceSettings::~SEExtracorporealMembraneOxyg
   SAFE_DELETE(m_CarbonDioxideMembraneDiffusingCapacity)
   SAFE_DELETE(m_FractionOfSweepGasOxygen)
   SAFE_DELETE(m_OxygenMembraneDiffusingCapacity)
-  SAFE_DELETE(m_SupplyPressure)
+  SAFE_DELETE(m_SweepGasPressure)
   SAFE_DELETE(m_SweepGasFlow)
 
   m_BagCompound = nullptr;
@@ -102,7 +102,7 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Clear()
   INVALIDATE_PROPERTY(m_CarbonDioxideMembraneDiffusingCapacity);
   INVALIDATE_PROPERTY(m_FractionOfSweepGasOxygen);
   INVALIDATE_PROPERTY(m_OxygenMembraneDiffusingCapacity);
-  INVALIDATE_PROPERTY(m_SupplyPressure);
+  INVALIDATE_PROPERTY(m_SweepGasPressure);
   INVALIDATE_PROPERTY(m_SweepGasFlow);
 
   m_BagCompound = nullptr;
@@ -157,7 +157,7 @@ void SEExtracorporealMembraneOxygenationDeviceSettings::Merge(const SEExtracorpo
   COPY_PROPERTY(CarbonDioxideMembraneDiffusingCapacity);
   COPY_PROPERTY(FractionOfSweepGasOxygen);
   COPY_PROPERTY(OxygenMembraneDiffusingCapacity);
-  COPY_PROPERTY(SupplyPressure);
+  COPY_PROPERTY(SweepGasPressure);
   COPY_PROPERTY(SweepGasFlow);
   
   // I am assuming the from object is coming from within the engine
@@ -218,8 +218,8 @@ const SEScalar* SEExtracorporealMembraneOxygenationDeviceSettings::GetScalar(con
     return &GetFractionOfSweepGasOxygen();
   if (name == "OxygenMembraneDiffusingCapacity")
     return &GetOxygenMembraneDiffusingCapacity();
-  if (name == "SupplyPressure")
-    return &GetSupplyPressure();
+  if (name == "SweepGasPressure")
+    return &GetSweepGasPressure();
   if (name == "SweepGasFlow")
     return &GetSweepGasFlow();
   if (name == "BagVolume")
@@ -388,21 +388,21 @@ double SEExtracorporealMembraneOxygenationDeviceSettings::GetOxygenMembraneDiffu
   return m_OxygenMembraneDiffusingCapacity->GetValue(unit);
 }
 
-bool SEExtracorporealMembraneOxygenationDeviceSettings::HasSupplyPressure() const
+bool SEExtracorporealMembraneOxygenationDeviceSettings::HasSweepGasPressure() const
 {
-  return m_SupplyPressure == nullptr ? false : m_SupplyPressure->IsValid();
+  return m_SweepGasPressure == nullptr ? false : m_SweepGasPressure->IsValid();
 }
-SEScalarPressure& SEExtracorporealMembraneOxygenationDeviceSettings::GetSupplyPressure()
+SEScalarPressure& SEExtracorporealMembraneOxygenationDeviceSettings::GetSweepGasPressure()
 {
-  if (m_SupplyPressure == nullptr)
-    m_SupplyPressure = new SEScalarPressure();
-  return *m_SupplyPressure;
+  if (m_SweepGasPressure == nullptr)
+    m_SweepGasPressure = new SEScalarPressure();
+  return *m_SweepGasPressure;
 }
-double SEExtracorporealMembraneOxygenationDeviceSettings::GetSupplyPressure(const PressureUnit& unit) const
+double SEExtracorporealMembraneOxygenationDeviceSettings::GetSweepGasPressure(const PressureUnit& unit) const
 {
-  if (m_SupplyPressure == nullptr)
+  if (m_SweepGasPressure == nullptr)
     return SEScalar::dNaN();
-  return m_SupplyPressure->GetValue(unit);
+  return m_SweepGasPressure->GetValue(unit);
 }
 
 bool SEExtracorporealMembraneOxygenationDeviceSettings::HasSweepGasFlow() const

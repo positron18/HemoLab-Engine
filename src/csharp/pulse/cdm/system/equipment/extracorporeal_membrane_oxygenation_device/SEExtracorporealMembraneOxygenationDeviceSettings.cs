@@ -197,8 +197,8 @@ namespace Pulse.CDM
         GetFractionOfSweepGasOxygen().Set(from.GetFractionOfSweepGasOxygen());
       if (from.HasOxygenMembraneDiffusingCapacity())
         GetOxygenMembraneDiffusingCapacity().Set(from.GetOxygenMembraneDiffusingCapacity());
-      if (from.HasSupplyPressure())
-        GetSupplyPressure().Set(from.GetSupplyPressure());
+      if (from.HasSweepGasPressure())
+        GetSweepGasPressure().Set(from.GetSweepGasPressure());
       if (from.HasSweepGasFlow())
         GetSweepGasFlow().Set(from.GetSweepGasFlow());
       
@@ -273,8 +273,8 @@ namespace Pulse.CDM
     public SEScalarVolumePerTimePressure GetOxygenMembraneDiffusingCapacity() { if (oxygen_membrane_diffusing_capacity == null) oxygen_membrane_diffusing_capacity = new SEScalarVolumePerTimePressure(); return oxygen_membrane_diffusing_capacity; }
     public bool HasOxygenMembraneDiffusingCapacity() { return oxygen_membrane_diffusing_capacity == null ? false : oxygen_membrane_diffusing_capacity.IsValid(); }
 
-    public SEScalarPressure GetSupplyPressure() { if (supply_pressure == null) supply_pressure = new SEScalarPressure(); return supply_pressure; }
-    public bool HasSupplyPressure() { return supply_pressure == null ? false : supply_pressure.IsValid(); }
+    public SEScalarPressure GetSweepGasPressure() { if (supply_pressure == null) supply_pressure = new SEScalarPressure(); return supply_pressure; }
+    public bool HasSweepGasPressure() { return supply_pressure == null ? false : supply_pressure.IsValid(); }
 
     public SEScalarVolumePerTime GetSweepGasFlow() { if (sweep_gas_flow == null) sweep_gas_flow = new SEScalarVolumePerTime(); return sweep_gas_flow; }
     public bool HasSweepGasFlow() { return sweep_gas_flow == null ? false : sweep_gas_flow.IsValid(); }
@@ -352,7 +352,7 @@ namespace Pulse.CDM
         "\n\tCarbon Dioxide Membrane Diffusing Capacity: " + (HasCarbonDioxideMembraneDiffusingCapacity() ? GetCarbonDioxideMembraneDiffusingCapacity().ToString() : "Not Provided") +
         "\n\tFraction Of Inspired Oxygen: " + (HasFractionOfSweepGasOxygen() ? GetFractionOfSweepGasOxygen().ToString() : "Not Provided") +
         "\n\tOxygen Membrane Diffusing Capacity: " + (HasOxygenMembraneDiffusingCapacity() ? GetOxygenMembraneDiffusingCapacity().ToString() : "Not Provided") +
-        "\n\tSupply Pressure: " + (HasSupplyPressure() ? GetSupplyPressure().ToString() : "Not Provided") +
+        "\n\tSupply Pressure: " + (HasSweepGasPressure() ? GetSweepGasPressure().ToString() : "Not Provided") +
         "\n\tSweep Gas Flow: " + (HasSweepGasFlow() ? GetSweepGasFlow().ToString() : "Not Provided") +
         // Fluid Administration
         "\n\tBag Compound: " + (HasBagCompound() ? GetBagCompound() : "Not Provided") +

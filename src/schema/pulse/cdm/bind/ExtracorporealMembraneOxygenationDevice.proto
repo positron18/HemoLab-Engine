@@ -40,7 +40,7 @@ message ExtracorporealMembraneOxygenationDeviceSettingsData
   ScalarVolumePerTimePressureData                             CarbonDioxideMembraneDiffusingCapacity = 6;  /**<< @brief Membrane diffusing capacity for carbon dioxide removal. */
   Scalar0To1Data                                              FractionOfSweepGasOxygen               = 7;  /**<< @brief Fraction of oxygen in the sweep gas. */
   ScalarVolumePerTimePressureData                             OxygenMembraneDiffusingCapacity        = 8;  /**<< @brief Membrane diffusing capacity for oxygen delivery. */
-  ScalarPressureData                                          SupplyPressure                         = 9;  /**<< @brief Supply pressure for the oxygenator sweep gas. */
+  ScalarPressureData                                          SweepGasPressure                       = 9;  /**<< @brief Regulated gauge pressure of the sweep gas at the oxygenator inlet (distinct from upstream supply pressure). */
   ScalarVolumePerTimeData                                     SweepGasFlow                           = 10; /**<< @brief Flow rate of the sweep gas through the oxygenator. */
 
   // Fluid Administration

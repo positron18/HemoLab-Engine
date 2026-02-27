@@ -185,7 +185,7 @@
           "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 0.8 } },
           "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 3.0, "Unit": "L/s mmHg" } },
           "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "L/s mmHg" } },
-          "SupplyPressure": { "ScalarPressure": { "Value": 5.0, "Unit": "cmH2O" } },
+          "SweepGasPressure": { "ScalarPressure": { "Value": 5.0, "Unit": "cmH2O" } },
           "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 0.5, "Unit": "L/s" } },
           "OxygenatorGasVolume": { "ScalarVolume": { "Value": 1.0, "Unit": "L" } }
         }

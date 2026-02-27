@@ -284,14 +284,14 @@
         "TableName": "Segment1SegmentTable",
         "ScenarioName": "VV",
         "Segment": 1,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment2SegmentTable",
         "ScenarioName": "VV",
         "Segment": 2,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
@@ -312,63 +312,63 @@
         "TableName": "Segment1SegmentTable",
         "ScenarioName": "SchmidtEtAl_PumpFlow",
         "Segment": 1,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment2SegmentTable",
         "ScenarioName": "SchmidtEtAl_PumpFlow",
         "Segment": 2,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment3SegmentTable",
         "ScenarioName": "SchmidtEtAl_PumpFlow",
         "Segment": 3,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment4SegmentTable",
         "ScenarioName": "SchmidtEtAl_PumpFlow",
         "Segment": 4,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment1SegmentTable",
         "ScenarioName": "SchmidtEtAl_SweepGasFlow",
         "Segment": 1,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment2SegmentTable",
         "ScenarioName": "SchmidtEtAl_SweepGasFlow",
         "Segment": 2,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment3SegmentTable",
         "ScenarioName": "SchmidtEtAl_SweepGasFlow",
         "Segment": 3,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment4SegmentTable",
         "ScenarioName": "SchmidtEtAl_SweepGasFlow",
         "Segment": 4,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment5SegmentTable",
         "ScenarioName": "SchmidtEtAl_SweepGasFlow",
         "Segment": 5,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
@@ -396,49 +396,49 @@
         "TableName": "Segment1SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 1,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment2SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 2,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment3SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 3,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment4SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 4,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment5SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 5,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment6SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 6,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       },
       {
         "TableName": "Segment7SegmentTable",
         "ScenarioName": "SchmidtEtAl_FiO2",
         "Segment": 7,
-        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
         "Header": []
       }
     ]

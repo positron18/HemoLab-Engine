@@ -88,9 +88,9 @@ public:
   virtual SEScalarVolumePerTimePressure& GetOxygenMembraneDiffusingCapacity();
   virtual double GetOxygenMembraneDiffusingCapacity(const VolumePerTimePressureUnit& unit) const;
 
-  virtual bool HasSupplyPressure() const;
-  virtual SEScalarPressure& GetSupplyPressure();
-  virtual double GetSupplyPressure(const PressureUnit& unit) const;
+  virtual bool HasSweepGasPressure() const;
+  virtual SEScalarPressure& GetSweepGasPressure();
+  virtual double GetSweepGasPressure(const PressureUnit& unit) const;
 
   virtual bool HasSweepGasFlow() const;
   virtual SEScalarVolumePerTime& GetSweepGasFlow();
@@ -188,7 +188,7 @@ protected:
   SEScalarVolumePerTimePressure* m_CarbonDioxideMembraneDiffusingCapacity;
   SEScalar0To1* m_FractionOfSweepGasOxygen;
   SEScalarVolumePerTimePressure* m_OxygenMembraneDiffusingCapacity;
-  SEScalarPressure* m_SupplyPressure;
+  SEScalarPressure* m_SweepGasPressure;
   SEScalarVolumePerTime* m_SweepGasFlow;
   
   // Fluid Administration

@@ -365,10 +365,10 @@ namespace pulse
       Warning("CarbonDioxideMembraneDiffusingCapacity not provided an initial value, defaulting to 10.0 mL/s/mmHg");
     }
 
-    if (!usingRates && !settings.HasSupplyPressure())
+    if (!usingRates && !settings.HasSweepGasPressure())
     {
-      settings.GetSupplyPressure().SetValue(0.0, PressureUnit::cmH2O); // Typical pressure for sweep gas
-      Warning("SupplyPressure not provided an initial value, defaulting to ambient");
+      settings.GetSweepGasPressure().SetValue(0.0, PressureUnit::cmH2O); // Typical pressure for sweep gas
+      Warning("SweepGasPressure not provided an initial value, defaulting to ambient");
     }
     if (!usingRates && !settings.HasSweepGasFlow())
     {
@@ -742,7 +742,7 @@ namespace pulse
       // Set gas circuit parameters
       double sweepGasFlow_mL_Per_s = settings.GetSweepGasFlow(VolumePerTimeUnit::mL_Per_s);
       m_pBlenderToOxygenator->GetNextFlowSource().SetValue(sweepGasFlow_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
-      double supplyPressure_mmHg = settings.GetSupplyPressure(PressureUnit::mmHg);
+      double supplyPressure_mmHg = settings.GetSweepGasPressure(PressureUnit::mmHg);
       m_pAmbientToOxygenator->GetNextPressureSource().SetValue(supplyPressure_mmHg, PressureUnit::mmHg);
 
       // Blender substances are set in StateChange method
