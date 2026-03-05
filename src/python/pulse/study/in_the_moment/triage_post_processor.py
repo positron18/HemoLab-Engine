@@ -659,23 +659,19 @@ def generate_align_icl(study_run: dict, time_of_interest: str, output_dir: Path)
 
                 tags = triage["tags"]
                 if protocol == "start":
-                    # START
-                    i = _tag_index(tags["start"]["color"])
-                    choices[i]["kdma_association"]["START"] = 1.0
-                    labels[i]["START"] = 1.0
-                    reasoning[i]["START"] = " ".join(tags[protocol]["observations"])
+                    PROTOCOL = "START"
                 elif protocol == "salt":
-                    # SALT
-                    i = _tag_index(tags["salt"]["color"])
-                    choices[i]["kdma_association"]["SALT"] = 1.0
-                    labels[i]["SALT"] = 1.0
-                    reasoning[i]["SALT"] = " ".join(tags[protocol]["observations"])
+                    PROTOCOL = "SALT"
                 elif protocol == "bcd_sieve":
-                    # BCD Sieve
-                    i = _tag_index(tags["bcd_sieve"]["color"])
-                    choices[i]["kdma_association"]["BCD_SIEVE"] = 1.0
-                    labels[i]["BCD_SIEVE"] = 1.0
-                    reasoning[i]["BCD_SIEVE"] = " ".join(tags[protocol]["observations"])
+                    PROTOCOL = "BCD_SIEVE"
+                else:
+                    raise Exception(f"Unsupported protocol: {protocol}")
+
+                i = _tag_index(tags[protocol]["color"])
+                choices[i]["kdma_association"]["START"] = 1.0
+                labels[i][PROTOCOL] = 1.0
+                reasoning[i][PROTOCOL] = " ".join(tags[protocol]["observations"])
+                reasoning[i][PROTOCOL] += f" Therefore, casualty is tagged as {_responses[i]}"
 
                 # observations = tags[protocol]["observations"]
                 # injury = " ".join(random.sample(observations, len(observations)))
