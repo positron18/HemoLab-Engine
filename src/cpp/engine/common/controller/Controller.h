@@ -320,7 +320,7 @@ namespace pulse
     virtual bool OverrideCircuits();
     virtual bool ModifyCircuits(const SEScalarProperties& modifiers);
 
-    virtual bool Initialize(const SEPatient& patient);
+    virtual bool Initialize(const SEPatient& patient, bool ignoreBoundsChecks=false);
     virtual bool Stabilize(const SEPatientConfiguration& patient_configuration);
     virtual void LogPatientStabilizationDiffs();
 

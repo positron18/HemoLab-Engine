@@ -421,6 +421,7 @@ def serialize_patient_configuration_to_bind(src: SEPatientConfiguration, dst: Pa
     if src.has_conditions():
         serialize_condition_manager_to_bind(src.get_conditions(), dst.Conditions)
     dst.DataRoot = src.get_data_root_dir()
+    dst.DisableBounds = src.bounds_disabled()
 
 def serialize_patient_configuration_from_bind(src: PatientConfigurationData, dst: SEPatientConfiguration):
     raise Exception("serialize_patient_configuration_from_bind not implemented")

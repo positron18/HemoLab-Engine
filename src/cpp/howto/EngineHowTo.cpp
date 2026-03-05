@@ -15,8 +15,8 @@ int main()
   //HowToSandbox();
 
   //HowToEngineUse();
-  //HowToCreateAPatient();
-  HowToSerialize();
+  HowToCreateAPatient();
+  //HowToSerialize();
   //HowToPulseEnginePool();
 
   //HowToACLS();

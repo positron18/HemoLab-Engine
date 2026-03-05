@@ -158,6 +158,7 @@ message PatientConfigurationData
     string                                              PatientFile                     = 3;
   }
   ConditionListData                                     Conditions                      = 4;
+  bool                                                  DisableBounds                   = 5;/**<< @brief Disable patient parameter bounds checks. No guarantees of model validity. */ 
 }
 
 message EngineInitializationData

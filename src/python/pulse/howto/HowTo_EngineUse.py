@@ -114,7 +114,7 @@ def HowTo_UseEngine():
     data_req_mgr.set_results_filename("./test_results/howto/HowTo_EngineUse.py.csv")
 
     # There are several ways to initialize an engine to a patient
-    start_type = eStartType.State
+    start_type = eStartType.Stabilize_PatientObject
     if start_type is eStartType.State:  # The engine is ready instantaneously
         if not pulse.serialize_from_file("./states/StandardMale@0s.json", data_req_mgr):
             print("Unable to load initial state file")
@@ -144,13 +144,17 @@ def HowTo_UseEngine():
             p.get_systolic_arterial_pressure_baseline().set_value(117, PressureUnit.mmHg)
             p.get_diastolic_arterial_pressure_baseline().set_value(72, PressureUnit.mmHg)
             p.get_respiration_rate_baseline().set_value(12, FrequencyUnit.Per_min)
+            # Pulse enforces  patient parameters according to the model chosen
+            # If these bounds are exceeded the engine will not initialize
+            # If you would like to experiment and disable the bounds, you may do so with the following flag
+            #pc.disable_bounds(True)
         # Let's add a condition to our stabilization
         # This is optional, you do not need any conditions
         # But if you do, you can add as many as you want like this
         env = pc.get_conditions().get_initial_environmental_conditions()
         # Let's  load up a file from disk (You don't have to start with a file)
         serialize_environmental_conditions_from_file("./environments/ExerciseEnvironment.json",
-                                                        env.get_environmental_conditions())
+                                                     env.get_environmental_conditions())
         # Now let's modify a few properties
         env.get_environmental_conditions().get_air_density().set_value(1.225, MassPerVolumeUnit.kg_Per_m3)
         env.get_environmental_conditions().get_ambient_temperature().set_value(33, TemperatureUnit.C)
@@ -163,7 +167,7 @@ def HowTo_UseEngine():
         # Initialize the engine with our configuration
         # Optionally you can provide a data_dir root where Pulse will look for required data files
         if not pulse.initialize_engine(pc, data_req_mgr):
-            print("Unable to load stabilize engine")
+            print("Unable to initialize engine")
             return
 
     # You can get the initial patient at any time

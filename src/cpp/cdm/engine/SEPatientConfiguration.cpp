@@ -50,6 +50,7 @@ void SEPatientConfiguration::Clear()
     m_Patient->Clear();
   if (m_Conditions)
     m_Conditions->Clear();
+  m_DisableBounds = false;
 }
 
 bool SEPatientConfiguration::IsValid() const
@@ -109,4 +110,13 @@ const SEConditionManager* SEPatientConfiguration::GetConditions() const
 bool SEPatientConfiguration::HasConditions() const
 {
   return m_Conditions != nullptr;
+}
+
+bool SEPatientConfiguration::BoundsDisabled() const
+{
+  return m_DisableBounds;
+}
+void SEPatientConfiguration::DisableBounds(bool b)
+{
+  m_DisableBounds = b;
 }
