@@ -41,9 +41,13 @@ public:
   virtual const SEConditionManager* GetConditions() const;
   virtual bool HasConditions() const;
 
+  virtual bool BoundsDisabled() const;
+  virtual void DisableBounds(bool b);
+
 protected:
   std::string                     m_DataRoot;
   SEPatient*                      m_Patient;
   std::string                     m_PatientFile;
   SEConditionManager*             m_Conditions;
+  bool                            m_DisableBounds;
 };

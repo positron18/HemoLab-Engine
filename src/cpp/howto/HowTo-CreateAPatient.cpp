@@ -32,7 +32,7 @@
 
 #include "cdm/utils/FileUtils.h"
 
-void PatientAPI(PhysiologyEngine& pe, SEDataRequestManager& drMgr)
+bool PatientAPI(PhysiologyEngine& pe, SEDataRequestManager& drMgr)
 {
   pe.GetLogger()->Info("Creating a patient using the patient API");
   SEPatientConfiguration pc;
@@ -62,6 +62,12 @@ void PatientAPI(PhysiologyEngine& pe, SEDataRequestManager& drMgr)
   //patient.GetRespirationRateBaseline().SetValue(19.5, FrequencyUnit::Per_min);
   //patient.GetSystolicArterialPressureBaseline().SetValue(118, PressureUnit::mmHg);
 
+  // Pulse enforces  patient parameters according to the model chosen
+  // If these bounds are exceeded the engine will not initialize
+  // If you would like to experiment and disable the bounds, you may do so with the following flag
+  //patient.GetWeight().SetValue(380, MassUnit::lb);
+  //pc.DisableBounds(true);
+
   // You can save off the patient if you want to use it later
   patient.SerializeToFile("./test_results/howto/HowToCreateAPatient.cpp/patient.json");
 
@@ -73,7 +79,7 @@ void PatientAPI(PhysiologyEngine& pe, SEDataRequestManager& drMgr)
   if (!pe.InitializeEngine(pc, &drMgr))
   {
     pe.GetLogger()->Error("Could not load state, check the error");
-    return;
+    return false;
   }
 
   // You can save off the initial patient state if you want to use it later
@@ -82,7 +88,7 @@ void PatientAPI(PhysiologyEngine& pe, SEDataRequestManager& drMgr)
   if (!pe.AdvanceModelTime(30, TimeUnit::s))
   {
     pe.GetLogger()->Fatal("Unable to advance engine time");
-    return;
+    return false;
   }
 }
 
@@ -132,7 +138,11 @@ void HowToCreateAPatient()
   drMgr.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
 
   // Create patients using the Pulse patient API
-  PatientAPI(*pe.get(), drMgr);
+  if (!PatientAPI(*pe.get(), drMgr))
+  {
+    pe->GetLogger()->Fatal("Unable to create engine to specified patient parameters.");
+    return;
+  }
 
   // Use a patient file
   std::vector<std::string> patientFiles;

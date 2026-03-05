@@ -9,6 +9,7 @@ namespace Pulse.CDM
     protected string patient_file = "";
     protected SEConditionManager condition_manager=null;
     protected string data_root_dir = "./";
+    protected bool disable_bounds = false;
     public SEPatientConfiguration()
     {
       Clear();
@@ -21,6 +22,7 @@ namespace Pulse.CDM
         patient.Clear();
       condition_manager = null;
       data_root_dir = "./";
+      disable_bounds = false;
     }
 
     public bool IsValid()
@@ -80,6 +82,15 @@ namespace Pulse.CDM
     public void InvalidateConditions()
     {
       condition_manager = null;
+    }
+
+    public bool BoundsDisabled()
+    {
+      return disable_bounds;
+    }
+    public void DisableBounds(bool b)
+    {
+      disable_bounds = b;
     }
   }
 }

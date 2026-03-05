@@ -17,12 +17,14 @@ public class SEPatientConfiguration
   protected String                        patientFile;
   protected List<SECondition>             conditions;
   protected String                        dataRootDir="./";
+  protected boolean                       disableBounds;
   
   public SEPatientConfiguration()
   {
     this.patient = null;
     this.patientFile = "";
     this.conditions = new ArrayList<>();
+    this.disableBounds = false;
   }
   
   public void clear() 
@@ -31,6 +33,7 @@ public class SEPatientConfiguration
       patient.clear();
     patientFile = "";
     conditions.clear();
+    disableBounds = false;
   }
   
   public static void load(PatientConfigurationData src, SEPatientConfiguration dst)
@@ -52,6 +55,7 @@ public class SEPatientConfiguration
     for(AnyConditionData cData : src.getConditions().getAnyConditionList())
       dst.conditions.add(SECondition.ANY2CDM(cData));
     dst.setDataRootDir(src.getDataRoot());
+    dst.DisableBounds(src.getDisableBounds());
   }
   
   public static PatientConfigurationData unload(SEPatientConfiguration src)
@@ -72,6 +76,7 @@ public class SEPatientConfiguration
         dst.getConditionsBuilder().addAnyCondition(SECondition.CDM2ANY(c));
     }
     dst.setDataRoot(src.dataRootDir);
+    dst.setDisableBounds(src.disableBounds);
   }
   
   public boolean isValid()
@@ -117,5 +122,14 @@ public class SEPatientConfiguration
   public List<SECondition> getConditions() 
   {
     return conditions;
+  }
+  
+  public boolean BoundsDisabled()
+  {
+    return disableBounds;
+  }
+  public void DisableBounds(boolean b)
+  {
+    disableBounds = b;
   }
 }

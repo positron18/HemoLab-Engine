@@ -406,7 +406,7 @@ namespace pulse
 
     if (patient_configuration.HasPatient())
     {
-      if (!Initialize(*patient_configuration.GetPatient()))
+      if (!Initialize(*patient_configuration.GetPatient(), patient_configuration.BoundsDisabled()))
       {
         m_EngineInitializationState = eEngineInitializationState::FailedPatientSetup;
         return false;
@@ -432,7 +432,7 @@ namespace pulse
         m_EngineInitializationState = eEngineInitializationState::FailedPatientSetup;
         return false;
       }
-      if (!Initialize(patient))
+      if (!Initialize(patient, patient_configuration.BoundsDisabled()))
       {
         m_EngineInitializationState = eEngineInitializationState::FailedPatientSetup;
         return false;
@@ -491,12 +491,21 @@ namespace pulse
     return true;
   }
 
-  bool Controller::Initialize(SEPatient const& patient)
+  bool Controller::Initialize(SEPatient const& patient, bool ignoreBoundsChecks)
   {
     m_ss << "[Provided Patient] " << patient;
     Info(m_ss);
     if (!SetupPatient(patient))
-      return false;
+    {
+      if (ignoreBoundsChecks)
+      {
+        m_Logger->Warning("Patient bounds exceeded. No guarantees of model validity.");
+      }
+      else
+      {
+        return false;
+      }
+    }
     std::string str;
     m_InitialPatient->SerializeToString(str, eSerializationFormat::JSON);
     Info("[Patient] \n" + str);
