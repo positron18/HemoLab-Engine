@@ -640,7 +640,7 @@ private:
         // Post-processing in MATLAB can downsample if needed
 
         drm.SetResultsFilename(m_csvFilename);
-        m_Pulse->GetDataRequestTracker().SetupDataRequests(drm);
+        m_Pulse->GetDataRequestTracker().SetupDataRequests(drm, m_Pulse->GetTimeStep(TimeUnit::s));
     }
 
     bool ExecuteHemorrhageProtocol()
