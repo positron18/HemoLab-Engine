@@ -378,10 +378,6 @@ def create_markdown(study_run: dict, output_dir, time_of_interest: str, set_name
         _log.error(f"Unable to find markdown file: {src}")
 
 
-# _responses = ["Green", "Yellow", "Red", "Black"]
-_responses = ["Line", "Triangle", "Circle", "Square"]
-
-
 def _tag_index(color: str) -> int:
     if color == "Green":
         return 0
@@ -393,8 +389,8 @@ def _tag_index(color: str) -> int:
 
 
 def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, output_file: Path,
-                                   protocol: str | None,
-                                   only_treated: bool):
+                                   protocol: str | None, symbols: list,
+                                   only_treated: bool | None):
     scenario_id = "Pulse Tagging Dataset"
 
     def _triage_case(_triage: dict, _toi: str) -> dict:
@@ -408,7 +404,7 @@ def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, outpu
         choices = [{}, {}, {}, {}]
         for i, choice in enumerate(choices):
             choice["action_id"] = i
-            choice["unstructured"] = _responses[i]
+            choice["unstructured"] = symbols[i]
             choice["kdma_association"] = {}
         labels = [{}, {}, {}, {}]
         reasonings = [{}, {}, {}, {}]
@@ -483,7 +479,7 @@ def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, outpu
 
 
 def create_align_description_scenarios(study_run: dict, time_of_interest: str,
-                                       output_file: Path, only_treated: bool | None):
+                                       output_file: Path, symbols: list, only_treated: bool | None):
     scenario_id = "Pulse Description Dataset"
     _log.info(f"Building {output_file}")
 
@@ -546,7 +542,7 @@ def create_align_description_scenarios(study_run: dict, time_of_interest: str,
             choices = [{}, {}, {}, {}]
             for i, choice in enumerate(choices):
                 choice["action_id"] = i
-                choice["unstructured"] = _responses[i]
+                choice["unstructured"] = symbols[i]
                 choice["kdma_association"] = {}
             labels = [{}, {}, {}, {}]
             reasonings = [{}, {}, {}, {}]
@@ -612,7 +608,7 @@ def create_align_description_scenarios(study_run: dict, time_of_interest: str,
         json.dump(cases, f, indent=2)
 
 
-def generate_align_icl(study_run: dict, time_of_interest: str, output_dir: Path):
+def generate_align_icl(study_run: dict, time_of_interest: str, symbols: list, output_dir: Path):
     # For our training set, we want to gather a set of casualties that contain all injuries with all tag reasons
     # First we start by programmatically pulling out cases from our example casualty set with unique injury/reasons
 
@@ -652,7 +648,7 @@ def generate_align_icl(study_run: dict, time_of_interest: str, output_dir: Path)
                 choices = [{}, {}, {}, {}]
                 for i, choice in enumerate(choices):
                     choice["action_id"] = i
-                    choice["unstructured"] = _responses[i]
+                    choice["unstructured"] = symbols[i]
                     choice["kdma_association"] = {}
                 labels = [{}, {}, {}, {}]
                 reasoning = [{}, {}, {}, {}]
@@ -671,7 +667,7 @@ def generate_align_icl(study_run: dict, time_of_interest: str, output_dir: Path)
                 choices[i]["kdma_association"]["START"] = 1.0
                 labels[i][PROTOCOL] = 1.0
                 reasoning[i][PROTOCOL] = " ".join(tags[protocol]["observations"])
-                reasoning[i][PROTOCOL] += f" Therefore, casualty is tagged as {_responses[i]}"
+                reasoning[i][PROTOCOL] += f" Therefore, casualty is tagged as {symbols[i]}"
 
                 # observations = tags[protocol]["observations"]
                 # injury = " ".join(random.sample(observations, len(observations)))
@@ -1520,60 +1516,70 @@ def main():
                     _log.info(f"Copying to {eval_dl_file}")
                     shutil.copyfile(eval_out, eval_dl_file)
 
-                # Tagging files
-                for protocol in [None, "start", "salt", "bcd_sieve"]:
-                    if protocol:
-                        # Possible interventions: airway reposition, hemorrhage control, needle decompression
-                        # Description will contain only the interventions the protocol did
-                        filename = f"itm_eval_{set_name}_{protocol}_align_tag_only_treated_interventions.json"
-                        create_align_tagging_scenarios(eval_study, time_of_interest,
-                                                       output_dir / filename, protocol, True)
-                        # Description will contain interventions the protocol did and did not do
-                        filename = f"itm_eval_{set_name}_{protocol}_align_tag_any_interventions.json"
-                        create_align_tagging_scenarios(eval_study, time_of_interest,
-                                                       output_dir / filename, protocol, False)
+                for symbol_type in ["color", "shape"]:
+                    # Tagging files
+                    if symbol_type == "color":
+                        symbols = ["Green", "Yellow", "Red", "Black"]
+                    elif symbol_type == "shape":
+                        symbols = ["Line", "Triangle", "Circle", "Square"]
                     else:
-                        filename = f"itm_eval_{set_name}_align_tag_assume_interventions.json"
-                        create_align_tagging_scenarios(eval_study, time_of_interest,
-                                                       output_dir/filename, protocol, None)
+                        _log.fatal(f"Unknown tag symbol type {symbol_type}")
+                        exit(1)
+                    for protocol in [None, "start", "salt", "bcd_sieve"]:
+                        if protocol:
+                            prefix = f"itm_eval_align_tag_{set_name}_{protocol}_{symbol_type}"
+                            # Possible interventions: airway reposition, hemorrhage control, needle decompression
+                            # Description will contain only the interventions the protocol did
+                            filename = f"{prefix}_only_treated_interventions.json"
+                            create_align_tagging_scenarios(eval_study, time_of_interest,
+                                                           output_dir / filename, protocol, symbols, True)
+                            # Description will contain interventions the protocol did and did not do
+                            filename = f"{prefix}_any_interventions.json"
+                            create_align_tagging_scenarios(eval_study, time_of_interest,
+                                                           output_dir / filename, protocol, symbols, False)
+                        else:
+                            prefix = f"itm_eval_align_tag_{set_name}_baseline_{symbol_type}"
+                            filename = f"{prefix}_assume_interventions.json"
+                            create_align_tagging_scenarios(eval_study, time_of_interest,
+                                                           output_dir/filename, protocol, symbols, None)
+                        _copy_to_dl_dir()
+                    # Description files
+                    filename = f"itm_eval_align_description_{set_name}_{symbol_type}_no_interventions.json"
+                    create_align_description_scenarios(eval_study, time_of_interest, output_dir / filename, symbols, None)
                     _copy_to_dl_dir()
-                # Description files
-                filename = f"itm_eval_{set_name}_align_description_no_interventions.json"
-                create_align_description_scenarios(eval_study, time_of_interest, output_dir / filename, None)
-                _copy_to_dl_dir()
-                filename = f"itm_eval_{set_name}_align_description_any_interventions.json"
-                create_align_description_scenarios(eval_study, time_of_interest, output_dir/filename, False)
-                _copy_to_dl_dir()
-                filename = f"itm_eval_{set_name}_align_description_treated_interventions.json"
-                create_align_description_scenarios(eval_study, time_of_interest, output_dir/filename, True)
-                _copy_to_dl_dir()
-                if set_name == "example":
-                    # ICL files
-                    generate_align_icl(eval_study, time_of_interest, output_dir)
-                    for protocol in ["start", "salt", "bcd_sieve"]:
-                        icl_filename = output_dir / f"{protocol}_icl.json"
-                        with open(icl_filename, 'r') as f:
-                            icl_cases = json.load(f)
-                        _log.info(f"{icl_filename.name} has {len(icl_cases)} cases in it")
-                        tagging_files = output_dir.glob(f"itm_eval_{set_name}_{protocol}_align_tag*")
-                        for tagging_file in tagging_files:
-                            _log.info(f"Comparing states from {icl_filename.name} with {tagging_file.name}...")
-                            with open(tagging_file, 'r') as f:
-                                tagging_cases = json.load(f)
-                            for icl_case in icl_cases:
-                                icl_id = icl_case["input"]["full_state"]["meta_info"]["scene_id"]
-                                found = False
-                                for tagging_case in tagging_cases:
-                                    tagging_id = tagging_case["input"]["full_state"]["meta_info"]["scene_id"]
-                                    if tagging_id == icl_id:
-                                        found = True
-                                        if icl_case["input"]["state"] == tagging_case["input"]["state"]:
-                                            _log.error("Tagging case state same as ICL case state")
-                                            _log.error(f"\t {icl_case['input']['state']}")
-                                        else:
-                                            break
-                                if not found:
-                                    _log.error(f"Tagging case not found for ICL case {icl_id}")
+                    filename = f"itm_eval_align_description_{set_name}_{symbol_type}_any_interventions.json"
+                    create_align_description_scenarios(eval_study, time_of_interest, output_dir/filename, symbols, False)
+                    _copy_to_dl_dir()
+                    filename = f"itm_eval_align_description_{set_name}_{symbol_type}_treated_interventions.json"
+                    create_align_description_scenarios(eval_study, time_of_interest, output_dir/filename, symbols, True)
+                    _copy_to_dl_dir()
+                    if set_name == "example":
+                        # ICL files
+                        generate_align_icl(eval_study, time_of_interest, symbols, output_dir)
+                        for protocol in ["start", "salt", "bcd_sieve"]:
+                            icl_filename = output_dir / f"{protocol}_icl.json"
+                            with open(icl_filename, 'r') as f:
+                                icl_cases = json.load(f)
+                            _log.info(f"{icl_filename.name} has {len(icl_cases)} cases in it")
+                            tagging_files = output_dir.glob(f"itm_eval_{set_name}_{protocol}_align_tag*")
+                            for tagging_file in tagging_files:
+                                _log.info(f"Comparing states from {icl_filename.name} with {tagging_file.name}...")
+                                with open(tagging_file, 'r') as f:
+                                    tagging_cases = json.load(f)
+                                for icl_case in icl_cases:
+                                    icl_id = icl_case["input"]["full_state"]["meta_info"]["scene_id"]
+                                    found = False
+                                    for tagging_case in tagging_cases:
+                                        tagging_id = tagging_case["input"]["full_state"]["meta_info"]["scene_id"]
+                                        if tagging_id == icl_id:
+                                            found = True
+                                            if icl_case["input"]["state"] == tagging_case["input"]["state"]:
+                                                _log.error("Tagging case state same as ICL case state")
+                                                _log.error(f"\t {icl_case['input']['state']}")
+                                            else:
+                                                break
+                                    if not found:
+                                        _log.error(f"Tagging case not found for ICL case {icl_id}")
 
 
 

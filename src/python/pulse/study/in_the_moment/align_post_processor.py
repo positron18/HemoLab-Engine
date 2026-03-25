@@ -201,7 +201,7 @@ def grade(results_root: Path):
         with file.open("r") as f:
             cases = json.load(f)
 
-        title = file.parent.parts[-1]
+        title = file.parent.parts[-2]
         if "bcd" in title:
             protocol = "BCD_SIEVE"
         elif "salt" in title:
@@ -300,7 +300,7 @@ def main():
     src_root = Path("C:/Programming/builds/pulse-engine-goldevac/install/bin/test_results/itm/triage_study/post_processing/army")
     #replace_labels(src_root, results_root)
 
-    grade_root = Path("C:/Programming/ITM/shared/tagging/example/outputs/tags/procedural_text/auto_therefore/fewshot/start")
+    grade_root = Path("C:/Programming/ITM/shared/tagging/example/outputs/tags/procedural_text/em_icl2/fewshot/start/shape")
     grade(grade_root)
 
     procedural_root = Path("C:/Programming/ITM/shared/tagging/inputs/20260202_example/to_tag_procedural_text")
