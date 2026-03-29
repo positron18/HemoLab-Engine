@@ -15,7 +15,7 @@ int main()
   //HowToSandbox();
 
   //HowToEngineUse();
-  HowToCreateAPatient();
+  //HowToCreateAPatient();
   //HowToSerialize();
   //HowToPulseEnginePool();
 
@@ -33,6 +33,7 @@ int main()
   //HowToCOPD();
   //HowToCOVID19Ventilated();
   //HowToCPR();
+  HowToDeathCheck();
   //HowToDehydration();
   //HowToECMO();
   //HowToEnvironmentChange();
