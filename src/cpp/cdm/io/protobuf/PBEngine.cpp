@@ -438,6 +438,7 @@ void PBEngine::Serialize(const CDM_BIND::PatientConfigurationData& src, SEPatien
     PBEngine::Load(src.conditions(), dst.GetConditions(), subMgr);
 
   dst.SetDataRoot(src.dataroot());
+  dst.DisableBounds(src.disablebounds());
 }
 CDM_BIND::PatientConfigurationData* PBEngine::Unload(const SEPatientConfiguration& src)
 {
@@ -456,6 +457,7 @@ void PBEngine::Serialize(const SEPatientConfiguration& src, CDM_BIND::PatientCon
     dst.set_allocated_conditions(PBEngine::Unload(*src.GetConditions()));
 
   dst.set_dataroot(src.GetDataRoot());
+  dst.set_disablebounds(src.BoundsDisabled());
 }
 
 bool PBEngine::SerializeToString(const SEPatientConfiguration& src, std::string& output, eSerializationFormat m)

@@ -25,8 +25,10 @@ public:
   virtual ~PulseConfiguration();
 
   virtual void Clear();
-  void Merge(const PulseConfiguration&, SESubstanceManager& subMgr);
+  void Merge(const PulseConfiguration&, SESubstanceManager& subMgr, bool logDifferences=false);
   virtual void Initialize(const std::string& dataDir = "", SESubstanceManager* subMgr = nullptr);
+
+  static void LogDifferences(const PulseConfiguration& orig_cfg, const PulseConfiguration& new_cfg);
 
   bool SerializeToString(std::string& output, eSerializationFormat m) const;
   bool SerializeToFile(const std::string& filename) const;

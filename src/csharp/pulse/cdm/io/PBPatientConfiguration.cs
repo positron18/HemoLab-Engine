@@ -8,7 +8,7 @@ namespace Pulse.CDM
 {
   public class PBPatientConfiguration
   {
-    #region SEAction
+    #region SEPatientConfiguration
     public static void Load(pulse.cdm.bind.PatientConfigurationData src, SEPatientConfiguration dst)
     {
       Serialize(src, dst);
@@ -22,6 +22,7 @@ namespace Pulse.CDM
       if (src.Conditions != null)
         Serialize(src.Conditions, dst.GetConditions());
       dst.SetDataRootDir(src.DataRoot);
+      dst.DisableBounds(src.DisableBounds);
     }
     public static bool SerializeFromString(string src, SEPatientConfiguration dst)
     {
@@ -52,6 +53,7 @@ namespace Pulse.CDM
       if (src.HasConditions())
         dst.Conditions = PBPatientConfiguration.Unload(src.GetConditions());
       dst.DataRoot = src.GetDataRootDir();
+      dst.DisableBounds = src.BoundsDisabled();
     }
     public static string SerializeToString(SEPatientConfiguration src)
     {

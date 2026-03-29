@@ -16,6 +16,7 @@ add_executable_ex(HowToDriver
   HowTo-COVID19Ventilated.cpp
   HowTo-CPR.cpp
   HowTo-CreateAPatient.cpp
+  HowTo-DeathCheck.cpp
   HowTo-Dehydration.cpp
   HowTo-ECMO.cpp
   HowTo-EngineUse.cpp
