@@ -433,6 +433,7 @@ def create_patient_state(patient, data_requests, idx):
     # Create patient configuration
     patient_config = SEPatientConfiguration()
     patient_config.set_data_root_dir("./")
+    patient_config.disable_bounds(True) # Allow out of bounds patients
 
     p = patient_config.get_patient()
     p.set_name(f"SchmidtEtAl_Patient{patient_id}")
