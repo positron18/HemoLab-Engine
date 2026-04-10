@@ -95,8 +95,8 @@ void HowToExtracorporealMembraneOxygenationDevice()
   drMgr.CreateExtracorporealMembraneOxygenationDeviceDataRequest("TransmembranePressureGradient", PressureUnit::mmHg);
 
   // ECMO Compartment Data
-  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "InFlow");
-  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "OutFlow");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Inflow");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Outflow");
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Volume", VolumeUnit::mL);
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "PH");
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Albumin", "Concentration", MassPerVolumeUnit::g_Per_mL);
@@ -114,8 +114,8 @@ void HowToExtracorporealMembraneOxygenationDevice()
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe, "Oxygen", "PartialPressure", PressureUnit::mmHg);
 
-  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "InFlow");
-  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "OutFlow");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Inflow");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Outflow");
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Volume", VolumeUnit::mL);
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "PH");
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Albumin", "Concentration", MassPerVolumeUnit::g_Per_mL);
@@ -133,8 +133,8 @@ void HowToExtracorporealMembraneOxygenationDevice()
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe, "Oxygen", "PartialPressure", PressureUnit::mmHg);
 
-  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "InFlow");
-  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "OutFlow");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "Inflow");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "Outflow");
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "Volume", VolumeUnit::mL);
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "Sodium", "Concentration", MassPerVolumeUnit::g_Per_mL);
   drMgr.CreateLiquidCompartmentDataRequest(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid, "Oxygen", "Concentration", MassPerVolumeUnit::g_Per_L);
