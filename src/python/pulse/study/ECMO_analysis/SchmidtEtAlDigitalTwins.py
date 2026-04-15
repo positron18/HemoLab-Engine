@@ -234,6 +234,12 @@ def setup_data_requests():
         SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("InletOxygenSaturation"),
         SEDataRequest.create_extracorporeal_membrane_oxygenation_device_request("OutletOxygenSaturation"),
 
+        # ===== Oxygenator Gas Exhaust (gas circuit outflow) =====
+        SEDataRequest.create_gas_compartment_substance_request(
+            "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "CarbonDioxide", "VolumeFraction"),
+        SEDataRequest.create_gas_compartment_substance_request(
+            "ExtracorporealMembraneOxygenationDeviceOxygenatorGas", "CarbonDioxide", "PartialPressure", unit=PressureUnit.mmHg),
+
         # ===== Pulmonary pressures =====
         SEDataRequest.create_physiology_request("PulmonarySystolicArterialPressure", unit=PressureUnit.mmHg),
         SEDataRequest.create_physiology_request("PulmonaryDiastolicArterialPressure", unit=PressureUnit.mmHg),
@@ -297,40 +303,42 @@ def setup_data_requests():
         'ECMO_SweepFlow': 11,
         'ECMO_InletSO2': 12,
         'ECMO_OutletSO2': 13,
-        'SPAP': 14,       # Systolic Pulmonary Artery Pressure
-        'DPAP': 15,       # Diastolic Pulmonary Artery Pressure
-        'MPAP': 16,       # Mean Pulmonary Artery Pressure
-        'HR': 17,
-        'SpO2': 18,
-        'MAP': 19,
-        'CO': 20,
-        'CI': 21,         # Cardiac Index
-        'BSA': 22,        # Body Surface Area (m2)
-        'CaO2': 23,       # Arterial Oxygen Content (mL O2/dL)
-        'CvO2': 24,       # Mixed Venous Oxygen Content (mL O2/dL)
-        'DO2': 25,        # Oxygen Delivery (mL/min)
-        'Hct': 26,        # Hematocrit
-        'pH': 27,         # Blood pH
-        'Hb': 28,         # Hemoglobin (g/dL)
-        'Lactate': 29,    # Lactate (mmol/L)
-        'VT': 30,         # Tidal Volume (mL) - physiology
-        'RR': 31,         # Respiration Rate (/min) - physiology
-        'PFRatio': 32,    # Horowitz Index / P/F Ratio (mmHg)
-        'ETCO2': 33,      # End-Tidal CO2 (mmHg) - physiology
-        'MinuteVent': 34, # Minute Ventilation (L/min) - physiology
-        'RespCompliance': 35,  # Respiratory Compliance (mL/cmH2O)
-        'ShuntFraction': 36,  # Physiologic Shunt Fraction (Qs/Qt)
+        'ECMO_ExhaustCO2Frac': 14,  # Oxygenator gas exhaust CO2 volume fraction (unitless)
+        'ECMO_ExhaustCO2': 15,      # Oxygenator gas exhaust CO2 partial pressure (mmHg)
+        'SPAP': 16,       # Systolic Pulmonary Artery Pressure
+        'DPAP': 17,       # Diastolic Pulmonary Artery Pressure
+        'MPAP': 18,       # Mean Pulmonary Artery Pressure
+        'HR': 19,
+        'SpO2': 20,
+        'MAP': 21,
+        'CO': 22,
+        'CI': 23,         # Cardiac Index
+        'BSA': 24,        # Body Surface Area (m2)
+        'CaO2': 25,       # Arterial Oxygen Content (mL O2/dL)
+        'CvO2': 26,       # Mixed Venous Oxygen Content (mL O2/dL)
+        'DO2': 27,        # Oxygen Delivery (mL/min)
+        'Hct': 28,        # Hematocrit
+        'pH': 29,         # Blood pH
+        'Hb': 30,         # Hemoglobin (g/dL)
+        'Lactate': 31,    # Lactate (mmol/L)
+        'VT': 32,         # Tidal Volume (mL) - physiology
+        'RR': 33,         # Respiration Rate (/min) - physiology
+        'PFRatio': 34,    # Horowitz Index / P/F Ratio (mmHg)
+        'ETCO2': 35,      # End-Tidal CO2 (mmHg) - physiology
+        'MinuteVent': 36, # Minute Ventilation (L/min) - physiology
+        'RespCompliance': 37,  # Respiratory Compliance (mL/cmH2O)
+        'ShuntFraction': 38,  # Physiologic Shunt Fraction (Qs/Qt)
         # Mechanical Ventilator outputs
-        'MV_VT': 37,      # Ventilator Tidal Volume (mL)
-        'MV_RR': 38,      # Ventilator Respiration Rate (/min)
-        'MV_PEEP': 39,    # Ventilator Extrinsic PEEP (cmH2O)
-        'MV_TotalPEEP': 40,  # Ventilator Total PEEP (cmH2O)
-        'MV_PIP': 41,     # Ventilator Peak Inspiratory Pressure (cmH2O)
-        'MV_Pplat': 42,   # Ventilator Plateau Pressure (cmH2O)
-        'MV_MeanPaw': 43, # Ventilator Mean Airway Pressure (cmH2O)
-        'MV_IE': 44,      # Ventilator I:E Ratio
-        'MV_MinuteVent': 45,  # Ventilator Minute Ventilation (L/min)
-        'MV_ETCO2': 46,   # Ventilator End-Tidal CO2 (mmHg)
+        'MV_VT': 39,      # Ventilator Tidal Volume (mL)
+        'MV_RR': 40,      # Ventilator Respiration Rate (/min)
+        'MV_PEEP': 41,    # Ventilator Extrinsic PEEP (cmH2O)
+        'MV_TotalPEEP': 42,  # Ventilator Total PEEP (cmH2O)
+        'MV_PIP': 43,     # Ventilator Peak Inspiratory Pressure (cmH2O)
+        'MV_Pplat': 44,   # Ventilator Plateau Pressure (cmH2O)
+        'MV_MeanPaw': 45, # Ventilator Mean Airway Pressure (cmH2O)
+        'MV_IE': 46,      # Ventilator I:E Ratio
+        'MV_MinuteVent': 47,  # Ventilator Minute Ventilation (L/min)
+        'MV_ETCO2': 48,   # Ventilator End-Tidal CO2 (mmHg)
     }
 
     return data_requests, data_request_indexes
@@ -969,6 +977,8 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
         'PaO2': [],
         'PaCO2': [],
         'SPAP': [],
+        'ExhaustCO2': [],       # Oxygenator gas outlet CO2 partial pressure (mmHg)
+        'ExhaustCO2Frac': [],   # Oxygenator gas outlet CO2 volume fraction (unitless)
     }
 
     # Run through sweep gas levels (10, 8, 6, 4, 2 L/min)
@@ -995,9 +1005,13 @@ def run_sweep_gas_protocol(patient, state_file, data_requests, idx):
         results['PaO2'].append(data[idx['Art_PO2']])
         results['PaCO2'].append(data[idx['Art_PCO2']])
         results['SPAP'].append(data[idx['SPAP']])
+        results['ExhaustCO2'].append(data[idx['ECMO_ExhaustCO2']])
+        results['ExhaustCO2Frac'].append(data[idx['ECMO_ExhaustCO2Frac']])
 
         print(f"    PaO2={data[idx['Art_PO2']]:.1f} mmHg, PaCO2={data[idx['Art_PCO2']]:.1f} mmHg, "
               f"SPAP={data[idx['SPAP']]:.1f} mmHg")
+        print(f"    Oxygenator exhaust CO2: {data[idx['ECMO_ExhaustCO2']]:.2f} mmHg "
+              f"({data[idx['ECMO_ExhaustCO2Frac']]*100:.2f}% vol frac)")
 
     pulse.clear()
     return results
@@ -1992,7 +2006,8 @@ def save_sweep_gas_results(results):
     csv_path = os.path.join(RESULTS_DIR, "SchmidtEtAl_SweepGasFlowResults.csv")
     print(f"  Saving sweep gas results to: {csv_path}")
 
-    header = ['Patient', 'Sweep Gas Flow (L/min)', 'PaO2 (mmHg)', 'PaCO2 (mmHg)', 'SPAP (mmHg)']
+    header = ['Patient', 'Sweep Gas Flow (L/min)', 'PaO2 (mmHg)', 'PaCO2 (mmHg)', 'SPAP (mmHg)',
+              'Oxygenator Exhaust CO2 (mmHg)', 'Oxygenator Exhaust CO2 Volume Fraction']
 
     rows = []
     for result in results:
@@ -2002,7 +2017,9 @@ def save_sweep_gas_results(results):
                 patient_id, sweep,
                 result['PaO2'][i],
                 result['PaCO2'][i],
-                result['SPAP'][i]
+                result['SPAP'][i],
+                result['ExhaustCO2'][i],
+                result['ExhaustCO2Frac'][i],
             ])
 
     with open(csv_path, 'w', newline='') as f:
@@ -2085,6 +2102,7 @@ def step_3_compare_results():
     # Compare sweep gas results
     if has_sweep_gas:
         compare_sweep_gas_results(sweep_gas_csv)
+        plot_sweep_gas_exhaust_co2(sweep_gas_csv)
 
     # Compare FiO2 results
     if has_fio2:
@@ -2322,6 +2340,97 @@ def compare_sweep_gas_results(sim_csv_path):
                 sim_median = np.median(sim_data)
                 diff = sim_median - pub_median[0]
                 print(f"    {sweep:.0f} L/min: Pub={pub_median[0]:.1f}, Sim={sim_median:.1f}, Diff={diff:+.1f}")
+
+
+def plot_sweep_gas_exhaust_co2(sim_csv_path):
+    """
+    Plot CO2 concentration in the oxygenator gas circuit exhaust across the
+    Sweep Gas Reduction Trial. As sweep gas flow decreases, CO2 clearance
+    drops and the exhaust CO2 concentration rises.
+
+    Two panels (shared x-axis, sweep gas flow L/min decreasing left-to-right):
+      - Top: Exhaust CO2 partial pressure (mmHg)
+      - Bottom: Exhaust CO2 volume fraction (%)
+
+    Light colored lines show individual patients; bold red line + IQR band
+    shows the cohort median.
+    """
+    print("\n=== Plotting Oxygenator Gas Exhaust CO2 (Sweep Gas Trial) ===")
+
+    sim_df = pd.read_csv(sim_csv_path)
+
+    if 'Oxygenator Exhaust CO2 (mmHg)' not in sim_df.columns:
+        print("  WARNING: Oxygenator exhaust CO2 columns not found in results. "
+              "Re-run Step 2 to regenerate sweep gas results with this data.")
+        return
+
+    fig, axes = plt.subplots(2, 1, figsize=(7, 9), sharex=True)
+    fig.suptitle('Oxygenator Gas Exhaust CO2 vs Sweep Gas Flow',
+                 fontsize=14, fontweight='bold')
+
+    series = [
+        {
+            'ax': axes[0],
+            'column': 'Oxygenator Exhaust CO2 (mmHg)',
+            'ylabel': 'Exhaust CO2 Partial Pressure (mmHg)',
+            'scale': 1.0,
+        },
+        {
+            'ax': axes[1],
+            'column': 'Oxygenator Exhaust CO2 Volume Fraction',
+            'ylabel': 'Exhaust CO2 Volume Fraction (%)',
+            'scale': 100.0,  # fraction -> percent
+        },
+    ]
+
+    for entry in series:
+        ax = entry['ax']
+
+        # Cohort median + IQR band
+        sim_positions = []
+        sim_medians = []
+        sim_q1 = []
+        sim_q3 = []
+        for sweep in SWEEP_GAS_LEVELS:
+            sweep_data = sim_df[sim_df['Sweep Gas Flow (L/min)'] == sweep]
+            if len(sweep_data) > 0:
+                values = sweep_data[entry['column']].values * entry['scale']
+                sim_positions.append(sweep)
+                sim_medians.append(np.median(values))
+                sim_q1.append(np.percentile(values, 25))
+                sim_q3.append(np.percentile(values, 75))
+
+        if sim_positions:
+            ax.fill_between(sim_positions, sim_q1, sim_q3, alpha=0.2, color='red',
+                            label='IQR')
+            ax.plot(sim_positions, sim_medians, 'r-o', markersize=7,
+                    linewidth=2.0, label='Median')
+
+        ax.set_xlim(12, 0)
+        ax.set_xticks(SWEEP_GAS_LEVELS)
+        ax.set_xticklabels([f'{int(v)}' for v in SWEEP_GAS_LEVELS])
+        ax.set_ylabel(entry['ylabel'], fontsize=12)
+        ax.grid(True, alpha=0.3)
+        ax.legend(loc='best', fontsize=10)
+
+    axes[-1].set_xlabel('Sweep Gas Flow (L/min)', fontsize=12)
+
+    plt.tight_layout()
+    output_path = os.path.join(RESULTS_DIR, "SweepGasFlow_OxygenatorExhaustCO2.png")
+    plt.savefig(output_path, dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    print(f"  Saved exhaust CO2 plot: {output_path}")
+
+    # Print cohort summary
+    print("\n  Cohort exhaust CO2 by sweep gas level:")
+    for sweep in SWEEP_GAS_LEVELS:
+        sweep_data = sim_df[sim_df['Sweep Gas Flow (L/min)'] == sweep]
+        if len(sweep_data) > 0:
+            pp = sweep_data['Oxygenator Exhaust CO2 (mmHg)'].values
+            vf = sweep_data['Oxygenator Exhaust CO2 Volume Fraction'].values * 100.0
+            print(f"    {sweep:.0f} L/min: "
+                  f"PP median={np.median(pp):.1f} mmHg (IQR {np.percentile(pp,25):.1f}-{np.percentile(pp,75):.1f}), "
+                  f"VolFrac median={np.median(vf):.2f}% (IQR {np.percentile(vf,25):.2f}-{np.percentile(vf,75):.2f})")
 
 
 def compare_fio2_results(sim_csv_path):
