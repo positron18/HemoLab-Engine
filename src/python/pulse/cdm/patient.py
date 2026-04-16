@@ -44,7 +44,7 @@ class SEPatientConfiguration():
             self._patient = SEPatient()
         return self._patient
     def set_patient(self, patient):
-        if not isinstance(SEPatient, patient):
+        if not isinstance(patient, SEPatient):
             raise Exception("Provided argument must be a SEPatient")
         self._patient = patient
 
