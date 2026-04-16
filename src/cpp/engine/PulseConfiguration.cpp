@@ -632,39 +632,39 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
 }
 
 #define SCALAR_DIFF(name) \
-  if (new_cfg.##name != nullptr) \
+  if (new_cfg.name != nullptr) \
   { \
-    if (!new_cfg.##name->Equals(*orig_cfg.##name)) \
+    if (!new_cfg.name->Equals(*orig_cfg.name)) \
     { \
       anyDiff = true; \
-      orig_cfg.Info("Difference in " + std::string(#name) + " : " + new_cfg.##name->ToString()); \
+      orig_cfg.Info("Difference in " + std::string(#name) + " : " + new_cfg.name->ToString()); \
     } \
   } \
 
 #define SWITCH_DIFF(name) \
-  if ( (new_cfg.##name == eSwitch::On && orig_cfg.##name != eSwitch::On) || \
-       (new_cfg.##name != eSwitch::On && orig_cfg.##name == eSwitch::On)) \
+  if ( (new_cfg.name == eSwitch::On && orig_cfg.name != eSwitch::On) || \
+       (new_cfg.name != eSwitch::On && orig_cfg.name == eSwitch::On)) \
   { \
     anyDiff = true; \
-    orig_cfg.Info("Difference in " + std::string(#name) + " : " + eSwitch_Name(new_cfg.##name)); \
+    orig_cfg.Info("Difference in " + std::string(#name) + " : " + eSwitch_Name(new_cfg.name)); \
   } \
 
 #define STRING_DIFF(name) \
-  if (new_cfg.##name != orig_cfg.##name) \
+  if (new_cfg.name != orig_cfg.name) \
   { \
     anyDiff = true; \
-    orig_cfg.Info("Difference in " + std::string(#name) + " : " + new_cfg.##name); \
+    orig_cfg.Info("Difference in " + std::string(#name) + " : " + new_cfg.name); \
   } \
 
 #define PTR_DIFF(name) \
-  if (new_cfg.##name != nullptr) \
+  if (new_cfg.name != nullptr) \
   { \
     anyDiff = true; \
     orig_cfg.Info("A " + std::string(#name) + " object was provided"); \
   } \
 
 #define MAP_DIFF(name) \
-  if (new_cfg.##name.size() > 0) \
+  if (new_cfg.name.size() > 0) \
   { \
     anyDiff = true; \
     orig_cfg.Info("A " + std::string(#name) + " were provided"); \
