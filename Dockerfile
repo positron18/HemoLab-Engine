@@ -1,4 +1,4 @@
-ARG BASE=debian:bullseye
+ARG BASE=debian:bookworm
 FROM $BASE
 ARG BASE
 
@@ -6,13 +6,19 @@ RUN echo $BASE
 
 ENV TERM linux
 
-RUN if [ "$BASE" = "debian:bullseye" ]; then \
+
+RUN if [ "$BASE" = "debian:bookworm" ]; then \
   apt-get update && \
-  apt-get -y install git wget build-essential cmake java-common python3-pip && \
+  apt-get -y install ca-certificates wget gpg && \ 
+  apt-get -y install git wget build-essential java-common python3-pip python3-venv && \
   apt-get -y install clang-format clang-tidy clang-tools clang clangd libc++-dev libc++1 libc++abi-dev libc++abi1 libclang-dev && \
-  apt-get -y install libclang1 liblldb-dev libllvm-ocaml-dev libomp-dev libomp5 lld lldb llvm-dev llvm-runtime llvm python-clang &&\
-  wget https://d3pxv6yz143wms.cloudfront.net/8.232.09.1/java-1.8.0-amazon-corretto-jdk_8.232.09-1_amd64.deb && \
-  dpkg --install java-1.8.0-amazon-corretto-jdk_8.232.09-1_amd64.deb \
+  apt-get -y install libclang1 liblldb-dev libllvm-ocaml-dev libomp-dev libomp5 lld lldb llvm-dev llvm-runtime llvm python3-clang && \
+  wget -O - https://apt.corretto.aws/corretto.key | gpg --dearmor -o /usr/share/keyrings/corretto-keyring.gpg && \
+  echo "deb [signed-by=/usr/share/keyrings/corretto-keyring.gpg] https://apt.corretto.aws stable main" | tee /etc/apt/sources.list.d/corretto.list && \
+  apt-get update && \
+  apt-get -y install java-1.8.0-amazon-corretto-jdk && \
+  wget https://github.com/Kitware/CMake/releases/download/v4.3.1/cmake-4.3.1-linux-x86_64.sh && \
+  sh cmake-4.3.1-linux-x86_64.sh --prefix=/usr/local --exclude-subdir \
   ;fi
 RUN if [ "$BASE" = "fedora:32" ]; then \
   dnf check-update && \
@@ -21,6 +27,10 @@ RUN if [ "$BASE" = "fedora:32" ]; then \
   curl -L -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo && \
   yum install -y java-1.8.0-amazon-corretto-devel \
   ;fi
+  
+# Setup a virtual environment for python
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
  
 # Pull in local source and build
 COPY . /source
@@ -28,8 +38,7 @@ RUN export JAVA_HOME=/usr/lib/jvm/java-1.8.0-amazon-corretto && \
     mkdir build && \
     mkdir pulse && \
     cd /build  && \
-    cmake -DPulse_PYTHON_API=ON \
-          -DCMAKE_INSTALL_PREFIX=/pulse \
+    cmake -DCMAKE_INSTALL_PREFIX=/pulse \
           -DCMAKE_BUILD_TYPE:STRING=Release \
           -DCMAKE_C_COMPILER=clang \
           -DCMAKE_CXX_COMPILER=clang++ \
@@ -42,9 +51,6 @@ RUN export JAVA_HOME=/usr/lib/jvm/java-1.8.0-amazon-corretto && \
 
 
 ENV PYTHONPATH /pulse/bin:/pulse/python
-    
-RUN if [ "$BASE" = "debian:bullseye" ]; then \
- rm java-1.8.0-amazon-corretto-jdk_8.232.09-1_amd64.deb ;fi
 
 # Build-time metadata as defined at http://label-schema.org
 ARG BUILD_DATE
