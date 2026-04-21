@@ -457,7 +457,7 @@ namespace pulse { namespace human_adult_whole_body
       trk.Track("RightAlveoliParticulateDeposited_ug", time, rightAlveoliParticulate == nullptr ? 0 : rightAlveoliParticulate->GetMassDeposited(MassUnit::ug));
 
       if (i == 0)
-        trk.CreateFile(std::string("./test_results/unit_tests/Pulse/" + substance.GetName() + "DepositionFraction.csv").c_str(), file);
+        trk.CreateFile(std::string("./test_results/unit_tests/pulse/" + substance.GetName() + "DepositionFraction.csv").c_str(), file);
       trk.StreamTrackToFile(file);
 
       time += deltaT_s;
