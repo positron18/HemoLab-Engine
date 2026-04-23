@@ -943,22 +943,28 @@ namespace pulse
       typeString = "Starting ";
     else
     {
-      if (!(m_data.GetState() > EngineState::AtInitialStableState && m_data.GetConditions().HasDehydration()))
+      if (m_data.GetState() >= EngineState::AtInitialStableState)
       {
         m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
         m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());
         m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
         m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
+        m_data.GetCurrentPatient().GetBloodVolumeBaseline().Set(GetBloodVolume());
+        m_data.GetCurrentPatient().GetPulsePressureBaseline().Set(GetPulsePressure());
+
         // Keep these for moving between arrhythmia's, note InitialPatient is pre conditions
         m_StabilizedHeartRateBaseline_Per_min = m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min);
         m_HeartRateBaseline_Per_min->Set(m_StabilizedHeartRateBaseline_Per_min);
         m_StabilizedMeanArterialPressureBaseline_mmHg = m_data.GetCurrentPatient().GetMeanArterialPressureBaseline(PressureUnit::mmHg);
-        m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
       }
 
       if (m_data.GetState() == EngineState::AtInitialStableState)
       {// At Resting State, apply conditions if we have them
         typeString = "Initial Stabilization Homeostasis: ";
+        // This is used for shunting, and chronic condition can induce shunting, and we want to keep that shunting
+        // Shunting is based on the change in PulmonaryMeanArterialPressure
+        // So we do not want to reset this after conditions, that would zero out the delta and remove the shunting
+        m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
         if (m_data.GetConditions().HasChronicAnemia())
           ApplyAnemia(m_data.GetConditions().GetChronicAnemia().GetReductionFactor().GetValue());
         if (m_data.GetConditions().HasChronicRenalStenosis())

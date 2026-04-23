@@ -923,7 +923,8 @@ namespace pulse
       //Update healthy patient volumes
       //Tidal Volume is experimentally determined and is dependent on other patient settings
       //Inspiratory Reserve Volume is calcualted from Tidal Volume
-      m_data.GetCurrentPatient().GetTidalVolumeBaseline().SetValue(tidalVolumeBaseline_L, VolumeUnit::L);
+      m_data.GetCurrentPatient().GetTidalVolumeBaseline().Set(GetTidalVolume());
+      //m_data.GetCurrentPatient().GetRespirationRateBaseline().Set(GetRespirationRate());
       m_data.GetCurrentPatient().GetInspiratoryReserveVolume().SetValue(inspiratoryReserveVolume_L, VolumeUnit::L);
     }
     else if (m_data.GetState() == EngineState::AtSecondaryStableState)

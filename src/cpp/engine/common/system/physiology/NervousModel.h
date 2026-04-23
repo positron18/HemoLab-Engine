@@ -46,28 +46,21 @@ namespace pulse
     void ComputeExposedModelParameters() override;
 
     void BaroreceptorFeedback();
-    void InitializeBaroreceptors();
     void CheckBrainStatus();
     void ChemoreceptorFeedback();
     void SetPupilEffects();
     void CerebralSpinalFluidUpdates();
-    void SetBaselines();
+    void SetBaroreceptorBaselines();
+    void SetChemoreceptorBaselines();
 
 
     // Serializable member variables (Set in Initialize and in schema)
-    bool   m_BaroreceptorFeedbackStatus;
-    bool   m_BaroreceptorSaturationStatus;
     double m_ArterialOxygenBaseline_mmHg;
     double m_ArterialCarbonDioxideBaseline_mmHg;
-    double m_BaroreceptorActiveTime_s;
+    bool   m_BaroreceptorSaturationStatus;
     double m_BaroreceptorEffectivenessParameter;
-    double m_BaroreceptorSaturationTime_s;
-    double m_LastMeanArterialPressure_mmHg;
+    double m_TargetMeanArterialPressure_mmHg;
     double m_PreviousBloodVolume_mL;
-    // Arrhythmia Support
-    eHeartRhythm   m_PreviousHeartRhythm;
-    //double m_BaroreceptorPauseTimer;
-    //bool   m_BaroreceptorPauseTimerStatus;
 
     //SERIALIZE THESE AARON - should be system values
     double m_CSFAbsorptionRate_mLPermin;

@@ -764,11 +764,13 @@ namespace pulse
     if (!IsReady())
       return false;
 
+    CheckIntubation();
+    PreProcess();
+
+    // Put after preprocess to ensure probes are captured in the csv
     if (m_Tracking == eSwitch::On)// Create results file if we need to
       m_EngineTracker->OpenResultsFile(m_SimulationTime.GetValue(TimeUnit::s));
 
-    CheckIntubation();
-    PreProcess();
     Process();
     PostProcess();
 

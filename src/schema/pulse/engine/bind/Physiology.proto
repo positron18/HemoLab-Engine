@@ -120,14 +120,10 @@ message NervousData
   pulse.cdm.bind.NervousSystemData          Common                                               = 1;
   double                                    ArterialOxygenBaseline_mmHg                          = 2;
   double                                    ArterialCarbonDioxideBaseline_mmHg                   = 3;
-  bool                                      BaroreceptorFeedbackStatus                           = 4;
-  bool                                      BaroreceptorSaturationStatus                         = 5;
-  double                                    BaroreceptorActiveTime_s                             = 6;
-  double                                    BaroreceptorEffectivenessParameter                   = 7;
-  double                                    BaroreceptorSaturationTime_s                         = 8;
-  double                                    LastMeanArterialPressure_mmHg                        = 9;
-  double                                    PreviousBloodVolume_mL                               = 10;
-  pulse.cdm.bind.eHeartRhythm               PreviousHeartRhythm                                  = 11;
+  bool                                      BaroreceptorSaturationStatus                         = 4;
+  double                                    BaroreceptorEffectivenessParameter                   = 5;
+  double                                    TargetMeanArterialPressure_mmHg                      = 6;
+  double                                    PreviousBloodVolume_mL                               = 7;
 }
 
 message RenalData

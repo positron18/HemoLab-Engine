@@ -319,16 +319,12 @@ namespace pulse
   {
     ::PBPhysiology::Serialize(src.common(), dst);
     // We assume state have to be after all stabilization
-    dst.m_BaroreceptorFeedbackStatus = src.baroreceptorfeedbackstatus();
     dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
     dst.m_ArterialOxygenBaseline_mmHg = src.arterialoxygenbaseline_mmhg();
     dst.m_ArterialCarbonDioxideBaseline_mmHg = src.arterialcarbondioxidebaseline_mmhg();
-    dst.m_BaroreceptorActiveTime_s = src.baroreceptoractivetime_s();
     dst.m_BaroreceptorEffectivenessParameter = src.baroreceptoreffectivenessparameter();
-    dst.m_BaroreceptorSaturationTime_s = src.baroreceptorsaturationtime_s();
-    dst.m_LastMeanArterialPressure_mmHg = src.lastmeanarterialpressure_mmhg();
+    dst.m_TargetMeanArterialPressure_mmHg = src.targetmeanarterialpressure_mmhg();
     dst.m_PreviousBloodVolume_mL = src.previousbloodvolume_ml();
-    dst.m_PreviousHeartRhythm = (eHeartRhythm)src.previousheartrhythm();
   }
   PULSE_BIND::NervousData* PBPhysiology::Unload(const NervousModel& src)
   {
@@ -339,16 +335,12 @@ namespace pulse
   void PBPhysiology::Serialize(const NervousModel& src, PULSE_BIND::NervousData& dst)
   {
     ::PBPhysiology::Serialize(src, *dst.mutable_common());
-    dst.set_baroreceptorfeedbackstatus(src.m_BaroreceptorFeedbackStatus);
     dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
     dst.set_arterialoxygenbaseline_mmhg(src.m_ArterialOxygenBaseline_mmHg);
     dst.set_arterialcarbondioxidebaseline_mmhg(src.m_ArterialCarbonDioxideBaseline_mmHg);
-    dst.set_baroreceptoractivetime_s(src.m_BaroreceptorActiveTime_s);
     dst.set_baroreceptoreffectivenessparameter(src.m_BaroreceptorEffectivenessParameter);
-    dst.set_baroreceptorsaturationtime_s(src.m_BaroreceptorSaturationTime_s);
-    dst.set_lastmeanarterialpressure_mmhg(src.m_LastMeanArterialPressure_mmHg);
+    dst.set_targetmeanarterialpressure_mmhg(src.m_TargetMeanArterialPressure_mmHg);
     dst.set_previousbloodvolume_ml(src.m_PreviousBloodVolume_mL);
-    dst.set_previousheartrhythm((CDM_BIND::eHeartRhythm)src.m_PreviousHeartRhythm);
   }
 
   void PBPhysiology::Load(const PULSE_BIND::RenalData& src, RenalModel& dst)

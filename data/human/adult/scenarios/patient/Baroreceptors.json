@@ -3,7 +3,8 @@
   "Description": "Test the Baroreceptors.",
   "PatientConfiguration": { "PatientFile": "StandardMale.json" },
   "DataRequestFile": [
-    "StandardDataRequests.json"
+    "StandardDataRequests.json",
+    "NervousDataRequests.json"
   ],
   "AnyAction": [{
     "AdvanceTime": {
