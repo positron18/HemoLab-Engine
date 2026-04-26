@@ -142,8 +142,8 @@ namespace pulse
 
   void NervousModel::SetChemoreceptorBaselines()
   {
-    m_ArterialOxygenBaseline_mmHg = m_data.GetBloodChemistry().GetArterialOxygenPressure(PressureUnit::mmHg);
-    m_ArterialCarbonDioxideBaseline_mmHg = m_data.GetBloodChemistry().GetArterialCarbonDioxidePressure(PressureUnit::mmHg);
+    m_ArterialOxygenBaseline_mmHg = m_data.GetCardiovascular().GetMeanArterialOxygenPartialPressure(PressureUnit::mmHg);
+    m_ArterialCarbonDioxideBaseline_mmHg = m_data.GetCardiovascular().GetMeanArterialCarbonDioxidePartialPressure(PressureUnit::mmHg);
   }
 
   void NervousModel::SetBaroreceptorFeedback(eSwitch s)
@@ -473,8 +473,8 @@ namespace pulse
     if (m_ChemoreceptorFeedback != eSwitch::On)
       return;
 
-    double normalized_pO2 = m_data.GetBloodChemistry().GetArterialOxygenPressure(PressureUnit::mmHg) / m_ArterialOxygenBaseline_mmHg;
-    double normalized_pCO2 = m_data.GetBloodChemistry().GetArterialCarbonDioxidePressure(PressureUnit::mmHg) / m_ArterialCarbonDioxideBaseline_mmHg;
+    double normalized_pO2 = m_data.GetCardiovascular().GetMeanArterialOxygenPartialPressure(PressureUnit::mmHg) / m_ArterialOxygenBaseline_mmHg;
+    double normalized_pCO2 = m_data.GetCardiovascular().GetMeanArterialCarbonDioxidePartialPressure(PressureUnit::mmHg) / m_ArterialCarbonDioxideBaseline_mmHg;
 
     // The chemoreceptor heart rate modification function shape parameters.
     // See NervousMethodology documentation for details.

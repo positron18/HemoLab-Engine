@@ -36,6 +36,8 @@ SECardiovascularSystem::SECardiovascularSystem(Logger* logger) : SESystem(logger
   m_MeanArterialPressure = nullptr;
   m_MeanArterialCarbonDioxidePartialPressure = nullptr;
   m_MeanArterialCarbonDioxidePartialPressureDelta = nullptr;
+  m_MeanArterialOxygenPartialPressure = nullptr;
+  m_MeanArterialOxygenPartialPressureDelta = nullptr;
   m_MeanCentralVenousPressure = nullptr;
   m_MeanSkinFlow = nullptr;
   m_PeripheralPerfusionIndex = nullptr;
@@ -84,6 +86,8 @@ SECardiovascularSystem::~SECardiovascularSystem()
   SAFE_DELETE(m_MeanArterialPressure);
   SAFE_DELETE(m_MeanArterialCarbonDioxidePartialPressure);
   SAFE_DELETE(m_MeanArterialCarbonDioxidePartialPressureDelta);
+  SAFE_DELETE(m_MeanArterialOxygenPartialPressure);
+  SAFE_DELETE(m_MeanArterialOxygenPartialPressureDelta);
   SAFE_DELETE(m_MeanCentralVenousPressure);
   SAFE_DELETE(m_MeanSkinFlow);
   SAFE_DELETE(m_PeripheralPerfusionIndex);
@@ -130,6 +134,8 @@ void SECardiovascularSystem::Clear()
   INVALIDATE_PROPERTY(m_MeanArterialPressure);
   INVALIDATE_PROPERTY(m_MeanArterialCarbonDioxidePartialPressure);
   INVALIDATE_PROPERTY(m_MeanArterialCarbonDioxidePartialPressureDelta);
+  INVALIDATE_PROPERTY(m_MeanArterialOxygenPartialPressure);
+  INVALIDATE_PROPERTY(m_MeanArterialOxygenPartialPressureDelta);
   INVALIDATE_PROPERTY(m_MeanCentralVenousPressure);
   INVALIDATE_PROPERTY(m_MeanSkinFlow);
   INVALIDATE_PROPERTY(m_PeripheralPerfusionIndex);
@@ -196,6 +202,10 @@ const SEScalar* SECardiovascularSystem::GetScalar(const std::string& name)
     return &GetMeanArterialCarbonDioxidePartialPressure();
   if (name.compare("MeanArterialCarbonDioxidePartialPressureDelta") == 0)
     return &GetMeanArterialCarbonDioxidePartialPressureDelta();
+  if (name.compare("MeanArterialOxygenPartialPressure") == 0)
+    return &GetMeanArterialOxygenPartialPressure();
+  if (name.compare("MeanArterialOxygenPartialPressureDelta") == 0)
+    return &GetMeanArterialOxygenPartialPressureDelta();
   if (name.compare("MeanCentralVenousPressure") == 0)
     return &GetMeanCentralVenousPressure();
   if (name.compare("MeanSkinFlow") == 0)
@@ -558,6 +568,40 @@ double SECardiovascularSystem::GetMeanArterialCarbonDioxidePartialPressureDelta(
   if (m_MeanArterialCarbonDioxidePartialPressureDelta == nullptr)
     return SEScalar::dNaN();
   return m_MeanArterialCarbonDioxidePartialPressureDelta->GetValue(unit);
+}
+
+bool SECardiovascularSystem::HasMeanArterialOxygenPartialPressure() const
+{
+  return m_MeanArterialOxygenPartialPressure == nullptr ? false : m_MeanArterialOxygenPartialPressure->IsValid();
+}
+SEScalarPressure& SECardiovascularSystem::GetMeanArterialOxygenPartialPressure()
+{
+  if (m_MeanArterialOxygenPartialPressure == nullptr)
+    m_MeanArterialOxygenPartialPressure = new SEScalarPressure();
+  return *m_MeanArterialOxygenPartialPressure;
+}
+double SECardiovascularSystem::GetMeanArterialOxygenPartialPressure(const PressureUnit& unit) const
+{
+  if (m_MeanArterialOxygenPartialPressure == nullptr)
+    return SEScalar::dNaN();
+  return m_MeanArterialOxygenPartialPressure->GetValue(unit);
+}
+
+bool SECardiovascularSystem::HasMeanArterialOxygenPartialPressureDelta() const
+{
+  return m_MeanArterialOxygenPartialPressureDelta == nullptr ? false : m_MeanArterialOxygenPartialPressureDelta->IsValid();
+}
+SEScalarPressure& SECardiovascularSystem::GetMeanArterialOxygenPartialPressureDelta()
+{
+  if (m_MeanArterialOxygenPartialPressureDelta == nullptr)
+    m_MeanArterialOxygenPartialPressureDelta = new SEScalarPressure();
+  return *m_MeanArterialOxygenPartialPressureDelta;
+}
+double SECardiovascularSystem::GetMeanArterialOxygenPartialPressureDelta(const PressureUnit& unit) const
+{
+  if (m_MeanArterialOxygenPartialPressureDelta == nullptr)
+    return SEScalar::dNaN();
+  return m_MeanArterialOxygenPartialPressureDelta->GetValue(unit);
 }
 
 bool SECardiovascularSystem::HasMeanCentralVenousPressure() const

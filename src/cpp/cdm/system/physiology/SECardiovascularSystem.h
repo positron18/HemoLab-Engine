@@ -109,6 +109,14 @@ public:
   virtual bool HasMeanArterialCarbonDioxidePartialPressureDelta() const;
   virtual SEScalarPressure& GetMeanArterialCarbonDioxidePartialPressureDelta();
   virtual double GetMeanArterialCarbonDioxidePartialPressureDelta(const PressureUnit& unit) const;
+
+  virtual bool HasMeanArterialOxygenPartialPressure() const;
+  virtual SEScalarPressure& GetMeanArterialOxygenPartialPressure();
+  virtual double GetMeanArterialOxygenPartialPressure(const PressureUnit& unit) const;
+
+  virtual bool HasMeanArterialOxygenPartialPressureDelta() const;
+  virtual SEScalarPressure& GetMeanArterialOxygenPartialPressureDelta();
+  virtual double GetMeanArterialOxygenPartialPressureDelta(const PressureUnit& unit) const;
   
   virtual bool HasMeanCentralVenousPressure() const;
   virtual SEScalarPressure& GetMeanCentralVenousPressure();
@@ -220,6 +228,8 @@ protected:
   SEScalarPressure*                      m_MeanArterialPressure;
   SEScalarPressure*                      m_MeanArterialCarbonDioxidePartialPressure;
   SEScalarPressure*                      m_MeanArterialCarbonDioxidePartialPressureDelta;
+  SEScalarPressure*                      m_MeanArterialOxygenPartialPressure;
+  SEScalarPressure*                      m_MeanArterialOxygenPartialPressureDelta;
   SEScalarPressure*                      m_MeanCentralVenousPressure;
   SEScalarVolumePerTime*                 m_MeanSkinFlow;
   SEScalar0To1*                          m_PeripheralPerfusionIndex;

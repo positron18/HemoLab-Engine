@@ -143,29 +143,31 @@ message CardiovascularSystemData
   ScalarPressureData                  MeanArterialPressure                           = 17;/**<< @brief The average arterial pressure throughout each cardiac cycle.*/
   ScalarPressureData                  MeanArterialCarbonDioxidePartialPressure       = 18;/**<< @brief The mean of the partial pressure of carbon dioxide in the aorta over a cardiac cycle.*/
   ScalarPressureData                  MeanArterialCarbonDioxidePartialPressureDelta  = 19;/**<< @brief The change of the the mean of the partial pressure of carbon dioxide in the aorta from the previous cardiac cycle.*/
-  ScalarPressureData                  MeanCentralVenousPressure                      = 20;/**<< @brief The average pressure in the vena cava over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             MeanSkinFlow                                   = 21;/**<< @brief The blood flow to the skin  averaged over the current cardiac cycle time*/
-  Scalar0To1Data                      PeripheralPerfusionIndex                       = 22;/**<< @brief The ratio of pulsatile blood flow to non-pulsatile blood flow in the peripheral tissue.*/
-  ScalarPressureData                  PulmonaryArterialPressure                      = 23;/**<< @brief The current pressure in the pulmonary arteries.*/
-  Scalar0To1Data                      PulmonaryCapillariesCoverageFraction           = 24;/**<< @brief The fraction of the capillaries interacting with blood.*/
-  ScalarPressureData                  PulmonaryCapillariesWedgePressure              = 25;/**<< @brief The pressure within the pulmonary capillaries.*/
-  ScalarPressureData                  PulmonaryDiastolicArterialPressure             = 26;/**<< @brief The minimum pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
-  ScalarPressureData                  PulmonaryMeanArterialPressure                  = 27;/**<< @brief The average pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             PulmonaryMeanCapillaryFlow                     = 28;/**<< @brief The average blood flow in the pulmonary capillaries over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             PulmonaryMeanShuntFlow                         = 29;/**<< @brief The average blood flow diverted from the pulmonary capillaries (not oxygenated) over the course of a cardiac cycle.*/
-  ScalarPressureData                  PulmonarySystolicArterialPressure              = 30;/**<< @brief The maximum pressure in the pulmonary arteries over the course of a cardiac cycle.*/
-  ScalarPressureTimePerVolumeData     PulmonaryVascularResistance                    = 31;/**<< @brief The resistance offered by the pulmonary circulation.*/
-  ScalarPressureTimePerVolumeAreaData PulmonaryVascularResistanceIndex               = 32;/**<< @brief Relates pulmonary circulation performance to the size of the individual. */
-  ScalarPressureData                  PulsePressure                                  = 33;/**<< @brief The difference between the systolic and diastolic pressures.*/
-  ScalarPressureTimePerVolumeData     SystemicVascularResistance                     = 34;/**<< @brief The resistance to blood flow through the entire systemic vasculature, not including the pulmonary circulation.*/
-  ScalarPressureData                  SystolicArterialPressure                       = 35;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
-  ScalarPressureData                  SystolicLeftHeartPressure                      = 36;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
-  ScalarPressureData                  SystolicRightHeartPressure                     = 37;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             TotalHemorrhageRate                            = 38;/**<< @brief The total rate of blood loss due to all active hemorrhages.*/
-  ScalarVolumeData                    TotalHemorrhagedVolume                         = 39;/**<< @brief The total amount of blood lost due to all hemorrhages.*/
-  ScalarVolumePerTimeData             TotalPulmonaryPerfusion                        = 40;/**<< @brief The total blood flow that participates in gas exchange over the course of a cardiac cycle. */
+  ScalarPressureData                  MeanArterialOxygenPartialPressure              = 20;/**<< @brief The mean of the partial pressure of oxygen in the aorta over a cardiac cycle.*/
+  ScalarPressureData                  MeanArterialOxygenPartialPressureDelta         = 21;/**<< @brief The change of the the mean of the partial pressure of oxygen in the aorta from the previous cardiac cycle.*/
+  ScalarPressureData                  MeanCentralVenousPressure                      = 22;/**<< @brief The average pressure in the vena cava over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             MeanSkinFlow                                   = 23;/**<< @brief The blood flow to the skin  averaged over the current cardiac cycle time*/
+  Scalar0To1Data                      PeripheralPerfusionIndex                       = 24;/**<< @brief The ratio of pulsatile blood flow to non-pulsatile blood flow in the peripheral tissue.*/
+  ScalarPressureData                  PulmonaryArterialPressure                      = 25;/**<< @brief The current pressure in the pulmonary arteries.*/
+  Scalar0To1Data                      PulmonaryCapillariesCoverageFraction           = 26;/**<< @brief The fraction of the capillaries interacting with blood.*/
+  ScalarPressureData                  PulmonaryCapillariesWedgePressure              = 27;/**<< @brief The pressure within the pulmonary capillaries.*/
+  ScalarPressureData                  PulmonaryDiastolicArterialPressure             = 28;/**<< @brief The minimum pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
+  ScalarPressureData                  PulmonaryMeanArterialPressure                  = 29;/**<< @brief The average pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             PulmonaryMeanCapillaryFlow                     = 30;/**<< @brief The average blood flow in the pulmonary capillaries over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             PulmonaryMeanShuntFlow                         = 31;/**<< @brief The average blood flow diverted from the pulmonary capillaries (not oxygenated) over the course of a cardiac cycle.*/
+  ScalarPressureData                  PulmonarySystolicArterialPressure              = 32;/**<< @brief The maximum pressure in the pulmonary arteries over the course of a cardiac cycle.*/
+  ScalarPressureTimePerVolumeData     PulmonaryVascularResistance                    = 33;/**<< @brief The resistance offered by the pulmonary circulation.*/
+  ScalarPressureTimePerVolumeAreaData PulmonaryVascularResistanceIndex               = 34;/**<< @brief Relates pulmonary circulation performance to the size of the individual. */
+  ScalarPressureData                  PulsePressure                                  = 35;/**<< @brief The difference between the systolic and diastolic pressures.*/
+  ScalarPressureTimePerVolumeData     SystemicVascularResistance                     = 36;/**<< @brief The resistance to blood flow through the entire systemic vasculature, not including the pulmonary circulation.*/
+  ScalarPressureData                  SystolicArterialPressure                       = 37;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
+  ScalarPressureData                  SystolicLeftHeartPressure                      = 38;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
+  ScalarPressureData                  SystolicRightHeartPressure                     = 39;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             TotalHemorrhageRate                            = 40;/**<< @brief The total rate of blood loss due to all active hemorrhages.*/
+  ScalarVolumeData                    TotalHemorrhagedVolume                         = 41;/**<< @brief The total amount of blood lost due to all hemorrhages.*/
+  ScalarVolumePerTimeData             TotalPulmonaryPerfusion                        = 42;/**<< @brief The total blood flow that participates in gas exchange over the course of a cardiac cycle. */
   
-  CardiovascularMechanicsData         Mechanics                                      = 41;
+  CardiovascularMechanicsData         Mechanics                                      = 43;
 }
 
 /** @brief Provides transport of drugs through the blood and air in the cardiovascular and respiratory systems, respectively.

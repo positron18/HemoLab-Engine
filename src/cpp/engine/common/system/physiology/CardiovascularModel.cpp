@@ -89,6 +89,7 @@ namespace pulse
     m_CircuitCalculator = new SEFluidCircuitCalculator(VolumePerPressureUnit::mL_Per_mmHg, VolumePerTimeUnit::mL_Per_s, PressureTimeSquaredPerVolumeUnit::mmHg_s2_Per_mL, PressureUnit::mmHg, VolumeUnit::mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL, data.GetLogger());
     m_CardiacCycleArterialPressure_mmHg = new SERunningAverage();
     m_CardiacCycleArterialCO2PartialPressure_mmHg = new SERunningAverage();
+    m_CardiacCycleArterialO2PartialPressure_mmHg = new SERunningAverage();
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg = new SERunningAverage();
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s = new SERunningAverage();
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s = new SERunningAverage();
@@ -114,6 +115,7 @@ namespace pulse
     delete m_CircuitCalculator;
     delete m_CardiacCycleArterialPressure_mmHg;
     delete m_CardiacCycleArterialCO2PartialPressure_mmHg;
+    delete m_CardiacCycleArterialO2PartialPressure_mmHg;
     delete m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg;
     delete m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s;
     delete m_CardiacCyclePulmonaryShuntFlow_mL_Per_s;
@@ -161,6 +163,7 @@ namespace pulse
 
     m_Aorta = nullptr;
     m_AortaCO2 = nullptr;
+    m_AortaO2 = nullptr;
     m_Ground = nullptr;
     m_LeftHeart = nullptr;
     m_LeftPulmonaryCapillaries = nullptr;
@@ -204,6 +207,7 @@ namespace pulse
 
     m_CardiacCycleArterialPressure_mmHg->Invalidate();
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Invalidate();
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Invalidate();
@@ -302,6 +306,7 @@ namespace pulse
     // Set system data based on physiology norms
     GetMeanCentralVenousPressure().SetValue(5.0, PressureUnit::mmHg);
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Sample(60.0);
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Sample(60.0);
     m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg = 60.0;
     GetMeanArterialCarbonDioxidePartialPressure().SetValue(60, PressureUnit::mmHg);
     GetMeanArterialCarbonDioxidePartialPressureDelta().SetValue(0.0, PressureUnit::mmHg);
@@ -355,6 +360,7 @@ namespace pulse
     //Compartments
     m_Aorta = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
     m_AortaCO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
+    m_AortaO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_Ground = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Ground);
     m_LeftPulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftPulmonaryArteries);
     m_RightPulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightPulmonaryArteries);
@@ -1216,6 +1222,7 @@ namespace pulse
     // Grab data from the circuit in order to calculate a running mean
     const double AortaNodePressure_mmHg = m_Aorta->GetPressure(PressureUnit::mmHg);
     const double AortaNodeCO2PartialPressure_mmHg = m_AortaCO2 == nullptr ? 0 : m_AortaCO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
+    const double AortaNodeO2PartialPressure_mmHg = m_AortaO2 == nullptr ? 0 : m_AortaO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
     const double LeftPulmonaryArteryVolume_mL = m_LeftPulmonaryArteries->GetVolume(VolumeUnit::mL);
     const double RightPulmonaryArteryVolume_mL = m_RightPulmonaryArteries->GetVolume(VolumeUnit::mL);
     const double TotalPulmonaryArteryVolume_mL = LeftPulmonaryArteryVolume_mL + RightPulmonaryArteryVolume_mL;
@@ -1329,6 +1336,7 @@ namespace pulse
     //Get samples for running means
     m_CardiacCycleArterialPressure_mmHg->Sample(AortaNodePressure_mmHg);
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Sample(AortaNodeCO2PartialPressure_mmHg);
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Sample(AortaNodeO2PartialPressure_mmHg);
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Sample(PulmVeinNodePressure_mmHg);
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Sample(PulmCapFlow_mL_Per_s);
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Sample(PulmShuntFlow_mL_Per_s);
@@ -1576,6 +1584,12 @@ namespace pulse
     GetMeanArterialCarbonDioxidePartialPressureDelta().SetValue(m_CardiacCycleArterialCO2PartialPressure_mmHg->Value() - m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg, PressureUnit::mmHg);
     m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg = m_CardiacCycleArterialCO2PartialPressure_mmHg->Value();
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+    // Mean Aterial O2 Partial Pressure
+    GetMeanArterialOxygenPartialPressure().SetValue(m_CardiacCycleArterialO2PartialPressure_mmHg->Value(), PressureUnit::mmHg);
+    // Mean Aterial O2 Partial Pressure Delta
+    GetMeanArterialOxygenPartialPressureDelta().SetValue(m_CardiacCycleArterialO2PartialPressure_mmHg->Value() - m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg, PressureUnit::mmHg);
+    m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg = m_CardiacCycleArterialO2PartialPressure_mmHg->Value();
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
     // Pulmonary Capillary Wedge Pressure
     GetPulmonaryCapillariesWedgePressure().SetValue(m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Value(), PressureUnit::mmHg);
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
@@ -2504,6 +2518,7 @@ namespace pulse
 
       m_CardiacCycleArterialPressure_mmHg->Invalidate();
       m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+      m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
       m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
       m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Invalidate();
       m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Invalidate();

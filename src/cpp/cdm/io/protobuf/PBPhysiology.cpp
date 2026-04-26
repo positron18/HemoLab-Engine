@@ -421,6 +421,10 @@ void PBPhysiology::Serialize(const CDM_BIND::CardiovascularSystemData& src, SECa
     PBProperty::Load(src.meanarterialcarbondioxidepartialpressure(), dst.GetMeanArterialCarbonDioxidePartialPressure());
   if (src.has_meanarterialcarbondioxidepartialpressuredelta())
     PBProperty::Load(src.meanarterialcarbondioxidepartialpressuredelta(), dst.GetMeanArterialCarbonDioxidePartialPressureDelta());
+  if (src.has_meanarterialoxygenpartialpressure())
+    PBProperty::Load(src.meanarterialoxygenpartialpressure(), dst.GetMeanArterialOxygenPartialPressure());
+  if (src.has_meanarterialoxygenpartialpressuredelta())
+    PBProperty::Load(src.meanarterialoxygenpartialpressuredelta(), dst.GetMeanArterialOxygenPartialPressureDelta());
   if (src.has_meancentralvenouspressure())
     PBProperty::Load(src.meancentralvenouspressure(), dst.GetMeanCentralVenousPressure());
   if (src.has_meanskinflow())
@@ -513,6 +517,10 @@ void PBPhysiology::Serialize(const SECardiovascularSystem& src, CDM_BIND::Cardio
     dst.set_allocated_meanarterialcarbondioxidepartialpressure(PBProperty::Unload(*src.m_MeanArterialCarbonDioxidePartialPressure));
   if (src.HasMeanArterialCarbonDioxidePartialPressureDelta())
     dst.set_allocated_meanarterialcarbondioxidepartialpressuredelta(PBProperty::Unload(*src.m_MeanArterialCarbonDioxidePartialPressureDelta));
+  if (src.HasMeanArterialOxygenPartialPressure())
+    dst.set_allocated_meanarterialoxygenpartialpressure(PBProperty::Unload(*src.m_MeanArterialOxygenPartialPressure));
+  if (src.HasMeanArterialOxygenPartialPressureDelta())
+    dst.set_allocated_meanarterialoxygenpartialpressuredelta(PBProperty::Unload(*src.m_MeanArterialOxygenPartialPressureDelta));
   if (src.HasMeanCentralVenousPressure())
     dst.set_allocated_meancentralvenouspressure(PBProperty::Unload(*src.m_MeanCentralVenousPressure));
   if (src.HasMeanSkinFlow())
