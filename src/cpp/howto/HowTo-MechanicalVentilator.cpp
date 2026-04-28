@@ -160,7 +160,6 @@ void HowToMechanicalVentilator()
   pe->AdvanceModelTime(10.0, TimeUnit::s);
   pe->GetDataRequestTracker().LogRequestedValues();
 
-
   SEMechanicalVentilatorVolumeControl vc_ac;
   vc_ac.SetConnection(eSwitch::On);
   vc_ac.SetMode(eMechanicalVentilator_VolumeControlMode::AssistedControl);
@@ -182,6 +181,25 @@ void HowToMechanicalVentilator()
   vc_ac.GetSupplementalSettings().GetAlarms().GetHighPressureThreshold().SetValue(20.0, PressureUnit::cmH2O);
   vc_ac.GetSupplementalSettings().GetAlarms().SetHighPressureCycleOption(eSwitch::On);
 
+  pe->ProcessAction(vc_ac);
+  pe->AdvanceModelTime(10.0, TimeUnit::s);
+  pe->GetDataRequestTracker().LogRequestedValues();
+
+  // The ventilator is reset any time settings are updated, so it will cause discontinuitis in the waveforms
+  // You can prevent this by applying them at the point in the breath cycle where things are reset - transition to exhale
+  // We need to make sure we do this at the transition point, so first get out of exhale if we are already in it
+  while (pe->GetMechanicalVentilator()->GetBreathState() == eBreathState::EquipmentExhale ||
+    pe->GetMechanicalVentilator()->GetBreathState() == eBreathState::PatientExhale)
+  {
+    pe->AdvanceModelTime();
+  }
+  // Now we find the transition to the exhalation phase
+  while (pe->GetMechanicalVentilator()->GetBreathState() != eBreathState::EquipmentExhale &&
+    pe->GetMechanicalVentilator()->GetBreathState() != eBreathState::PatientExhale)
+  {
+    pe->AdvanceModelTime();
+  }
+  vc_ac.GetRespirationRate().SetValue(16.0, FrequencyUnit::Per_min);
   pe->ProcessAction(vc_ac);
   pe->AdvanceModelTime(10.0, TimeUnit::s);
   pe->GetDataRequestTracker().LogRequestedValues();
