@@ -5235,7 +5235,7 @@ namespace pulse
           severity = m_data.GetConditions().GetPulmonaryShunt().GetSeverity().GetValue();
         }
 
-        double scalingFactor = severity * 2.0; //Scale 0 to 2 to directly set the shunt fraction from 0 to 100%
+        double scalingFactor = severity;
         damageScalingFactor = MAX(damageScalingFactor, scalingFactor);
       }
 
