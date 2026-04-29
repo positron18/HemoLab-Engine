@@ -73,7 +73,6 @@ Physiologic:
 - @ref DrugsMethodology
 - @ref EndocrineMethodology
 - @ref EnergyMethodology
-- @ref EnvironmentMethodology
 - @ref GastrointestinalMethodology
 - @ref NervousMethodology
 - @ref RenalMethodology
@@ -82,8 +81,9 @@ Physiologic:
 
 Equipment:
 - @ref AnesthesiaMachineMethodology
-- @ref InhalerMethodology
 - @ref BagValveMaskMethodology
+- @ref ExtracorporealMembraneOxygenationMethodology
+- @ref InhalerMethodology
 - @ref MechanicalVentilatorMethodology
 - Electrocardiogram (%ECG) Methodology (see @ref CardiovascularMethodology)
 - Supplemental Oxygen Methodology (see @ref RespiratoryMethodology)

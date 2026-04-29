@@ -385,6 +385,11 @@ You will need to create an instance of an action class, fill it out with the nec
   @refitem BagValveMaskSqueezeTable "Bag Valve Mask Squeeze"
 @endsecreflist
 
+#### Extracorporeal Membrane Oxygenation Device Actions
+@secreflist
+  @refitem ExtracorporealMembraneOxygenationDeviceConfigurationTable "ECMO Configuration"
+@endsecreflist
+
 #### Inhaler Actions
 @secreflist
   @refitem InhalerConfigurationTable "Inhaler Configuration"
@@ -507,6 +512,7 @@ The engine supports the following systems:
 | <b>Equipment</b>                                                                       |                                                       |
 |@code virtual const SEAnesthesiaMachine* GetAnesthesiaMachine() = 0; @endcode           | @ref AnesthesiaMachineTable "Anesthesia Machine"      |
 |@code virtual const SEBagValveMaskSystem* GetBagValveMaskSystem() = 0; @endcode         | @ref BagValveMaskTable "BagValveMask"                 |
+|@code virtual const SEExtracorporealMembraneOxygenationDevice* GetExtracorporealMembraneOxygenationDevice() = 0; @endcode | @ref ExtracorporealMembraneOxygenationDeviceTable "ECMO" |
 |@code virtual const SEElectroCardioGram* GetElectroCardioGram() = 0; @endcode           | @ref ElectroCardioGramTable "ElectroCardioGram"       |
 |@code virtual const SEInhaler* GetInhaler() = 0; @endcode                               | @ref InhalerTable "Inhaler"                           |
 |@code virtual const SEMechanicalVentilator* GetMechanicalVentilator() = 0; @endcode     | @ref MechanicalVentilatorTable "MechanicalVentilator" |

@@ -442,6 +442,8 @@ System level data from a piece of equipment
 
 { "Category":"ECG", PropertyName:"Lead3ElectricPotential", "Unit":"1/min" },
 
+{ "Category":"ExtracorporealMembraneOxygenationDevice", "PropertyName":"BloodFlow", "Unit":"mL/s" },
+
 { "Category":"Inhaler", "PropertyName":"MeteredDose", "Unit":"ug" },
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1652,6 +1654,34 @@ FATAL: Cannot have bvm, mechanical ventilator, and anesthesia machine on at the 
         "SqueezePressure": { "ScalarPressure": { "Value": 15.0, "Unit": "cmH2O" } },
         "ExpiratoryPeriod": { "ScalarTime": { "Value": 4.0, "Unit": "s" } }, 
         "InspiratoryPeriod": { "ScalarTime": { "Value": 6.0, "Unit": "s" } }
+    }
+  }
+}]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- - -
+
+### Extracorporeal Membrane Oxygenation Device
+
+##### ECMO Configuration 
+@copybrief ExtracorporealMembraneOxygenationDeviceConfigurationData <br>
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"AnyAction": [{
+  "EquipmentAction": {
+    "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+      "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+            "Comment": "Attach VV ECMO with femoral drainage and jugular return" }}},
+      "MergeType": "Append",
+      "Settings": {
+        "InletLocation": "LeftFemoralVein",
+        "OutletLocation": "InternalJugular",
+        "PumpFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } },
+        "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 1.0 } },
+        "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "mL/min mmHg" } },
+        "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
+        "SweepGasPressure": { "ScalarPressure": { "Value": 0.0, "Unit": "mmHg" } },
+        "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "L/min" } }
+      }
     }
   }
 }]

@@ -277,6 +277,7 @@ def main():
         # But for now, we are just hard coding the automated xlsx files
         folders.append("AirwayObstruction")
         folders.append("Dehydration")
+        folders.append("ECMO")
         folders.append("EnRouteCare")
         folders.append("Hemorrhage")
         folders.append("MechanicalVentilator")
