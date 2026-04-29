@@ -3,13 +3,6 @@ En Route Care Scenario 6 {#EnRouteCareScenario6}
 
 @insert ./validation/scenarios/EnRouteCare/Scenario6-Introduction.md
 
-@htmlonly
-<a href="./Images/EnRouteCare/Placeholder.png"><img src="./Images/EnRouteCare/Placeholder.png" width="400"></a>
-<center>
-<i>@figuredef {Scenario6XRay}. Chest radiograph demonstrates bilateral infiltrates with right middle and lower lobe consolidation, but no signs of barotrauma.</i>
-</center><br>
-@endhtmlonly
-
 ### Segment Validation
 
 #### Segment 1

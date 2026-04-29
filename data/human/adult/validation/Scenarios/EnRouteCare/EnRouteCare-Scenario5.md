@@ -3,13 +3,6 @@ En Route Care Scenario 5 {#EnRouteCareScenario5}
 
 @insert ./validation/scenarios/EnRouteCare/Scenario5-Introduction.md
 
-@htmlonly
-<a href="./Images/EnRouteCare/Placeholder.png"><img src="./Images/EnRouteCare/Placeholder.png" width="400"></a>
-<center>
-<i>@figuredef {Scenario5XRay}. Chest radiograph demonstrates bilateral infiltrates but no signs of barotrauma.</i>
-</center><br>
-@endhtmlonly
-
 ### Segment Validation
 
 #### Segment 1

@@ -3,13 +3,6 @@ En Route Care Scenario 6 - NoSpontaneous {#EnRouteCareScenario6_NoSpontaneous}
 
 @insert ./validation/scenarios/EnRouteCare/Scenario6_NoSpontaneous-Introduction.md
 
-@htmlonly
-<a href="./Images/EnRouteCare/Placeholder.png"><img src="./Images/EnRouteCare/Placeholder.png" width="400"></a>
-<center>
-<i>@figuredef {Scenario6_NoSpontaneousXRay}. Chest radiograph demonstrates bilateral infiltrates with right middle and lower lobe consolidation, but no signs of barotrauma.</i>
-</center><br>
-@endhtmlonly
-
 ### Segment Validation
 
 #### Segment 1
