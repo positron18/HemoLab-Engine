@@ -6,7 +6,7 @@ Extracorporeal Membrane Oxygenation Methodology {#ExtracorporealMembraneOxygenat
 @anchor ecmo-abstract
 ## Abstract
 
-We have designed and implemented a generic virtual extracorporeal membrane oxygenation (ECMO) device model into Pulse for real-time medical simulation. The ECMO methodology provides a configurable extracorporeal blood circuit with a membrane oxygenator for gas exchange, a centrifugal pump, and an integrated fluid administration system. The device model connects dynamically to the existing Pulse cardiovascular system at configurable cannulation locations to support both venovenous (VV) and venoarterial (VA) configurations. Gas exchange across the membrane oxygenator is computed using a partial pressure gradient diffusion model driven by configurable sweep gas parameters. Proper functionality was validated against clinical data from mechanically ventilated ARDS patients receiving VV ECMO support @cite schmidt2013blood , demonstrating accurate reproduction of oxygenation and decarboxylation responses across varied pump flows, sweep gas flows, and fraction of delivered oxygen settings.
+We have designed and implemented a generic virtual extracorporeal membrane oxygenation (ECMO) device model into Pulse for real-time medical simulation. The ECMO methodology provides a configurable extracorporeal blood circuit with a membrane oxygenator for gas exchange, a blood pump, and an integrated fluid administration system. The device model connects dynamically to the existing Pulse cardiovascular system at configurable cannulation locations to support both venovenous (VV) and venoarterial (VA) configurations. Gas exchange across the membrane oxygenator is computed using a partial pressure gradient diffusion model driven by configurable sweep gas parameters. Proper functionality was validated against clinical data from patients receiving ECMO support, demonstrating accurate reproduction of oxygenation and decarboxylation responses across varied pump flows, sweep gas flows, and fraction of delivered oxygen settings.
 
 @anchor ecmo-intro
 ## Introduction
@@ -33,7 +33,7 @@ A robust Pulse ECMO device model is needed for several use cases, including clin
 The ECMO device model consists of a dual-circuit architecture: a liquid (blood) circuit and a gas (sweep gas) circuit. The liquid circuit contains a centrifugal pump modeled as a flow source, drainage and return cannulae, tubing limbs, a membrane oxygenator liquid compartment, inlet and outlet monitoring probes, and a fluid administration bag with an infuser. The gas circuit contains a blender compartment for sweep gas composition and an oxygenator gas compartment. @figureref {ECMOCircuit} shows the ECMO liquid circuit diagram. The compartments and transport graph mirror the circuit. Substance values are transported through the circuit using the Pulse substance transporter. When the device is connected, the ECMO liquid circuit is added to the active cardiovascular circuit and solved as part of the combined linear algebra system.
 
 @htmlonly
-<center><a href="./Images/ExtracorporealMembraneOxygenationDevice/ECMO_Circuit.png"><img src="./Images/ExtracorporealMembraneOxygenationDevice/ECMO_Circuit.png" style="width:40%;"></a></center>
+<center><a href="./Images/ExtracorporealMembraneOxygenationDevice/ECMO_Circuit.png"><img src="./Images/ExtracorporealMembraneOxygenationDevice/ECMO_Circuit.png" style="width:50%;"></a></center>
 @endhtmlonly
 <center>
 <i>@figuredef {ECMOCircuit} The Pulse 0-D ECMO device fluid circuit diagram. Nodes hold volumes and pressures, while paths hold element definitions and flows. The circuit employs flow sources and resistances. All circuit element values and all volumes can be modified by settings. A parallel compartment graph handles substance balancing and transport.</i>
@@ -48,10 +48,14 @@ When ECMO is applied to a patient, the extracorporeal circuit creates a parallel
 
 The ECMO data model has been designed to provide a comprehensive set of configuration parameters that allow for simulation of varied ECMO configurations and operating conditions. The settings are organized into the following categories:
 
-#### Cannulation
+#### Cannulas
 
 - 1. Inlet Location: Cannulation site for blood drainage from the patient
 - 2. Outlet Location: Cannulation site for blood return to the patient
+- 3. Drainage Cannula Volume
+- 4. Return Cannula Volume
+- 5. Drainage Cannula Resistance
+- 6. Return Cannula Resistance
 
 The following cannulation locations are supported, enabling both VV and VA configurations:
 - Internal Jugular Vein
@@ -69,55 +73,46 @@ The following cannulation locations are supported, enabling both VV and VA confi
 - Superior Vena Cava
 - Inferior Vena Cava
 
+Several of these locations currently map to the same cardiovascular lumped parameter node/compartment due to the limited fidelity of that system in Pulse.
+
 #### Pump
 
-- 3. Pump Flow: Volumetric flow rate of the centrifugal pump (default: 3.0 L/min)
+- 7. Pump Flow: Volumetric flow rate of the centrifugal pump (default: 3.0 L/min)
+- 8. Pump Volume
 
-#### Oxygenator - Diffusion Mode
+#### Oxygenator
 
 These settings control the membrane oxygenator gas exchange using a partial pressure gradient diffusion model. This is the primary and recommended mode of operation.
 
-- 4. Fraction of Sweep Gas Oxygen (FdO2): Oxygen fraction in the sweep gas supply (0-1, default: 1.0)
-- 5. Sweep Gas Flow: Volumetric flow rate of the sweep gas through the oxygenator (default: 1.0 L/s)
-- 6. Sweep Gas Pressure: Pressure of the sweep gas supply (default: ambient)
-- 7. Oxygen Membrane Diffusing Capacity: Diffusing capacity for oxygen across the membrane (default: 5.0 mL/s/mmHg)
-- 8. Carbon Dioxide Membrane Diffusing Capacity: Diffusing capacity for carbon dioxide across the membrane (default: 10.0 mL/s/mmHg)
-- 9. Oxygenator Gas Volume: Volume of the gas side of the oxygenator
+- 9. Sweep Gas Flow: Volumetric flow rate of the sweep gas through the oxygenator (default: 1.0 L/s)
+- 10. Sweep Gas Pressure: Pressure of the sweep gas supply (default: ambient)
+- 11. Fraction of Sweep Gas Oxygen (FdO2): Oxygen fraction in the sweep gas supply (0-1, default: 1.0)
+- 12. Oxygen Membrane Diffusing Capacity: Diffusing capacity for oxygen across the membrane (default: 5.0 mL/s/mmHg)
+- 12. Carbon Dioxide Membrane Diffusing Capacity: Diffusing capacity for carbon dioxide across the membrane (default: 10.0 mL/s/mmHg)
+- 13. Oxygenator Liquid Volume
+- 14. Oxygenator Gas Volume
+- 15. Oxygenator Resistance
 
-#### Oxygenator - Rate Mode
+As an alternative to diffusion-based gas exchange, direct oxygen and carbon dioxide transfer rates can be specified. These settings cannot be used simultaneously with the diffusion mode parameters (9-12).
 
-As an alternative to diffusion-based gas exchange, direct oxygen and carbon dioxide transfer rates can be specified. These settings cannot be used simultaneously with the diffusion mode parameters.
-
-- 10. Oxygen Rate: Direct volumetric rate of oxygen addition to blood in the oxygenator
-- 11. Carbon Dioxide Rate: Direct volumetric rate of carbon dioxide removal from blood in the oxygenator
+- Oxygen Rate: Direct volumetric rate of oxygen addition to blood in the oxygenator
+- Carbon Dioxide Rate: Direct volumetric rate of carbon dioxide removal from blood in the oxygenator
 
 #### Fluid Administration
 
-- 12. Bag Compound: Substance compound for the infusion bag (e.g., Blood, Saline, PackedRBC; default: Blood)
-- 13. Bag Volume: Initial volume of the infusion bag
-- 14. Infuser Rate: Volumetric flow rate of fluid administration from the bag (default: 0.0 mL/s)
+- 16. Bag Compound: Substance compound for the infusion bag (e.g., Blood, Saline, PackedRBC; default: Blood)
+- 16. Bag Volume: Initial volume of the infusion bag
+- 17. Infuser Rate: Volumetric flow rate of fluid administration from the bag (default: 0.0 mL/s)
+- 18. Infuser Volume
 
-#### Circuit Element Parameters
+#### Peripherals
 
-All circuit element values are configurable:
-
-Component Volumes:
-- 15. Drainage Cannula Volume
-- 16. Drainage Limb Volume
-- 17. Infuser Volume
-- 18. Inlet Probe Volume
-- 19. Outlet Probe Volume
-- 20. Oxygenator Liquid Volume
-- 21. Pump Volume
-- 22. Return Cannula Volume
-- 23. Return Limb Volume
-
-Component Resistances:
-- 24. Drainage Cannula Resistance
-- 25. Drainage Limb Resistance
-- 26. Oxygenator Resistance
-- 27. Return Cannula Resistance
-- 28. Return Limb Resistance
+- 19. Drainage Limb Volume
+- 20. Return Limb Volume
+- 21. Inlet Probe Volume
+- 21. Outlet Probe Volume
+- 23. Drainage Limb Resistance
+- 24. Return Limb Resistance
 
 @anchor ecmo-actions
 ### Actions
@@ -217,10 +212,18 @@ Currently, the ECMO model does not simulate anticoagulation requirements, circui
 @anchor ecmo-results
 # Results and Conclusions
 
+@anchor ecmo-automated-validation
+## Validation - Automated Scenarios
+
+The following automated validation scenarios are executed as part of the Pulse test suite. Each scenario configures a patient with specific pathophysiology and applies ECMO support with defined settings. Validation tables compare simulation outputs against expected values, and monitor plots show the temporal evolution of key physiological parameters.
+
+@anchor ECMO-validation
+@insert ./validation/markdown/ECMO/ECMO.md
+
 @anchor ecmo-digital-twins-validation
 ## Validation - Digital Twins
 
-To validate the ECMO model's gas exchange functionality, we replicated the clinical study by Schmidt et al. @cite schmidt2013blood, which investigated blood oxygenation and decarboxylation determinants during venovenous ECMO for respiratory failure in adults. The study included 10 mechanically ventilated ARDS patients receiving femoro-jugular VV ECMO support. We created individual digital twin models for each patient, matching their respiratory compliance, intrapulmonary shunt fraction, hemoglobin concentration, ECMO settings, and ventilator settings. Three experimental protocols were then simulated, varying pump flow, sweep gas flow, and FdO2 independently while holding other parameters at their maximum clinical values.
+To further validate the ECMO model's gas exchange functionality, we replicated the clinical study by Schmidt et al. @cite schmidt2013blood, which investigated blood oxygenation and decarboxylation determinants during venovenous ECMO for respiratory failure in adults. The study included 10 mechanically ventilated ARDS patients receiving femoro-jugular VV ECMO support. We created individual digital twin models for each patient, matching their respiratory compliance, intrapulmonary shunt fraction, hemoglobin concentration, ECMO settings, and ventilator settings. Three experimental protocols were then simulated, varying pump flow, sweep gas flow, and FdO2 independently while holding other parameters at their maximum clinical values.
 
 ### Patient Configuration
 
@@ -290,14 +293,6 @@ The FdO2 protocol varied the fraction of delivered oxygen in the sweep gas from 
 <center>
 <i>@figuredef {SchmidtEtAlFiO2} Comparison of Pulse simulation results (lines) against clinical data (box-whisker plots showing inner quartile range) for the FdO2 protocol. PO2, SO2, and PCO2 are shown at the right atrium, pulmonary artery, and peripheral artery locations across FdO2 levels from 40% to 100%.</i>
 </center><br>
-
-@anchor ecmo-automated-validation
-## Validation - Automated Scenarios
-
-The following automated validation scenarios are executed as part of the Pulse test suite. Each scenario configures a patient with specific pathophysiology and applies ECMO support with defined settings. Validation tables compare simulation outputs against expected values, and monitor plots show the temporal evolution of key physiological parameters.
-
-@anchor ECMO-validation
-@insert ./validation/markdown/ECMO/ECMO.md
 
 @anchor ecmo-conclusion
 ## Conclusion

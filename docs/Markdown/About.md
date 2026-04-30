@@ -4,6 +4,7 @@ About Pulse {#AboutPulse}
 The Pulse Physiology Engine can be used as a standalone application or integrated with simulators, sensor interfaces, and models of all fidelities.
 The platform includes a common data model for standard model and data definitions, a software interface for engine control, robust physics-based circuit and transport solvers, and a verification and validation suite. 
 The architecture was specifically designed to reduce model development time and increase the usability of the engine in simulations by creating a modular, extensible definition for human physiology. 
+
 Pulse provides the following benefits to its user community:
 
   - <b>Sound underlying physics:</b> Clear, accurate, precise first principles conservation equations.
@@ -15,6 +16,7 @@ Pulse provides the following benefits to its user community:
   - <b>Thorough documentation:</b> In-depth, referenced descriptions of physiology methodology and software design.
   - <b>Open:</b> Public repository managed by an experienced Kitware team with a permissible Apache 2.0 license, allowing users complete control without dependency on proprietary vendors, and facilitating multicenter and multidisciplinary collaborative development.
   - <b>Economical:</b> Cost-sharing model supported by contributions from government and private entities, reducing financial barriers for users.
+  - <b>Sustained support:</b> Continuity through active maintenance, responsive technical support, and continued development by an experienced Kitware team.
 
 Pulse is comprised of numerical models representing the different body systems, feedback mechanisms and interactions between the systems, PK/PD, and medical equipment. 
 The major systems are modeled using zero-dimensional lumped-parameter circuit analogs (e.g., the cardiovascular circuit) with homeostatic feedback. 
@@ -23,6 +25,7 @@ The numerical models currently execute with a time step of 20 ms, which can be r
 
 Pulse has been developed through a combination of funding by many different government and private entities, and is a significantly improved and extended fork from the DoD-funded BioGears program.
 The Pulse repository is maintained by the Kitware team that includes the original core BioGears creators (see the <a href="_f_a_q.html">FAQ</a>). 
+
 Pulse has recently been incorporated into a number of commercial, research, and academic tools for medical simulation (see <a href="pulse-in-action.html">Pulse in action</a>)
 
 ---------
