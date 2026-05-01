@@ -42,7 +42,7 @@ void HowToHemorrhage()
   // Create the engine and load the patient
   std::unique_ptr<PhysiologyEngine> pe = CreatePulseEngine();
   pe->GetLogger()->LogToConsole(true);
-  pe->GetLogger()->SetLogFile("./test_results/HowTo_Hemorrhage.cpp/HowTo_Hemorrhage.log");
+  pe->GetLogger()->SetLogFile("./test_results/howto/HowTo_Hemorrhage.cpp/HowTo_Hemorrhage.log");
   pe->GetLogger()->Info("HowTo_Hemorrhage");
 
   // Create data requests for each value that should be written to the output log as the engine is executing
@@ -58,7 +58,7 @@ void HowToHemorrhage()
   drMgr.CreatePhysiologyDataRequest("TotalHemorrhagedVolume", VolumeUnit::mL);
   drMgr.CreateActionCompartmentDataRequest("Hemorrhage", pulse::VascularCompartment::RightLeg, "FlowRate", VolumePerTimeUnit::mL_Per_s);
   drMgr.CreateActionCompartmentDataRequest("Hemorrhage", pulse::VascularCompartment::RightLeg, "TotalBloodLost", VolumeUnit::mL);
-  drMgr.SetResultsFilename("./test_results/HowTo_Hemorrhage.cpp/HowToHemorrhage.csv");
+  drMgr.SetResultsFilename("./test_results/howto/HowTo_Hemorrhage.cpp/HowToHemorrhage.csv");
 
   if (!pe->SerializeFromFile("./states/StandardMale@0s.json", &drMgr))
   {

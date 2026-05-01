@@ -1419,7 +1419,7 @@ class SERespiratoryMechanicsModification(SEPatientAction):
 
 
 class eSubstance_Administration(Enum):
-    Intravenous = 0,
+    Intravenous = 0
     Epidural = 1
     Intraosseous = 2
     Intraarterial = 3

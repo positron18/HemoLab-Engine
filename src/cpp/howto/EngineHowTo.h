@@ -30,6 +30,7 @@ void HowToCOPD();
 void HowToCOVID19Ventilated();
 void HowToCPR();
 void HowToExtracorporealMembraneOxygenationDevice();
+void HowToDeathCheck();
 void HowToDehydration();
 void HowToEnvironmentChange();
 void HowToExercise();

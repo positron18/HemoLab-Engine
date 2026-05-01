@@ -96,7 +96,16 @@ namespace pulse
     if (!src.has_configuration())
       ss << "PulseState must have a configuration" << std::endl;
     else
-      PBConfiguration::Load(src.configuration(), *dst.m_Config, *dst.m_Substances);
+    {
+      // Default the config
+      dst.m_Config->Initialize();
+      // Serialize the state config
+      PulseConfiguration cfg(dst.GetLogger());
+      PBConfiguration::Load(src.configuration(),cfg, *dst.m_Substances);
+      // Merge the state config into the dst
+      dst.Info("Merging state configuration into default configuration");
+      dst.m_Config->Merge(cfg, *dst.m_Substances, true);
+    }
 
     if (src.has_simulationtime())
     {
@@ -187,7 +196,8 @@ namespace pulse
       }
       else
       {
-        dst.m_Config->Merge(*peConfig, *dst.m_Substances);
+        dst.Info("Merging provided configuration");
+        dst.m_Config->Merge(*peConfig, *dst.m_Substances, true);
       }
     }
     /////////////

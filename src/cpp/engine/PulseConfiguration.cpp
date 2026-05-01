@@ -437,8 +437,11 @@ void PulseConfiguration::Clear()
   m_TissueEnabled = eSwitch::On;
 }
 
-void PulseConfiguration::Merge(const PulseConfiguration& src, SESubstanceManager& subMgr)
+void PulseConfiguration::Merge(const PulseConfiguration& src, SESubstanceManager& subMgr, bool logDifferences)
 {
+  if (logDifferences)
+    LogDifferences(*this, src);
+
   // At this point, I am forcing a wholesale replacement
   // If we want to actually combine modifiers between src/tgt
   // We will need to rethink this
@@ -629,6 +632,184 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
 
   // Tissue
   m_TissueEnabled = eSwitch::On;
+}
+
+#define SCALAR_DIFF(name) \
+  if (new_cfg.name != nullptr) \
+  { \
+    if (!new_cfg.name->Equals(*orig_cfg.name)) \
+    { \
+      anyDiff = true; \
+      orig_cfg.Info("Difference in " + std::string(#name) + " : " + new_cfg.name->ToString()); \
+    } \
+  } \
+
+#define SWITCH_DIFF(name) \
+  if ( (new_cfg.name == eSwitch::On && orig_cfg.name != eSwitch::On) || \
+       (new_cfg.name != eSwitch::On && orig_cfg.name == eSwitch::On)) \
+  { \
+    anyDiff = true; \
+    orig_cfg.Info("Difference in " + std::string(#name) + " : " + eSwitch_Name(new_cfg.name)); \
+  } \
+
+#define STRING_DIFF(name) \
+  if (new_cfg.name != orig_cfg.name) \
+  { \
+    anyDiff = true; \
+    orig_cfg.Info("Difference in " + std::string(#name) + " : " + new_cfg.name); \
+  } \
+
+#define PTR_DIFF(name) \
+  if (new_cfg.name != nullptr) \
+  { \
+    anyDiff = true; \
+    orig_cfg.Info("A " + std::string(#name) + " object was provided"); \
+  } \
+
+#define MAP_DIFF(name) \
+  if (new_cfg.name.size() > 0) \
+  { \
+    anyDiff = true; \
+    orig_cfg.Info("A " + std::string(#name) + " were provided"); \
+  } \
+
+void PulseConfiguration::LogDifferences(const PulseConfiguration& orig_cfg, const PulseConfiguration& new_cfg)
+{
+  bool anyDiff = false;
+
+  SCALAR_DIFF(m_TimeStep);
+  SWITCH_DIFF(m_AllowDynamicTimeStep);
+  PTR_DIFF(m_TimedStabilization);
+  PTR_DIFF(m_DynamicStabilization);
+  MAP_DIFF(m_Overrides);
+  MAP_DIFF(m_Modifiers);
+  SWITCH_DIFF(m_TrackStabilization);
+
+  // Blood Chemistry
+  SCALAR_DIFF(m_MeanCorpuscularHemoglobin);
+  SCALAR_DIFF(m_MeanCorpuscularVolume);
+  SCALAR_DIFF(m_StandardDiffusionDistance);
+  SCALAR_DIFF(m_StandardOxygenDiffusionCoefficient);
+
+  // Cardiovascular
+  SWITCH_DIFF(m_UseComputationalLifeExpansion);
+  SCALAR_DIFF(m_LeftHeartElastanceMaximum);
+  SCALAR_DIFF(m_LeftHeartElastanceMinimum);
+  SCALAR_DIFF(m_MinimumBloodVolumeFraction);
+  SCALAR_DIFF(m_RightHeartElastanceMaximum);
+  SCALAR_DIFF(m_RightHeartElastanceMinimum);
+  SCALAR_DIFF(m_StandardPulmonaryCapillaryCoverage);
+  SWITCH_DIFF(m_TuneCardiovascularCircuit);
+  STRING_DIFF(m_CardiovascularTuningFile);
+
+  // Circuit
+  SCALAR_DIFF(m_CardiovascularOpenResistance);
+  SCALAR_DIFF(m_DefaultClosedElectricResistance);
+  SCALAR_DIFF(m_DefaultClosedFlowResistance);
+  SCALAR_DIFF(m_DefaultClosedHeatResistance);
+  SCALAR_DIFF(m_DefaultOpenElectricResistance);
+  SCALAR_DIFF(m_DefaultOpenFlowResistance);
+  SCALAR_DIFF(m_DefaultOpenHeatResistance);
+  SCALAR_DIFF(m_MachineClosedResistance);
+  SCALAR_DIFF(m_MachineOpenResistance);
+  SCALAR_DIFF(m_RespiratoryClosedResistance);
+  SCALAR_DIFF(m_RespiratoryOpenResistance);
+
+  // Constants
+  SCALAR_DIFF(m_OxygenMetabolicConstant);
+  SCALAR_DIFF(m_StefanBoltzmann);
+  SCALAR_DIFF(m_UniversalGasConstant);
+
+  // Drugs
+  SWITCH_DIFF(m_PDEnabled);
+
+  //  ECG
+  PTR_DIFF(m_ECG);
+
+  // Energy
+  SCALAR_DIFF(m_BodySpecificHeat);
+  SCALAR_DIFF(m_CarbonDioxideProductionFromOxygenConsumptionConstant);
+  SCALAR_DIFF(m_CoreTemperatureLow);
+  SCALAR_DIFF(m_CoreTemperatureHigh);
+  SCALAR_DIFF(m_DeltaCoreTemperatureLow);
+  SCALAR_DIFF(m_EnergyPerATP);
+  SCALAR_DIFF(m_SweatHeatTransfer);
+  SCALAR_DIFF(m_VaporizationEnergy);
+  SCALAR_DIFF(m_VaporSpecificHeat);
+
+  // Environment
+  SCALAR_DIFF(m_AirDensity);
+  SCALAR_DIFF(m_AirSpecificHeat);
+  SCALAR_DIFF(m_MolarMassOfDryAir);
+  SCALAR_DIFF(m_MolarMassOfWaterVapor);
+  PTR_DIFF(m_InitialEnvironmentalConditions);
+  SCALAR_DIFF(m_WaterDensity);
+
+  // Gastrointestinal
+  SCALAR_DIFF(m_CalciumDigestionRate);
+  SCALAR_DIFF(m_CalciumAbsorptionFraction);
+  SCALAR_DIFF(m_CarbohydrateAbsorptionFraction);
+  SCALAR_DIFF(m_DefaultCarbohydrateDigestionRate);
+  SCALAR_DIFF(m_DefaultFatDigestionRate);
+  SCALAR_DIFF(m_DefaultProteinDigestionRate);
+  PTR_DIFF(m_DefaultStomachContents);
+  SCALAR_DIFF(m_FatAbsorptionFraction);
+  SCALAR_DIFF(m_ProteinToUreaFraction);
+  SCALAR_DIFF(m_WaterDigestionRate);
+
+  // Nervous
+  SWITCH_DIFF(m_CerebrospinalFluidEnabled);
+  SWITCH_DIFF(m_BaroreceptorFeedback);
+  SWITCH_DIFF(m_ChemoreceptorFeedback);
+  SCALAR_DIFF(m_HeartElastanceDistributedTimeDelay);
+  SCALAR_DIFF(m_HeartRateDistributedTimeDelay);
+  SCALAR_DIFF(m_NormalizedHeartRateIntercept);
+  SCALAR_DIFF(m_NormalizedHeartRateSympatheticSlope);
+  SCALAR_DIFF(m_NormalizedHeartRateParasympatheticSlope);
+  SCALAR_DIFF(m_NormalizedHeartElastanceIntercept);
+  SCALAR_DIFF(m_NormalizedHeartElastanceSympatheticSlope);
+  SCALAR_DIFF(m_NormalizedResistanceIntercept);
+  SCALAR_DIFF(m_NormalizedResistanceSympatheticSlope);
+  SCALAR_DIFF(m_NormalizedComplianceIntercept);
+  SCALAR_DIFF(m_NormalizedComplianceParasympatheticSlope);
+  SCALAR_DIFF(m_PupilDiameterBaseline);
+  SCALAR_DIFF(m_ResponseSlope);
+  SCALAR_DIFF(m_SystemicResistanceDistributedTimeDelay);
+  SCALAR_DIFF(m_VenousComplianceDistributedTimeDelay);
+
+  // Renal
+  SWITCH_DIFF(m_UseExpandedKidneys);
+  SCALAR_DIFF(m_PlasmaSodiumConcentrationSetPoint);
+  SCALAR_DIFF(m_PeritubularPotassiumConcentrationSetPoint);
+  SCALAR_DIFF(m_LeftGlomerularFluidPermeabilityBaseline);
+  SCALAR_DIFF(m_LeftGlomerularFilteringSurfaceAreaBaseline);
+  SCALAR_DIFF(m_LeftTubularReabsorptionFluidPermeabilityBaseline);
+  SCALAR_DIFF(m_LeftTubularReabsorptionFilteringSurfaceAreaBaseline);
+  SCALAR_DIFF(m_MaximumAfferentResistance);
+  SCALAR_DIFF(m_MinimumAfferentResistance);
+  SCALAR_DIFF(m_RightGlomerularFluidPermeabilityBaseline);
+  SCALAR_DIFF(m_RightGlomerularFilteringSurfaceAreaBaseline);
+  SCALAR_DIFF(m_RightTubularReabsorptionFluidPermeabilityBaseline);
+  SCALAR_DIFF(m_RightTubularReabsorptionFilteringSurfaceAreaBaseline);
+  SCALAR_DIFF(m_TargetSodiumDelivery);
+
+  // Respiratory
+  SWITCH_DIFF(m_UseExpandedLungs);
+  SCALAR_DIFF(m_CentralControllerCO2PressureSetPoint);
+  SCALAR_DIFF(m_CentralVentilatoryControllerGain);
+  SCALAR_DIFF(m_MinimumAllowableInpiratoryAndExpiratoryPeriod);
+  SCALAR_DIFF(m_MinimumAllowableTidalVolume);
+  SCALAR_DIFF(m_PeripheralControllerCO2PressureSetPoint);
+  SCALAR_DIFF(m_PeripheralVentilatoryControllerGain);
+  SCALAR_DIFF(m_PulmonaryVentilationRateMaximum);
+  SCALAR_DIFF(m_VentilationTidalVolumeIntercept);
+  SCALAR_DIFF(m_VentilatoryOcclusionPressure);
+
+  //Tissue
+  SWITCH_DIFF(m_TissueEnabled);
+
+  if (!anyDiff)
+    orig_cfg.Info("No differences in PulseConfiguration");
 }
 
 bool PulseConfiguration::HasTimeStep() const

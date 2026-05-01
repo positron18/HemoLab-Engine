@@ -37,7 +37,7 @@ class PulseLogAction:
 
 class PulseLog:
     __slots__ = ["_start_time_s", "_end_time_s",
-                 "_patient", "_actions",
+                 "_provided_patient", "_patient", "_actions",
                  "_events", "_event_windows", "_event_changes"]
 
     def __init__(self,
@@ -47,7 +47,8 @@ class PulseLog:
 
         self._start_time_s = 0.0
         self._end_time_s = 999999.0
-        self._patient = None
+        self._patient = None  # All calculated values of the patient
+        self._provided_patient = None  # Only what was provided to Pulse
         self._actions = {}
         self._events = {}
         self._event_windows = None
@@ -63,6 +64,9 @@ class PulseLog:
 
     @property
     def patient(self): return self._patient
+
+    @property
+    def provided_patient(self): return self._provided_patient
 
     @property
     def actions(self): return self._actions
@@ -113,6 +117,20 @@ class PulseLog:
                 while idx < len(lines):
                     line = lines[idx]
                     if len(line) == 0 or line == "\n":
+                        idx += 1
+                        continue
+
+                    # Look for provided patient
+                    patient_idx = line.find("[Provided Patient]")
+                    if patient_idx > -1:
+                        # Find blank line at end of action
+                        patient_text = ""
+                        while (idx + 1) < len(lines) and len(lines[idx + 1].strip()) != 0:
+                            idx += 1
+                            line = lines[idx]
+                            patient_text = ''.join([patient_text, line])
+                        self._provided_patient = SEPatient()
+                        serialize_patient_from_string(patient_text, self._provided_patient, eSerializationFormat.JSON)
                         idx += 1
                         continue
 
