@@ -29,6 +29,11 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Include comparison formula in expected value column of segment validation tables
     - Shifting default to 3 significant digits for values in validation tables
     - Add support for validating event and assessment values
+    - Add support to baseline the validation data associated with automated validation spreadsheets
+    - Create html validation tables that compare and easily show the baseline validation data to the validatoin of the current build
+    - Updated the validation proto definition to support all this
+    - Add support to validate a single patient via run script
+
   - Improved Batch Study Support
     - Threaded execution of a set of scenarios supported in all API languages, check out a HowTo-RunScenarios file
     - Created Python based HowTo for running/analyzing large amounts of patients and insult/intervention combinations

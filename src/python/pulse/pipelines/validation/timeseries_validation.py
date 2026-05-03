@@ -79,7 +79,7 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
     """
     tgt_header = tgt.get_header()
     compare_type = tgt.get_comparison_type()
-    target_type = tgt.get_target_type()
+    target_type = tgt.get_evaluation_type()
 
     if compare_type == SETimeSeriesValidationTarget.eComparisonType.NotValidating:
         return
@@ -156,42 +156,44 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
         else:
             # Normalize series based on target type
             if (
-               target_type == SETimeSeriesValidationTarget.eTargetType.MeanPerIdealWeight_kg or
-               target_type == SETimeSeriesValidationTarget.eTargetType.MinPerIdealWeight_kg or
-               target_type == SETimeSeriesValidationTarget.eTargetType.MaxPerIdealWeight_kg
+               target_type == SETimeSeriesValidationTarget.eEvaluationType.MeanPerIdealWeight_kg or
+               target_type == SETimeSeriesValidationTarget.eEvaluationType.MinPerIdealWeight_kg or
+               target_type == SETimeSeriesValidationTarget.eEvaluationType.MaxPerIdealWeight_kg
             ):
                 ideal_weight_kg_series = _get_header("Patient-IdealBodyWeight(kg)")
                 header_series = header_series.div(ideal_weight_kg_series)
 
             # Compute requested comparison value
             if (
-                target_type == SETimeSeriesValidationTarget.eTargetType.Minimum or
-                target_type == SETimeSeriesValidationTarget.eTargetType.MinPerIdealWeight_kg
+                target_type == SETimeSeriesValidationTarget.eEvaluationType.Minimum or
+                target_type == SETimeSeriesValidationTarget.eEvaluationType.MinPerIdealWeight_kg
             ):
-                comparison_value = header_series.min()
+                comparison_value = float(header_series.min())
             elif (
-                target_type == SETimeSeriesValidationTarget.eTargetType.Maximum or
-                target_type == SETimeSeriesValidationTarget.eTargetType.MaxPerIdealWeight_kg
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.Maximum or
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.MaxPerIdealWeight_kg
             ):
-                comparison_value = header_series.max()
+                comparison_value = float(header_series.max())
             elif (
-                target_type == SETimeSeriesValidationTarget.eTargetType.Mean or
-                target_type == SETimeSeriesValidationTarget.eTargetType.MeanPerIdealWeight_kg
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.Mean or
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.MeanPerIdealWeight_kg
             ):
-                comparison_value = header_series.mean() if not header_series.empty else np.nan
+                comparison_value = float(header_series.mean()) if not header_series.empty else np.nan
             else:
                 raise ValueError(f"Unknown target type: {target_type}")
 
-    error = None
-
+    tgt.set_computed_value(comparison_value)
     if isinstance(comparison_value, str):
-        tgt.set_computed_enum(comparison_value)
         if tgt.get_target() != comparison_value:
             error = np.nan
         else:
             error = 0.
-    else:
-        tgt.set_computed_value(comparison_value)
+    elif isinstance(comparison_value, bool):
+        if tgt.get_target() != comparison_value:
+            error = np.nan
+        else:
+            error = 0.
+    elif isinstance(comparison_value, float) or isinstance(comparison_value, int):
         if np.isnan(comparison_value):
             _pulse_logger.error(f"Comparison value for {tgt_header} is nan")
 
@@ -213,6 +215,9 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
         else:
             raise ValueError("Unable to determine error")
 
+    else:
+        raise NotImplementedError("What type is this?")
+
     # Close enough
     if abs(error) < 1E-15:
         error = 0.
@@ -225,7 +230,7 @@ def gen_expected_str(tgt: SETimeSeriesValidationTarget) -> str:
 
     :param tgt: The validation target.
 
-    :raises ValueError: Unknown comparision type.
+    :raises ValueError: Unknown comparison type.
 
     :returns: Expected value string.
     """
@@ -262,13 +267,17 @@ def gen_engine_val_str(tgt: SETimeSeriesValidationTarget) -> str:
 
     :returns: Engine value string.
     """
-    target_type = tgt.get_target_type()
-    if target_type == SETimeSeriesValidationTarget.eTargetType.Enumeration:
-        engine_val_str = tgt.get_computed_enum()
+    computed_value = tgt.get_computed_value()
+    if computed_value is None:
+        return "&nbsp;"
+
+    target_type = tgt.get_evaluation_type()
+    if target_type == SETimeSeriesValidationTarget.eEvaluationType.Enumeration:
+        engine_val_str = computed_value
     else:
         formatting = tgt.get_table_formatting()
         engine_val_str = f"{target_type.name.replace('_kg', '(kg)')} of " \
-                         f"{format_float(tgt.get_computed_value(), formatting)}"
+                         f"{format_float(computed_value, formatting)}"
 
     if not engine_val_str:
         return "&nbsp;"
