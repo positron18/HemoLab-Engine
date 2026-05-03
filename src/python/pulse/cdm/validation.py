@@ -19,6 +19,12 @@ from pulse.cdm.io.engine import serialize_data_request_list_from_file, serialize
 _pulse_logger = logging.getLogger('pulse')
 
 
+class eValidationGrade(Enum):
+    Good = 0
+    Fair = 1
+    Bad = 2
+
+
 def span_class(percentage: float, success: float = 10, warning: float = 30):
     abs_p = abs(percentage)
     if abs_p <= success:
@@ -27,6 +33,16 @@ def span_class(percentage: float, success: float = 10, warning: float = 30):
         return '"warning"'
     else:
         return '"danger"'
+
+
+def grade_percentage(percentage: float, success: float, warning: float) -> eValidationGrade:
+    abs_p = abs(percentage)
+    if abs_p <= success:
+        return eValidationGrade.Good
+    elif abs_p <= warning:
+        return eValidationGrade.Fair
+    else:
+        return eValidationGrade.Bad
 
 
 def generate_percentage_span(percentage: float, success: float = 10, warning: float = 30):
@@ -40,8 +56,8 @@ def generate_percent_difference_span(expected: float, calculated: float, epsilon
 
 class SEValidationTarget:
     __slots__ = ["_header", "_reference", "_notes", "_table_formatting",
-                 "_computed_value", "_computed_enum",
-                 "_error_value", "_good_percent_error", "_fair_percent_error"
+                 "_computed_value", "_grade",
+                 "_good_percent_error", "_fair_percent_error"
                  ]
 
     def __init__(self):
@@ -50,17 +66,16 @@ class SEValidationTarget:
         self._notes = ""
         self._table_formatting = None
 
-        self._computed_enum = None
         self._computed_value = None
-        self._error_value = None
         self._good_percent_error = None
         self._fair_percent_error = None
+        self._grade = None
 
     def __repr__(self) -> str:
         return f'SEValidationTarget({self._header}, {self._reference}, {self._notes}, ' \
                f'{self._table_formatting}, ' \
-               f'{self._computed_value}, {self._computed_enum}, ' \
-               f'{self._error_value}, {self._good_percent_error} , {self._fair_percent_error})'
+               f'{self._computed_value}, ' \
+               f'{self._good_percent_error} , {self._fair_percent_error})'
 
     def __str__(self) -> str:
         return f'SEValidationTarget:' \
@@ -100,71 +115,86 @@ class SEValidationTarget:
 
     def has_computed_value(self) -> bool:
         return self._computed_value is not None
-
-    def get_computed_value(self) -> Optional[float]:
+    def get_computed_value(self) -> Optional[any]:
         return self._computed_value
-
-    def set_computed_value(self, val: float) -> None:
+    def set_computed_value(self, val: any) -> None:
         self._computed_value = val
-
     def invalidate_computed_value(self) -> None:
         self._computed_value = None
 
-    def has_computed_enum(self) -> bool:
-        return self._computed_enum is not None
-
-    def get_computed_enum(self) -> Optional[str]:
-        return self._computed_enum
-
-    def set_computed_enum(self, val: str) -> None:
-        self._computed_enum = val
-
-    def invalidate_computed_enum(self) -> None:
-        self._computed_enum = None
-
-    def has_error_value(self) -> bool:
-        return self._error_value is not None
-
-    def get_error_value(self) -> Optional[float]:
-        return self._error_value
-
-    def set_error_value(self, err: float) -> None:
-        self._error_value = err
-
-    def invalidate_error_value(self) -> None:
-        self._error_value = None
-
     def has_good_percent_error(self) -> bool:
         return self._good_percent_error is not None
-
     def get_good_percent_error(self) -> Optional[float]:
         return self._good_percent_error
-
     def set_good_percent_error(self, val: float) -> None:
         self._good_percent_error = val
-
     def invalidate_good_percent_error(self) -> None:
         self._good_percent_error = None
 
     def has_fair_percent_error(self) -> bool:
         return self._fair_percent_error is not None
-
     def get_fair_percent_error(self) -> Optional[float]:
         return self._fair_percent_error
-
     def set_fair_percent_error(self, val: float) -> None:
         self._fair_percent_error = val
-
     def invalidate_fair_percent_error(self) -> None:
         self._fair_percent_error = None
 
+    def has_grade(self) -> bool:
+        return self._grade is not None
+    def get_grade(self) -> eValidationGrade:
+        return self._grade
+    def set_grade(self, g: eValidationGrade) -> None:
+        self._grade = g
+    def invalidate_error_value(self) -> None:
+        self._grade = None
+
+    def grade(self, error: float) -> eValidationGrade:
+        good_percent = 10 if not self.has_good_percent_error() else self.get_good_percent_error()
+        fair_percent = 30 if not self.has_fair_percent_error() else self.get_fair_percent_error()
+        if error < good_percent:
+            return eValidationGrade.Good
+        elif error < fair_percent:
+            return eValidationGrade.Fair
+        else:
+            return eValidationGrade.Bad
+
+
+def format_value(value: any, tgt: SEValidationTarget) -> str:
+    if value is None:
+        return ""
+
+    if isinstance(value, int):
+        return f"{value}"
+    if isinstance(value, float):
+        return format_float(value, tgt.get_table_formatting())
+    if isinstance(value, bool):
+        if value:
+            return "True"
+        else:
+            return "False"
+    if isinstance(value, str):
+        return value
+    return f"{value}"
+
+
+class SESegmentValidationTargetEvaluation:
+    __slots__ = ["change", "error", "grade"]
+
+    def __init__(self):
+        self.change = None
+        self.error = None
+        self.grade = None
+
 
 class SESegmentValidationTarget(SEValidationTarget):
-    __slots__ = ["_comparison_formula"]
+    __slots__ = ["_comparison_formula", "_expression_join", "_evaluated_expressions"]
 
     def __init__(self):
         super().__init__()
         self._comparison_formula = None
+        self._expression_join = ""
+        self._evaluated_expressions = dict()
 
     def __repr__(self):
         return f'SESegmentValidationTarget({super().__repr__()}, {self._comparison_formula}'
@@ -178,6 +208,16 @@ class SESegmentValidationTarget(SEValidationTarget):
         return self._comparison_formula
     def set_comparison_formula(self, formula: str):
         self._comparison_formula = formula
+
+    def has_expression_join(self) -> bool:
+        return self._expression_join is not None and len(self._expression_join) > 0
+    def get_expression_join(self) -> str:
+        return self._expression_join
+    def set_expression_join(self, j: str):
+        self._expression_join = j
+
+    def add_evaluated_expressions(self, expression: str, evaluation: SESegmentValidationTargetEvaluation):
+        self._evaluated_expressions[expression] = evaluation
 
 
 class SESegmentValidationSegment:
@@ -393,8 +433,9 @@ class SESegmentValidationPipelineConfig:
 
 
 class SETimeSeriesValidationTarget(SEValidationTarget):
-    __slots__ = ["_target_type", "_comparison_type", "_patient_specific",
-                 "_target_value", "_target_min", "_target_max", "_target_enum", "_assessment",]
+    __slots__ = ["_evaluation_type", "_comparison_type", "_patient_specific",
+                 "_target_value", "_target_min", "_target_max", "_target_enum",
+                 "_error_value", "_assessment", ]
 
     class eComparisonType(Enum):
         NotValidating = 0
@@ -402,7 +443,7 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
         Range = 2
         EqualToEnum = 3
 
-    class eTargetType(Enum):
+    class eEvaluationType(Enum):
         Mean = 0
         Minimum = 1
         Maximum = 2
@@ -414,7 +455,7 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
     def __init__(self):
         super().__init__()
         self._comparison_type = self.eComparisonType.NotValidating
-        self._target_type = SETimeSeriesValidationTarget.eTargetType.Mean
+        self._evaluation_type = SETimeSeriesValidationTarget.eEvaluationType.Mean
         self._assessment = None
         self._patient_specific = None
 
@@ -422,6 +463,8 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
         self._target_enum = None
         self._target_min = np.nan
         self._target_max = np.nan
+
+        self._error_value = None
 
     def clear(self):
         self.__init__()
@@ -437,12 +480,12 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
     def get_comparison_type(self) -> eComparisonType:
         return self._comparison_type
 
-    def get_target_type(self) -> eTargetType:
-        return self._target_type
+    def get_evaluation_type(self) -> eEvaluationType:
+        return self._evaluation_type
 
-    def set_target_value(self, d: float, t: eTargetType):
+    def set_target_value(self, d: float, t: eEvaluationType):
         self._comparison_type = self.eComparisonType.EqualToValue
-        self._target_type = t
+        self._evaluation_type = t
         self._target_enum = None
         self._target_value = d
         self._target_max = d
@@ -450,15 +493,15 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
 
     def set_target_enum(self, e: str):
         self._comparison_type = self.eComparisonType.EqualToEnum
-        self._target_type = self.eTargetType.Enumeration
+        self._evaluation_type = self.eEvaluationType.Enumeration
         self._target_enum = e
         self._target_value = np.nan
         self._target_max = np.nan
         self._target_min = np.nan
 
-    def set_target_range(self, min_value: float, max_value: float, t: eTargetType):
+    def set_target_range(self, min_value: float, max_value: float, t: eEvaluationType):
         self._comparison_type = self.eComparisonType.Range
-        self._target_type = t
+        self._evaluation_type = t
         self._target_enum = None
         self._target_value = np.nan
         self._target_max = max_value
@@ -470,6 +513,16 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
         return self._target_min
     def get_target(self):
         return self._target_enum if self._target_enum is not None else self._target_value
+
+    def has_error_value(self) -> bool:
+        return self._error_value is not None
+    def get_error_value(self) -> Optional[float]:
+        return self._error_value
+    def set_error_value(self, err: float) -> None:
+        self._error_value = err
+        self._grade = self.grade(err)
+    def invalidate_error_value(self) -> None:
+        self._error_value = None
 
     def has_assessment(self) -> bool:
         return self._assessment is not None

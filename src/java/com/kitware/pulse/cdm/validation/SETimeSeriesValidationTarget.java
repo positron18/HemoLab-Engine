@@ -7,8 +7,9 @@ import java.util.List;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.util.JsonFormat;
 import com.kitware.pulse.cdm.bind.Validation.TimeSeriesValidationTargetData;
-import com.kitware.pulse.cdm.bind.Validation.TimeSeriesValidationTargetData.eType;
+import com.kitware.pulse.cdm.bind.Validation.TimeSeriesValidationTargetData.eEvaluationType;
 import com.kitware.pulse.cdm.bind.Validation.TimeSeriesValidationTargetListData;
+import com.kitware.pulse.cdm.bind.Validation.eValidationGrade;
 import com.kitware.pulse.utilities.FileUtils;
 
 public class SETimeSeriesValidationTarget extends SEValidationTarget
@@ -19,15 +20,17 @@ public class SETimeSeriesValidationTarget extends SEValidationTarget
     TargetEnum, TargetValue, TargetRange
   }
   protected eComparisonType comparisonType;
-  protected eType   targetType;
   
   protected String  assessment;
   protected Boolean patientSpecific;
+  protected eEvaluationType evaluationType;
   
   protected String  targetEnum;
   protected double  targetValue;
   protected double  targetMaximum;
   protected double  targetMinimum;
+  
+  protected double error;
   
   
   public SETimeSeriesValidationTarget()
@@ -39,16 +42,18 @@ public class SETimeSeriesValidationTarget extends SEValidationTarget
   public void clear()
   {
     super.clear();
-    targetType = eType.Mean;
     comparisonType = eComparisonType.TargetValue;
     
     assessment = "";
     patientSpecific = false;
+    evaluationType = eEvaluationType.Mean;
     
     targetEnum     = "";
     targetValue    = Double.NaN;
     targetMaximum  = Double.NaN;
     targetMinimum  = Double.NaN;
+    
+    error          = Double.NaN;
   }
   
   public static List<SETimeSeriesValidationTarget> readFile(String fileName) throws InvalidProtocolBufferException
@@ -97,19 +102,20 @@ public class SETimeSeriesValidationTarget extends SEValidationTarget
         dst.setTargetEnum(src.getTargetEnum());
         break;
       case TARGETVALUE:
-        dst.setTargetValue(src.getTargetValue(), src.getType());
+        dst.setTargetValue(src.getTargetValue(), src.getEvaluationType());
         break;
       case TARGETRANGE:
         dst.setTargetRange(
             src.getTargetRange().getMinimum(),
             src.getTargetRange().getMaximum(),
-            src.getType());
+            src.getEvaluationType());
         break;
       default:
         break;
     }
 
-    dst.targetType = src.getType();
+    dst.evaluationType = src.getEvaluationType();
+    dst.error = src.getError();
   }
   public static TimeSeriesValidationTargetData unload(SETimeSeriesValidationTarget src)
   {
@@ -120,7 +126,7 @@ public class SETimeSeriesValidationTarget extends SEValidationTarget
   protected static void unload(SETimeSeriesValidationTarget src, TimeSeriesValidationTargetData.Builder dst)
   {
     SEValidationTarget.unload(src,dst.getValidationTargetBuilder());
-    dst.setType(src.targetType);
+    dst.setEvaluationType(src.evaluationType);
     dst.setAssessment(src.assessment);
     dst.setPatientSpecific(src.patientSpecific);
     switch(src.comparisonType)
@@ -137,9 +143,10 @@ public class SETimeSeriesValidationTarget extends SEValidationTarget
         dst.getTargetRangeBuilder().build();
         break;
     }
+    dst.setError(src.error);
   }
 
-  public eType getTargetType() { return targetType; }
+  public eEvaluationType getTargetType() { return evaluationType; }
   
   public void setAssessment(String s) { assessment = s;}
   public String getAssessment() { return assessment; }
@@ -153,33 +160,39 @@ public class SETimeSeriesValidationTarget extends SEValidationTarget
     targetValue = Double.NaN;
     targetMaximum = Double.NaN;
     targetMinimum = Double.NaN;
-    targetType = eType.Enumeration;
+    evaluationType = eEvaluationType.Enumeration;
     comparisonType = eComparisonType.TargetEnum;
   }
   public String getTargetEnum() { return targetEnum; }
   
-  public void setTargetValue(double d, eType t)
+  public void setTargetValue(double d, eEvaluationType t)
   {
     targetEnum = "";
     targetValue = d;
     targetMaximum = d;
     targetMinimum = d;
-    targetType = t;
+    evaluationType = t;
     comparisonType = eComparisonType.TargetValue;
   }
   public double getTargetValue() { return targetValue; }
   
-  public void setTargetRange(double min, double max, eType t)
+  public void setTargetRange(double min, double max, eEvaluationType t)
   {
     targetEnum = "";
     targetValue = Double.NaN;
     targetMaximum = max;
     targetMinimum = min;
-    targetType = t;
+    evaluationType = t;
     comparisonType = eComparisonType.TargetRange;
   }
   public double getTargetMaximum() { return targetMaximum; }
   public double getTargetMinimum() { return targetMinimum; }
 
   public eComparisonType getComparisonType() { return comparisonType; }
+  
+  public double getError() { return error; }
+  public void setError(double v) { error = v; }
+  
+  public void setGrade(eValidationGrade g) { grade = g;}
+  public eValidationGrade getGrade() { return grade; }
 }

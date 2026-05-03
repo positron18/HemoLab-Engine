@@ -135,7 +135,7 @@ public class Rebase
           List<String> file_list = FileUtils.findFiles(basename.substring(0, split), basename.substring(split+1), false);
           for(String file : file_list)
           {
-            if(file.indexOf('@') >= 0)
+            if(file.indexOf('@') >= 0 || file.contains("-Validation.json"))
               result_files.add(file.substring(file.indexOf('.')).replaceAll("\\\\", "/"));
           }
           

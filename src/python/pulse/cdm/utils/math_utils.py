@@ -9,13 +9,15 @@ _pulse_logger = logging.getLogger('pulse')
 
 
 def format_float(f: float, fmt: str = "") -> str:
+    if f is None:
+        return ""
     abs_p = abs(f)
     #  https://docs.python.org/2/library/string.html#formatstrings
     #  https://stackoverflow.com/questions/15238120/keep-trailing-zeroes-in-python
 
     if abs_p == 0:
         s = "0.00"
-    elif len(fmt) == 0:
+    elif fmt is None or len(fmt) == 0:
         s = f"{f:#.3g}"
     else:
         s = f"{f:{fmt}}"

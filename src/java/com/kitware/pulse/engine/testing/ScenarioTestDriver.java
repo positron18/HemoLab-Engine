@@ -79,6 +79,7 @@ public class ScenarioTestDriver implements SETestDriver.Executor
       	pFile = "./states/"+pFile+"@0s.json";
       	builder.clearPatientConfiguration();
       	builder.setEngineStateFile(pFile);
+      	Log.info("Overriding patient file with state file: "+pFile);
     }
     builder.setName(scenarioName);
     pBuilder.getConfigurationBuilder();
