@@ -55,6 +55,8 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
     target_files = [item.name for item in scenario_dir.glob("*")
                     if not item.is_dir() and "-ValidationTargets.json" in item.name]
 
+    use_test_results = "test_results" in str(results_dir)
+
     def find_results_files() -> (Path, Path, list[Path]):
         segments_filename = Path(results_dir / f"{target_name}Results-Segments.json")
         if not segments_filename.exists():
@@ -72,7 +74,10 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
         return segments_filename, log_filename, assessment_files
 
     # Create a directory to put our html
-    html_dir = Path(f"./validation/html/")
+    if use_test_results:
+        html_dir = Path(f"./validation/html/test_results")
+    else:
+        html_dir = Path(f"./validation/html/baseline")
     html_dir.mkdir(parents=True, exist_ok=True)
     html_tables = []
     for target_file in target_files:
@@ -185,20 +190,21 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                 # If the target result is event or assessment, we need to pull it and insert it into the results
                 table_data.append(evaluate(seg_id, tgt, results, supplemental_results, referenced_results))
 
-            # Write our table
-            md_filename = table_dir / f"Segment{seg_id}ValidationTable.md"
-            with open(md_filename, "w") as md_file:
-                _pulse_logger.info(f"Writing {md_filename}")
-                lines = list()
-                if target.has_notes():
-                    lines.append(target.get_notes().rstrip())
-                    lines.append("\n\n")
-                table_name = table_dir.as_posix()
-                table_name = table_name[table_name.rindex('/') + 1:]
-                lines.append(f"<center>\n<i>@tabledef {{{table_name}Segment{seg_id}}}. "
-                             f"Data request validation results for Segment {seg_id}.</i>\n</center>\n\n")
-                md_file.writelines(lines)
-                table(md_file, table_data, fields, headers, align)
+            # Write our table for docs (but not for test results)
+            if not use_test_results:
+                md_filename = table_dir / f"Segment{seg_id}ValidationTable.md"
+                with open(md_filename, "w") as md_file:
+                    _pulse_logger.info(f"Writing {md_filename}")
+                    lines = list()
+                    if target.has_notes():
+                        lines.append(target.get_notes().rstrip())
+                        lines.append("\n\n")
+                    table_name = table_dir.as_posix()
+                    table_name = table_name[table_name.rindex('/') + 1:]
+                    lines.append(f"<center>\n<i>@tabledef {{{table_name}Segment{seg_id}}}. "
+                                 f"Data request validation results for Segment {seg_id}.</i>\n</center>\n\n")
+                    md_file.writelines(lines)
+                    table(md_file, table_data, fields, headers, align)
 
             # Write a html table
             html_table = []
@@ -279,8 +285,9 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
             html_tables.append(html_table)
 
             # Write the segments out with evaluations
-            validated_targets_filename = str(results_dir / f"{target_name}Results-Validation.json")
-            serialize_segment_validation_segment_list_to_file(targets, validated_targets_filename)
+            if use_test_results:
+                validated_targets_filename = str(results_dir / f"{target_name}Results-Validation.json")
+                serialize_segment_validation_segment_list_to_file(targets, validated_targets_filename)
 
     # Write the html tables out
     html_filename = html_dir / f"{name}ValidationTables.html"

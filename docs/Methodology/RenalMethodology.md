@@ -540,11 +540,11 @@ expected values for a healthy individual at rest.</i>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/Urinalysis-StandardMaleValidationTable.md
+@insert ./validation/tables/Urinalysis-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/Urinalysis-StandardFemaleValidationTable.md
+@insert ./validation/tables/Urinalysis-StandardFemaleValidationTable.md
 
 Results and Conclusions
 =======================
@@ -562,11 +562,11 @@ to referenced values.*
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/Renal-StandardMaleValidationTable.md
+@insert ./validation/tables/Renal-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/Renal-StandardFemaleValidationTable.md
+@insert ./validation/tables/Renal-StandardFemaleValidationTable.md
 
 <br><center>
 *@tabledef {RenalValidationCompartmentLevel} Validation of the resting physiologic state comparison of compartment-level outputs from the engine
@@ -575,11 +575,11 @@ to referenced values.*
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/RenalCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/RenalCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/RenalCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/RenalCompartments-StandardFemaleValidationTable.md
 
 Validation results for substance parameters that are determined and/or applied by the %Renal system are shown in @tableref {RenalValidationSubstances}.  These values are highly dependent on substance parameters and show favorable overall agreement for the resting standard patient. Sodium is especially critical for the osmoreceptor and tubuloglomerular feedback mechanisms.
 
@@ -590,11 +590,11 @@ to referenced values.*
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/RenalSubstances-StandardMaleValidationTable.md
+@insert ./validation/tables/RenalSubstances-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/RenalSubstances-StandardFemaleValidationTable.md
+@insert ./validation/tables/RenalSubstances-StandardFemaleValidationTable.md
 
 @anchor renal-actionconditionvalidation
 Validation - Actions and Conditions

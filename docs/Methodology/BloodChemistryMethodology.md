@@ -241,11 +241,11 @@ Published values from the literature were compared to the engine output to perfo
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/BloodChemistry-StandardMaleValidationTable.md
+@insert ./validation/tables/BloodChemistry-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/BloodChemistry-StandardFemaleValidationTable.md
+@insert ./validation/tables/BloodChemistry-StandardFemaleValidationTable.md
 
 Overall, the engine meets validation, with all but two of the validation parameters having less than a 10% error when compared to published values.  Only one parameter has an error greater than than 30%. 
 
@@ -274,11 +274,11 @@ There are three asessments in the Blood Chemistry system. Each assessment provid
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/ArterialBloodGasTest-StandardMaleValidationTable.md
+@insert ./validation/tables/ArterialBloodGasTest-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/ArterialBloodGasTest-StandardFemaleValidationTable.md
+@insert ./validation/tables/ArterialBloodGasTest-StandardFemaleValidationTable.md
 
 <center>
 *@tabledef {BloodChemistryMetabolicPanel} Results of the metabolic panel as compiled during the healthy resting physiology.*
@@ -286,11 +286,11 @@ There are three asessments in the Blood Chemistry system. Each assessment provid
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/CompleteMetabolicPanel-StandardMaleValidationTable.md
+@insert ./validation/tables/CompleteMetabolicPanel-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/CompleteMetabolicPanel-StandardFemaleValidationTable.md
+@insert ./validation/tables/CompleteMetabolicPanel-StandardFemaleValidationTable.md
 
 <center>
 *@tabledef {BloodChemistryCompleteBloodCount} Results of the complete blood count as compiled during the healthy resting physiology.*
@@ -298,11 +298,11 @@ There are three asessments in the Blood Chemistry system. Each assessment provid
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/CompleteBloodCount-StandardMaleValidationTable.md
+@insert ./validation/tables/CompleteBloodCount-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/CompleteBloodCount-StandardFemaleValidationTable.md
+@insert ./validation/tables/CompleteBloodCount-StandardFemaleValidationTable.md
 
 All of the measures in the two Blood Chemistry assessments meet validation. 
 

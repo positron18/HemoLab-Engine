@@ -231,7 +231,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyPatientSettings} The healthy patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy-Patient-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy-Patient-Settings.md
 
 #### VC-AC Mode
 
@@ -239,7 +239,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyVCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_VC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_VC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -284,7 +284,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyVCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_VC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_VC_AC-Validation.md
 
 #### PC-AC Mode
 
@@ -292,7 +292,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyPCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_PC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_PC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -337,7 +337,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyPCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_PC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_PC_AC-Validation.md
 
 #### CPAP Mode
 
@@ -345,7 +345,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyCPAPSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_CPAP-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_CPAP-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -390,7 +390,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorHealthyCPAPValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_CPAP-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_CPAP-Validation.md
 
 ### Restrictive Patient
 
@@ -398,7 +398,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictivePatientSettings} The restrictive patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive-Patient-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive-Patient-Settings.md
 
 #### VC-AC Mode
 
@@ -406,7 +406,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictiveVCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_VC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_VC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -451,7 +451,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictiveVCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_VC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_VC_AC-Validation.md
 
 #### PC-AC Mode
 
@@ -459,7 +459,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictivePCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_PC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_PC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -504,7 +504,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictivePCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_PC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_PC_AC-Validation.md
 
 #### CPAP Mode
 
@@ -512,7 +512,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictiveCPAPSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_CPAP-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_CPAP-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -557,7 +557,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorRestrictiveCPAPValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_CPAP-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_CPAP-Validation.md
 
 ### Obstructive Patient
 
@@ -565,7 +565,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructivePatientSettings} The obstructive patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive-Patient-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive-Patient-Settings.md
 
 #### VC-AC Mode
 
@@ -573,7 +573,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructiveVCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_VC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_VC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -618,7 +618,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructiveVCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_VC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_VC_AC-Validation.md
 
 #### PC-AC Mode
 
@@ -626,7 +626,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructivePCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_PC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_PC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -671,7 +671,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructivePCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_PC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_PC_AC-Validation.md
 
 #### CPAP Mode
 
@@ -679,7 +679,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructiveCPAPSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_CPAP-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_CPAP-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -724,7 +724,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 <i>@tabledef {VentilatorObstructiveCPAPValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_CPAP-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_CPAP-Validation.md
 
 
 @anchor ventilator-validation-diseases
