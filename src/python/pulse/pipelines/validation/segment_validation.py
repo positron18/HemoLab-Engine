@@ -190,6 +190,8 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                 # If the target result is event or assessment, we need to pull it and insert it into the results
                 table_data.append(evaluate(seg_id, tgt, results, supplemental_results, referenced_results))
 
+            table_name = table_dir.as_posix()
+            table_name = table_name[table_name.rindex('/') + 1:]
             # Write our table for docs (but not for test results)
             if not use_test_results:
                 md_filename = table_dir / f"Segment{seg_id}ValidationTable.md"
@@ -199,8 +201,6 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                     if target.has_notes():
                         lines.append(target.get_notes().rstrip())
                         lines.append("\n\n")
-                    table_name = table_dir.as_posix()
-                    table_name = table_name[table_name.rindex('/') + 1:]
                     lines.append(f"<center>\n<i>@tabledef {{{table_name}Segment{seg_id}}}. "
                                  f"Data request validation results for Segment {seg_id}.</i>\n</center>\n\n")
                     md_file.writelines(lines)
