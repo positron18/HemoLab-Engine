@@ -126,10 +126,13 @@ namespace pulse
   {
     if (m_data.GetState() == EngineState::AtInitialStableState)
     {
-      Info("Activating Baroreceptors");
-      SetBaroreceptorFeedback(m_data.GetConfiguration().GetBaroreceptorFeedback());
       Info("Activating Chemoreceptors");
       SetChemoreceptorFeedback(m_data.GetConfiguration().GetChemoreceptorFeedback()); // The set-points (Baselines) get reset at the end of each stabilization period.
+    }
+    if (m_data.GetState() == EngineState::AtSecondaryStableState)
+    {
+      Info("Activating Baroreceptors");
+      SetBaroreceptorFeedback(m_data.GetConfiguration().GetBaroreceptorFeedback());
     }
     SetBaroreceptorBaselines();
     SetChemoreceptorBaselines();

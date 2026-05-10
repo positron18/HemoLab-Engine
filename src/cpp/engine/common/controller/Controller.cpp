@@ -621,7 +621,15 @@ namespace pulse
         return false;
     }
     AtSteadyState(EngineState::AtSecondaryStableState);
+
+    Info("Starting Feedback Stabilization");
+    // Now that everything has been set and baselined, run another round of resting
+    if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::Feedback))
+      return false;
+
     m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+    Info("Stabilization Complete");
+
     return true;
   }
 
