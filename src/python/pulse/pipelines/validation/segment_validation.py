@@ -51,6 +51,13 @@ def _format_percent(p: float | None, tgt: SESegmentValidationTarget):
     return "Fail"
 
 
+def _remove_parens(s: str) -> str:
+    # Assuming the parens are at the end of the string
+    if '(' in s:
+        return s[:s.find('(') - 1]
+    return s
+
+
 def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str = "") -> None:
     target_files = [item.name for item in scenario_dir.glob("*")
                     if not item.is_dir() and "-ValidationTargets.json" in item.name]
@@ -225,9 +232,12 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                 b_tgt = None
                 if baseline_target:
                     for bt in baseline_target.get_validation_targets():
-                        if bt.get_header() == tgt.get_header():
+                        if (bt.get_header() == tgt.get_header() and
+                                bt.get_comparison_formula() == tgt.get_comparison_formula()):
                             b_tgt = bt
                             break
+                if b_tgt is None:
+                    print("Here")
                 first = True
                 tgt_color = _color(tgt.get_grade())
                 if not b_tgt:
@@ -257,11 +267,16 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                         b_eva = None
                         b_color = _color(None)
                     else:
-                        if exp in b_tgt._evaluated_expressions:
-                            b_eva = b_tgt._evaluated_expressions[exp]
-                            b_color = _color(b_eva.grade)
-                        else:
-                            b_eva = None
+                        # Remove the computed value from the expression
+                        raw_exp = _remove_parens(exp)
+
+                        b_eva = None
+                        for b_exp, b in b_tgt._evaluated_expressions.items():
+                            raw_b_exp = _remove_parens(b_exp)
+                            if raw_exp == raw_b_exp:
+                                b_eva = b
+                                b_color = _color(b_eva.grade)
+                        if b_eva is None:
                             b_color = _color(None)
                             _pulse_logger.error(f"{exp} not found in baseline")
                     html_table.append(f"<td {logic_span} {color}> {exp} </td>")
