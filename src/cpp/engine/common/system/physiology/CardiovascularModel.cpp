@@ -949,7 +949,8 @@ namespace pulse
       typeString = "Starting ";
     else
     {
-      if (m_data.GetState() >= EngineState::AtInitialStableState)
+      // Don't set new baselines if the baroreceptors are on during stabilization, it will cause a block of instability
+      if (m_data.GetState() >= EngineState::AtInitialStableState && m_data.GetNervous().GetBaroreceptorFeedback() == eSwitch::Off)
       {
         m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
         m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());

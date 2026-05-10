@@ -319,12 +319,13 @@ namespace pulse
   {
     ::PBPhysiology::Serialize(src.common(), dst);
     // We assume state have to be after all stabilization
-    dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
-    dst.m_ArterialOxygenBaseline_mmHg = src.arterialoxygenbaseline_mmhg();
-    dst.m_ArterialCarbonDioxideBaseline_mmHg = src.arterialcarbondioxidebaseline_mmhg();
     dst.m_BaroreceptorEffectivenessParameter = src.baroreceptoreffectivenessparameter();
-    dst.m_TargetMeanArterialPressure_mmHg = src.targetmeanarterialpressure_mmhg();
+    dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
     dst.m_PreviousBloodVolume_mL = src.previousbloodvolume_ml();
+    dst.m_TargetHeartRate_Per_min = src.targetheartrate_per_min();
+    dst.m_TargetMeanArterialCarbonDioxidePressure_mmHg = src.targetmeanarterialcarbondioxidepressure_mmhg();
+    dst.m_TargetMeanArterialOxygenPressure_mmHg = src.targetmeanarterialoxygenpressure_mmhg();
+    dst.m_TargetMeanArterialPressure_mmHg = src.targetmeanarterialpressure_mmhg();
   }
   PULSE_BIND::NervousData* PBPhysiology::Unload(const NervousModel& src)
   {
@@ -335,12 +336,13 @@ namespace pulse
   void PBPhysiology::Serialize(const NervousModel& src, PULSE_BIND::NervousData& dst)
   {
     ::PBPhysiology::Serialize(src, *dst.mutable_common());
-    dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
-    dst.set_arterialoxygenbaseline_mmhg(src.m_ArterialOxygenBaseline_mmHg);
-    dst.set_arterialcarbondioxidebaseline_mmhg(src.m_ArterialCarbonDioxideBaseline_mmHg);
     dst.set_baroreceptoreffectivenessparameter(src.m_BaroreceptorEffectivenessParameter);
-    dst.set_targetmeanarterialpressure_mmhg(src.m_TargetMeanArterialPressure_mmHg);
+    dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
     dst.set_previousbloodvolume_ml(src.m_PreviousBloodVolume_mL);
+    dst.set_targetheartrate_per_min(src.m_TargetHeartRate_Per_min);
+    dst.set_targetmeanarterialoxygenpressure_mmhg(src.m_TargetMeanArterialOxygenPressure_mmHg);
+    dst.set_targetmeanarterialcarbondioxidepressure_mmhg(src.m_TargetMeanArterialCarbonDioxidePressure_mmHg);
+    dst.set_targetmeanarterialpressure_mmhg(src.m_TargetMeanArterialPressure_mmHg);
   }
 
   void PBPhysiology::Load(const PULSE_BIND::RenalData& src, RenalModel& dst)

@@ -118,12 +118,13 @@ message HepaticData
 message NervousData
 {
   pulse.cdm.bind.NervousSystemData          Common                                               = 1;
-  double                                    ArterialOxygenBaseline_mmHg                          = 2;
-  double                                    ArterialCarbonDioxideBaseline_mmHg                   = 3;
-  bool                                      BaroreceptorSaturationStatus                         = 4;
-  double                                    BaroreceptorEffectivenessParameter                   = 5;
-  double                                    TargetMeanArterialPressure_mmHg                      = 6;
-  double                                    PreviousBloodVolume_mL                               = 7;
+  double                                    BaroreceptorEffectivenessParameter                   = 2;
+  bool                                      BaroreceptorSaturationStatus                         = 3;
+  double                                    PreviousBloodVolume_mL                               = 4;
+  double                                    TargetHeartRate_Per_min                              = 5;
+  double                                    TargetMeanArterialCarbonDioxidePressure_mmHg         = 6;
+  double                                    TargetMeanArterialOxygenPressure_mmHg                = 7;
+  double                                    TargetMeanArterialPressure_mmHg                      = 8;
 }
 
 message RenalData

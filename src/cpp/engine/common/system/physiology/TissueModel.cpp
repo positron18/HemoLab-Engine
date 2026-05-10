@@ -1791,6 +1791,8 @@ namespace pulse
     if (!m_data.GetConditions().HasDehydration())
       return;
 
+    // The baroreceptors need to be on to bring the MAP back up when it drops from the volume removal
+    m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::On);
     double severity = m_data.GetConditions().GetDehydration().GetSeverity().GetValue();
 
     double initialBodyWeight_kg = m_data.GetInitialPatient().GetWeight(MassUnit::kg);

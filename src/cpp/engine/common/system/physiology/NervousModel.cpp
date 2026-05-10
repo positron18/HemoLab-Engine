@@ -83,12 +83,13 @@ namespace pulse
     GetRightEyePupillaryResponse().GetReactivityModifier().SetValue(0);
 
     // Set when feedback is turned on
-    m_BaroreceptorSaturationStatus = false;
-    m_ArterialOxygenBaseline_mmHg = 0;
-    m_ArterialCarbonDioxideBaseline_mmHg = 0;
     m_BaroreceptorEffectivenessParameter = 1.0;
-    m_TargetMeanArterialPressure_mmHg = 0.0;
+    m_BaroreceptorSaturationStatus = false;
     m_PreviousBloodVolume_mL = 0.0;
+    m_TargetHeartRate_Per_min = 0.0;
+    m_TargetMeanArterialOxygenPressure_mmHg = 0;
+    m_TargetMeanArterialCarbonDioxidePressure_mmHg = 0;
+    m_TargetMeanArterialPressure_mmHg = 0.0;
 
     m_CSFAbsorptionRate_mLPermin = 0;
     m_CSFProductionRate_mlPermin = 0;
@@ -142,8 +143,9 @@ namespace pulse
 
   void NervousModel::SetChemoreceptorBaselines()
   {
-    m_ArterialOxygenBaseline_mmHg = m_data.GetCardiovascular().GetMeanArterialOxygenPartialPressure(PressureUnit::mmHg);
-    m_ArterialCarbonDioxideBaseline_mmHg = m_data.GetCardiovascular().GetMeanArterialCarbonDioxidePartialPressure(PressureUnit::mmHg);
+    m_TargetHeartRate_Per_min = m_data.GetCardiovascular().GetHeartRate(FrequencyUnit::Per_min);
+    m_TargetMeanArterialOxygenPressure_mmHg = m_data.GetCardiovascular().GetMeanArterialOxygenPartialPressure(PressureUnit::mmHg);
+    m_TargetMeanArterialCarbonDioxidePressure_mmHg = m_data.GetCardiovascular().GetMeanArterialCarbonDioxidePartialPressure(PressureUnit::mmHg);
   }
 
   void NervousModel::SetBaroreceptorFeedback(eSwitch s)
@@ -175,7 +177,8 @@ namespace pulse
     m_data.GetDataTrack().Probe("ParaSympatheticFraction", 0);
     m_data.GetDataTrack().Probe("pressureDeviation_mmHg", 0);
     m_data.GetDataTrack().Probe("pressureDeviationFraction", 0);
-    m_data.GetDataTrack().Probe("meanArterialPressureBaseline_mmHg", 0);
+    m_data.GetDataTrack().Probe("targetMeanArterialPressure_mmHg", 0);
+    m_data.GetDataTrack().Probe("targettHeartRate_Per_min", 0);
     m_data.GetDataTrack().Probe("normalizedMAP", 0);
     m_data.GetDataTrack().Probe("effectivenessParameter", 0);
 #endif
@@ -267,20 +270,17 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void NervousModel::BaroreceptorFeedback()
   {
-    if (m_BaroreceptorFeedback != eSwitch::On)
-      return;
-
     //First calculate the sympathetic and parasympathetic firing rates:
     double nu = 4 * m_data.GetConfiguration().GetResponseSlope();
     double meanArterialPressure_mmHg = m_data.GetCardiovascular().GetMeanArterialPressure(PressureUnit::mmHg);
 
-    if (m_data.GetState() != EngineState::Active)
+    if (m_BaroreceptorFeedback == eSwitch::Off)
       SetBaroreceptorBaselines(); // If we are not active, reset our baselines every time step for minimal effect
     else
       m_TargetMeanArterialPressure_mmHg = m_data.GetCurrentPatient().GetMeanArterialPressureBaseline(PressureUnit::mmHg);
+
     //Adjusting the mean arterial pressure set-point to account for cardiovascular drug effects
-    double meanArterialPressureBaseline_mmHg = m_TargetMeanArterialPressure_mmHg;
-    double meanArterialPressureCombinedBaseline_mmHg = meanArterialPressureBaseline_mmHg
+    double meanArterialPressureCombinedBaseline_mmHg = m_TargetMeanArterialPressure_mmHg
       + m_data.GetDrugs().GetMeanBloodPressureChange(PressureUnit::mmHg)
       + m_data.GetEnergy().GetExerciseMeanArterialPressureDelta(PressureUnit::mmHg);
 
@@ -302,7 +302,8 @@ namespace pulse
     double resistanceEffectivenessScale;
     double complianceEffectivenessScale;
 
-    if (totalSympatheticFraction < 0.75)
+    // If we are on and stabilizing, we do not want to allow saturation
+    if (totalSympatheticFraction < 0.75 || m_data.GetState() != EngineState::Active)
     {
       if (m_BaroreceptorSaturationStatus)
       {
@@ -390,7 +391,8 @@ namespace pulse
     m_data.GetDataTrack().Probe("ParaSympatheticFraction", parasympatheticFraction);
     m_data.GetDataTrack().Probe("pressureDeviation_mmHg", pressureDeviation_mmHg);
     m_data.GetDataTrack().Probe("pressureDeviationFraction", pressureDeviationFraction);
-    m_data.GetDataTrack().Probe("meanArterialPressureBaseline_mmHg", meanArterialPressureBaseline_mmHg);
+    m_data.GetDataTrack().Probe("targetMeanArterialPressure_mmHg", m_TargetMeanArterialPressure_mmHg);
+    m_data.GetDataTrack().Probe("targettHeartRate_Per_min", m_TargetHeartRate_Per_min);
     m_data.GetDataTrack().Probe("normalizedMAP", normalizedMAP);
     m_data.GetDataTrack().Probe("effectivenessParameter", m_BaroreceptorEffectivenessParameter);
 #endif
@@ -471,10 +473,12 @@ namespace pulse
   void NervousModel::ChemoreceptorFeedback()
   {
     if (m_ChemoreceptorFeedback != eSwitch::On)
-      return;
+      SetChemoreceptorBaselines(); // If we are not active, reset our baselines every time step for minimal effect
+    else
+      m_TargetHeartRate_Per_min = m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min);
 
-    double normalized_pO2 = m_data.GetCardiovascular().GetMeanArterialOxygenPartialPressure(PressureUnit::mmHg) / m_ArterialOxygenBaseline_mmHg;
-    double normalized_pCO2 = m_data.GetCardiovascular().GetMeanArterialCarbonDioxidePartialPressure(PressureUnit::mmHg) / m_ArterialCarbonDioxideBaseline_mmHg;
+    double normalized_pO2 = m_data.GetCardiovascular().GetMeanArterialOxygenPartialPressure(PressureUnit::mmHg) / m_TargetMeanArterialOxygenPressure_mmHg;
+    double normalized_pCO2 = m_data.GetCardiovascular().GetMeanArterialCarbonDioxidePartialPressure(PressureUnit::mmHg) / m_TargetMeanArterialCarbonDioxidePressure_mmHg;
 
     // The chemoreceptor heart rate modification function shape parameters.
     // See NervousMethodology documentation for details.
@@ -493,7 +497,7 @@ namespace pulse
 
     //Calculate the normalized change in heart rate
     // Maximum HR delta is 1.23 times baseline. The derivation of this maximum is described in the NervousMethodology documentation
-    double maxHeartRateDelta = 1.23 * m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min);
+    double maxHeartRateDelta = 1.23 * m_TargetHeartRate_Per_min;
     double modifier = GeneralMath::LogisticFunction(amax, a50, aeta, normalized_pCO2);
     modifier += GeneralMath::LogisticFunction(bmax, b50, beta, normalized_pCO2);
     modifier += GeneralMath::LogisticFunction(cmax, c50, ceta, normalized_pO2);

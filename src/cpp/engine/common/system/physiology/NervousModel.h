@@ -55,12 +55,13 @@ namespace pulse
 
 
     // Serializable member variables (Set in Initialize and in schema)
-    double m_ArterialOxygenBaseline_mmHg;
-    double m_ArterialCarbonDioxideBaseline_mmHg;
-    bool   m_BaroreceptorSaturationStatus;
     double m_BaroreceptorEffectivenessParameter;
-    double m_TargetMeanArterialPressure_mmHg;
+    bool   m_BaroreceptorSaturationStatus;
     double m_PreviousBloodVolume_mL;
+    double m_TargetHeartRate_Per_min;
+    double m_TargetMeanArterialOxygenPressure_mmHg;
+    double m_TargetMeanArterialCarbonDioxidePressure_mmHg;
+    double m_TargetMeanArterialPressure_mmHg;
 
     //SERIALIZE THESE AARON - should be system values
     double m_CSFAbsorptionRate_mLPermin;

@@ -2610,7 +2610,7 @@ def main():
     print(f"Results saved to: {OUTPUT_DIR}")
 
     # Show plots
-    plt.show()
+    # plt.show()
 
 
 if __name__ == "__main__":

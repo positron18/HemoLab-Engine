@@ -130,7 +130,11 @@ class PulseLog:
                             line = lines[idx]
                             patient_text = ''.join([patient_text, line])
                         self._provided_patient = SEPatient()
-                        serialize_patient_from_string(patient_text, self._provided_patient, eSerializationFormat.JSON)
+                        try:
+                            serialize_patient_from_string(patient_text, self._provided_patient,
+                                                          eSerializationFormat.JSON)
+                        except Exception:
+                            pass
                         idx += 1
                         continue
 
