@@ -33,7 +33,7 @@ int main()
   //HowToCOPD();
   //HowToCOVID19Ventilated();
   //HowToCPR();
-  HowToDeathCheck();
+  //HowToDeathCheck();
   //HowToDehydration();
   //HowToECMO();
   //HowToEnvironmentChange();
@@ -47,7 +47,7 @@ int main()
   //HowToHemothorax();
   //HowToPneumonia();
   //HowToMechanicalVentilation();
-  //HowToMechanicalVentilator();
+  HowToMechanicalVentilator();
   //HowToPulmonaryFibrosis();
   //HowToRespiratoryMechanics();
   //HowToRespiratoryMechanicsModification();
