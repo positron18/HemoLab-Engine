@@ -1394,23 +1394,26 @@ namespace pulse
     }
     else if(!m_StartCardiacArrest)
     {
-      if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
+      if (GetHeartRhythm() != eHeartRhythm::Defibrillate)
       {
-        SetHeartRhythm(eHeartRhythm::SinusBradycardia);
-        m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-        m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
-      }
-      else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
-      {
-       SetHeartRhythm(eHeartRhythm::SinusTachycardia);
-        m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
-        m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
-      }
-      else
-      {
-        SetHeartRhythm(eHeartRhythm::NormalSinus);
-        m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-        m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+        if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
+        {
+          SetHeartRhythm(eHeartRhythm::SinusBradycardia);
+          m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
+        }
+        else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
+        {
+          SetHeartRhythm(eHeartRhythm::SinusTachycardia);
+          m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+        }
+        else
+        {
+          SetHeartRhythm(eHeartRhythm::NormalSinus);
+          m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+        }
       }
     }
 
@@ -2257,12 +2260,33 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::Arrhythmia()
   {
-    // Only process/transition arrhythmia actions when the heart is fully compressed
-    if(m_data.GetActions().GetPatientActions().HasArrhythmia())
+    if (m_data.GetECG().IsDefibrillating())
+      return;
+
+    if (m_data.GetActions().GetPatientActions().HasArrhythmia())
     {
-      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
+      auto defib = m_data.GetActions().GetPatientActions().GetArrhythmia().GetDefibrillation();
+
+      if (defib == eDefibrillate::Unsynchronized) // Start immediatly
+      {
+        Info("Initiating Unsynchronized Defibrillation");
+        SetHeartRhythm(eHeartRhythm::Defibrillate, true);
+        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::None);
+        return;
+      }
+
+      // Wait for when the heart is fully compressed
+      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) && GetHeartRhythm() != eHeartRhythm::Defibrillate)
         if(!m_FullyCompressedHeart)
           return;
+
+      if (defib == eDefibrillate::Synchronized)
+      {
+        Info("Initiating Synchronized Defibrillation");
+        SetHeartRhythm(eHeartRhythm::Defibrillate, true);
+        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::None);
+        return;
+      }
 
       auto newRhythm = m_data.GetActions().GetPatientActions().GetArrhythmia().GetRhythm();
       m_data.GetActions().GetPatientActions().RemoveArrhythmia();// Done with the action
@@ -2409,7 +2433,14 @@ namespace pulse
         }
       }
       else
-        Warning("Requesting an arrhytmia that is the current arrhytmia, ignoring this action");
+      {
+        if (defib == eDefibrillate::None)
+          Warning("Requesting an arrhytmia that is the current arrhytmia, ignoring this action");
+        else
+        {
+
+        }
+      }
     }
     else
     {

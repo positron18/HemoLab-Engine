@@ -8,17 +8,20 @@
 
 SEArrhythmia::SEArrhythmia(Logger* logger) : SEPatientAction(logger)
 {
+  m_Defibrillate = eDefibrillate::None;
   m_Rhythm = eHeartRhythm::NormalSinus;
 }
 
 SEArrhythmia::~SEArrhythmia()
 {
+  m_Defibrillate = eDefibrillate::None;
   m_Rhythm = eHeartRhythm::NormalSinus;
 }
 
 void SEArrhythmia::Clear()
 {
   SEPatientAction::Clear();
+  m_Defibrillate = eDefibrillate::None;
   m_Rhythm = eHeartRhythm::NormalSinus;
 }
 
@@ -49,6 +52,15 @@ void SEArrhythmia::Deactivate()
 const SEScalar* SEArrhythmia::GetScalar(const std::string&)
 {
   return nullptr;
+}
+
+eDefibrillate SEArrhythmia::GetDefibrillation() const
+{
+  return m_Defibrillate;
+}
+void SEArrhythmia::SetDefibrillation(eDefibrillate d)
+{
+  m_Defibrillate = d;
 }
 
 eHeartRhythm SEArrhythmia::GetRhythm() const

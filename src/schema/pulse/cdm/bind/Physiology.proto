@@ -21,6 +21,7 @@ enum eHeartRhythm
   PulselessVentricularTachycardia  = 7; /**<< @brief Ventricular tachycardia electrical signal with reduced amplitude, but no mechanical function. */
   StableVentricularTachycardia     = 8; /**<< @brief Ventricular tachycardia electrical signal with increased heart rate.  */
   UnstableVentricularTachycardia   = 9; /**<< @brief Ventricular tachycardia electrical signal with increased heart rate, reduced heart elastance. */
+  Defibrillate                     = 10;/**<< @brief The heart is being defibrillated. */
 }
 
 

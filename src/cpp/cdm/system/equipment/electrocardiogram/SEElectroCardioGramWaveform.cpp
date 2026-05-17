@@ -24,6 +24,7 @@ SEElectroCardioGramWaveform::~SEElectroCardioGramWaveform()
   SAFE_DELETE(m_ActiveCycle);
   m_ActiveIndex = 0;
   m_Recycling = false;
+  m_Complete = false;
 }
 
 void SEElectroCardioGramWaveform::Clear()
@@ -34,6 +35,7 @@ void SEElectroCardioGramWaveform::Clear()
   INVALIDATE_PROPERTY(m_ActiveCycle);
   m_ActiveIndex = 0;
   m_Recycling = false;
+  m_Complete = false;
 }
 
 eElectroCardioGram_WaveformLead SEElectroCardioGramWaveform::GetLeadNumber() const
@@ -94,6 +96,7 @@ const SEArrayElectricPotential* SEElectroCardioGramWaveform::GetActiveCycle() co
 
 void SEElectroCardioGramWaveform::GenerateActiveCycle(const SEScalarFrequency& hr, const SEScalarTime& step, double amplitudeModifier)
 {
+  m_Complete = false;
   // Get a copy of the original data
   GetActiveCycle().Copy(GetOriginalData());
   if (!hr.IsZero())
@@ -127,10 +130,18 @@ void SEElectroCardioGramWaveform::GetCycleValue(SEScalarElectricPotential& v, bo
       m_ActiveIndex++;
       if (m_ActiveIndex >= m_ActiveCycle->GetData().size())
       {
-        m_ActiveIndex = 0;
-        // We have completed the cardiac cycle waveform and a new cardica cycle has not started yet...
-        // So use the same waveform, and when the new cycle starts, just use that new waveform at the active index
-        m_Recycling = true;
+        if (m_Type == eElectroCardioGram_WaveformType::Defibrillation)
+        {
+          m_ActiveIndex = m_ActiveCycle->GetData().size() - 1;
+          m_Complete = true;
+        }
+        else
+        {
+          m_ActiveIndex = 0;
+          // We have completed the cardiac cycle waveform and a new cardica cycle has not started yet...
+          // So use the same waveform, and when the new cycle starts, just use that new waveform at the active index
+          m_Recycling = true;
+        }
       }
     }
   }

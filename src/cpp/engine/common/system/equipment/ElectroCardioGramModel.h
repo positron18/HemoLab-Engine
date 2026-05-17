@@ -37,6 +37,8 @@ namespace pulse
     void Process(bool solve_and_transport = true) override;
     void PostProcess(bool solve_and_transport = true) override;
 
+    bool IsDefibrillating() const override;
+
   protected:
     void ComputeExposedModelParameters() override;
 

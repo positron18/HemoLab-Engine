@@ -12,6 +12,7 @@ enum eElectroCardioGramWaveformType
   Sinus                                                        = 0;
   VentricularFibrillation                                      = 1;
   VentricularTachycardia                                       = 2;
+  Defibrillation                                               = 3;
 }
 
 
@@ -34,9 +35,6 @@ enum eElectroCardioGramWaveformLead
 
 message ElectroCardioGramWaveformData
 {
-
-  
-  
   eElectroCardioGramWaveformLead         Lead                    = 1;/**<< @brief Lead number of the waveform provided. */
   eElectroCardioGramWaveformType         Type                    = 2;/**<< @brief Waveform type for an associated rhythm. */
   ArrayElectricPotentialData             OriginalData            = 3;/**<< @brief The original digitized waveform of one cardiac cycle. */

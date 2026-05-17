@@ -79,6 +79,9 @@ public:
   virtual SEElectroCardioGramWaveform& GetWaveform(eElectroCardioGram_WaveformLead, eElectroCardioGram_WaveformType);
   virtual const SEElectroCardioGramWaveform* GetWaveform(eElectroCardioGram_WaveformLead, eElectroCardioGram_WaveformType) const;
 
+  virtual void Defibrillate() {};
+  virtual bool IsDefibrillating() const { return false; }
+
   virtual eElectroCardioGram_WaveformType GetActiveType() { return m_ActiveType; }
   virtual void ClearCycles();
   virtual void PullCycleValues();

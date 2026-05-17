@@ -17,7 +17,8 @@ enum class eHeartRhythm
   FineVentricularFibrillation,
   PulselessVentricularTachycardia,
   StableVentricularTachycardia,
-  UnstableVentricularTachycardia
+  UnstableVentricularTachycardia,
+  Defibrillate
 };
 extern CDM_DECL const std::string& eHeartRhythm_Name(eHeartRhythm m);
 
