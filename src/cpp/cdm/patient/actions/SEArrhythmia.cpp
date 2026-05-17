@@ -8,20 +8,20 @@
 
 SEArrhythmia::SEArrhythmia(Logger* logger) : SEPatientAction(logger)
 {
-  m_Defibrillate = eDefibrillate::None;
+  m_Defibrillate = eDefibrillate::NoShock;
   m_Rhythm = eHeartRhythm::NormalSinus;
 }
 
 SEArrhythmia::~SEArrhythmia()
 {
-  m_Defibrillate = eDefibrillate::None;
+  m_Defibrillate = eDefibrillate::NoShock;
   m_Rhythm = eHeartRhythm::NormalSinus;
 }
 
 void SEArrhythmia::Clear()
 {
   SEPatientAction::Clear();
-  m_Defibrillate = eDefibrillate::None;
+  m_Defibrillate = eDefibrillate::NoShock;
   m_Rhythm = eHeartRhythm::NormalSinus;
 }
 

@@ -9,7 +9,7 @@
 // Keep enums in sync with appropriate schema/cdm/Physiology.proto file !!
 enum class eDefibrillate
 {
-  None = 0,
+  NoShock = 0,
   Synchronized,
   Unsynchronized
 };

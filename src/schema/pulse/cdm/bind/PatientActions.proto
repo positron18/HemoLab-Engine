@@ -97,7 +97,7 @@ message AirwayObstructionData
 
 enum eDefibrillate
 {
-  None           = 0; /**<< @brief No defibrillation */ 
+  NoShock        = 0; /**<< @brief No defibrillation */ 
   Synchronized   = 1; /**<< @brief Synchronized defibrillation.   */
   Unsynchronized = 2; /**<< @brief Unsynchronized defibrillation.  */
 }

@@ -104,7 +104,7 @@ namespace pulse
   {
     eHeartRhythm rhythm = m_data.GetCardiovascular().GetHeartRhythm();
 
-    if (rhythm == eHeartRhythm::Defibrillate)
+    if (static_cast<int>(rhythm) == -1)
     {
       if (m_ActiveType != eElectroCardioGram_WaveformType::Defibrillation)
       {
@@ -121,8 +121,6 @@ namespace pulse
       double amplitudeModifier = 1.0;
       switch (rhythm)
       {
-      case eHeartRhythm::Defibrillate:
-        break; // Handeled above
       case eHeartRhythm::NormalSinus:
       case eHeartRhythm::SinusBradycardia:
       case eHeartRhythm::SinusTachycardia:

@@ -1392,30 +1392,27 @@ namespace pulse
       m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
       m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
     }
-    else if(!m_StartCardiacArrest)
-    {
-      if (GetHeartRhythm() != eHeartRhythm::Defibrillate)
-      {
-        if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
-        {
-          SetHeartRhythm(eHeartRhythm::SinusBradycardia);
-          m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
-        }
-        else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
-        {
-          SetHeartRhythm(eHeartRhythm::SinusTachycardia);
-          m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
-        }
-        else
-        {
-          SetHeartRhythm(eHeartRhythm::NormalSinus);
-          m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
-        }
-      }
-    }
+    else if(!m_StartCardiacArrest && GetHeartRhythm() >= eHeartRhythm::NormalSinus)
+		{
+			if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
+			{
+				SetHeartRhythm(eHeartRhythm::SinusBradycardia);
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
+			}
+			else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
+			{
+				SetHeartRhythm(eHeartRhythm::SinusTachycardia);
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+			}
+			else
+			{
+				SetHeartRhythm(eHeartRhythm::NormalSinus);
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+			}
+		}
 
     // Compute blood volume
     double blood_mL = 0;
@@ -2270,21 +2267,21 @@ namespace pulse
       if (defib == eDefibrillate::Unsynchronized) // Start immediatly
       {
         Info("Initiating Unsynchronized Defibrillation");
-        SetHeartRhythm(eHeartRhythm::Defibrillate, true);
-        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::None);
+        m_HeartRhythm = static_cast<eHeartRhythm>(-1);
+        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::NoShock);
         return;
       }
 
       // Wait for when the heart is fully compressed
-      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) && GetHeartRhythm() != eHeartRhythm::Defibrillate)
+      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) && GetHeartRhythm() >= eHeartRhythm::NormalSinus)
         if(!m_FullyCompressedHeart)
           return;
 
       if (defib == eDefibrillate::Synchronized)
       {
         Info("Initiating Synchronized Defibrillation");
-        SetHeartRhythm(eHeartRhythm::Defibrillate, true);
-        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::None);
+        m_HeartRhythm = static_cast<eHeartRhythm>(-1);
+        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::NoShock);
         return;
       }
 
@@ -2434,12 +2431,8 @@ namespace pulse
       }
       else
       {
-        if (defib == eDefibrillate::None)
+        if (defib == eDefibrillate::NoShock)
           Warning("Requesting an arrhytmia that is the current arrhytmia, ignoring this action");
-        else
-        {
-
-        }
       }
     }
     else
