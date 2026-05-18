@@ -16,6 +16,7 @@
 #include "cdm/patient/SEPatient.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/engine/SEEventManager.h"
+#include "cdm/compartment/SECompartment.h"
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
 #include "cdm/compartment/fluid/SEGasCompartment.h"
 #include "cdm/compartment/substances/SELiquidSubstanceQuantity.h"
@@ -69,6 +70,7 @@ namespace pulse
     m_LeftPulmonaryCapillariesO2 = nullptr;
     m_RightPulmonaryCapillaries = nullptr;
     m_RightPulmonaryCapillariesO2 = nullptr;
+    m_PulmonaryCapillariesLeaves.clear();
     m_RightArm = nullptr;
     m_RightArmCO = nullptr;
     m_RightArmO2 = nullptr;
@@ -159,6 +161,17 @@ namespace pulse
     m_LeftPulmonaryCapillariesO2 = m_LeftPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_RightPulmonaryCapillaries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightPulmonaryCapillaries);
     m_RightPulmonaryCapillariesO2 = m_RightPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
+
+    // Collect leaf pulmonary capillary compartments. In the simple lung model each side
+    // is its own leaf; in the expanded lungs model each side aggregates sub-lobe capillaries.
+    m_PulmonaryCapillariesLeaves.clear();
+    for (SELiquidCompartment* side : { m_LeftPulmonaryCapillaries, m_RightPulmonaryCapillaries })
+    {
+      if (side->HasChildren())
+        SECompartment::FindLeaves(*side, m_PulmonaryCapillariesLeaves);
+      else
+        m_PulmonaryCapillariesLeaves.push_back(side);
+    }
 
     m_Alveoli = m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Alveoli);
   }
@@ -269,32 +282,44 @@ namespace pulse
     GetAnatomicShuntFraction().SetValue(shunt);
 
     // Calculate the Clinical Shunt Fraction (Qs/Qt) based on the pulmonary compartments oxygen content
-    // We're going to use the capillaries value from the side with the highest value to account for heterogenous insults 
-    // (e.g., mainstem intubation, pneumothorax, etc.)
+    // CcO2 is computed as a perfusion-weighted average of each gas-exchange compartment's end-capillary
+    // O2 content. Iterating over leaf capillaries works for both the simple lung model (one capillary
+    // per side) and the expanded lungs model (one capillary per sub-lobe). Weighting by capillary inflow
+    // naturally handles heterogenous insults: blocked compartments contribute proportionally less,
+    // which preserves the original MAX-of-sides intent for cases like mainstem intubation or pneumothorax.
+    SESubstance& O2 = m_data.GetSubstances().GetO2();
+    SESubstance& HbO2 = m_data.GetSubstances().GetHbO2();
+    SESubstance& HbO2CO2 = m_data.GetSubstances().GetHbO2CO2();
 
-    // Get pulmonary capillaries O2 quantities (only the part that participates in gas exchange)
-    double rightPulmonaryCapillariesO2_mmol_Per_L = m_RightPulmonaryCapillariesO2->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double rightPulmonaryCapillariesHbO2_mmol_Per_L = m_RightPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double rightPulmonaryCapillariesHbO2CO2_mmol_Per_L = m_RightPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double rightCapillaryO2Content_mmol_Per_L = rightPulmonaryCapillariesO2_mmol_Per_L + 4.0 * rightPulmonaryCapillariesHbO2_mmol_Per_L + 4.0 * rightPulmonaryCapillariesHbO2CO2_mmol_Per_L;
-
-    double leftPulmonaryCapillariesO2_mmol_Per_L = m_LeftPulmonaryCapillariesO2->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double leftPulmonaryCapillariesHbO2_mmol_Per_L = m_LeftPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double leftPulmonaryCapillariesHbO2CO2_mmol_Per_L = m_LeftPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double leftCapillaryO2Content_mmol_Per_L = leftPulmonaryCapillariesO2_mmol_Per_L + 4.0 * leftPulmonaryCapillariesHbO2_mmol_Per_L + 4.0 * leftPulmonaryCapillariesHbO2CO2_mmol_Per_L;
+    // Compute CcO2 - Pulmonary Capillary O2 Content (perfusion-weighted across leaf capillaries)
+    double sumQc_mL_Per_s = 0.0;
+    double sumQcCc_mL_Per_s_x_mmol_Per_L = 0.0;
+    for (SELiquidCompartment* leaf : m_PulmonaryCapillariesLeaves)
+    {
+      double o2_mmol_Per_L = leaf->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+      double hbO2_mmol_Per_L = leaf->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+      double hbO2CO2_mmol_Per_L = leaf->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+      double leafCcO2_mmol_Per_L = o2_mmol_Per_L + 4.0 * hbO2_mmol_Per_L + 4.0 * hbO2CO2_mmol_Per_L;
+      double leafInflow_mL_Per_s = leaf->HasInflow() ? leaf->GetInflow(VolumePerTimeUnit::mL_Per_s) : 0.0;
+      if (leafInflow_mL_Per_s > 0.0)
+      {
+        sumQc_mL_Per_s += leafInflow_mL_Per_s;
+        sumQcCc_mL_Per_s_x_mmol_Per_L += leafInflow_mL_Per_s * leafCcO2_mmol_Per_L;
+      }
+    }
+    double capillaryO2Content_mmol_Per_L = (sumQc_mL_Per_s > 0.0)
+      ? sumQcCc_mL_Per_s_x_mmol_Per_L / sumQc_mL_Per_s
+      : 0.0;
 
     // Get pulmonary arteries O2 quantities
-    double pulmonaryArteriesO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double pulmonaryArteriesHbO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double pulmonaryArteriesHbO2CO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryArteriesO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryArteriesHbO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryArteriesHbO2CO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
 
     // Get pulmonary veins O2 quantities
-    double pulmonaryVeinsO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double pulmonaryVeinsHbO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-    double pulmonaryVeinsHbO2CO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
-
-    // Compute CcO2 - Pulmonary Capillary O2 Content
-    double capillaryO2Content_mmol_Per_L = MAX(rightCapillaryO2Content_mmol_Per_L, leftCapillaryO2Content_mmol_Per_L);
+    double pulmonaryVeinsO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryVeinsHbO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryVeinsHbO2CO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
     // Compute CaO2 - Arterial O2 Content (from pulmonary veins)
     double arterialO2Content_mmol_Per_L = pulmonaryVeinsO2_mmol_Per_L + 4.0 * pulmonaryVeinsHbO2_mmol_Per_L + 4.0 * pulmonaryVeinsHbO2CO2_mmol_Per_L;
     // Compute CvO2 - Venous O2 Content (from pulmonary arteries)
