@@ -1259,7 +1259,7 @@ namespace pulse
     // Length is the aerodynamic diameter of a particle, and Fraction is the fraction of the total
     // that are contained in bin i, which is bounded by boundary i and boundary i+1. 
     // The deposition fraction for each bin is computed from the equations fit by Hinds to the ICRP
-    // model data @cite Rostami2009computationsal with as much resolution as is provided by the histogram.
+    // model data @cite Rostami2009computational with as much resolution as is provided by the histogram.
     // Regardless of the provided resolution, particles with aerodynamic diameter less than 10^-4 micrometers
     // all deposit in the head and particles greater than 100 micrometers deposit 50% in the head with 50% loss.
     // For more information see the [aerosol](@ref environment-aerosol) section in the @ref EnvironmentMethodology report.
