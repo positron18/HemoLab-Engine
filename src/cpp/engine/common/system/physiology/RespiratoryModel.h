@@ -272,6 +272,8 @@ namespace pulse
       SELiquidCompartmentLink* ShuntLink;
       SELiquidCompartmentLink* ArteriesLink;
       SELiquidCompartmentLink* VeinsLink;
+      SELiquidCompartment*     AerosolDeadSpace;
+      SELiquidCompartment*     AerosolAlveoli;
     };
     std::map<eLungCompartment, LungComponent> m_LungComponents;
     // Paths

@@ -1282,6 +1282,55 @@ namespace pulse
           liquidCmpt->AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
       }
     }
+    // Create parent liquid compartments to mirror the gas compartment hierarchy
+    // These are needed so that data requests for standard compartment names (e.g. LeftAlveoli)
+    // aggregate values from all child lobe compartments in the expanded model
+    SELiquidCompartment& lLeftBranches = m_Compartments->CreateLiquidCompartment(pulse::ExpandedLungsPulmonaryCompartment::LeftBranches);
+    for (auto child : pLeftBranches.GetChildren())
+      lLeftBranches.AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
+    SELiquidCompartment& lRightBranches = m_Compartments->CreateLiquidCompartment(pulse::ExpandedLungsPulmonaryCompartment::RightBranches);
+    for (auto child : pRightBranches.GetChildren())
+      lRightBranches.AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
+
+    SELiquidCompartment& lLeftAnatomicDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::LeftAnatomicDeadSpace);
+    lLeftAnatomicDeadSpace.AddChild(lLeftBranches);
+    SELiquidCompartment& lRightAnatomicDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::RightAnatomicDeadSpace);
+    lRightAnatomicDeadSpace.AddChild(lRightBranches);
+
+    SELiquidCompartment& lLeftAlveolarDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace);
+    for (auto child : pLeftAlveolarDeadSpace.GetChildren())
+      lLeftAlveolarDeadSpace.AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
+    SELiquidCompartment& lRightAlveolarDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::RightAlveolarDeadSpace);
+    for (auto child : pRightAlveolarDeadSpace.GetChildren())
+      lRightAlveolarDeadSpace.AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
+
+    SELiquidCompartment& lLeftAlveoli = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveoli);
+    for (auto child : pLeftAlveoli.GetChildren())
+      lLeftAlveoli.AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
+    SELiquidCompartment& lRightAlveoli = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::RightAlveoli);
+    for (auto child : pRightAlveoli.GetChildren())
+      lRightAlveoli.AddChild(*m_Compartments->GetLiquidCompartment(child->GetName()));
+
+    SELiquidCompartment& lLeftLung = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::LeftLung);
+    lLeftLung.AddChild(lLeftBranches);
+    lLeftLung.AddChild(lLeftAlveoli);
+    SELiquidCompartment& lRightLung = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::RightLung);
+    lRightLung.AddChild(lRightBranches);
+    lRightLung.AddChild(lRightAlveoli);
+    SELiquidCompartment& lLungs = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::Lungs);
+    lLungs.AddChild(lLeftLung);
+    lLungs.AddChild(lRightLung);
+
+    SELiquidCompartment& lAlveoli = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::Alveoli);
+    lAlveoli.AddChild(lLeftAlveoli);
+    lAlveoli.AddChild(lRightAlveoli);
+    SELiquidCompartment& lAlveolarDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::AlveolarDeadSpace);
+    lAlveolarDeadSpace.AddChild(lLeftAlveolarDeadSpace);
+    lAlveolarDeadSpace.AddChild(lRightAlveolarDeadSpace);
+    SELiquidCompartment& lAnatomicDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::PulmonaryCompartment::AnatomicDeadSpace);
+    lAnatomicDeadSpace.AddChild(lLeftAnatomicDeadSpace);
+    lAnatomicDeadSpace.AddChild(lRightAnatomicDeadSpace);
+
     // Add leaf compartments to the graph
     for (auto gasCmpt : gRespiratory.GetCompartments())
     {
