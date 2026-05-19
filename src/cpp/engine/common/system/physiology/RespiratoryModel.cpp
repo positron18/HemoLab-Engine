@@ -1318,11 +1318,42 @@ namespace pulse
       m_CarinaToLeftLung->GetNextResistance().SetValue(leftBronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
       m_CarinaToRightLung->GetNextResistance().SetValue(rightBronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
+      // Sub-lobe deposition is distributed across N parallel paths per side.
+      double leftDsExcess = 0.0;
+      double rightDsExcess = 0.0;
+      double leftAlvExcess = 0.0;
+      double rightAlvExcess = 0.0;
+      int leftN = 0;
+      int rightN = 0;
       for (auto& pair : m_LungComponents)
       {
-        double lobeModifier = deadSpaceResistanceModifier[pair.first] + alveoliResistanceModifier[pair.first] - 1.0;
+        double dsExcess = deadSpaceResistanceModifier[pair.first] - 1.0;
+        double alvExcess = alveoliResistanceModifier[pair.first] - 1.0;
+        if (pair.second.Side == eSide::Left)
+        {
+          leftDsExcess += dsExcess;
+          leftAlvExcess += alvExcess;
+          ++leftN;
+        }
+        else
+        {
+          rightDsExcess += dsExcess;
+          rightAlvExcess += alvExcess;
+          ++rightN;
+        }
+      }
+
+      for (auto& pair : m_LungComponents)
+      {
+        bool isLeft = (pair.second.Side == eSide::Left);
+        double sideDsExcess = isLeft ? leftDsExcess : rightDsExcess;
+        double sideAlvExcess = isLeft ? leftAlvExcess : rightAlvExcess;
+        int sideN = isLeft ? leftN : rightN;
+        double lobeModifier = 1.0 + sideDsExcess + sideAlvExcess;
         double lobeResistance = pair.second.ResistancePath->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L) * lobeModifier;
-        lobeResistance = LIMIT(lobeResistance, m_RespClosedResistance_cmH2O_s_Per_L, m_RespOpenResistance_cmH2O_s_Per_L);
+        lobeResistance = LIMIT(lobeResistance,
+                               sideN * m_RespClosedResistance_cmH2O_s_Per_L,
+                               sideN * m_RespOpenResistance_cmH2O_s_Per_L);
         pair.second.ResistancePath->GetNextResistance().SetValue(lobeResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
       }
     }

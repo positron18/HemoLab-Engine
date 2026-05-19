@@ -116,7 +116,7 @@
         "Comment": "Death Events: Exceeded the maximum target pulmonary ventilation" },
       "Time": {
         "ScalarTime": {
-          "Value": 800.0,
+          "Value": 1000.0,
           "Unit": "s"
         }
       }
