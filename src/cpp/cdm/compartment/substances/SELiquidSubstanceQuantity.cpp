@@ -311,16 +311,40 @@ double SELiquidSubstanceQuantity::GetMass(const MassUnit& unit) const
 
 bool SELiquidSubstanceQuantity::HasMassCleared() const
 {
+  if (!m_Children.empty())
+  {
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassCleared())
+        return true;
+    return false;
+  }
   return (m_MassCleared == nullptr) ? false : m_MassCleared->IsValid();
 }
 SEScalarMass& SELiquidSubstanceQuantity::GetMassCleared()
 {
   if (m_MassCleared == nullptr)
     m_MassCleared = new SEScalarMass();
+  if (!m_Children.empty())
+  {
+    m_MassCleared->SetReadOnly(false);
+    m_MassCleared->Invalidate();
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassCleared())
+        m_MassCleared->Increment(child->GetMassCleared());
+    m_MassCleared->SetReadOnly(true);
+  }
   return *m_MassCleared;
 }
 double SELiquidSubstanceQuantity::GetMassCleared(const MassUnit& unit) const
 {
+  if (!m_Children.empty())
+  {
+    double mass = 0;
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassCleared())
+        mass += child->GetMassCleared(unit);
+    return mass;
+  }
   if (m_MassCleared == nullptr)
     return SEScalar::dNaN();
   return m_MassCleared->GetValue(unit);
@@ -328,16 +352,40 @@ double SELiquidSubstanceQuantity::GetMassCleared(const MassUnit& unit) const
 
 bool SELiquidSubstanceQuantity::HasMassDeposited() const
 {
+  if (!m_Children.empty())
+  {
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassDeposited())
+        return true;
+    return false;
+  }
   return (m_MassDeposited == nullptr) ? false : m_MassDeposited->IsValid();
 }
 SEScalarMass& SELiquidSubstanceQuantity::GetMassDeposited()
 {
   if (m_MassDeposited == nullptr)
     m_MassDeposited = new SEScalarMass();
+  if (!m_Children.empty())
+  {
+    m_MassDeposited->SetReadOnly(false);
+    m_MassDeposited->Invalidate();
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassDeposited())
+        m_MassDeposited->Increment(child->GetMassDeposited());
+    m_MassDeposited->SetReadOnly(true);
+  }
   return *m_MassDeposited;
 }
 double SELiquidSubstanceQuantity::GetMassDeposited(const MassUnit& unit) const
 {
+  if (!m_Children.empty())
+  {
+    double mass = 0;
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassDeposited())
+        mass += child->GetMassDeposited(unit);
+    return mass;
+  }
   if (m_MassDeposited == nullptr)
     return SEScalar::dNaN();
   return m_MassDeposited->GetValue(unit);
@@ -345,16 +393,40 @@ double SELiquidSubstanceQuantity::GetMassDeposited(const MassUnit& unit) const
 
 bool SELiquidSubstanceQuantity::HasMassExcreted() const
 {
-  return (m_MassExcreted == nullptr) ? false : m_MassCleared->IsValid();
+  if (!m_Children.empty())
+  {
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassExcreted())
+        return true;
+    return false;
+  }
+  return (m_MassExcreted == nullptr) ? false : m_MassExcreted->IsValid();
 }
 SEScalarMass& SELiquidSubstanceQuantity::GetMassExcreted()
 {
   if (m_MassExcreted == nullptr)
     m_MassExcreted = new SEScalarMass();
+  if (!m_Children.empty())
+  {
+    m_MassExcreted->SetReadOnly(false);
+    m_MassExcreted->Invalidate();
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassExcreted())
+        m_MassExcreted->Increment(child->GetMassExcreted());
+    m_MassExcreted->SetReadOnly(true);
+  }
   return *m_MassExcreted;
 }
 double SELiquidSubstanceQuantity::GetMassExcreted(const MassUnit& unit) const
 {
+  if (!m_Children.empty())
+  {
+    double mass = 0;
+    for (SELiquidSubstanceQuantity* child : m_Children)
+      if (child->HasMassExcreted())
+        mass += child->GetMassExcreted(unit);
+    return mass;
+  }
   if (m_MassExcreted == nullptr)
     return SEScalar::dNaN();
   return m_MassExcreted->GetValue(unit);
