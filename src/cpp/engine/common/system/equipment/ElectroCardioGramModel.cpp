@@ -74,19 +74,6 @@ namespace pulse
 
   }
 
-  bool ElectroCardioGramModel::IsDefibrillating() const
-  {
-    if (m_ActiveType == eElectroCardioGram_WaveformType::Defibrillation)
-    {
-      for (SEElectroCardioGramWaveform* w : m_Waveforms)
-      {
-        if (w->GetType() == m_ActiveType)
-          return !w->IsComplete();
-      }
-    }
-    return false;
-  }
-
   //--------------------------------------------------------------------------------------------------
   /// \brief
   /// Process creates the ECG output
@@ -104,7 +91,7 @@ namespace pulse
   {
     eHeartRhythm rhythm = m_data.GetCardiovascular().GetHeartRhythm();
 
-    if (static_cast<int>(rhythm) == -1)
+    if (m_Defibrillating)
     {
       if (m_ActiveType != eElectroCardioGram_WaveformType::Defibrillation)
       {
@@ -114,6 +101,15 @@ namespace pulse
           dfbHR,
           m_data.GetTimeStep(),
           1.0);
+      }
+      else
+      {
+        m_Defibrillating = false;
+        for (SEElectroCardioGramWaveform* w : m_Waveforms)
+        {
+          if (w->GetType() == m_ActiveType)
+            m_Defibrillating |= !w->IsComplete(); // If any defib waveform have not completed, we are still defibrillating
+        }
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::StartOfCardiacCycle))

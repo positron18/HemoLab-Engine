@@ -2267,22 +2267,22 @@ namespace pulse
       if (defib == eDefibrillate::Unsynchronized) // Start immediatly
       {
         Info("Initiating Unsynchronized Defibrillation");
-        m_HeartRhythm = static_cast<eHeartRhythm>(-1);
+        m_data.GetECG().Defibrillate();
+        m_HeartRhythm = eHeartRhythm::Asystole;
         m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::NoShock);
-        return;
       }
 
       // Wait for when the heart is fully compressed
-      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) && GetHeartRhythm() >= eHeartRhythm::NormalSinus)
+      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) && !m_data.GetECG().IsDefibrillating())
         if(!m_FullyCompressedHeart)
           return;
 
       if (defib == eDefibrillate::Synchronized)
       {
         Info("Initiating Synchronized Defibrillation");
-        m_HeartRhythm = static_cast<eHeartRhythm>(-1);
+        m_data.GetECG().Defibrillate();
+        m_HeartRhythm = eHeartRhythm::Asystole;
         m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::NoShock);
-        return;
       }
 
       auto newRhythm = m_data.GetActions().GetPatientActions().GetArrhythmia().GetRhythm();

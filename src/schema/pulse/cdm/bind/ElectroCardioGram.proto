@@ -61,4 +61,5 @@ message ElectroCardioGramData
   
   eElectroCardioGramWaveformType         ActiveType              = 13;/**<< @brief The current active waveform type. */
   repeated ElectroCardioGramWaveformData Waveforms               = 14;/**<< @brief All waveform infomration available for ECG values. */
+  bool                                   Defibrillating          = 15;/**<< @brief Inject the shock waveform. */
 }
