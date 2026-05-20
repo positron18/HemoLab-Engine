@@ -2,12 +2,11 @@
 # See accompanying NOTICE file for details.
 #
 # Validates the standard healthy expanded-lung baseline against per-segment
-# expected reference values from the PBLI methods paper
-# (2025_12_27_Pulse_PBLI.pdf).
+# expected reference values
 #
 # Expected values:
-#   Table 7 - alveolar ventilation per kg of ideal body weight (mL/min/kg)
-#   Table 8 - pulmonary capillary perfusion (mL/min)
+#   Alveolar ventilation per kg of ideal body weight (mL/min/kg)
+#   Pulmonary capillary perfusion (mL/min)
 #   Plus literature reference curves vs lung height from:
 #     reference_amis.csv       - Amis et al. V/Q
 #     reference_petersson.csv  - Petersson et al. V/Q
@@ -315,27 +314,27 @@ def plot_figure7_vq(perfusion_mL_per_min, ventilation_mL_per_min,
     x_lo, x_hi = 0.0, 100.0
     xx = np.linspace(x_lo, x_hi, 300)
 
-    def trendline(xs, ys, color, label):
+    def trendline(xs, ys, color, label, order=2):
         n = len(xs)
         if n < 2:
             return
-        order = min(3, n - 1)
+        order = min(order, n - 1)
         coefs = np.polyfit(xs, ys, order)
         ax.plot(xx, np.polyval(coefs, xx), color=color, linewidth=2, alpha=0.85, label=label)
 
     fig, ax = plt.subplots(figsize=(9, 6.5))
 
-    def plot_ref(rows, label, color, marker):
+    def plot_ref(rows, label, color, marker, order=2):
         rows_sorted = sorted([r for r in rows if "VQ" in r], key=lambda r: r["Height_pct"])
         xs = np.array([r["Height_pct"] for r in rows_sorted])
         ys = np.array([r["VQ"]         for r in rows_sorted])
         ax.scatter(xs, ys, color=color, marker=marker, s=36, alpha=0.85, zorder=3,
                    label=f"{label} (data)")
-        trendline(xs, ys, color, f"{label} (trend)")
+        trendline(xs, ys, color, f"{label} (trend)", order=order)
 
     plot_ref(amis_rows,      "Amis et al.",    "tab:green",  "^")
     plot_ref(petersson_rows, "Petersson et al.","tab:purple","v")
-    plot_ref(west_rows,      "West et al.",    "tab:blue",   "s")
+    plot_ref(west_rows,      "West et al.",    "tab:blue",   "s", order=3)
 
     sim_h, sim_vq = [], []
     for _, _, short, height in SEGMENTS:
@@ -348,7 +347,7 @@ def plot_figure7_vq(perfusion_mL_per_min, ventilation_mL_per_min,
     sim_vq_arr = np.array(sim_vq)
     ax.scatter(sim_h_arr, sim_vq_arr, color="black", marker="x", s=60, zorder=4,
                label="Pulse (data)")
-    trendline(sim_h_arr, sim_vq_arr, "black", "Pulse (trend)")
+    trendline(sim_h_arr, sim_vq_arr, "black", "Pulse (trend)", order=3)
 
     ax.set_xlim(x_lo, x_hi)
     ax.set_xlabel("Lung height (% from base)")
@@ -370,14 +369,15 @@ def plot_figure8_gas_partial_pressures(capO2_mmHg, capCO2_mmHg, west_rows, outpu
         return
 
     x_lo, x_hi = 0.0, 100.0
-    xx = np.linspace(x_lo, x_hi, 300)
 
     def trendline(ax, xs, ys, color, label, linestyle="-"):
         n = len(xs)
         if n < 2:
             return
-        order = min(3, n - 1)
+        order = min(2, n - 1)
         coefs = np.polyfit(xs, ys, order)
+        # Constrain trendline to the actual data span -- no extrapolation.
+        xx = np.linspace(float(np.min(xs)), float(np.max(xs)), 200)
         ax.plot(xx, np.polyval(coefs, xx), color=color, linewidth=2, alpha=0.85,
                 linestyle=linestyle, label=label)
 
