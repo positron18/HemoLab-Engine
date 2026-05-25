@@ -117,6 +117,8 @@ void HowToMechanicalVentilator()
   // You can retrieve the resulting settings action and use it as a basis for more configurations if you want.
   // For example, if you wanted to lengthen the InspirationPatientTriggerFlow of the mode
 
+  // Each mode action will clear the ventilator of all settings/state and set it to according to the provided mode action
+
   SEMechanicalVentilatorContinuousPositiveAirwayPressure cpap;
   cpap.SetConnection(eSwitch::On);
   cpap.SetInspirationWaveform(eDriverWaveform::AscendingRamp);
@@ -160,7 +162,6 @@ void HowToMechanicalVentilator()
   pe->AdvanceModelTime(10.0, TimeUnit::s);
   pe->GetDataRequestTracker().LogRequestedValues();
 
-
   SEMechanicalVentilatorVolumeControl vc_ac;
   vc_ac.SetConnection(eSwitch::On);
   vc_ac.SetMode(eMechanicalVentilator_VolumeControlMode::AssistedControl);
@@ -186,6 +187,25 @@ void HowToMechanicalVentilator()
   pe->AdvanceModelTime(10.0, TimeUnit::s);
   pe->GetDataRequestTracker().LogRequestedValues();
 
+  // The ventilator is reset any time settings are updated, so it will cause discontinuitis in the waveforms
+  // You can prevent this by applying them at the point in the breath cycle where things are reset - transition to exhale
+  // We need to make sure we do this at the transition point, so first get out of exhale if we are already in it
+  while (pe->GetMechanicalVentilator()->GetBreathState() == eBreathState::EquipmentExhale ||
+    pe->GetMechanicalVentilator()->GetBreathState() == eBreathState::PatientExhale)
+  {
+    pe->AdvanceModelTime();
+  }
+  // Now we find the transition to the exhalation phase
+  while (pe->GetMechanicalVentilator()->GetBreathState() != eBreathState::EquipmentExhale &&
+    pe->GetMechanicalVentilator()->GetBreathState() != eBreathState::PatientExhale)
+  {
+    pe->AdvanceModelTime();
+  }
+  vc_ac.GetRespirationRate().SetValue(16.0, FrequencyUnit::Per_min);
+  pe->ProcessAction(vc_ac);
+  pe->AdvanceModelTime(10.0, TimeUnit::s);
+  pe->GetDataRequestTracker().LogRequestedValues();
+
   // Now add an aerosol
   const SESubstance* Albuterol = pe->GetSubstanceManager().GetSubstance("Albuterol");
   SESubstanceConcentration& concentrationAlbuterol = vc_ac.GetSupplementalSettings().GetConcentrationInspiredAerosol(*Albuterol);
@@ -201,7 +221,10 @@ void HowToMechanicalVentilator()
   pe->GetDataRequestTracker().LogRequestedValues();
 
   // Here is an example of programming a custom ventilator mode
+  // When using this action, the ventilator will keep its settings
+  // Anything you change with this configuration action will be set on top on the current ventilator state
   SEMechanicalVentilatorConfiguration mv_config;
+  // mv_config.SetMergeType(eMergeType::Replace); // Set this if you want to clear the ventilator state before applying the action settings
   SEMechanicalVentilatorSettings& mv = mv_config.GetSettings();
   mv.SetConnection(eSwitch::On);
   mv.SetInspirationWaveform(eDriverWaveform::Square);

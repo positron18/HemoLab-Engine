@@ -151,7 +151,7 @@ def gen_patient_targets(
         tgt.set_header(f"{header}({unit})" if unit else header)
         tgt.set_patient_specific_setting(True)
         tgt.set_table_formatting(table_precision)
-        algo = SETimeSeriesValidationTarget.eTargetType.Mean
+        algo = SETimeSeriesValidationTarget.eEvaluationType.Mean
 
         # Only create target if patient has this attribute
         if getattr(p, f"has{patient_attr}")():
@@ -536,14 +536,14 @@ def generate_sheet_targets(
         elif algo.endswith("(kg)"):
             algo = algo.replace("(kg)", "_kg")
         try:
-            algo = SETimeSeriesValidationTarget.eTargetType[algo]
+            algo = SETimeSeriesValidationTarget.eEvaluationType[algo]
         except:
             _pulse_logger.error(f"Unknown validation target type: {algo}. Skipping validation target for {vtb.header} in {system}.")
             continue
 
         # TODO: Support other comparison types?
         if isinstance(ref_val, str):
-            if algo == SETimeSeriesValidationTarget.eTargetType.Enumeration:
+            if algo == SETimeSeriesValidationTarget.eEvaluationType.Enumeration:
                 tgt.set_target_enum(ref_val)
             else:
                 s_vals = ref_val.strip()

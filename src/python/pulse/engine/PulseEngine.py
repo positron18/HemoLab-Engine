@@ -71,7 +71,6 @@ class PulseEngine:
             SEDataRequest.create_physiology_request("BloodVolume", unit=VolumeUnit.mL),
             SEDataRequest.create_ecg_request("Lead3ElectricPotential", unit=ElectricPotentialUnit.mV),
             SEDataRequest.create_gas_compartment_substance_request("Carina", "CarbonDioxide", "PartialPressure", unit=PressureUnit.mmHg)
-
         ])
         return data_request_mgr
 

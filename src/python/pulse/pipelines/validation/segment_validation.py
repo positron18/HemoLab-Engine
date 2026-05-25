@@ -12,14 +12,43 @@ from typing import List
 import PyPulse
 
 from pulse.cdm.engine import SEDataRequested, eEvent
-from pulse.cdm.validation import SESegmentValidationTarget, generate_percentage_span, format_float
+from pulse.cdm.validation import SESegmentValidationTarget, generate_percentage_span, format_float, eValidationGrade, \
+    grade_percentage, SESegmentValidationTargetEvaluation, format_value
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.utils.math_utils import percent_change, percent_difference
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
-from pulse.cdm.io.validation import serialize_segment_validation_segment_list_from_file
+from pulse.cdm.io.validation import serialize_segment_validation_segment_list_from_file, \
+    serialize_segment_validation_segment_list_to_file
 from pulse.engine.PulseEngineResults import PulseLog
 
 _pulse_logger = logging.getLogger('pulse')
+
+_center = "align=\"center\""
+
+
+def _color(grade: eValidationGrade | None) -> str:
+    if grade is None:
+        c = "white"
+    elif grade == eValidationGrade.Good:
+        c = "lime"
+    elif grade == eValidationGrade.Fair:
+        c = "yellow"
+    elif grade == eValidationGrade.Bad:
+        c = "red"
+    else:
+        c = "white"
+    return f"bgcolor=\"{c}\""
+
+
+def _format_percent(p: float | None, tgt: SESegmentValidationTarget):
+    if p is None:
+        return "&nbsp;"
+    cv = tgt.get_computed_value()
+    if type(cv) is int or type(cv) is float:
+        return f"{format_float(p)}%"
+    if p == 0:
+        return "Pass"
+    return "Fail"
 
 
 def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str = "") -> None:
@@ -42,6 +71,10 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
 
         return segments_filename, log_filename, assessment_files
 
+    # Create a directory to put our html
+    html_dir = Path(f"./validation/html/")
+    html_dir.mkdir(parents=True, exist_ok=True)
+    html_tables = []
     for target_file in target_files:
         if sheet_name and not target_file.startswith(sheet_name):
             continue
@@ -50,7 +83,8 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
         table_dir = Path(f"./validation/tables/{name}/{target_name}")
         table_dir.mkdir(parents=True, exist_ok=True)
 
-        targets_filename = Path(scenario_dir / target_file)
+        targets_filename = str(Path(scenario_dir / target_file))
+        baseline_filename = f"./verification/scenarios/{name}/{target_name}Results-Validation.json"
         results_files = find_results_files()
         # idx 0 = segments file
         # idx 1 = log file
@@ -61,7 +95,12 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
 
         # Get all validation targets and segment results from files
         _pulse_logger.info(f"Validating {results_files[0]} against {targets_filename}")
-        targets = serialize_segment_validation_segment_list_from_file(str(targets_filename))
+        targets = serialize_segment_validation_segment_list_from_file(targets_filename)
+        if Path(baseline_filename).exists():
+            baseline_targets = serialize_segment_validation_segment_list_from_file(baseline_filename)
+        else:
+            baseline_targets = None
+            _pulse_logger.warning(f"{baseline_filename} does not exist, not comparing to baseline.")
         # Load the results for this test case
         results = serialize_data_requested_result_from_file(str(results_files[0]))
 
@@ -72,6 +111,10 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                 if property_target.has_comparison_formula():
                     #  Does this formula reference another workbook/sheet?
                     formula = property_target.get_comparison_formula()
+                    # TODO Create global Healthy segments per patient and connect to them here
+                    if "{Healthy}" in formula:
+                        formula = formula.replace("{Healthy}", "{Healthy:0}")
+                        property_target.set_comparison_formula(formula)
                     #  Note: If we want to also allow referencing other workbook books, maybe add another [a-zA-Z]+:
                     sheet_references = re.findall(r"\{[a-zA-Z]+:[0-9]+\}", formula, re.DOTALL)
                     for sheet_reference in sheet_references:
@@ -90,9 +133,14 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
         fields = list(range(len(headers)))
         align = [('<', '<')] * len(headers)
 
-        for target in targets:
+        for t, target in enumerate(targets):
             if not target.has_validation_targets():
                 continue
+            # This assumes the baseline has the same segments as the latest spreadsheet
+            # If not... I am not sure how we can match up the new segment to the baseline segment
+            baseline_target = None
+            if baseline_targets:
+                baseline_target = baseline_targets[t]
             # Get the result associated with this target
             seg_id = target.get_segment_id()
             _pulse_logger.info(f"Processing segment {seg_id}")
@@ -152,6 +200,97 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                 md_file.writelines(lines)
                 table(md_file, table_data, fields, headers, align)
 
+            # Write a html table
+            html_table = []
+            html_table.append(f"<header><h1>{name} {table_name} Segment {seg_id}</h1></header>")
+            html_table.append("<table border=\"1\">\n")
+            html_table.append("<tr align=\"center\">")
+            html_table.append("<th>Property Name</th>")
+            html_table.append("<th>Engine Value</th>")
+            html_table.append("<th>Baseline<br>Value</th>")
+            html_table.append("<th colspan=\"2\">Expression</th>")
+            html_table.append("<th>Error </th>")
+            html_table.append("<th>Baseline<br>Error</th>")
+            html_table.append("<th>Change </th>")
+            html_table.append("<th>Baseline<br>Change</th>")
+            html_table.append("<th>Notes</th>")
+            html_table.append("</tr>\n")
+            for tgt in target.get_validation_targets():
+                b_tgt = None
+                if baseline_target:
+                    for bt in baseline_target.get_validation_targets():
+                        if bt.get_header() == tgt.get_header():
+                            b_tgt = bt
+                            break
+                first = True
+                tgt_color = _color(tgt.get_grade())
+                if not b_tgt:
+                    b_tgt_color = _color(None)
+                else:
+                    b_tgt_color = _color(b_tgt.get_grade())
+                logic_operator = None
+                logic_span = ""
+                if tgt.has_expression_join():
+                    logic_operator = tgt.get_expression_join()
+                else:
+                    logic_span = f"colspan=\"2\""
+                row_span = f"rowspan=\"{len(tgt._evaluated_expressions)}\""
+                for exp, eva in tgt._evaluated_expressions.items():
+                    html_table.append(f"<tr>")
+                    if first:
+                        html_table.append(f"<td {row_span} {tgt_color}> {tgt.get_header()} </td>")
+                        html_table.append(f"<td {row_span} {tgt_color} {_center}>"
+                                          f"{format_value(tgt.get_computed_value(), tgt)} </td>")
+                        if not b_tgt:
+                            html_table.append(f"<td {row_span} {b_tgt_color} {_center}>n/a</td>")
+                        else:
+                            html_table.append(f"<td {row_span} {b_tgt_color} {_center}>"
+                                              f"{format_value(b_tgt.get_computed_value(), b_tgt)} </td>")
+                    color = _color(eva.grade)
+                    if not b_tgt:
+                        b_eva = None
+                        b_color = _color(None)
+                    else:
+                        if exp in b_tgt._evaluated_expressions:
+                            b_eva = b_tgt._evaluated_expressions[exp]
+                            b_color = _color(b_eva.grade)
+                        else:
+                            b_eva = None
+                            b_color = _color(None)
+                            _pulse_logger.error(f"{exp} not found in baseline")
+                    html_table.append(f"<td {logic_span} {color}> {exp} </td>")
+                    if not logic_span and first:
+                        html_table.append(f"<td {_center} {row_span} {tgt_color}>{logic_operator}</td>")
+                    html_table.append(f"<td {color} {_center}>{_format_percent(eva.error, tgt)}</td>")
+                    if not b_eva:
+                        html_table.append(f"<td {b_color} {_center}>n/a</td>")
+                    else:
+                        html_table.append(f"<td {b_color} {_center}>{_format_percent(b_eva.error, b_tgt)}</td>")
+                    html_table.append(f"<td {color} {_center}> {_format_percent(eva.change, tgt)}</td>")
+                    if not b_eva:
+                        html_table.append(f"<td {b_color} {_center}>n/a</td>")
+                    else:
+                        html_table.append(f"<td {b_color} {_center}>{_format_percent(b_eva.change, b_tgt)}</td>")
+                    if first:
+                        first = False
+                        html_table.append(f"<td {row_span} {tgt_color}>" + tgt.get_notes() + "</td>")
+                    html_table.append(f"</tr>\n")
+            html_table.append("</table><br><br>\n")
+            html_tables.append(html_table)
+
+            # Write the segments out with evaluations
+            validated_targets_filename = str(results_dir / f"{target_name}Results-Validation.json")
+            serialize_segment_validation_segment_list_to_file(targets, validated_targets_filename)
+
+    # Write the html tables out
+    html_filename = html_dir / f"{name}ValidationTables.html"
+    with open(html_filename, "w") as html_file:
+        _pulse_logger.info(f"Writing {html_filename}")
+        html_file.write("<html><body>\n")
+        for html_table in html_tables:
+            html_file.writelines(html_table)
+        html_file.write("</html></body>\n")
+
 
 def evaluate(seg_id: int,
              tgt: SESegmentValidationTarget,
@@ -195,7 +334,8 @@ def evaluate(seg_id: int,
         return _val
 
     # Convert to validation unit if needed
-    engine_val = _convert_unit(header, engine_val)
+    engine_val = _convert_unit(header, engine_val)  # If engine val is not a float, returns the value
+    tgt.set_computed_value(engine_val)
     # Check for multiple expressions
     # Not currently supporting a mix of 'and' and 'or', or parens at this point
     # The problem is splitting out the %diff and %change for each expression and getting them into the table
@@ -203,9 +343,6 @@ def evaluate(seg_id: int,
     logical_join = None
     formula = tgt.get_comparison_formula()
     replace = tgt.get_comparison_formula().lower()
-    s = replace.find("healthy")
-    if s >= 0:
-        formula = f"{formula[:s]}-1{formula[s + 7:]}"
     s = replace.find("baseline")
     if s >= 0:
         formula = f"{formula[:s]}-1{formula[s + 8:]}"
@@ -272,75 +409,73 @@ def evaluate(seg_id: int,
             _pulse_logger.error(f"Unable to evaluate expression {expected_val_expression}")
             return []
 
+        evaluation = SESegmentValidationTargetEvaluation()
         if '>' in expression or '<' in expression:
             # TODO: Implement gradient?
-            change = percent_change(expected_val, engine_val, epsilon)
+            evaluation.change = percent_change(expected_val, engine_val, epsilon)
+            evaluation.grade = eValidationGrade.Bad
             c = '"danger"'
-            use_equal_coloring = False
             if '>' in expression:
                 if '=' in expression:
                     compare_type = compare_type.replace(">=", "GreaterThanEqualTo")
-                    if not np.isnan(change) and change >= 0.0:
+                    if not np.isnan(evaluation.change) and evaluation.change >= 0.0:
                         c = '"success"'
-                    elif not np.isnan(change):
-                        # The > part didn't pass, but = part may, so use = color coding
-                        use_equal_coloring = True
+                        evaluation.grade = eValidationGrade.Good
                 else:
                     compare_type = compare_type.replace(">", "GreaterThan")
-                    if not np.isnan(change) and change > 0.0:
+                    if not np.isnan(evaluation.change) and evaluation.change > 0.0:
                         c = '"success"'
+                        evaluation.grade = eValidationGrade.Good
             else:
                 if '=' in expression:
                     compare_type = compare_type.replace("<=", "LessThanEqualTo")
-                    if not np.isnan(change) and change <= 0.0:
+                    if not np.isnan(evaluation.change) and evaluation.change <= 0.0:
                         c = '"success"'
-                    elif not np.isnan(change):
-                        # The < part didn't pass, but = part may, so use = color coding
-                        use_equal_coloring = True
+                        evaluation.grade = eValidationGrade.Good
                 else:
                     compare_type = compare_type.replace("<", "LessThan")
-                    if not np.isnan(change) and change < 0.0:
+                    if not np.isnan(evaluation.change) and evaluation.change < 0.0:
                         c = '"success"'
-
-            if use_equal_coloring:
-                # Use percent error with thresholds like the = case
-                err = percent_difference(expected_val, engine_val, epsilon)
-                if abs(err) < epsilon:
-                    err = 0.
-                success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
-                warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
-                expression_error_str = generate_percentage_span(err, success, warning)
-                expression_change_str = f'{format_float(change)}%'
-            else:
-                expression_change_str = f'<span class={c}>{format_float(change)}%</span>'
+                        evaluation.grade = eValidationGrade.Good
+            expression_change_str = f'<span class={c}>{format_float(evaluation.change)}%</span>'
             expression_expected_str = f"{format_float(expected_val)}"
 
         elif '=' in expression:
             compare_type = compare_type.replace("=", "EqualTo")
-            if isinstance(engine_val, float):
-                err = percent_difference(expected_val, engine_val, epsilon)
+            if type(engine_val) is float or type(engine_val) is int:
+                evaluation.error = percent_difference(expected_val, engine_val, epsilon)
                 # Close enough
-                if abs(err) < epsilon:
-                    err = 0.
+                if abs(evaluation.error) < epsilon:
+                    evaluation.error = 0.
                 success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
                 warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
-                expression_error_str = generate_percentage_span(err, success, warning)
+                expression_error_str = generate_percentage_span(evaluation.error, success, warning)
                 expression_expected_str = f"{format_float(expected_val)}"
-            elif isinstance(engine_val, bool):
+                evaluation.grade = grade_percentage(evaluation.error, success, warning)
+            elif type(engine_val) is bool:
                 if engine_val != expected_val:
+                    evaluation.error = 100.
+                    evaluation.grade = eValidationGrade.Bad
                     expression_error_str = f"<span class=\"danger\">Fail</span>"
                 else:
+                    evaluation.error = 0.
+                    evaluation.grade = eValidationGrade.Good
                     expression_error_str = f"<span class=\"success\">Pass</span>"
                 expression_expected_str = f"{expected_val}"
-            elif isinstance(engine_val, str):
+            elif type(engine_val) is str:
                 expected_val = expected_val.replace('"', '')
                 expected_val = expected_val.replace("'", '')
                 if engine_val != expected_val:
+                    evaluation.error = 100.
+                    evaluation.grade = eValidationGrade.Bad
                     expression_error_str = f"<span class=\"danger\">Fail</span>"
                 else:
+                    evaluation.error = 0.
+                    evaluation.grade = eValidationGrade.Good
                     expression_error_str = f"<span class=\"success\">Pass</span>"
                 expression_expected_str = f"{expected_val}"
             else:
+                evaluation.error = np.inf
                 _pulse_logger.error(f"Unsupported data type for property {header}")
 
         elif '[' in expression and ']' in expression:
@@ -351,23 +486,24 @@ def evaluate(seg_id: int,
             min_err = percent_difference(tgt_min, engine_val, epsilon)
             max_err = percent_difference(tgt_max, engine_val, epsilon)
 
-            err = np.inf
+            evaluation.error = np.inf
             # No error if we are in range
             if tgt_min <= engine_val <= tgt_max:
-                err = 0.
+                evaluation.error = 0.
             elif engine_val > tgt_max:
-                err = max_err
+                evaluation.error = max_err
             elif engine_val < tgt_min:
-                err = min_err
+                evaluation.error = min_err
 
             # Close enough
-            if abs(err) < epsilon:
-                err = 0.
+            if abs(evaluation.error) < epsilon:
+                evaluation.error = 0.
 
             success = 0 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
             warning = 10 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
-            expression_error_str = generate_percentage_span(err, success, warning)
+            expression_error_str = generate_percentage_span(evaluation.error, success, warning)
             expression_expected_str = f"[{format_float(tgt_min)},{format_float(tgt_max)}]"
+            evaluation.grade = grade_percentage(evaluation.error, success, warning)
 
         else:
             # TODO empty formula means we are not validating this row
@@ -386,7 +522,7 @@ def evaluate(seg_id: int,
                 elif '0' in tgt_seg:
                     seg = f"{ref[0]} Baseline"
                 else:
-                    seg = f"Segment{ref[1]}"
+                    seg = f"{ref[0]} Segment{ref[1]}"
             else:
                 if '-1' in tgt_seg:
                     seg = "Healthy"
@@ -398,6 +534,8 @@ def evaluate(seg_id: int,
             expression_expected_str = f"{compare_type} ({expression_expected_str})"
         elif compare_type:
             expression_expected_str = compare_type
+
+        tgt.add_evaluated_expressions(expression_expected_str, evaluation)
 
         if logical_join:
             if len(formula_expected_str) > 0:
@@ -427,6 +565,8 @@ def evaluate(seg_id: int,
 
     if logical_join:
         if "or" in logical_join:
+            tgt.set_expression_join("or")
+
             def _get_best_or_class(logical_expression: str):
                 _success = ""
                 _warning = ""
@@ -440,16 +580,21 @@ def evaluate(seg_id: int,
                     elif "danger" in e:
                         _danger = e.strip()
                 if _success:
+                    tgt.set_grade(eValidationGrade.Good)
                     return _success
                 elif _warning:
+                    tgt.set_grade(eValidationGrade.Fair)
                     return _warning
                 elif _danger:
+                    tgt.set_grade(eValidationGrade.Bad)
                     return _danger
             if formula_error_str:
                 formula_error_str = _get_best_or_class(formula_error_str)
             if formula_change_str:
                 formula_change_str = _get_best_or_class(formula_change_str)
         elif "and" in logical_join:
+            tgt.set_expression_join("and")
+
             def _replace_and_class(logical_expression: str):
                 _success = 0
                 _warning = 0
@@ -464,16 +609,32 @@ def evaluate(seg_id: int,
                         _danger += 1
                 # Change class tags with the worst class, so the cell is colored appropriately
                 if _danger > 0:
+                    tgt.set_grade(eValidationGrade.Bad)
                     logical_expression.replace("warning", "danger")
                     logical_expression.replace("success", "danger")
                 elif _warning > 0:
+                    tgt.set_grade(eValidationGrade.Fair)
                     logical_expression.replace("success", "warning")
+                else:
+                    tgt.set_grade(eValidationGrade.Good)
                 return logical_expression
 
             if formula_error_str:
                 formula_error_str = _replace_and_class(formula_error_str)
             if formula_change_str:
                 formula_change_str = _replace_and_class(formula_change_str)
+    else:
+        g_string = ""
+        if formula_error_str:
+            g_string = formula_error_str
+        if formula_change_str:
+            g_string = formula_change_str
+        if "success" in g_string:
+            tgt.set_grade(eValidationGrade.Good)
+        elif "warning" in g_string:
+            tgt.set_grade(eValidationGrade.Fair)
+        elif "danger" in g_string:
+            tgt.set_grade(eValidationGrade.Bad)
 
     return [
         header,

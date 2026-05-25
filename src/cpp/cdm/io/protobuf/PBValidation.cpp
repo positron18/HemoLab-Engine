@@ -17,17 +17,22 @@ void PBValidation::Serialize(const CDM_BIND::ValidationTargetData& src, SEValida
   dst.m_Notes = src.notes();
   dst.m_TableFormatting = src.tableformatting();
 
-  if (src.has_computedenum())
-    dst.SetComputedEnum(src.computedenum());
-  if (src.has_computedvalue())
-    dst.SetComputedValue(src.computedvalue());
+  dst.SetGoodPercentError(src.goodpercenterror());
+  dst.SetFairPercentError(src.fairpercenterror());
 
-  if (src.has_error())
-    dst.SetError(src.error());
-  if (src.has_goodpercenterror())
-    dst.SetGoodPercentError(src.goodpercenterror());
-  if (src.has_fairpercenterror())
-    dst.SetFairPercentError(src.fairpercenterror());
+  switch (src.Computed_case())
+  {
+  case CDM_BIND::ValidationTargetData::ComputedCase::kBool:
+    dst.SetComputedBool(src.bool_());
+  case CDM_BIND::ValidationTargetData::ComputedCase::kEnum:
+    dst.SetComputedEnum(src.enum_());
+    break;
+  case CDM_BIND::ValidationTargetData::ComputedCase::kValue:
+    dst.SetComputedValue(src.value());
+  }
+
+  if (src.has_grade())
+    dst.SetGrade(eValidationGrade(src.grade()));
 }
 void PBValidation::Serialize(const SEValidationTarget& src, CDM_BIND::ValidationTargetData& dst)
 {
@@ -36,12 +41,14 @@ void PBValidation::Serialize(const SEValidationTarget& src, CDM_BIND::Validation
   dst.set_notes(src.m_Notes);
   dst.set_tableformatting(src.m_TableFormatting);
 
-  dst.set_computedenum(src.GetComputedEnum());
-  dst.set_computedvalue(src.GetComputedValue());
+  dst.set_bool_(src.GetComputedBool());
+  dst.set_enum_(src.GetComputedEnum());
+  dst.set_value(src.GetComputedValue());
 
-  dst.set_error(src.GetError());
   dst.set_goodpercenterror(src.GetGoodPercentError());
   dst.set_fairpercenterror(src.GetFairPercentError());
+
+  dst.set_grade((CDM_BIND::eValidationGrade)src.GetGrade());
 }
 void PBValidation::Load(const CDM_BIND::SegmentValidationTargetData& src, SESegmentValidationTarget& dst)
 {
@@ -52,6 +59,9 @@ void PBValidation::Serialize(const CDM_BIND::SegmentValidationTargetData& src, S
 {
   PBValidation::Serialize(src.validationtarget(), dst);
   dst.SetComparisonFormula(src.comparisonformula());
+  dst.SetExpressionJoin(src.expressionjoin());
+
+  // TODO Expressions
 }
 CDM_BIND::SegmentValidationTargetData* PBValidation::Unload(const SESegmentValidationTarget& src)
 {
@@ -63,6 +73,9 @@ void PBValidation::Serialize(const SESegmentValidationTarget& src, CDM_BIND::Seg
 {
   PBValidation::Serialize(src, *dst.mutable_validationtarget());
   dst.set_comparisonformula(src.GetComparisonFormula());
+  dst.set_expressionjoin(src.GetExpressionJoin());
+
+  // TODO Expressions
 }
 void PBValidation::Load(const CDM_BIND::SegmentValidationSegmentData& src, std::vector<SESegmentValidationTarget*>& dst)
 {
@@ -136,19 +149,22 @@ void PBValidation::Serialize(const CDM_BIND::TimeSeriesValidationTargetData& src
   dst.SetAssessment(src.assessment());
   dst.SetPatientSpecific(src.patientspecific());
 
+  // This will set EvaluationType
   switch (src.Expected_case())
   {
   case CDM_BIND::TimeSeriesValidationTargetData::kTargetEnum:
     dst.SetTargetEnum(src.targetenum());
     break;
   case CDM_BIND::TimeSeriesValidationTargetData::kTargetValue:
-    dst.SetTargetValue(src.targetvalue(), (SETimeSeriesValidationTarget::eTargetType)src.type());
+    dst.SetTargetValue(src.targetvalue(), (SETimeSeriesValidationTarget::eEvaluationType)src.evaluationtype());
     break;
   case CDM_BIND::TimeSeriesValidationTargetData::kTargetRange:
-    dst.SetTargetRange(src.targetrange().minimum(), src.targetrange().maximum(), (SETimeSeriesValidationTarget::eTargetType)src.type());
+    dst.SetTargetRange(src.targetrange().minimum(), src.targetrange().maximum(), (SETimeSeriesValidationTarget::eEvaluationType)src.evaluationtype());
     break;
   default: break;
   }
+
+  dst.SetError(src.error());
 }
 CDM_BIND::TimeSeriesValidationTargetData* PBValidation::Unload(const SETimeSeriesValidationTarget& src)
 {
@@ -159,10 +175,10 @@ CDM_BIND::TimeSeriesValidationTargetData* PBValidation::Unload(const SETimeSerie
 void PBValidation::Serialize(const SETimeSeriesValidationTarget& src, CDM_BIND::TimeSeriesValidationTargetData& dst)
 {
   PBValidation::Serialize(src, *dst.mutable_validationtarget());
-  dst.set_type((CDM_BIND::TimeSeriesValidationTargetData_eType)src.m_TargetType);
 
   dst.set_assessment(src.m_Assessment);
   dst.set_patientspecific(src.m_PatientSpecific);
+  dst.set_evaluationtype((CDM_BIND::TimeSeriesValidationTargetData_eEvaluationType)src.m_EvaluationType);
 
   switch (src.m_ComparisonType)
   {
@@ -180,6 +196,8 @@ void PBValidation::Serialize(const SETimeSeriesValidationTarget& src, CDM_BIND::
     src.Warning("TimeSeriesValidationTarget "+src.GetHeader()+" does not have a comparision type");
     break;
   }
+
+  dst.set_error(src.GetError());
 }
 void PBValidation::Load(const CDM_BIND::TimeSeriesValidationTargetListData& src, std::vector<SETimeSeriesValidationTarget*>& dst)
 {

@@ -492,7 +492,10 @@ namespace pulse
 
   bool Controller::Initialize(SEPatient const& patient, bool ignoreBoundsChecks)
   {
-    m_ss << "[Provided Patient] " << patient;
+    std::string provided_patient_str;
+    patient.SerializeToString(provided_patient_str, eSerializationFormat::JSON);
+    Info("[Provided Patient] \n" + provided_patient_str);
+
     Info(m_ss);
     if (!SetupPatient(patient))
     {
@@ -505,9 +508,10 @@ namespace pulse
         return false;
       }
     }
-    std::string str;
-    m_InitialPatient->SerializeToString(str, eSerializationFormat::JSON);
-    Info("[Patient] \n" + str);
+
+    std::string full_patient_str;
+    m_InitialPatient->SerializeToString(full_patient_str, eSerializationFormat::JSON);
+    Info("[Patient] \n" + full_patient_str);
 
     Info("Resetting Substances");
     m_Substances->LoadSubstanceDirectory(m_DataDir);
