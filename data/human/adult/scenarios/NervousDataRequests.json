@@ -8,6 +8,9 @@
     { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ChemoreceptorHeartRateScale",      "Unit": "unitless" },
     { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ChemoreceptorHeartElastanceScale", "Unit": "unitless" },
     
+    { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "MeanArterialOxygenPartialPressure", "Unit": "mmHg" },
+    { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "MeanArterialCarbonDioxidePartialPressure", "Unit": "mmHg" },
+    
     { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "MeanBloodPressureChange", "Unit": "mmHg" },
     { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ExerciseMeanArterialPressureDelta", "Unit": "mmHg" },
     { "DecimalFormat": { "Precision": 3 }, "Category": "Patient", "PropertyName": "MeanArterialPressureBaseline", "Unit": "mmHg" }
