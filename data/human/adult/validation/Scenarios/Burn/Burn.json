@@ -150,6 +150,153 @@
           "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "Severe-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/SevereResults-Segments.json"
         }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Burn Validation (NoResuscitation)",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/NoResuscitationResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "NoResuscitation_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "NoResuscitation_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "NoResuscitation_SystemicVascularResistance", "YHeader": [ "SystemicVascularResistance(mmHg_s/mL)" ] },
+            { "OutputFilename": "NoResuscitation_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "NoResuscitation_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_OxygenSaturation", "YHeader": [ "OxygenSaturation" ] },
+            { "OutputFilename": "NoResuscitation_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "NoResuscitation_TotalAlveolarVentilation", "YHeader": [ "TotalAlveolarVentilation(L/min)" ] },
+            { "OutputFilename": "NoResuscitation_EndTidalCarbonDioxidePressure", "YHeader": [ "EndTidalCarbonDioxidePressure(mmHg)" ] },
+            { "OutputFilename": "NoResuscitation_CoreTemperature", "YHeader": [ "CoreTemperature(degC)" ] },
+            { "OutputFilename": "NoResuscitation_SkinTemperature", "YHeader": [ "SkinTemperature(degC)" ] },
+            { "OutputFilename": "NoResuscitation_TotalMetabolicRate", "YHeader": [ "TotalMetabolicRate(W)" ] },
+            { "OutputFilename": "NoResuscitation_UrineProductionRate", "YHeader": [ "UrineProductionRate(mL/min)" ] },
+            { "OutputFilename": "NoResuscitation_ExtracellularFluidVolume", "YHeader": [ "ExtracellularFluidVolume(L)" ] },
+            { "OutputFilename": "NoResuscitation_ExtravascularFluidVolume", "YHeader": [ "ExtravascularFluidVolume(L)" ] },
+            { "OutputFilename": "NoResuscitation_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "NoResuscitation Burn Validation Monitors",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/NoResuscitationResults.csv" },
+          "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "NoResuscitation-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/NoResuscitationResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Burn Validation (LowRateIV)",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/LowRateIVResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "LowRateIV_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "LowRateIV_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "LowRateIV_SystemicVascularResistance", "YHeader": [ "SystemicVascularResistance(mmHg_s/mL)" ] },
+            { "OutputFilename": "LowRateIV_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "LowRateIV_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_OxygenSaturation", "YHeader": [ "OxygenSaturation" ] },
+            { "OutputFilename": "LowRateIV_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "LowRateIV_TotalAlveolarVentilation", "YHeader": [ "TotalAlveolarVentilation(L/min)" ] },
+            { "OutputFilename": "LowRateIV_EndTidalCarbonDioxidePressure", "YHeader": [ "EndTidalCarbonDioxidePressure(mmHg)" ] },
+            { "OutputFilename": "LowRateIV_CoreTemperature", "YHeader": [ "CoreTemperature(degC)" ] },
+            { "OutputFilename": "LowRateIV_SkinTemperature", "YHeader": [ "SkinTemperature(degC)" ] },
+            { "OutputFilename": "LowRateIV_TotalMetabolicRate", "YHeader": [ "TotalMetabolicRate(W)" ] },
+            { "OutputFilename": "LowRateIV_UrineProductionRate", "YHeader": [ "UrineProductionRate(mL/min)" ] },
+            { "OutputFilename": "LowRateIV_ExtracellularFluidVolume", "YHeader": [ "ExtracellularFluidVolume(L)" ] },
+            { "OutputFilename": "LowRateIV_ExtravascularFluidVolume", "YHeader": [ "ExtravascularFluidVolume(L)" ] },
+            { "OutputFilename": "LowRateIV_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "LowRateIV Burn Validation Monitors",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/LowRateIVResults.csv" },
+          "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "LowRateIV-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/LowRateIVResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "Burn Validation (HighRateIV)",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/HighRateIVResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "HighRateIV_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "HighRateIV_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "HighRateIV_SystemicVascularResistance", "YHeader": [ "SystemicVascularResistance(mmHg_s/mL)" ] },
+            { "OutputFilename": "HighRateIV_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "HighRateIV_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_OxygenSaturation", "YHeader": [ "OxygenSaturation" ] },
+            { "OutputFilename": "HighRateIV_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "HighRateIV_TotalAlveolarVentilation", "YHeader": [ "TotalAlveolarVentilation(L/min)" ] },
+            { "OutputFilename": "HighRateIV_EndTidalCarbonDioxidePressure", "YHeader": [ "EndTidalCarbonDioxidePressure(mmHg)" ] },
+            { "OutputFilename": "HighRateIV_CoreTemperature", "YHeader": [ "CoreTemperature(degC)" ] },
+            { "OutputFilename": "HighRateIV_SkinTemperature", "YHeader": [ "SkinTemperature(degC)" ] },
+            { "OutputFilename": "HighRateIV_TotalMetabolicRate", "YHeader": [ "TotalMetabolicRate(W)" ] },
+            { "OutputFilename": "HighRateIV_UrineProductionRate", "YHeader": [ "UrineProductionRate(mL/min)" ] },
+            { "OutputFilename": "HighRateIV_ExtracellularFluidVolume", "YHeader": [ "ExtracellularFluidVolume(L)" ] },
+            { "OutputFilename": "HighRateIV_ExtravascularFluidVolume", "YHeader": [ "ExtravascularFluidVolume(L)" ] },
+            { "OutputFilename": "HighRateIV_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "HighRateIV Burn Validation Monitors",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/Burn/HighRateIVResults.csv" },
+          "Vitals": true, "Ventilator": false, "BurnChart": true, "OutputPrefix": "HighRateIV-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/Burn/HighRateIVResults-Segments.json"
+        }
       }
     ]
   },
@@ -175,6 +322,69 @@
         "TableName": "Segment1SegmentTable",
         "ScenarioName": "Severe",
         "Segment": 1,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "NoResuscitation",
+        "Segment": 1,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "NoResuscitation",
+        "Segment": 2,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "NoResuscitation",
+        "Segment": 3,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "LowRateIV",
+        "Segment": 1,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "LowRateIV",
+        "Segment": 2,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "LowRateIV",
+        "Segment": 3,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "HighRateIV",
+        "Segment": 1,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "HighRateIV",
+        "Segment": 2,
+        "DataRequestFile": ["StandardDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "HighRateIV",
+        "Segment": 3,
         "DataRequestFile": ["StandardDataRequests.json"],
         "Header": []
       }
