@@ -344,7 +344,8 @@ namespace pulse
       if (!m_BaroreceptorSaturationStatus)
       {
         m_BaroreceptorSaturationStatus = true;
-        Info("Baroreceptors Saturated ");
+        Info("Baroreceptors Saturated at MAP of " + pulse::cdm::to_string(meanArterialPressure_mmHg) + " mmHg");
+        Info("Baroreceptors meanArterialPressureCombinedBaseline_mmHg: " + pulse::cdm::to_string(meanArterialPressureCombinedBaseline_mmHg) + " mmHg");
       }
       if (normalizedMAP <= 0.985 && meanArterialPressure_mmHg >= 39)
       {
