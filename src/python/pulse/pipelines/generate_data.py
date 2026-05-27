@@ -46,7 +46,7 @@ if __name__ == "__main__":
                "Burn",
                "Dehydration",
                "EnRouteCare",
-               "Hemorrhage"
+               "Hemorrhage",
                "MechanicalVentilator",
                ]
 
