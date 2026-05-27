@@ -315,17 +315,13 @@ namespace pulse
     // the normal proportional baroreflex, which still defends pressure. This leaves the hemorrhage
     // response (real, ongoing volume loss) unchanged.
     const double saturationVolumeLossFraction = 0.02; // tunable: min fractional blood-volume loss to allow saturation
-    double bloodVolumeFractionLost = 0.0;
-    if (m_data.GetCurrentPatient().HasBloodVolumeBaseline())
-    {
-      double bloodVolumeBaseline_mL = m_data.GetCurrentPatient().GetBloodVolumeBaseline(VolumeUnit::mL);
-      double bloodVolume_mL = m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL);
-      bloodVolumeFractionLost = (bloodVolumeBaseline_mL - bloodVolume_mL) / bloodVolumeBaseline_mL;
-    }
+    double bloodVolumeBaseline_mL = m_data.GetCurrentPatient().GetBloodVolumeBaseline(VolumeUnit::mL);
+    double bloodVolume_mL = m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL);
+    double bloodVolumeFractionLost = (bloodVolumeBaseline_mL - bloodVolume_mL) / bloodVolumeBaseline_mL;
     bool volumeLossAllowsSaturation = bloodVolumeFractionLost > saturationVolumeLossFraction;
 
     // If we are on and stabilizing, we do not want to allow saturation.
-    // Also stay out of saturation when there is no genuine blood-volume loss (see note above).
+    // Also stay out of saturation when there is no genuine blood-volume loss.
     if (totalSympatheticFraction < 0.75 || m_data.GetState() != EngineState::Active || !volumeLossAllowsSaturation)
     {
       if (m_BaroreceptorSaturationStatus)
@@ -352,12 +348,11 @@ namespace pulse
         //new baroreceptor effect curves
         if (m_PreviousBloodVolume_mL - m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL) > 0)
         {
-          m_BaroreceptorEffectivenessParameter = -normalizedMAP * 0.02; //0.03;
+          m_BaroreceptorEffectivenessParameter = -normalizedMAP * 0.02;
         }
         else
         {
           m_BaroreceptorEffectivenessParameter = normalizedMAP * 0.005;
-          //m_BaroreceptorEffectivenessParameter = normalizedMAP * 0.0009; //Test
         }
       }
       else if (meanArterialPressure_mmHg > 35 && meanArterialPressure_mmHg < 38)
@@ -380,7 +375,6 @@ namespace pulse
       else if (meanArterialPressure_mmHg <= 35 && meanArterialPressure_mmHg >= 33)
       {
         //last ditch effort
-        //m_BaroreceptorEffectivenessParameter += 0.0001;
         m_BaroreceptorEffectivenessParameter = 0.0005;
       }
       else if (meanArterialPressure_mmHg < 33)
