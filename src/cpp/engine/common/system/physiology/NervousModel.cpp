@@ -305,8 +305,28 @@ namespace pulse
     double resistanceEffectivenessScale;
     double complianceEffectivenessScale;
 
-    // If we are on and stabilizing, we do not want to allow saturation
-    if (totalSympatheticFraction < 0.75 || m_data.GetState() != EngineState::Active)
+    // The "saturation" branch below is really a volume-loss (hemorrhage) decompensation response: it
+    // selects its effectiveness from the blood-volume change direction. Non-hemorrhagic stressors such
+    // as cold-water immersion can transiently drop MAP below the set-point (totalSympatheticFraction
+    // >= 0.75) with no actual blood loss; in that case the volume-direction curves flip sign from
+    // timestep to timestep, producing a negative heart-elastance scale that crushes contractility and
+    // pins MAP low (a positive-feedback runaway). Only enter that decompensation regime when the
+    // patient has actually lost a meaningful fraction of blood volume. Without volume loss we stay in
+    // the normal proportional baroreflex, which still defends pressure. This leaves the hemorrhage
+    // response (real, ongoing volume loss) unchanged.
+    const double saturationVolumeLossFraction = 0.02; // tunable: min fractional blood-volume loss to allow saturation
+    double bloodVolumeFractionLost = 0.0;
+    if (m_data.GetCurrentPatient().HasBloodVolumeBaseline())
+    {
+      double bloodVolumeBaseline_mL = m_data.GetCurrentPatient().GetBloodVolumeBaseline(VolumeUnit::mL);
+      double bloodVolume_mL = m_data.GetCardiovascular().GetBloodVolume(VolumeUnit::mL);
+      bloodVolumeFractionLost = (bloodVolumeBaseline_mL - bloodVolume_mL) / bloodVolumeBaseline_mL;
+    }
+    bool volumeLossAllowsSaturation = bloodVolumeFractionLost > saturationVolumeLossFraction;
+
+    // If we are on and stabilizing, we do not want to allow saturation.
+    // Also stay out of saturation when there is no genuine blood-volume loss (see note above).
+    if (totalSympatheticFraction < 0.75 || m_data.GetState() != EngineState::Active || !volumeLossAllowsSaturation)
     {
       if (m_BaroreceptorSaturationStatus)
       {
