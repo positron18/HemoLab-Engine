@@ -52,7 +52,7 @@ namespace pulse
     void ProduceAlbumin(double duration_s);
     void Dehydration();
     void Burn();
-    void ApplyBurnTissueModifiers(SEFluidCircuitPath* resistancePath, SEFluidCircuitPath* compliancePath, double burnEffect, double modifier);
+    /**/void ApplyBurnTissueModifiers(SEFluidCircuitPath* resistancePath, SEFluidCircuitPath* compliancePath, double burnEffect, double modifier);
 
     /*Tissue System*/
     void CalculateMetabolicConsumptionAndProduction(double time);

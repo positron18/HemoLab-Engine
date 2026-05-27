@@ -66,11 +66,11 @@ namespace pulse
     double m_PeakPowerEnergyStore_J;
     double m_MediumPowerEnergyStore_J;
     double m_EnduranceEnergyStore_J;
-    double m_BurnMetabolicContributionIncrement;
     SERunningAverage* m_BloodpH;
     SERunningAverage* m_BicarbonateMolarity_mmol_Per_L;
 
     // Stateless member variable (Set in SetUp())
+    double m_BurnMetabolicContributionIncrement; // Assumes Burn() called first in PreProcess, as this parameter is used in subsequent methods in PreProcess
     // Cmpts,Substance, and nodes
     SELiquidCompartment*        m_SkinExtracellular;
     SELiquidSubstanceQuantity*  m_AortaHCO3;

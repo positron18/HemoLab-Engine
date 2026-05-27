@@ -833,19 +833,19 @@ namespace pulse
     //--------------------------------------------------------------------------------------------------
     // 1. Hypermetabolic Response
     //--------------------------------------------------------------------------------------------------
-      // Tuning parameter: Maximum metabolic rate multiplier for severe burns
-      // Clinical data suggests up to 2x BMR increase for >40% TBSA full-thickness burns
-      double maxMetabolicMultiplier = 2.0;
+    // Tuning parameter: Maximum metabolic rate multiplier for severe burns
+    // Clinical data suggests up to 2x BMR increase for >40% TBSA full-thickness burns
+    double maxMetabolicMultiplier = 2.0;
 
-      // Calculate the metabolic rate increase
-      // Linear interpolation from 1.0 (no burn) to maxMetabolicMultiplier (severe burn)
-      double metabolicMultiplier = 1.0 + (maxMetabolicMultiplier - 1.0) * burnEffect;
+    // Calculate the metabolic rate increase
+    // Linear interpolation from 1.0 (no burn) to maxMetabolicMultiplier (severe burn)
+    double metabolicMultiplier = 1.0 + (maxMetabolicMultiplier - 1.0) * burnEffect;
 
-      // Apply the burn multiplier to the accumulated metabolic rate
-      // This uses the basal rate as reference to allow stacking with other effects (Exercise, etc.)
-      double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate().GetValue(PowerUnit::W);
-      // Increment relative to basal so it composes with other contributions
-      m_BurnMetabolicContributionIncrement = basalMetabolicRate_W * (metabolicMultiplier - 1.0);
+    // Apply the burn multiplier to the accumulated metabolic rate
+    // This uses the basal rate as reference to allow stacking with other effects (Exercise, etc.)
+    double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate().GetValue(PowerUnit::W);
+    // Increment relative to basal so it composes with other contributions
+    m_BurnMetabolicContributionIncrement = basalMetabolicRate_W * (metabolicMultiplier - 1.0);
 
     //--------------------------------------------------------------------------------------------------
     // 2. Reduced Skin Thermal Capacitance

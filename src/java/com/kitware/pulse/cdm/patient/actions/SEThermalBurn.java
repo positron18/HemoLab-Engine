@@ -79,14 +79,10 @@ public class SEThermalBurn extends SEPatientAction
   }
 
   protected Map<eCompartment, SEBurnWound> wounds;
-  protected SEScalar0To1 totalBodySurfaceArea;
-  protected SEScalar0To1 totalWeightedSeverity;
 
   public SEThermalBurn()
   {
     wounds = new HashMap<eCompartment, SEBurnWound>();
-    totalBodySurfaceArea = null;
-    totalWeightedSeverity = null;
   }
 
   public void copy(SEThermalBurn other)
@@ -106,10 +102,6 @@ public class SEThermalBurn extends SEPatientAction
       if (otherWound.hasSeverity())
         wound.getSeverity().set(otherWound.getSeverity());
     }
-    if (other.hasTotalBodySurfaceArea())
-      getTotalBodySurfaceArea().set(other.getTotalBodySurfaceArea());
-    if (other.hasTotalWeightedSeverity())
-      getTotalWeightedSeverity().set(other.getTotalWeightedSeverity());
   }
 
   @Override
@@ -118,10 +110,6 @@ public class SEThermalBurn extends SEPatientAction
     super.clear();
     for (SEBurnWound wound : wounds.values())
       wound.clear();
-    if (totalBodySurfaceArea != null)
-      totalBodySurfaceArea.invalidate();
-    if (totalWeightedSeverity != null)
-      totalWeightedSeverity.invalidate();
   }
 
   @Override
@@ -143,10 +131,6 @@ public class SEThermalBurn extends SEPatientAction
       if (woundData.hasSeverity())
         SEScalar0To1.load(woundData.getSeverity(), wound.getSeverity());
     }
-    if (src.hasTotalBodySurfaceArea())
-      SEScalar0To1.load(src.getTotalBodySurfaceArea(), dst.getTotalBodySurfaceArea());
-    if (src.hasTotalWeightedSeverity())
-      SEScalar0To1.load(src.getTotalWeightedSeverity(), dst.getTotalWeightedSeverity());
   }
 
   public static ThermalBurnData unload(SEThermalBurn src)
@@ -174,10 +158,6 @@ public class SEThermalBurn extends SEPatientAction
         dst.addWounds(woundData);
       }
     }
-    if (src.hasTotalBodySurfaceArea())
-      dst.setTotalBodySurfaceArea(SEScalar0To1.unload(src.totalBodySurfaceArea));
-    if (src.hasTotalWeightedSeverity())
-      dst.setTotalWeightedSeverity(SEScalar0To1.unload(src.totalWeightedSeverity));
   }
 
   public boolean hasWound()
@@ -207,37 +187,11 @@ public class SEThermalBurn extends SEPatientAction
     return wounds;
   }
 
-  public boolean hasTotalBodySurfaceArea()
-  {
-    return totalBodySurfaceArea == null ? false : totalBodySurfaceArea.isValid();
-  }
-  public SEScalar0To1 getTotalBodySurfaceArea()
-  {
-    if (totalBodySurfaceArea == null)
-      totalBodySurfaceArea = new SEScalar0To1();
-    return totalBodySurfaceArea;
-  }
-
-  public boolean hasTotalWeightedSeverity()
-  {
-    return totalWeightedSeverity == null ? false : totalWeightedSeverity.isValid();
-  }
-  public SEScalar0To1 getTotalWeightedSeverity()
-  {
-    if (totalWeightedSeverity == null)
-      totalWeightedSeverity = new SEScalar0To1();
-    return totalWeightedSeverity;
-  }
-
   @Override
   public String toString()
   {
     StringBuilder sb = new StringBuilder();
     sb.append("ThermalBurn");
-    if (hasTotalBodySurfaceArea())
-      sb.append("\n\tTotalBodySurfaceArea=").append(getTotalBodySurfaceArea());
-    if (hasTotalWeightedSeverity())
-      sb.append("\n\tTotalWeightedSeverity=").append(getTotalWeightedSeverity());
     for (Map.Entry<eCompartment, SEBurnWound> entry : wounds.entrySet())
     {
       if (entry.getValue().isValid())

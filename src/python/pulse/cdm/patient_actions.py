@@ -1645,6 +1645,7 @@ class eThermalBurn_Compartment(Enum):
     RightFoot = 18
     LeftFoot = 19
 
+
 class SEBurnWound:
     __slots__ = ["_surface_area_fraction", "_surface_area", "_severity"]
 
@@ -1685,23 +1686,28 @@ class SEBurnWound:
             self._severity = SEScalar0To1()
         return self._severity
 
+    def __repr__(self) -> str:
+        wound_str = ""
+        if self.has_severity():
+            wound_str += f"\n\t Severity: {self.get_severity()}"
+        if self.has_surface_area_fraction():
+            wound_str += f"\n\t Surface Area Fraction: {self.get_surface_area_fraction()}"
+        elif self.has_surface_area():
+            wound_str += f"\n\t Surface Area: {self.get_surface_area()}"
+        return wound_str
+
+
 class SEThermalBurn(SEPatientAction):
-    __slots__ = ["_wounds", "_total_body_surface_area", "_total_weighted_severity"]
+    __slots__ = ["_wounds"]
 
     def __init__(self):
         super().__init__()
         self._wounds = {}
-        self._total_body_surface_area = None
-        self._total_weighted_severity = None
 
     def clear(self):
         super().clear()
         for wound in self._wounds.values():
             wound.clear()
-        if self._total_body_surface_area is not None:
-            self._total_body_surface_area.invalidate()
-        if self._total_weighted_severity is not None:
-            self._total_weighted_severity.invalidate()
 
     def is_valid(self):
         return self.has_wound()
@@ -1725,33 +1731,13 @@ class SEThermalBurn(SEPatientAction):
     def get_wounds(self):
         return self._wounds
 
-    def has_total_body_surface_area(self):
-        return False if self._total_body_surface_area is None else self._total_body_surface_area.is_valid()
-    def get_total_body_surface_area(self):
-        if self._total_body_surface_area is None:
-            self._total_body_surface_area = SEScalar0To1()
-        return self._total_body_surface_area
-
-    def has_total_weighted_severity(self):
-        return False if self._total_weighted_severity is None else self._total_weighted_severity.is_valid()
-    def get_total_weighted_severity(self):
-        if self._total_weighted_severity is None:
-            self._total_weighted_severity = SEScalar0To1()
-        return self._total_weighted_severity
-
     def __repr__(self):
-        tbsa_str = ""
-        if self.has_total_body_surface_area():
-            tbsa_str = "\n  TotalBodySurfaceArea: {}".format(self._total_body_surface_area)
-        tws_str = ""
-        if self.has_total_weighted_severity():
-            tws_str = "\n  TotalWeightedSeverity: {}".format(self._total_weighted_severity)
         wounds_str = ""
         for cmpt, wound in self._wounds.items():
             if wound.is_valid():
-                wounds_str += "\n  {}: AreaFraction={}, Severity={}".format(
-                    cmpt.name, wound._surface_area_fraction, wound._severity)
-        return "Thermal Burn" + tbsa_str + tws_str + wounds_str
+                wounds_str += f"{wound}"
+        return "Thermal Burn\n" + wounds_str
+
 
 class SETubeThoracostomy(SEPatientAction):
     __slots__ = ["_side", "_flow_rate"]

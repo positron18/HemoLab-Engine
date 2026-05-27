@@ -14,7 +14,7 @@ int main()
 
   //HowToSandbox();
 
-  //HowToEngineUse();
+  HowToEngineUse();
   //HowToCreateAPatient();
   //HowToSerialize();
   //HowToPulseEnginePool();
@@ -47,13 +47,14 @@ int main()
   //HowToHemothorax();
   //HowToPneumonia();
   //HowToMechanicalVentilation();
-  HowToMechanicalVentilator();
+  //HowToMechanicalVentilator();
   //HowToPulmonaryFibrosis();
   //HowToRespiratoryMechanics();
   //HowToRespiratoryMechanicsModification();
   //HowToRunToStable();
   //HowToSmoke();
   //HowToTensionPneumothorax();
+  //HowToThermalBurn();
   //HowToVentilatorFeedbackLoop();
 
   // These ones do not really run, pure examples

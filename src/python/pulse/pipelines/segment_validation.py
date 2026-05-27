@@ -276,6 +276,7 @@ def main():
         # In the future, we will do all xlsx in the data/validation dir
         # But for now, we are just hard coding the automated xlsx files
         folders.append("AirwayObstruction")
+        folders.append("Burn")
         folders.append("Dehydration")
         folders.append("EnRouteCare")
         folders.append("Hemorrhage")

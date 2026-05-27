@@ -52,9 +52,9 @@ message AnyPatientActionData
     SubstanceInfusionData                              SubstanceInfusion                              = 34;
     SupplementalOxygenData                             SupplementalOxygen                             = 35;
     TensionPneumothoraxData                            TensionPneumothorax                            = 36;
-    TubeThoracostomyData                               TubeThoracostomy                               = 37;
-    UrinateData                                        Urinate                                        = 38;
-    ThermalBurnData                                    ThermalBurn                                    = 39;
+    ThermalBurnData                                    ThermalBurn                                    = 37;
+    TubeThoracostomyData                               TubeThoracostomy                               = 38;
+    UrinateData                                        Urinate                                        = 39;
   }
 }
 
@@ -581,8 +581,8 @@ message ThermalBurnData
 
   PatientActionData                         PatientAction                   = 1;
   repeated BurnWoundData                    Wounds                          = 2;/**<<@brief A list of burn wounds for each affected body surface compartment*/
-  Scalar0To1Data                            TotalBodySurfaceArea            = 3;/**<<@brief Total body surface area affected by burns (computed by engine). */
-  Scalar0To1Data                            TotalWeightedSeverity           = 4;/**<<@brief Area-weighted average severity of burns (TBSA * severity, computed by engine). */
+  Scalar0To1Data                            TotalBodySurfaceArea            = 3;/**<<@brief *Output Only* Total body surface area affected by burns (computed by engine). */
+  Scalar0To1Data                            TotalWeightedSeverity           = 4;/**<<@brief *Output Only* Area-weighted average severity of burns (TBSA * severity, computed by engine). */
 }
 
 /** @brief Empty the bladder of its contents */
