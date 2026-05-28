@@ -239,7 +239,7 @@ def plot_population(ages: dict, img_dir: Path):
     plt.xlabel("Age Groups")
     plt.ylabel('Percent %')
     plt.bar(groups, synthetic_age_counts)
-    plt.savefig(img_dir/f"age_histogram.png", format="jpeg")
+    plt.savefig(img_dir/f"age_histogram.png")
     plt.clf()  # Clears the entire figure
     plt.close()
 
@@ -261,7 +261,7 @@ def plot_population_error(population_error: dict, results_stem: str):
     axes[1].set_title("Normalized Actual Age Data")
     axes[1].set_xlabel("Age")
     axes[1].set_ylabel("Normalized Frequency")
-    plt.savefig(f"{results_stem}_age_histogram.jpg", format="jpeg")
+    plt.savefig(f"{results_stem}_age_histogram.png")
     plt.clf()  # Clears the entire figure
     plt.close()
 
