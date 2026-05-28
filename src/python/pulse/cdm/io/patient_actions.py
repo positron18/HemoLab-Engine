@@ -540,6 +540,25 @@ def serialize_tension_pneumothorax_from_bind(src: TensionPneumothoraxData, dst: 
 
 #################################################################
 
+def serialize_thermal_burn_to_bind(src: SEThermalBurn, dst: ThermalBurnData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    for cmpt, wound in src.get_wounds().items():
+        if wound.is_valid():
+            w = dst.Wounds.add()
+            w.Compartment = cmpt.value
+            if wound.has_surface_area_fraction():
+                serialize_scalar_0to1_to_bind(wound.get_surface_area_fraction(), w.SurfaceAreaFraction)
+            elif wound.has_surface_area():
+                serialize_scalar_area_to_bind(wound.get_surface_area(), w.SurfaceArea)
+            if wound.has_severity():
+                serialize_scalar_0to1_to_bind(wound.get_severity(), w.Severity)
+
+def serialize_thermal_burn_from_bind(src: ThermalBurnData, dst: SEThermalBurn):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_thermal_burn_from_bind not implemented")
+
+#################################################################
+
 def serialize_tube_thoracostomy_to_bind(src: SETubeThoracostomy, dst: TubeThoracostomyData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
     dst.Side = src.get_side().value

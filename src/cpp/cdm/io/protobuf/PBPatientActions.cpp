@@ -52,6 +52,7 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SESubstanceCompoundInfusion.h"
 #include "cdm/patient/actions/SESupplementalOxygen.h"
 #include "cdm/patient/actions/SETensionPneumothorax.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 #include "cdm/patient/actions/SETubeThoracostomy.h"
 #include "cdm/patient/actions/SEUrinate.h"
 #include "cdm/substance/SESubstance.h"
@@ -1569,6 +1570,66 @@ void PBPatientAction::Copy(const SETensionPneumothorax& src, SETensionPneumothor
   PBPatientAction::Serialize(data, dst);
 }
 
+void PBPatientAction::Load(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  for (int i = 0; i < src.wounds_size(); i++)
+  {
+    auto& woundData = src.wounds()[i];
+    SEBurnWound& wound = dst.GetWound((eThermalBurn_Compartment)woundData.compartment());
+    if (woundData.has_surfaceareafraction())
+      PBProperty::Load(woundData.surfaceareafraction(), wound.GetSurfaceAreaFraction());
+    else if (woundData.has_surfacearea())
+      PBProperty::Load(woundData.surfacearea(), wound.GetSurfaceArea());
+    if (woundData.has_severity())
+      PBProperty::Load(woundData.severity(), wound.GetSeverity());
+  }
+  if (src.has_totalbodysurfacearea())
+    PBProperty::Load(src.totalbodysurfacearea(), dst.GetTotalBodySurfaceArea());
+  if (src.has_totalweightedseverity())
+    PBProperty::Load(src.totalweightedseverity(), dst.GetTotalWeightedSeverity());
+}
+CDM_BIND::ThermalBurnData* PBPatientAction::Unload(const SEThermalBurn& src)
+{
+  CDM_BIND::ThermalBurnData* dst = new CDM_BIND::ThermalBurnData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SEThermalBurn& src, CDM_BIND::ThermalBurnData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  for (auto itr : src.m_Wounds)
+  {
+    if (itr.second != nullptr && itr.second->IsValid())
+    {
+      auto wound = dst.mutable_wounds()->Add();
+      wound->set_compartment((CDM_BIND::ThermalBurnData::eCompartment)itr.first);
+      if (itr.second->HasSurfaceAreaFraction())
+        wound->set_allocated_surfaceareafraction(PBProperty::Unload(*itr.second->m_SurfaceAreaFraction));
+      else if (itr.second->HasSurfaceArea())
+        wound->set_allocated_surfacearea(PBProperty::Unload(*itr.second->m_SurfaceArea));
+      if (itr.second->HasSeverity())
+        wound->set_allocated_severity(PBProperty::Unload(*itr.second->m_Severity));
+    }
+  }
+  if (src.HasTotalBodySurfaceArea())
+    dst.set_allocated_totalbodysurfacearea(PBProperty::Unload(*src.m_TotalBodySurfaceArea));
+  if (src.HasTotalWeightedSeverity())
+    dst.set_allocated_totalweightedseverity(PBProperty::Unload(*src.m_TotalWeightedSeverity));
+}
+void PBPatientAction::Copy(const SEThermalBurn& src, SEThermalBurn& dst)
+{
+  dst.Clear();
+  CDM_BIND::ThermalBurnData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
+}
+
 void PBPatientAction::Load(const CDM_BIND::TubeThoracostomyData& src, SETubeThoracostomy& dst)
 {
   dst.Clear();
@@ -1896,6 +1957,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
     PBPatientAction::Load(any.tensionpneumothorax(), *a);
     return a;
   }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kThermalBurn:
+  {
+    SEThermalBurn* a = new SEThermalBurn();
+    PBPatientAction::Load(any.thermalburn(), *a);
+    return a;
+  }
   case CDM_BIND::AnyPatientActionData::ActionCase::kTubeThoracostomy:
   {
     SETubeThoracostomy* a = new SETubeThoracostomy();
@@ -2140,6 +2207,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
   if (tp != nullptr)
   {
     any->set_allocated_tensionpneumothorax(PBPatientAction::Unload(*tp));
+    return any;
+  }
+  const SEThermalBurn* tb = dynamic_cast<const SEThermalBurn*>(&action);
+  if (tb != nullptr)
+  {
+    any->set_allocated_thermalburn(PBPatientAction::Unload(*tb));
     return any;
   }
   const SETubeThoracostomy* tt = dynamic_cast<const SETubeThoracostomy*>(&action);

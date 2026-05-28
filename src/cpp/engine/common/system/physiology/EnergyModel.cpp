@@ -14,6 +14,7 @@
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/actions/SEExercise.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
@@ -80,7 +81,9 @@ namespace pulse
     m_coreNode = nullptr;
     m_skinNode = nullptr;
     m_groundToCorePath = nullptr;
+    m_coreToGroundPath = nullptr;
     m_coreToSkinPath = nullptr;
+    m_skinToGroundPath = nullptr;
     m_skinExtravascularToSweatingGroundPath = nullptr;
     m_InternalTemperatureCircuit = nullptr;
     m_TemperatureCircuit = nullptr;
@@ -156,9 +159,12 @@ namespace pulse
     m_groundToCorePath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::GroundToInternalCore); //Heat source
     m_coreToGroundPath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::InternalCoreToGround); //Capacitance
     m_coreToSkinPath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::InternalCoreToInternalSkin);
+    m_skinToGroundPath = m_InternalTemperatureCircuit->GetPath(pulse::InternalTemperaturePath::InternalSkinToGround); //Skin Capacitance
     m_skinExtravascularToSweatingGroundPath = m_data.GetCircuits().GetActiveCardiovascularCircuit().GetPath(pulse::TissuePath::SkinSweating);
     //Substances
     m_Sweat = m_data.GetSubstances().GetCompound("Sweat");
+
+    m_BurnMetabolicContributionIncrement = 0.0;
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -269,6 +275,7 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void EnergyModel::PreProcess()
   {
+    Burn();
     CalculateMetabolicHeatGeneration();
     Perspiration();
     UpdateHeatResistance();
@@ -298,7 +305,7 @@ namespace pulse
       return;
 
     double exerciseIntensity = 0.0;
-    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate().GetValue(PowerUnit::kcal_Per_day);
+    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate().GetValue(PowerUnit::kcal_Per_day) - m_BurnMetabolicContributionIncrement;
     double basalMetabolicRate_kcal_Per_day = m_data.GetCurrentPatient().GetBasalMetabolicRate().GetValue(PowerUnit::kcal_Per_day);
 
     // Only try to get intensity if the exercise action is active. Otherwise, we are just refilling energy buckets post-exercise.
@@ -465,7 +472,7 @@ namespace pulse
     if (m_data.GetActions().GetPatientActions().HasExercise())
     {
       double TotalMetabolicRateProduced_kcal_Per_day = currentMetabolicRate_kcal_Per_day + MetabolicRateGain * (TotalMetabolicRateSetPoint_kcal_Per_day - currentMetabolicRate_kcal_Per_day) * m_data.GetTimeStep_s();
-      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day, PowerUnit::kcal_Per_day);
+      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);
     }
   }
 
@@ -606,13 +613,13 @@ namespace pulse
     double totalMetabolicRateNew_W = 0.0;
     //The summit metabolism is the maximum amount of power the human body can generate due to shivering/response to the cold.
     double summitMetabolism_W = 21.0 * pow(SEScalar::Truncate(m_data.GetCurrentPatient().GetWeight(MassUnit::kg), 4), 0.75); /// \cite herman2008physics
-    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate(PowerUnit::kcal_Per_day);
+    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate(PowerUnit::kcal_Per_day) - m_BurnMetabolicContributionIncrement;
     double basalMetabolicRate_kcal_Per_day = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::kcal_Per_day);
 
     if (coreTemperature_degC < 34.0) //Hypothermic state inducing metabolic depression (decline of metabolic heat generation)
     {
       totalMetabolicRateNew_W = summitMetabolism_W * pow(0.94, 34.0 - coreTemperature_degC); //The metabolic heat generated will drop by 6% for every degree below 34 C
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W, PowerUnit::W);     /// \cite mallet2002hypothermia
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement, PowerUnit::W);     /// \cite mallet2002hypothermia
     }
     else if (coreTemperature_degC >= 34.0 && coreTemperature_degC < 36.8) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
     {
@@ -620,19 +627,19 @@ namespace pulse
       double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::W);
       totalMetabolicRateNew_W = basalMetabolicRate_W + (summitMetabolism_W - basalMetabolicRate_W) * (coreTemperatureLow_degC - coreTemperature_degC) / coreTemperatureLowDelta_degC;
       totalMetabolicRateNew_W = MIN(totalMetabolicRateNew_W, summitMetabolism_W); //Bounded at the summit metabolism so further heat generation doesn't continue for continue drops below 34 C.
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W, PowerUnit::W);
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement, PowerUnit::W);
     }
     else if (coreTemperature_degC >= 36.8 && coreTemperature_degC < 42.5 && !m_data.GetActions().GetPatientActions().HasExercise()) //Basic Metabolic rate
     {
       double TotalMetabolicRateSetPoint_kcal_Per_day = basalMetabolicRate_kcal_Per_day;
       double MetabolicRateGain = 0.0001;  //Used to ramp the metabolic rate from its current value to the basal value if the patient meet's the basal criteria
       double TotalMetabolicRateProduced_kcal_Per_day = currentMetabolicRate_kcal_Per_day + MetabolicRateGain * (TotalMetabolicRateSetPoint_kcal_Per_day - currentMetabolicRate_kcal_Per_day);
-      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day, PowerUnit::kcal_Per_day);
+      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);
     }
     else if (coreTemperature_degC > 40.0 && !m_data.GetActions().GetPatientActions().HasExercise()) //Core temperature greater than 40.0. If not exercising, then the hyperthermia leads to increased metabolism
     {
       totalMetabolicRateNew_Kcal_Per_day = basalMetabolicRate_kcal_Per_day * pow(1.11, coreTemperature_degC - coreTemperatureHigh_degC);  //The metabolic heat generated will increase by 11% for every degree above 40.0 C
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_Kcal_Per_day, PowerUnit::kcal_Per_day);                  /// \cite pate2001thermal                  
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_Kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);                  /// \cite pate2001thermal                  
     }
 
     if (m_groundToCorePath->GetNextHeatSource(PowerUnit::W) == m_groundToCorePath->GetHeatSourceBaseline(PowerUnit::W))
@@ -784,5 +791,79 @@ namespace pulse
     double heatFlow_W = capacitance_J_Per_K * coreTemperatureChange_K / m_data.GetTimeStep_s();
 
     m_groundToCorePath->GetNextHeatSource().SetValue(heatFlow_W, PowerUnit::W);
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Apply burn effects to metabolism and skin thermal capacitance.
+  ///
+  /// \details
+  /// Thermal burns trigger two main thermal effects:
+  ///
+  /// 1. Hypermetabolic response: Increased metabolic rate, oxygen consumption, and heat production
+  ///    driven by catecholamine release, inflammatory mediators, and wound healing demands.
+  ///
+  /// 2. Reduced skin thermal capacitance: Burned skin has reduced heat storage capacity.
+  ///
+  /// Both effects are proportional to the TotalWeightedSeverity (TBSA * severity) computed
+  /// by the Tissue system.
+  //--------------------------------------------------------------------------------------------------
+  void EnergyModel::Burn()
+  {
+    if (!m_data.GetActions().GetPatientActions().HasThermalBurn())
+    {
+      return;
+    }
+
+    SEThermalBurn& burn = m_data.GetActions().GetPatientActions().GetThermalBurn();
+    if (!burn.HasTotalWeightedSeverity())
+    {
+      return;
+    }
+
+    // Use the pre-calculated TotalWeightedSeverity (TBSA * average severity)
+    // This is computed by the Tissue system each timestep
+    double burnEffect = burn.GetTotalWeightedSeverity().GetValue();
+    if (burnEffect <= 0.0)
+    {
+      return;
+    }
+    burnEffect = LIMIT(burnEffect, 0.0, 1.0);
+
+    //--------------------------------------------------------------------------------------------------
+    // 1. Hypermetabolic Response
+    //--------------------------------------------------------------------------------------------------
+    // Tuning parameter: Maximum metabolic rate multiplier for severe burns
+    // Clinical data suggests up to 2x BMR increase for >40% TBSA full-thickness burns
+    double maxMetabolicMultiplier = 2.0;
+
+    // Calculate the metabolic rate increase
+    // Linear interpolation from 1.0 (no burn) to maxMetabolicMultiplier (severe burn)
+    double metabolicMultiplier = 1.0 + (maxMetabolicMultiplier - 1.0) * burnEffect;
+
+    // Apply the burn multiplier to the accumulated metabolic rate
+    // This uses the basal rate as reference to allow stacking with other effects (Exercise, etc.)
+    double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate().GetValue(PowerUnit::W);
+    // Increment relative to basal so it composes with other contributions
+    m_BurnMetabolicContributionIncrement = basalMetabolicRate_W * (metabolicMultiplier - 1.0);
+
+    //--------------------------------------------------------------------------------------------------
+    // 2. Reduced Skin Thermal Capacitance
+    //--------------------------------------------------------------------------------------------------
+    // Tuning parameter: Base capacitance retention factor for severe burns
+    // A value of 0.5 means severely burned skin retains 50% of its thermal mass before metabolic scaling
+    double baseCapacitanceRetention = 0.5;
+
+    // Calculate the base capacitance reduction from burn damage
+    // Linear interpolation from 1.0 (no burn) to baseCapacitanceRetention (severe burn)
+    double capacitanceMultiplier = 1.0 - (1.0 - baseCapacitanceRetention) * burnEffect;
+    capacitanceMultiplier = LIMIT(capacitanceMultiplier, 0.05, 1.0);
+
+    // Get the baseline skin capacitance and apply reduction
+    double capacitance_J_Per_K = m_skinToGroundPath->GetNextCapacitance(HeatCapacitanceUnit::J_Per_K);
+    capacitance_J_Per_K *= capacitanceMultiplier;
+
+    // Update the skin capacitance
+    m_skinToGroundPath->GetNextCapacitance().SetValue(capacitance_J_Per_K, HeatCapacitanceUnit::J_Per_K);
   }
 }

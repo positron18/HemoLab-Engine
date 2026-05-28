@@ -46,6 +46,7 @@ void HowToRespiratoryMechanicsModification();
 void HowToRunToStable();
 void HowToSmoke();
 void HowToTensionPneumothorax();
+void HowToThermalBurn();
 void HowToVentilatorFeedbackLoop();
 
 void HowToRunScenarios();

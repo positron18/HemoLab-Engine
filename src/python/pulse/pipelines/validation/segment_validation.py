@@ -410,17 +410,58 @@ def evaluate(seg_id: int,
             return []
 
         evaluation = SESegmentValidationTargetEvaluation()
+
+        def _evaluate_equal_to() -> (str, str):
+            # Grade engine_val against expected_val as an equality comparison.
+            # Mutates evaluation.error/grade and returns (error_str, expected_str).
+            if type(engine_val) is float or type(engine_val) is int:
+                evaluation.error = percent_difference(expected_val, engine_val, epsilon)
+                # Close enough
+                if abs(evaluation.error) < epsilon:
+                    evaluation.error = 0.
+                success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
+                warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
+                evaluation.grade = grade_percentage(evaluation.error, success, warning)
+                return (generate_percentage_span(evaluation.error, success, warning),
+                        f"{format_float(expected_val)}")
+            elif type(engine_val) is bool:
+                if engine_val != expected_val:
+                    evaluation.error = 100.
+                    evaluation.grade = eValidationGrade.Bad
+                    return "<span class=\"danger\">Fail</span>", f"{expected_val}"
+                evaluation.error = 0.
+                evaluation.grade = eValidationGrade.Good
+                return "<span class=\"success\">Pass</span>", f"{expected_val}"
+            elif type(engine_val) is str:
+                expected = expected_val.replace('"', '').replace("'", '')
+                if engine_val != expected:
+                    evaluation.error = 100.
+                    evaluation.grade = eValidationGrade.Bad
+                    return "<span class=\"danger\">Fail</span>", f"{expected}"
+                evaluation.error = 0.
+                evaluation.grade = eValidationGrade.Good
+                return "<span class=\"success\">Pass</span>", f"{expected}"
+            else:
+                evaluation.error = np.inf
+                _pulse_logger.error(f"Unsupported data type for property {header}")
+                return "", ""
+
         if '>' in expression or '<' in expression:
             # TODO: Implement gradient?
             evaluation.change = percent_change(expected_val, engine_val, epsilon)
             evaluation.grade = eValidationGrade.Bad
             c = '"danger"'
+            used_equal_to = False
             if '>' in expression:
                 if '=' in expression:
                     compare_type = compare_type.replace(">=", "GreaterThanEqualTo")
                     if not np.isnan(evaluation.change) and evaluation.change >= 0.0:
                         c = '"success"'
                         evaluation.grade = eValidationGrade.Good
+                    else:
+                        # Didn't meet >=, fall back to an equality comparison
+                        used_equal_to = True
+                        expression_error_str, expression_expected_str = _evaluate_equal_to()
                 else:
                     compare_type = compare_type.replace(">", "GreaterThan")
                     if not np.isnan(evaluation.change) and evaluation.change > 0.0:
@@ -432,51 +473,23 @@ def evaluate(seg_id: int,
                     if not np.isnan(evaluation.change) and evaluation.change <= 0.0:
                         c = '"success"'
                         evaluation.grade = eValidationGrade.Good
+                    else:
+                        # Didn't meet <=, fall back to an equality comparison
+                        used_equal_to = True
+                        expression_error_str, expression_expected_str = _evaluate_equal_to()
                 else:
                     compare_type = compare_type.replace("<", "LessThan")
                     if not np.isnan(evaluation.change) and evaluation.change < 0.0:
                         c = '"success"'
                         evaluation.grade = eValidationGrade.Good
-            expression_change_str = f'<span class={c}>{format_float(evaluation.change)}%</span>'
-            expression_expected_str = f"{format_float(expected_val)}"
+            if not used_equal_to:
+                # > / < succeeded: show Percent Change
+                expression_change_str = f'<span class={c}>{format_float(evaluation.change)}%</span>'
+                expression_expected_str = f"{format_float(expected_val)}"
 
         elif '=' in expression:
             compare_type = compare_type.replace("=", "EqualTo")
-            if type(engine_val) is float or type(engine_val) is int:
-                evaluation.error = percent_difference(expected_val, engine_val, epsilon)
-                # Close enough
-                if abs(evaluation.error) < epsilon:
-                    evaluation.error = 0.
-                success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
-                warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
-                expression_error_str = generate_percentage_span(evaluation.error, success, warning)
-                expression_expected_str = f"{format_float(expected_val)}"
-                evaluation.grade = grade_percentage(evaluation.error, success, warning)
-            elif type(engine_val) is bool:
-                if engine_val != expected_val:
-                    evaluation.error = 100.
-                    evaluation.grade = eValidationGrade.Bad
-                    expression_error_str = f"<span class=\"danger\">Fail</span>"
-                else:
-                    evaluation.error = 0.
-                    evaluation.grade = eValidationGrade.Good
-                    expression_error_str = f"<span class=\"success\">Pass</span>"
-                expression_expected_str = f"{expected_val}"
-            elif type(engine_val) is str:
-                expected_val = expected_val.replace('"', '')
-                expected_val = expected_val.replace("'", '')
-                if engine_val != expected_val:
-                    evaluation.error = 100.
-                    evaluation.grade = eValidationGrade.Bad
-                    expression_error_str = f"<span class=\"danger\">Fail</span>"
-                else:
-                    evaluation.error = 0.
-                    evaluation.grade = eValidationGrade.Good
-                    expression_error_str = f"<span class=\"success\">Pass</span>"
-                expression_expected_str = f"{expected_val}"
-            else:
-                evaluation.error = np.inf
-                _pulse_logger.error(f"Unsupported data type for property {header}")
+            expression_error_str, expression_expected_str = _evaluate_equal_to()
 
         elif '[' in expression and ']' in expression:
             compare_type = None

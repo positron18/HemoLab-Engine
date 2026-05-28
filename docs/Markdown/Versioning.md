@@ -56,6 +56,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Added an oscillating upper airway resistance pattern to the airway obstruction action for simulating secretions
     - Tweaked closed tension pneumothorax model to allow for full lung collapse during positive pressure ventilation
     - Added an optional mechanical dead space volume setting to the mechanical ventilation action
+    - Added a thermal burn action that applies a Lund-Browder TBSA-based injury driving tissue and metabolic responses
 
 
 ## Pulse v4.3.1 (January 2025)
