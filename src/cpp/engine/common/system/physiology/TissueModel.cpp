@@ -16,6 +16,7 @@
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/actions/SEExercise.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
 #include "cdm/system/physiology/SEEnergySystem.h"
@@ -109,6 +110,14 @@ namespace pulse
     m_ConsumptionProdutionTissues.clear();
     m_CardiacArrestVascularFlows_ml_per_min.clear();
     m_VascularResistances.clear();
+
+    // Burn model members
+    m_SkinT2ToSkinT1 = nullptr;
+    m_FatT2ToFatT1 = nullptr;
+    m_MuscleT2ToMuscleT1 = nullptr;
+    m_SkinT1ToSkinT3 = nullptr;
+    m_FatT1ToFatT3 = nullptr;
+    m_MuscleT1ToMuscleT3 = nullptr;
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -290,6 +299,16 @@ namespace pulse
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MyocardiumT2ToMyocardiumT1));
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SpleenT2ToSpleenT1));
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::GutT2ToGutT1));
+
+    // Burn model setup - get tissue circuit paths
+    // Resistance paths control fluid exchange between vascular and tissue
+    m_SkinT2ToSkinT1 = m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SkinT2ToSkinT1);
+    m_FatT2ToFatT1 = m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT2ToFatT1);
+    m_MuscleT2ToMuscleT1 = m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MuscleT2ToMuscleT1);
+    // Compliance paths control tissue fluid capacity
+    m_SkinT1ToSkinT3 = m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SkinT1ToSkinT3);
+    m_FatT1ToFatT3 = m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT1ToFatT3);
+    m_MuscleT1ToMuscleT3 = m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MuscleT1ToMuscleT3);
   }
 
   //#define logMeal
@@ -350,6 +369,7 @@ namespace pulse
   void TissueModel::PreProcess()
   {
     ProduceAlbumin(m_data.GetTimeStep_s());
+    Burn();
     // Glucose and lipid control is currently deactivated for model improvements.
     // GlucoseLipidControl(m_data.GetTimeStep_s());
   }
@@ -706,7 +726,6 @@ namespace pulse
     m_LiverTissueAlbumin->GetMass().Increment(massConverted_g, MassUnit::g);
     m_LiverTissueAlbumin->Balance(BalanceLiquidBy::Mass);
   }
-
 
   //--------------------------------------------------------------------------------------------------
   /// \brief
@@ -1935,6 +1954,206 @@ namespace pulse
         extracellularQuantity->Balance(BalanceLiquidBy::Mass);
 
       }
+    }
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Processes thermal burn injuries
+  ///
+  /// \details
+  /// This method processes thermal burn actions and computes the total body surface area (TBSA)
+  /// affected by burns using adult Lund-Browder chart percentages for each body compartment.
+  ///
+  /// Burn depth determines which tissue layers are affected:
+  /// - Superficial (severity <= 0.3): Skin only
+  /// - Partial-thickness (0.3 < severity <= 0.6): Skin + Fat
+  /// - Full-thickness (severity > 0.6): Skin + Fat + Muscle
+  //--------------------------------------------------------------------------------------------------
+  void TissueModel::Burn()
+  {
+    if (!m_data.GetActions().GetPatientActions().HasThermalBurn())
+      return;
+
+    // Tuning/calibration parameters - adjust these during validation
+    double burnTissueModifier = 20.0;  // Factor for resistance decrease and compliance increase in burned tissue
+
+    SEThermalBurn& burn = m_data.GetActions().GetPatientActions().GetThermalBurn();
+
+    // Adult Lund-Browder chart percentages for each body compartment
+    // These values represent the percentage of total body surface area for each region in adults
+    // These are different for children, but Pulse currently only supports adults
+    std::map<eThermalBurn_Compartment, double> compartmentSurfaceAreaFraction;
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::Head] = 0.07;            // 7%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::Neck] = 0.02;            // 2%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::AnteriorTrunk] = 0.13;   // 13%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::PosteriorTrunk] = 0.13;  // 13%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightUpperArm] = 0.04;   // 4%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftUpperArm] = 0.04;    // 4%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightLowerArm] = 0.03;   // 3%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftLowerArm] = 0.03;    // 3%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightHand] = 0.025;      // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftHand] = 0.025;       // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightButtock] = 0.025;   // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftButtock] = 0.025;    // 2.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::Genitalia] = 0.01;       // 1%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightThigh] = 0.095;     // 9.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftThigh] = 0.095;      // 9.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightLeg] = 0.07;        // 7%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftLeg] = 0.07;         // 7%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::RightFoot] = 0.035;      // 3.5%
+    compartmentSurfaceAreaFraction[eThermalBurn_Compartment::LeftFoot] = 0.035;       // 3.5%
+
+    // Tissue-level burn severity accumulators
+    // Since the tissue circuit has single compartments for Skin, Fat, and Muscle (not regional),
+    // we accumulate the total burn effect on each tissue type across all body regions
+    double totalSkinBurnEffect = 0.0;   // All burns affect skin
+    double totalFatBurnEffect = 0.0;    // Partial and full thickness burns affect fat
+    double totalMuscleBurnEffect = 0.0; // Full thickness burns affect muscle
+
+    // Calculate total body surface area affected and accumulate tissue-level effects
+    double totalBodySurfaceArea = 0.0;
+    for (auto& entry : burn.GetWounds())
+    {
+      eThermalBurn_Compartment cmpt = entry.first;
+      SEBurnWound* wound = entry.second;
+
+      if (wound == nullptr || !wound->IsValid())
+        continue;
+
+      // Get the fraction of this compartment that is burned
+      double burnedFraction = 0.0;
+      if (wound->HasSurfaceAreaFraction())
+      {
+        burnedFraction = wound->GetSurfaceAreaFraction().GetValue();
+      }
+      else if (wound->HasSurfaceArea())
+      {
+        // Convert absolute area to fraction using patient's body surface area
+        double bodySurfaceArea_m2 = m_data.GetCurrentPatient().GetSkinSurfaceArea(AreaUnit::m2);
+        double compartmentArea_m2 = compartmentSurfaceAreaFraction[cmpt] * bodySurfaceArea_m2;
+        if (compartmentArea_m2 > 0)
+        {
+          burnedFraction = wound->GetSurfaceArea(AreaUnit::m2) / compartmentArea_m2;
+        }
+        else
+        {
+          burnedFraction = 0.0;
+        }
+        burnedFraction = LIMIT(burnedFraction, 0.0, 1.0);
+      }
+
+      // Add this compartment's contribution to total TBSA
+      double compartmentMaxTBSA = compartmentSurfaceAreaFraction[cmpt];
+      double compartmentTBSAContribution = burnedFraction * compartmentMaxTBSA;
+      totalBodySurfaceArea += compartmentTBSAContribution;
+
+      // Get burn severity and calculate tissue layer involvement
+      // Severity thresholds for burn depth:
+      // - Superficial (1st degree): severity <= 0.3 - affects skin only
+      // - Partial-thickness (2nd degree): 0.3 < severity <= 0.6 - affects skin + fat
+      // - Full-thickness (3rd degree): severity > 0.6 - affects skin + fat + muscle
+      if (!wound->HasSeverity())
+      {
+        continue;
+      }
+
+      double severity =  wound->GetSeverity().GetValue();
+
+      // Accumulate effects on each tissue type, weighted by TBSA contribution and severity
+      // The effect is proportional to both the area burned and the depth of the burn
+      // Depth ramp parameters (can be tuned)      
+      double skinFrac = 1.0; // Skin is always involved
+      double fatStart = 0.3;
+      double fatFull = 0.6;
+      double muscleStart = 0.6;
+      double muscleFull = 1.0;
+
+      // Fat ramps from 0 at 0.3 to 1 at 0.6
+      double fatFrac = 0.0;
+      if (severity > fatStart)
+      {
+        fatFrac = (severity - fatStart) / (fatFull - fatStart);
+        fatFrac = LIMIT(fatFrac, 0.0, 1.0);
+      }
+
+      // Muscle ramps from 0 at 0.6 to 1 at 1.0
+      double muscleFrac = 0.0;
+      if (severity > muscleStart)
+      {
+        muscleFrac = (severity - muscleStart) / (muscleFull - muscleStart);
+        muscleFrac = LIMIT(muscleFrac, 0.0, 1.0);
+      }
+
+      // Accumulate tissue effects (area × severity × layer fraction)
+      totalSkinBurnEffect += compartmentTBSAContribution * severity * skinFrac;
+      totalFatBurnEffect += compartmentTBSAContribution * severity * fatFrac;
+      totalMuscleBurnEffect += compartmentTBSAContribution * severity * muscleFrac;
+    }
+
+    // Store the computed TBSA and weighted severity back in the action
+    burn.GetTotalBodySurfaceArea().SetValue(totalBodySurfaceArea);
+    burn.GetTotalWeightedSeverity().SetValue(totalSkinBurnEffect);
+
+    // Apply circuit modifications based on tissue burn severity
+    // Burns cause increased vascular permeability (decreased resistance) and edema (increased compliance)
+    ApplyBurnTissueModifiers(m_SkinT2ToSkinT1, m_SkinT1ToSkinT3, totalSkinBurnEffect, burnTissueModifier);
+    ApplyBurnTissueModifiers(m_FatT2ToFatT1, m_FatT1ToFatT3, totalFatBurnEffect, burnTissueModifier);
+    ApplyBurnTissueModifiers(m_MuscleT2ToMuscleT1, m_MuscleT1ToMuscleT3, totalMuscleBurnEffect, burnTissueModifier);
+
+    // Expected downstream effects:
+    // - Cardiac compensation for fluid shifts - Cardiovascular system
+    // - Decreased renal perfusion - Renal system
+
+    // TODO:
+    // - Albumin loss into interstitium - affects oncotic pressures and fluid shifts
+    // - Sympathetic responsein nervous system
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Applies burn-related modifiers to tissue circuit paths
+  ///
+  /// \param resistancePath The resistance path to modify (controls vascular-tissue fluid exchange)
+  /// \param compliancePath The compliance path to modify (controls tissue fluid capacity)
+  /// \param burnEffect The effective burn effect for this tissue (TBSA * severity weighted)
+  /// \param modifier The maximum modifier to apply at full burn effect
+  ///
+  /// \details
+  /// This method models the effects of burn injury on tissue:
+  /// - Decreases resistance to model increased capillary permeability (vascular leak)
+  /// - Increases compliance to model edema formation (tissue swelling)
+  /// The modifier is scaled by the burn effect (product of surface area fraction and severity).
+  //--------------------------------------------------------------------------------------------------
+  void TissueModel::ApplyBurnTissueModifiers(SEFluidCircuitPath* resistancePath, SEFluidCircuitPath* compliancePath, double burnEffect, double modifier)
+  {
+    if (burnEffect <= 0.0)
+      return;
+
+    // Clamp burnEffect to a reasonable range for the modifier calculation
+    burnEffect = LIMIT(burnEffect, 0.0, 1.0);
+
+    // Calculate the scaled modifier based on burn effect
+    // At burnEffect = 0, scaledModifier = 1.0 (no change)
+    // At burnEffect = 1, scaledModifier = modifier (full effect)
+    double scaledModifier = 1.0 + (modifier - 1.0) * burnEffect;
+
+    // Decrease resistance to model increased capillary permeability
+    // Lower resistance = more fluid movement from vascular to tissue
+    if (resistancePath != nullptr)
+    {
+      double resistance_mmHg_s_Per_mL = resistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      resistance_mmHg_s_Per_mL /= scaledModifier;
+      resistancePath->GetNextResistance().SetValue(resistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
+
+    // Increase compliance to model edema formation
+    // Higher compliance = tissue can hold more fluid (swelling)
+    if (compliancePath != nullptr)
+    {
+      double compliance_mL_Per_mmHg = compliancePath->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+      compliance_mL_Per_mmHg *= scaledModifier;
+      compliancePath->GetNextCompliance().SetValue(compliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
   }
 END_NAMESPACE

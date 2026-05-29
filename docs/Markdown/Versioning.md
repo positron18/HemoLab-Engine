@@ -60,6 +60,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
         - Dual-circuit architecture (liquid and gas) with membrane oxygenator gas exchange via partial pressure gradient diffusion or direct rate modes
         - Standard cannulation locations supporting both venovenous (VV) and venoarterial (VA) configurations with dynamic cardiovascular circuit integration
         - Configurable pump flow, sweep gas (FdO2, flow, pressure), circuit element volumes/resistances, and integrated fluid administration
+    - Added a thermal burn action that applies a Lund-Browder TBSA-based injury driving tissue and metabolic responses
 
 ---
 

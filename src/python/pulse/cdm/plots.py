@@ -1110,18 +1110,19 @@ class SEComparePlotter(SEPlotter):
 
 
 class SEMonitorPlotter(SEPlotter):
-    __slots__ = ["_plot_source", "_plot_vitals", "_plot_ventilator", "_plot_landing", "_times_s", "_data_requested_file",
+    __slots__ = ["_plot_source", "_plot_vitals", "_plot_ventilator", "_plot_landing", "_plot_burn_chart", "_times_s", "_data_requested_file",
                  "_output_prefix"]
     def __init__(self, config: Optional[SEPlotConfig]=None, plot_source: Optional[SEPlotSource]=None,
         plot_vitals: Optional[bool]=False, plot_ventilator: Optional[bool]=False, plot_landing: Optional[bool]=False,
         times_s: Optional[List[float]]=None, data_requested_file: Optional[Union[str, Path]] = None,
-        output_prefix: Optional[str]=""
+        output_prefix: Optional[str]="", plot_burn_chart: Optional[bool]=False
     ):
         super().__init__(config)
 
         self._plot_source = plot_source
         self._plot_vitals = plot_vitals
         self._plot_ventilator = plot_ventilator
+        self._plot_burn_chart = plot_burn_chart
         self._plot_landing = plot_landing
         self._times_s = list(times_s) if times_s is not None else None
         self._data_requested_file = Path(data_requested_file) if data_requested_file is not None else None
@@ -1150,6 +1151,11 @@ class SEMonitorPlotter(SEPlotter):
         return self._plot_ventilator
     def set_plot_ventilator(self, p: bool) -> None:
         self._plot_ventilator = p
+
+    def get_plot_burn_chart(self) -> bool:
+        return self._plot_burn_chart
+    def set_plot_burn_chart(self, p: bool) -> None:
+        self._plot_burn_chart = p
 
     def get_plot_landing(self) -> bool:
         return self._plot_landing

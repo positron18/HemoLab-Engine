@@ -14,7 +14,7 @@ int main()
 
   //HowToSandbox();
 
-  //HowToEngineUse();
+  HowToEngineUse();
   //HowToCreateAPatient();
   //HowToSerialize();
   //HowToPulseEnginePool();
@@ -35,7 +35,7 @@ int main()
   //HowToCOPD();
   //HowToCOVID19Ventilated();
   //HowToCPR();
-  HowToDeathCheck();
+  //HowToDeathCheck();
   //HowToDehydration();
   //HowToExtracorporealMembraneOxygenationDevice();
   //HowToEnvironmentChange();
@@ -56,6 +56,7 @@ int main()
   //HowToRunToStable();
   //HowToSmoke();
   //HowToTensionPneumothorax();
+  //HowToThermalBurn();
   //HowToVentilatorFeedbackLoop();
 
   // These ones do not really run, pure examples

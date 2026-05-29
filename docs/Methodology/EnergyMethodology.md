@@ -228,6 +228,15 @@ There are three output parameters associated with the exercise action: the achie
 - <b>Fatigue level</b>: This is the exhaustion level of the body. A fatigue level of 1.0 indicates that the body has no energy available to do work. At low work rates the fatigue level increases slowly, and the rate of fatigue increase is related to type of metabolism producing the energy (i.e. aerobic or anaerobic).
 - <b>Total work rate level</b>: This is the fraction of the full work rate capacity of the body at which the body is currently working. For example, if the rested body is capable of producing a maximum of 1200 Watts of power for some amount of time, then that body working a rate of 600 Watts would have a work rate level of 0.5. This output is similar to the exercise intensity input.
 
+@anchor energy-burn
+### Thermal Burn
+The %Energy system applies the whole-body thermal consequences of a thermal burn injury. The burn is specified and aggregated by the @ref TissueMethodology, which computes an area-weighted total weighted severity (total body surface area affected times burn depth) each time step. The %Energy system consumes this scalar, \f$E\f$ (clamped to the range 0 to 1), to apply two coupled effects:
+
+- <b>Hypermetabolic response</b>: Severe burns drive a sustained increase in metabolic rate, oxygen consumption, and heat production through catecholamine release, inflammatory mediators, and wound-healing demands @cite jeschke2008burn. The metabolic rate is scaled by \f$1 + (M - 1)\,E\f$, where \f$M = 2.0\f$ is the maximum multiplier, reflecting the up-to-twofold increase in basal metabolic rate observed for large full-thickness burns. The burn contribution is computed relative to the basal metabolic rate and added as an increment to the total metabolic rate each update, so it composes with other contributions such as @ref energy-exercise and thermoregulation rather than overwriting them.
+- <b>Reduced skin thermal capacitance</b>: Burned skin has reduced heat-storage capacity, impairing thermoregulation. The skin-to-environment thermal capacitance is scaled by \f$1 - (1 - r)\,E\f$, where \f$r = 0.5\f$ is the heat-storage retention factor at maximum injury, bounded below at 0.05.
+
+Both effects are proportional to the burn burden and scale with injury severity. The resulting changes in metabolic heat generation and skin thermal capacitance propagate through the engine's existing thermal and circuit solvers, interacting with the @ref CardiovascularMethodology and thermoregulatory pathways to produce emergent systemic responses. The tissue-level effects of the same burn injury (increased capillary permeability and edema) are described in the @ref TissueMethodology.
+
 @anchor energy-conditions
 Conditions
 ----------

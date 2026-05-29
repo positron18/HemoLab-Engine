@@ -299,6 +299,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
         if isinstance(src, SETensionPneumothorax):
             serialize_tension_pneumothorax_to_bind(src, any_action.PatientAction.TensionPneumothorax)
             return any_action
+        if isinstance(src, SEThermalBurn):
+            serialize_thermal_burn_to_bind(src, any_action.PatientAction.ThermalBurn)
+            return any_action
         if isinstance(src, SETubeThoracostomy):
             serialize_tube_thoracostomy_to_bind(src, any_action.PatientAction.TubeThoracostomy)
             return any_action

@@ -47,6 +47,7 @@ add_executable_ex(HowToDriver
   HowTo-Smoke.cpp
   HowTo-TensionPneumothorax.cpp
   HowTo-TestSystemCapability.cpp
+  HowTo-ThermalBurn.cpp
   HowTo-VentilationMechanics.cpp
   HowTo-VentilatorFeedbackLoop.cpp
 )

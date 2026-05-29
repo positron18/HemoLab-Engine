@@ -206,7 +206,10 @@ bool SEMechanicalVentilatorSettings::SerializeFromFile(const std::string& filena
 void SEMechanicalVentilatorSettings::ProcessConfiguration(SEMechanicalVentilatorConfiguration& config, SESubstanceManager& subMgr)
 {
   if (config.GetMergeType() == eMergeType::Replace)
+  {
     Clear();
+    Info("Clearing Mechanical Ventilator Settings");
+  }
   if (config.HasSettings())
     Merge(config.GetSettings(), subMgr);
   else if (config.HasSettingsFile())

@@ -14,7 +14,9 @@ namespace HowToDriver
       //HowTo_ARDS.Example.Run();
       //HowTo_COPD.Example.Run();
       //HowTo_AnesthesiaMachine.Example.Run();
+      //HowTo_DeathState.Example.Run();
       //HowTo_Dehydration.Example.Run();
+      //HowTo_ECMO.Example.Run();
       //HowTo_Environment.Example.Run();
       //HowTo_Hemorrhage.Example.Run();
       //HowTo_ExtracorporealMembraneOxygenationDevice.Example.Run();
@@ -22,11 +24,11 @@ namespace HowToDriver
       //HowTo_MechanicalVentilator.Example.Run();
       //HowTo_Pneumonia.Example.Run();
       //HowTo_RespiratoryMechanics.Example.Run();
-      //HowTo_SystemModifiers.Example.Run();
-      //HowTo_DeathState.Example.Run();
       //HowTo_RunScenarios.Example.Run();
-      //HowTo_VentilationMechanics.Example.Run();
+      //HowTo_SystemModifiers.Example.Run();
+      //HowTo_ThermalBurn.Example.Run();
       //HowTo_UseStates.Example.Run();
+      //HowTo_VentilationMechanics.Example.Run();
     }
   }
 }

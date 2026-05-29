@@ -259,7 +259,49 @@ For more information on the application of the dehydration model, see the @ref E
 
 Actions
 -------
-At this time, there are no insults or interventions associated with the %Tissue system. Other system actions can affect the diffusion properties or other transports by modifying the diffusion surface area. An example of this is found in the @ref RespiratoryMethodology for pneumonia. As the alveoli fill with fluid, they are unable to participate in gas exchange. This reduces the alveoli surface area, which leads to a reduction of available oxygen in the @ref CardiovascularMethodology and the @ref EnergyMethodology. 
+
+@anchor tissue-burn
+### Thermal Burn
+The %Tissue system models the acute physiologic response to thermal burn injury. A burn is applied with the thermal burn action, which carries a list of burn wounds. Each wound is assigned to one of the body-surface compartments defined by the Lund-Browder chart and specifies the affected surface area (as either a fraction of that compartment's surface or an absolute area) and a severity. Severity represents burn depth on a 0 to 1 scale, where 0.3 corresponds to a superficial (1st-degree) burn, 0.6 to a partial-thickness (2nd-degree) burn, and 0.9 to a full-thickness (3rd-degree) burn. The thermal burn model currently represents acute thermal burns only and is intended to support real-time simulation for up to 24 hours post-injury; inhalation injury, chemical, electrical, and radiation burns are not modeled, and only adult patients are supported.
+
+The burn is processed each time step. For each affected compartment, the burned area fraction is taken directly when provided as a fraction, or computed from an absolute area as the area divided by the compartment's total surface area (clamped to the range 0 to 1, using the patient's body surface area). Each compartment's contribution to the total body surface area (TBSA) affected is the product of its burned fraction and its adult Lund-Browder surface area fraction (@tableref {TissueBurnCompartments}), and these contributions are summed to yield the total TBSA affected.
+
+<br><center>
+*@tabledef {TissueBurnCompartments} Adult Lund-Browder surface area fractions used to weight each body-surface compartment when aggregating a burn injury.*
+</center>
+
+| Compartment | Surface Area Fraction |
+| :---- | :----: |
+| Head | 7.0% |
+| Neck | 2.0% |
+| Anterior Trunk | 13.0% |
+| Posterior Trunk | 13.0% |
+| Right Upper Arm | 4.0% |
+| Left Upper Arm | 4.0% |
+| Right Lower Arm | 3.0% |
+| Left Lower Arm | 3.0% |
+| Right Hand | 2.5% |
+| Left Hand | 2.5% |
+| Right Buttock | 2.5% |
+| Left Buttock | 2.5% |
+| Genitalia | 1.0% |
+| Right Thigh | 9.5% |
+| Left Thigh | 9.5% |
+| Right Leg | 7.0% |
+| Left Leg | 7.0% |
+| Right Foot | 3.5% |
+| Left Foot | 3.5% |
+
+Burn depth determines which tissue layers are involved: superficial burns (severity \f$\leq\f$ 0.3) affect skin only, partial-thickness burns (0.3 < severity \f$\leq\f$ 0.6) affect skin and fat, and full-thickness burns (severity > 0.6) affect skin, fat, and muscle. To keep the transition between depths continuous, the fat layer involvement ramps linearly from 0 at severity 0.3 to 1 at 0.6, and the muscle layer involvement ramps from 0 at 0.6 to 1 at 1.0; the skin layer is always fully involved. The burn effect on each tissue layer is accumulated across all compartments as the sum of the product of each compartment's TBSA contribution, its severity, and the layer involvement fraction. The accumulated skin burn effect is reported back to the action as the total weighted severity, an area-weighted severity that serves as the primary scalar driving systemic effects.
+
+For each involved tissue layer, a severity-scaled modifier is applied to the corresponding tissue circuit paths. Letting \f$E\f$ be the (clamped) burn effect for the layer and \f$m\f$ the maximum modifier factor (currently 20), the applied scaling is \f$k = 1 + (m - 1)\,E\f$. This scaling models the two principal local effects of burn injury, consistent with the increased microvascular permeability and edema described in the burn literature @cite jeschke2020primer @cite rowan2015burn:
+- <b>Increased capillary permeability (vascular leak)</b>: the resistance governing vascular-to-tissue fluid exchange is decreased (divided by \f$k\f$), allowing more fluid to move into the interstitium.
+- <b>Edema formation</b>: the tissue compliance is increased (multiplied by \f$k\f$), allowing the burned tissue to hold more fluid (swelling).
+
+These modifiers are applied to the Skin, Fat, and Muscle tissue compartments, producing a persistent, spatially heterogeneous injury field. The thermal burn action reports two engine-computed outputs: the total body surface area affected and the total weighted severity. Because the injury specification is decoupled from the physiologic response, the same burn state is also consumed by the @ref EnergyMethodology to drive a hypermetabolic response and reduced skin thermal capacitance. Downstream effects such as cardiac compensation for fluid shifts, decreased renal perfusion, and altered oxygen delivery and thermoregulation then emerge from the engine's existing interactions among the @ref CardiovascularMethodology, @ref RenalMethodology, @ref RespiratoryMethodology, and @ref EnergyMethodology rather than from burn-specific logic in those systems.
+
+### Other System Actions
+Other system actions can affect the diffusion properties or other transports by modifying the diffusion surface area. An example of this is found in the @ref RespiratoryMethodology for pneumonia. As the alveoli fill with fluid, they are unable to participate in gas exchange. This reduces the alveoli surface area, which leads to a reduction of available oxygen in the @ref CardiovascularSystem and the @ref EnergySystem. 
 
 Events
 ------
@@ -327,6 +369,11 @@ Validation - Actions and Conditions
 -----------------------
 
 @insert ./validation/markdown/Dehydration/Dehydration.md
+
+### Thermal Burn
+Burns were validated by applying mild, moderate, and severe whole-body burn configurations and comparing the resulting systemic response (metabolic load, thermal stress, and hemodynamic trends) against published empirical trends at approximately one hour post-injury. The validation focuses on qualitative agreement in the direction and relative magnitude of the systemic response as burn severity increases, rather than exact patient matching. Additional scenarios exercise fluid resuscitation at differing rates.
+
+@insert ./validation/markdown/Burn/Burn.md
 
 @anchor tissue-future
 Future Work

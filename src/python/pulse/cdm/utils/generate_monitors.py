@@ -14,6 +14,10 @@ from timeit import default_timer as timer
 
 from pulse.cdm.engine import eEvent
 from pulse.cdm.enums import eSwitch
+from pulse.cdm.patient_actions import SEThermalBurn, eThermalBurn_Compartment
+from matplotlib.patches import Polygon, Circle, Ellipse, Rectangle, FancyBboxPatch
+from matplotlib.collections import PatchCollection
+import matplotlib.colors as mcolors
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
 from pulse.cdm.plots import SEPlotConfig, SEPlotSource, SEMonitorPlotter
 from pulse.cdm.utils.file_utils import adjust_filepath
@@ -116,6 +120,71 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
             temp_monitor_file.unlink(missing_ok=True)
             temp_alarms_file.unlink(missing_ok=True)
             temp_loops_file.unlink(missing_ok=True)
+
+    # Generate burn chart if requested
+    if monitor_plotter.get_plot_burn_chart():
+        # Derive log file from CSV path (same base name, .log extension)
+        csv_path = Path(csv_file)
+        log_file = csv_path.with_suffix(".log")
+
+        if log_file.is_file():
+            log = PulseLog(log_files=[log_file])
+
+            # Find ThermalBurn action in the log
+            burn_action = None
+            for time_s, actions in log.actions.items():
+                for action in actions:
+                    if action.name == "ThermalBurn" and action.data:
+                        # Extract ThermalBurn data from the nested structure
+                        # action.data structure: {"PatientAction": {"ThermalBurn": {...}}}
+                        thermal_burn_data = None
+                        if "PatientAction" in action.data and "ThermalBurn" in action.data["PatientAction"]:
+                            thermal_burn_data = action.data["PatientAction"]["ThermalBurn"]
+                        elif "ThermalBurn" in action.data:
+                            thermal_burn_data = action.data["ThermalBurn"]
+                        else:
+                            thermal_burn_data = action.data
+
+                        if thermal_burn_data and "Wounds" in thermal_burn_data:
+                            burn_action = SEThermalBurn()
+                            for wound_data in thermal_burn_data["Wounds"]:
+                                compartment_str = wound_data.get("Compartment", "")
+                                # Convert compartment string to enum
+                                try:
+                                    compartment = eThermalBurn_Compartment[compartment_str]
+                                except KeyError:
+                                    _pulse_logger.warning(f"Unknown burn compartment: {compartment_str}")
+                                    continue
+
+                                # Extract surface area fraction
+                                saf = 0.0
+                                if "SurfaceAreaFraction" in wound_data:
+                                    saf_data = wound_data["SurfaceAreaFraction"]
+                                    if "Scalar0To1" in saf_data:
+                                        saf = saf_data["Scalar0To1"].get("Value", 0.0)
+
+                                # Extract severity
+                                severity = 0.0
+                                if "Severity" in wound_data:
+                                    sev_data = wound_data["Severity"]
+                                    if "Scalar0To1" in sev_data:
+                                        severity = sev_data["Scalar0To1"].get("Value", 0.0)
+
+                                # Set wound data using the proper API
+                                wound = burn_action.get_wound(compartment)
+                                wound.get_surface_area_fraction().set_value(saf)
+                                wound.get_severity().set_value(severity)
+                        break
+                if burn_action is not None:
+                    break
+
+            if burn_action is not None:
+                out_file = dest_dir / f"{filename_prefix}LundBrowder.jpg"
+                create_lund_browder_chart_image(burn_action, out_file)
+            else:
+                _pulse_logger.warning(f"No ThermalBurn action found in log {log_file}")
+        else:
+            _pulse_logger.warning(f"Log file does not exist: {log_file}. Unable to generate burn chart.")
 
         if landing:
             out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
@@ -747,6 +816,461 @@ def create_ventilator_loops_image(csv_file: Path, start_time_s: float, end_time_
     _pulse_logger.info(f"Saving plot {fig_name}")
     plt.savefig(fig_name, facecolor="black", bbox_inches="tight")
     #plt.show()
+
+
+def get_burn_severity_color(severity: float) -> tuple:
+    """
+    Get color based on burn severity using a white -> blue -> red spectrum.
+    Used for body diagram coloring.
+    severity: 0.0 to 1.0
+    - 0.0-0.3 = white (no significant burn)
+    - 0.3-0.6 = white to blue (1st/2nd degree)
+    - 0.6-0.9 = blue to red (2nd to 3rd degree)
+    - 0.9-1.0 = red (3rd degree)
+    """
+    # Ensure severity is a valid number in range [0, 1]
+    if severity is None:
+        severity = 0.0
+    try:
+        severity = float(severity)
+        if np.isnan(severity):
+            severity = 0.0
+    except (TypeError, ValueError):
+        severity = 0.0
+
+    severity = max(0.0, min(1.0, severity))
+
+    if severity < 0.3:
+        r, g, b = 1.0, 1.0, 1.0  # White (no significant burn)
+    elif severity < 0.6:
+        # White to blue gradient (0.3 -> 0.6)
+        t = (severity - 0.3) / 0.3
+        r, g, b = 1.0 - t, 1.0 - t, 1.0  # White to blue
+    elif severity < 0.9:
+        # Blue to red gradient (0.6 -> 0.9)
+        t = (severity - 0.6) / 0.3
+        r, g, b = t, 0.0, 1.0 - t  # Blue to red
+    else:
+        # Red (0.9 -> 1.0)
+        r, g, b = 1.0, 0.0, 0.0  # Solid red
+
+    # Clamp all color values to valid [0, 1] range to handle floating-point edge cases
+    r = max(0.0, min(1.0, r))
+    g = max(0.0, min(1.0, g))
+    b = max(0.0, min(1.0, b))
+
+    return (r, g, b)
+
+
+def create_lund_browder_chart_image(burn: SEThermalBurn, fig_name: str = "lund_browder_chart.jpg"):
+    """
+    Create a Lund-Browder chart visualization showing burn severity on a human body diagram.
+
+    Args:
+        burn: SEThermalBurn object containing wound data
+        fig_name: Output filename for the chart image
+    """
+    
+    # -------------------------------------------------------------------------
+    # Thresholds (continuous severity -> depth category)
+    # 0.0–0.45  : 1st degree / superficial (not counted in table)
+    # 0.45–0.75 : 2nd degree (partial thickness)
+    # 0.75–1.0  : 3rd degree (full thickness)
+    # -------------------------------------------------------------------------
+    SECOND_DEGREE_MIN = 0.45
+    THIRD_DEGREE_MIN  = 0.75
+    
+    # Lund-Browder body surface area percentages (adult values, sum to 100%)
+    lund_browder_percentages = {
+        eThermalBurn_Compartment.Head: 7.0,
+        eThermalBurn_Compartment.Neck: 2.0,
+        eThermalBurn_Compartment.AnteriorTrunk: 13.0,
+        eThermalBurn_Compartment.PosteriorTrunk: 13.0,
+        eThermalBurn_Compartment.RightButtock: 2.5,
+        eThermalBurn_Compartment.LeftButtock: 2.5,
+        eThermalBurn_Compartment.Genitalia: 1.0,
+        eThermalBurn_Compartment.RightUpperArm: 4.0,
+        eThermalBurn_Compartment.LeftUpperArm: 4.0,
+        eThermalBurn_Compartment.RightLowerArm: 3.0,
+        eThermalBurn_Compartment.LeftLowerArm: 3.0,
+        eThermalBurn_Compartment.RightHand: 2.5,
+        eThermalBurn_Compartment.LeftHand: 2.5,
+        eThermalBurn_Compartment.RightThigh: 9.5,
+        eThermalBurn_Compartment.LeftThigh: 9.5,
+        eThermalBurn_Compartment.RightLeg: 7.0,
+        eThermalBurn_Compartment.LeftLeg: 7.0,
+        eThermalBurn_Compartment.RightFoot: 3.5,
+        eThermalBurn_Compartment.LeftFoot: 3.5,
+    }
+
+    # Extract burn data
+    burn_data = {}
+    wounds = burn.get_wounds()
+    for compartment in eThermalBurn_Compartment:
+        if compartment == eThermalBurn_Compartment.NullCompartment:
+            continue
+        if compartment in wounds and wounds[compartment].is_valid():
+            wound = wounds[compartment]
+            severity = wound.get_severity().get_value() if wound.has_severity() else 0.0
+            area_frac = wound.get_surface_area_fraction().get_value() if wound.has_surface_area_fraction() else 0.0
+        else:
+            severity = 0.0
+            area_frac = 0.0
+        burn_data[compartment] = {
+            'severity': severity,
+            'area_fraction': area_frac,
+            'bsa_percent': lund_browder_percentages.get(compartment, 0.0)
+        }
+
+    # Create figure with front/back body diagrams and table
+    fig = plt.figure(figsize=(18, 12))
+    fig.patch.set_facecolor('white')
+
+    # Add title
+    fig.suptitle('Lund-Browder Burn Chart', fontsize=22, fontweight='bold', y=0.98)
+
+    # Helper function to draw a body figure
+    def draw_body_figure(ax, burn_data, view='front', x_offset=0):
+        """Draw a human body figure with burn coloring."""
+        # Head
+        head_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.Head, {}).get('severity', 0.0))
+        head = Ellipse((0 + x_offset, 3.1), 0.45, 0.55, facecolor=head_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(head)
+
+        # Neck
+        neck_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.Neck, {}).get('severity', 0.0))
+        neck = Polygon([(-0.1 + x_offset, 2.82), (0.1 + x_offset, 2.82),
+                        (0.1 + x_offset, 2.55), (-0.1 + x_offset, 2.55)],
+                       facecolor=neck_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(neck)
+
+        # Trunk (front or back)
+        if view == 'front':
+            trunk_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.AnteriorTrunk, {}).get('severity', 0.0))
+        else:
+            trunk_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.PosteriorTrunk, {}).get('severity', 0.0))
+        trunk = Polygon([(-0.4 + x_offset, 2.55), (0.4 + x_offset, 2.55),
+                         (0.35 + x_offset, 1.45), (-0.35 + x_offset, 1.45)],
+                        facecolor=trunk_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(trunk)
+
+        # Right Upper Arm
+        rua_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightUpperArm, {}).get('severity', 0.0))
+        rua = Polygon([(-0.4 + x_offset, 2.5), (-0.5 + x_offset, 2.45),
+                       (-0.6 + x_offset, 1.95), (-0.5 + x_offset, 1.9)],
+                      facecolor=rua_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(rua)
+
+        # Left Upper Arm
+        lua_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftUpperArm, {}).get('severity', 0.0))
+        lua = Polygon([(0.4 + x_offset, 2.5), (0.5 + x_offset, 2.45),
+                       (0.6 + x_offset, 1.95), (0.5 + x_offset, 1.9)],
+                      facecolor=lua_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(lua)
+
+        # Right Lower Arm
+        rla_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightLowerArm, {}).get('severity', 0.0))
+        rla = Polygon([(-0.5 + x_offset, 1.9), (-0.6 + x_offset, 1.95),
+                       (-0.7 + x_offset, 1.35), (-0.6 + x_offset, 1.3)],
+                      facecolor=rla_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(rla)
+
+        # Left Lower Arm
+        lla_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftLowerArm, {}).get('severity', 0.0))
+        lla = Polygon([(0.5 + x_offset, 1.9), (0.6 + x_offset, 1.95),
+                       (0.7 + x_offset, 1.35), (0.6 + x_offset, 1.3)],
+                      facecolor=lla_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(lla)
+
+        # Right Hand
+        rh_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightHand, {}).get('severity', 0.0))
+        rh = Ellipse((-0.67 + x_offset, 1.15), 0.15, 0.22, facecolor=rh_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(rh)
+
+        # Left Hand
+        lh_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftHand, {}).get('severity', 0.0))
+        lh = Ellipse((0.67 + x_offset, 1.15), 0.15, 0.22, facecolor=lh_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(lh)
+
+        # Buttocks (only on back view) or Genitalia (only on front view)
+        if view == 'front':
+            gen_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.Genitalia, {}).get('severity', 0.0))
+            gen = Polygon([(-0.08 + x_offset, 1.45), (0.08 + x_offset, 1.45),
+                           (0.06 + x_offset, 1.25), (-0.06 + x_offset, 1.25)],
+                          facecolor=gen_color, edgecolor='black', linewidth=1.5)
+            ax.add_patch(gen)
+        else:
+            # Right Buttock
+            rb_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightButtock, {}).get('severity', 0.0))
+            rb = Polygon([(-0.32 + x_offset, 1.45), (-0.02 + x_offset, 1.45),
+                          (-0.02 + x_offset, 1.2), (-0.32 + x_offset, 1.2)],
+                         facecolor=rb_color, edgecolor='black', linewidth=1.5)
+            ax.add_patch(rb)
+
+            # Left Buttock
+            lb_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftButtock, {}).get('severity', 0.0))
+            lb = Polygon([(0.02 + x_offset, 1.45), (0.32 + x_offset, 1.45),
+                          (0.32 + x_offset, 1.2), (0.02 + x_offset, 1.2)],
+                         facecolor=lb_color, edgecolor='black', linewidth=1.5)
+            ax.add_patch(lb)
+
+        # Right Thigh
+        rt_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightThigh, {}).get('severity', 0.0))
+        rt = Polygon([(-0.32 + x_offset, 1.2), (-0.12 + x_offset, 1.2),
+                      (-0.15 + x_offset, 0.55), (-0.29 + x_offset, 0.55)],
+                     facecolor=rt_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(rt)
+
+        # Left Thigh
+        lt_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftThigh, {}).get('severity', 0.0))
+        lt = Polygon([(0.12 + x_offset, 1.2), (0.32 + x_offset, 1.2),
+                      (0.29 + x_offset, 0.55), (0.15 + x_offset, 0.55)],
+                     facecolor=lt_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(lt)
+
+        # Right Leg (lower)
+        rl_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightLeg, {}).get('severity', 0.0))
+        rl = Polygon([(-0.29 + x_offset, 0.55), (-0.15 + x_offset, 0.55),
+                      (-0.14 + x_offset, 0.05), (-0.26 + x_offset, 0.05)],
+                     facecolor=rl_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(rl)
+
+        # Left Leg (lower)
+        ll_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftLeg, {}).get('severity', 0.0))
+        ll = Polygon([(0.15 + x_offset, 0.55), (0.29 + x_offset, 0.55),
+                      (0.26 + x_offset, 0.05), (0.14 + x_offset, 0.05)],
+                     facecolor=ll_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(ll)
+
+        # Right Foot
+        rf_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.RightFoot, {}).get('severity', 0.0))
+        rf = Polygon([(-0.3 + x_offset, 0.05), (-0.12 + x_offset, 0.05),
+                      (-0.12 + x_offset, -0.1), (-0.3 + x_offset, -0.1)],
+                     facecolor=rf_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(rf)
+
+        # Left Foot
+        lf_color = get_burn_severity_color(burn_data.get(eThermalBurn_Compartment.LeftFoot, {}).get('severity', 0.0))
+        lf = Polygon([(0.12 + x_offset, 0.05), (0.3 + x_offset, 0.05),
+                      (0.3 + x_offset, -0.1), (0.12 + x_offset, -0.1)],
+                     facecolor=lf_color, edgecolor='black', linewidth=1.5)
+        ax.add_patch(lf)
+
+    # Create axes for body diagrams
+    ax_bodies = fig.add_axes([0.02, 0.08, 0.38, 0.85])
+    ax_bodies.set_xlim(-1.2, 2.2)
+    ax_bodies.set_ylim(-0.3, 3.7)
+    ax_bodies.set_aspect('equal')
+    ax_bodies.axis('off')
+
+    # Draw front view (left)
+    draw_body_figure(ax_bodies, burn_data, view='front', x_offset=0)
+    ax_bodies.text(0, -0.25, 'Front', ha='center', fontsize=14, fontweight='bold')
+
+    # Draw back view (right)
+    draw_body_figure(ax_bodies, burn_data, view='back', x_offset=1.0)
+    ax_bodies.text(1.0, -0.25, 'Back', ha='center', fontsize=14, fontweight='bold')
+
+    # Add color legend below bodies
+    ax_legend = fig.add_axes([0.05, 0.02, 0.30, 0.04])
+    colors = [get_burn_severity_color(s) for s in np.linspace(0, 1, 100)]
+    ax_legend.imshow(np.array(colors).reshape(1, -1, 3), aspect='auto', extent=[0, 100, 0, 1])
+    ax_legend.set_yticks([])
+    ax_legend.set_xticks([30, 60, 90])
+    ax_legend.set_xticklabels(['1st Degree', '2nd Degree', '3rd Degree'])
+    ax_legend.set_xlabel('Color Code', fontsize=11)
+
+    # Right panel: Data table
+    ax_table = fig.add_axes([0.42, 0.08, 0.56, 0.85])
+    ax_table.axis('off')
+
+    # Traditional worksheet-style columns
+    headers = ['Area', 'Adult BSA (%)', '2nd Degree (%)', '3rd Degree (%)', 'Total (%)']
+
+    total_tbsa = 0.0
+    total_weighted_severity = 0.0  # retained for optional rollups / debugging
+
+    # Define display order and names for table
+    table_regions = [
+        (eThermalBurn_Compartment.Head, 'Head'),
+        (eThermalBurn_Compartment.Neck, 'Neck'),
+        (eThermalBurn_Compartment.AnteriorTrunk, 'Ant. Trunk'),
+        (eThermalBurn_Compartment.PosteriorTrunk, 'Post. Trunk'),
+        (eThermalBurn_Compartment.RightButtock, 'R. Buttock'),
+        (eThermalBurn_Compartment.LeftButtock, 'L. Buttock'),
+        (eThermalBurn_Compartment.Genitalia, 'Genitalia'),
+        (eThermalBurn_Compartment.RightUpperArm, 'R. Upper Arm'),
+        (eThermalBurn_Compartment.LeftUpperArm, 'L. Upper Arm'),
+        (eThermalBurn_Compartment.RightLowerArm, 'R. Lower Arm'),
+        (eThermalBurn_Compartment.LeftLowerArm, 'L. Lower Arm'),
+        (eThermalBurn_Compartment.RightHand, 'R. Hand'),
+        (eThermalBurn_Compartment.LeftHand, 'L. Hand'),
+        (eThermalBurn_Compartment.RightThigh, 'R. Thigh'),
+        (eThermalBurn_Compartment.LeftThigh, 'L. Thigh'),
+        (eThermalBurn_Compartment.RightLeg, 'R. Leg'),
+        (eThermalBurn_Compartment.LeftLeg, 'L. Leg'),
+        (eThermalBurn_Compartment.RightFoot, 'R. Foot'),
+        (eThermalBurn_Compartment.LeftFoot, 'L. Foot'),
+    ]
+
+    table_data = []
+
+    total_second = 0.0
+    total_third = 0.0
+
+    for compartment, display_name in table_regions:
+        data = burn_data.get(compartment, {})
+        severity = data.get('severity', 0.0)
+        area_frac = data.get('area_fraction', 0.0)  # 0–1, fraction of that region affected
+        bsa = data.get('bsa_percent', 0.0)          # region contribution to whole-body BSA (percent)
+
+        # Calculate TBSA contribution for this region: area_frac × BSA%
+        # Then categorize by burn degree based on severity
+        tbsa_contrib = area_frac * bsa  # This is the % of total body surface burned in this region
+
+        if severity >= THIRD_DEGREE_MIN:
+            third = tbsa_contrib
+            second = 0.0
+        elif severity >= SECOND_DEGREE_MIN:
+            second = tbsa_contrib
+            third = 0.0
+        else:
+            second = 0.0
+            third = 0.0
+
+        row_total = second + third
+
+        # Aggregate totals
+        total_second += second
+        total_third += third
+        total_tbsa += row_total
+        total_weighted_severity += row_total * severity
+
+        table_data.append([
+            display_name,
+            f'{bsa:g}',
+            f'{second:.2f}' if second > 0 else '0',
+            f'{third:.2f}' if third > 0 else '0',
+            f'{row_total:.2f}' if row_total > 0 else '0'
+        ])
+
+    # If the action already computed TBSA, prefer that for the totals row
+    if burn.has_total_body_surface_area():
+        tbsa_value = burn.get_total_body_surface_area().get_value() * 100.0
+    else:
+        tbsa_value = total_tbsa
+
+    table_data.append([
+        'Total',
+        '100',
+        f'{total_second:.2f}',
+        f'{total_third:.2f}',
+        f'{tbsa_value:.2f}'
+    ])
+
+    # Create table
+    table = ax_table.table(
+        cellText=table_data,
+        colLabels=headers,
+        loc='center',
+        cellLoc='center',
+        colWidths=[0.22, 0.12, 0.14, 0.14, 0.14]
+    )
+
+    # Style table
+    table.auto_set_font_size(False)
+    table.set_fontsize(9)
+    table.scale(1.0, 1.4)
+
+    # Define colors for burn degrees
+    blue_color = (0.0, 0.0, 1.0)  # 2nd degree
+    red_color = (1.0, 0.0, 0.0)   # 3rd degree
+
+    # Color data rows: Area and BSA columns white, degree columns colored
+    for i, (compartment, _) in enumerate(table_regions):
+        row_idx = i + 1  # +1 for header row
+        data = burn_data.get(compartment, {})
+        severity = data.get('severity', 0.0)
+        area_frac = data.get('area_fraction', 0.0)
+
+        # Columns 0 (Area) and 1 (Adult BSA) stay white
+        table[(row_idx, 0)].set_facecolor('white')
+        table[(row_idx, 1)].set_facecolor('white')
+
+        # Determine if this is 2nd or 3rd degree
+        is_third_degree = severity >= THIRD_DEGREE_MIN
+        is_second_degree = severity >= SECOND_DEGREE_MIN and severity < THIRD_DEGREE_MIN
+        has_burn = area_frac > 0 and severity >= SECOND_DEGREE_MIN
+
+        # Column 2 (2nd Degree) - blue if has 2nd degree burn
+        if is_second_degree and area_frac > 0:
+            table[(row_idx, 2)].set_facecolor(blue_color)
+            table[(row_idx, 2)].get_text().set_color('white')
+        else:
+            table[(row_idx, 2)].set_facecolor('white')
+
+        # Column 3 (3rd Degree) - red if has 3rd degree burn
+        if is_third_degree and area_frac > 0:
+            table[(row_idx, 3)].set_facecolor(red_color)
+            table[(row_idx, 3)].get_text().set_color('white')
+        else:
+            table[(row_idx, 3)].set_facecolor('white')
+
+        # Column 4 (Total) - colored based on burn degree
+        if is_third_degree and area_frac > 0:
+            table[(row_idx, 4)].set_facecolor(red_color)
+            table[(row_idx, 4)].get_text().set_color('white')
+        elif is_second_degree and area_frac > 0:
+            table[(row_idx, 4)].set_facecolor(blue_color)
+            table[(row_idx, 4)].get_text().set_color('white')
+        else:
+            table[(row_idx, 4)].set_facecolor('white')
+
+    # Style header row
+    for j in range(len(headers)):
+        table[(0, j)].set_facecolor('#404040')
+        table[(0, j)].get_text().set_color('white')
+        table[(0, j)].get_text().set_fontweight('bold')
+
+    # Style totals row
+    totals_row = len(table_data)
+    # Keep Area and BSA columns white in totals
+    table[(totals_row, 0)].set_facecolor('#404040')
+    table[(totals_row, 0)].get_text().set_color('white')
+    table[(totals_row, 0)].get_text().set_fontweight('bold')
+    table[(totals_row, 1)].set_facecolor('#404040')
+    table[(totals_row, 1)].get_text().set_color('white')
+    table[(totals_row, 1)].get_text().set_fontweight('bold')
+    # 2nd degree total - blue if any 2nd degree burns
+    if total_second > 0:
+        table[(totals_row, 2)].set_facecolor(blue_color)
+        table[(totals_row, 2)].get_text().set_color('white')
+    else:
+        table[(totals_row, 2)].set_facecolor('#404040')
+        table[(totals_row, 2)].get_text().set_color('white')
+    table[(totals_row, 2)].get_text().set_fontweight('bold')
+    # 3rd degree total - red if any 3rd degree burns
+    if total_third > 0:
+        table[(totals_row, 3)].set_facecolor(red_color)
+        table[(totals_row, 3)].get_text().set_color('white')
+    else:
+        table[(totals_row, 3)].set_facecolor('#404040')
+        table[(totals_row, 3)].get_text().set_color('white')
+    table[(totals_row, 3)].get_text().set_fontweight('bold')
+    # Total column - colored based on predominant burn type
+    if total_third > total_second:
+        table[(totals_row, 4)].set_facecolor(red_color)
+    elif total_second > 0:
+        table[(totals_row, 4)].set_facecolor(blue_color)
+    else:
+        table[(totals_row, 4)].set_facecolor('#404040')
+    table[(totals_row, 4)].get_text().set_color('white')
+    table[(totals_row, 4)].get_text().set_fontweight('bold')
+
+    # Save figure
+    _pulse_logger.info(f"Saving Lund-Browder chart {fig_name}")
+    plt.savefig(fig_name, facecolor='white', bbox_inches='tight', dpi=150)
+    plt.close(fig)
 
 
 def create_landing_monitor_image(csv_file: Path, start_time_s: float, end_time_s: float, fig_name: str="landing_monitor.jpg"):

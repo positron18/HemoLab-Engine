@@ -175,6 +175,7 @@ message MonitorPlotterData
     string                            DataRequestedFile         = 8;  /**<< @brief Generate monitor for every time data was saved. */
   }
   optional string                     OutputPrefix              = 9;  /**<< @brief Set the desired filename prefix for the generated monitors. */
+  bool                                BurnChart                 = 9;  /**<< @brief Generate Lund-Browder burn chart from log file. */
 }
 
 /** @brief Data used to specify bounds. */

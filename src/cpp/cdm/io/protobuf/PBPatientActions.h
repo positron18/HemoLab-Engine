@@ -45,6 +45,7 @@ CDM_BIND_DECL2(SubstanceCompoundInfusion)
 CDM_BIND_DECL2(SubstanceInfusion)
 CDM_BIND_DECL2(SupplementalOxygen)
 CDM_BIND_DECL2(TensionPneumothorax)
+CDM_BIND_DECL2(ThermalBurn)
 CDM_BIND_DECL2(TubeThoracostomy)
 CDM_BIND_DECL2(Urinate)
 CDM_BIND_DECL2(UseInhaler)
@@ -306,6 +307,12 @@ public:
   static void Serialize(const CDM_BIND::TensionPneumothoraxData& src, SETensionPneumothorax& dst);
   static void Serialize(const SETensionPneumothorax& src, CDM_BIND::TensionPneumothoraxData& dst);
   static void Copy(const SETensionPneumothorax& src, SETensionPneumothorax& dst);
+
+  static void Load(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst);
+  static CDM_BIND::ThermalBurnData* Unload(const SEThermalBurn& src);
+  static void Serialize(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst);
+  static void Serialize(const SEThermalBurn& src, CDM_BIND::ThermalBurnData& dst);
+  static void Copy(const SEThermalBurn& src, SEThermalBurn& dst);
 
   static void Load(const CDM_BIND::TubeThoracostomyData& src, SETubeThoracostomy& dst);
   static CDM_BIND::TubeThoracostomyData* Unload(const SETubeThoracostomy& src);

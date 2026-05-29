@@ -117,6 +117,8 @@ void HowToMechanicalVentilator()
   // You can retrieve the resulting settings action and use it as a basis for more configurations if you want.
   // For example, if you wanted to lengthen the InspirationPatientTriggerFlow of the mode
 
+  // Each mode action will clear the ventilator of all settings/state and set it to according to the provided mode action
+
   SEMechanicalVentilatorContinuousPositiveAirwayPressure cpap;
   cpap.SetConnection(eSwitch::On);
   cpap.SetInspirationWaveform(eDriverWaveform::AscendingRamp);
@@ -219,7 +221,10 @@ void HowToMechanicalVentilator()
   pe->GetDataRequestTracker().LogRequestedValues();
 
   // Here is an example of programming a custom ventilator mode
+  // When using this action, the ventilator will keep its settings
+  // Anything you change with this configuration action will be set on top on the current ventilator state
   SEMechanicalVentilatorConfiguration mv_config;
+  // mv_config.SetMergeType(eMergeType::Replace); // Set this if you want to clear the ventilator state before applying the action settings
   SEMechanicalVentilatorSettings& mv = mv_config.GetSettings();
   mv.SetConnection(eSwitch::On);
   mv.SetInspirationWaveform(eDriverWaveform::Square);

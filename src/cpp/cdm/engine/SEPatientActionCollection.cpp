@@ -41,6 +41,7 @@
 #include "cdm/patient/actions/SESubstanceInfusion.h"
 #include "cdm/patient/actions/SESupplementalOxygen.h"
 #include "cdm/patient/actions/SETensionPneumothorax.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 #include "cdm/patient/actions/SETubeThoracostomy.h"
 #include "cdm/patient/actions/SEUrinate.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
@@ -89,6 +90,7 @@ SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr)
   m_PrimaryBlastLungInjury = nullptr;
   m_PulmonaryShuntExacerbation = nullptr;
   m_SupplementalOxygen = nullptr;
+  m_ThermalBurn = nullptr;
   m_LeftOpenTensionPneumothorax = nullptr;
   m_LeftClosedTensionPneumothorax = nullptr;
   m_RightOpenTensionPneumothorax = nullptr;
@@ -135,6 +137,7 @@ SEPatientActionCollection::~SEPatientActionCollection()
   SAFE_DELETE(m_RespiratoryMechanicsConfiguration);
   SAFE_DELETE(m_RespiratoryMechanicsModification);
   SAFE_DELETE(m_SupplementalOxygen);
+  SAFE_DELETE(m_ThermalBurn);
   SAFE_DELETE(m_LeftClosedTensionPneumothorax);
   SAFE_DELETE(m_LeftOpenTensionPneumothorax);
   SAFE_DELETE(m_RightClosedTensionPneumothorax);
@@ -184,6 +187,7 @@ void SEPatientActionCollection::Clear()
   RemoveRespiratoryFatigue();
   RemoveRespiratoryMechanicsConfiguration();
   RemoveRespiratoryMechanicsModification();
+  RemoveThermalBurn();
   RemoveLeftOpenTensionPneumothorax();
   RemoveLeftClosedTensionPneumothorax();
   RemoveRightOpenTensionPneumothorax();
@@ -693,6 +697,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
     m_SupplementalOxygen->Activate();
     if (!m_SupplementalOxygen->IsActive())
       RemoveSupplementalOxygen();
+    return true;
+  }
+
+  const SEThermalBurn* thermalBurn = dynamic_cast<const SEThermalBurn*>(&action);
+  if (thermalBurn != nullptr)
+  {
+    GetThermalBurn().Copy(*thermalBurn, true);
+    m_ThermalBurn->Activate();
+    if (!m_ThermalBurn->IsActive())
+      RemoveThermalBurn();
     return true;
   }
 
@@ -1535,6 +1549,26 @@ void SEPatientActionCollection::RemoveSupplementalOxygen()
     m_SupplementalOxygen->Deactivate();
 }
 
+bool SEPatientActionCollection::HasThermalBurn() const
+{
+  return m_ThermalBurn == nullptr ? false : m_ThermalBurn->IsActive();
+}
+SEThermalBurn& SEPatientActionCollection::GetThermalBurn()
+{
+  if (m_ThermalBurn == nullptr)
+    m_ThermalBurn = new SEThermalBurn(GetLogger());
+  return *m_ThermalBurn;
+}
+const SEThermalBurn* SEPatientActionCollection::GetThermalBurn() const
+{
+  return m_ThermalBurn;
+}
+void SEPatientActionCollection::RemoveThermalBurn()
+{
+  if (m_ThermalBurn)
+    m_ThermalBurn->Deactivate();
+}
+
 bool SEPatientActionCollection::HasSubstanceBolus() const
 {
   for (auto h : m_SubstanceBoluses)
@@ -1895,6 +1929,8 @@ void SEPatientActionCollection::GetAllActions(std::vector<const SEAction*>& acti
     actions.push_back(GetRespiratoryMechanicsModification());
   if (HasSupplementalOxygen())
     actions.push_back(GetSupplementalOxygen());
+  if (HasThermalBurn())
+    actions.push_back(GetThermalBurn());
   if (HasLeftClosedTensionPneumothorax())
     actions.push_back(GetLeftClosedTensionPneumothorax());
   if (HasLeftOpenTensionPneumothorax())
@@ -2000,6 +2036,8 @@ const SEScalar* SEPatientActionCollection::GetScalar(const std::string& actionNa
     return GetRespiratoryMechanicsModification().GetScalar(property);
   if (actionName == "SupplementalOxygen")
     return GetSupplementalOxygen().GetScalar(property);
+  if (actionName == "ThermalBurn")
+    return GetThermalBurn().GetScalar(property);
   if (actionName == "LeftClosedTensionPneumothorax")
     return GetLeftClosedTensionPneumothorax().GetScalar(property);
   if (actionName == "LeftOpenTensionPneumothorax")

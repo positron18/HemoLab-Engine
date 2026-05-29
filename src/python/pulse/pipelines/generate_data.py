@@ -38,16 +38,17 @@ if __name__ == "__main__":
         generate_data_request("Physiology", "RespiratoryMusclePressure", "cmH2O", 4),
     ]
     logging.info(f"Writing validation\\requests\\Patient.json")
-    serialize_data_request_list_to_file(patient_drs, Path("./validation/requests/Patient.json"))
+    serialize_data_request_list_to_file(patient_drs, "./validation/requests/Patient.json")
 
     # In the future, we will do all folders in the data/validation dir
     # But for now, we are just hard coding the automated directories
     folders = ["AirwayObstruction",
+               "Burn",
                "Dehydration",
                "ECMO",
                "Hemorrhage",
+               "EnRouteCare",
                "MechanicalVentilator",
-               "EnRouteCare"
                ]
 
     for folder in folders:

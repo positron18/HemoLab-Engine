@@ -227,6 +227,12 @@ namespace Pulse.CDM
         Serialize(any.TensionPneumothorax, tp);
         return tp;
       }
+      if (any.ThermalBurn != null)
+      {
+        SEThermalBurn tb = new SEThermalBurn();
+        Serialize(any.ThermalBurn, tb);
+        return tb;
+      }
       if (any.TubeThoracostomy != null)
       {
         SETubeThoracostomy tt = new SETubeThoracostomy();
@@ -424,6 +430,11 @@ namespace Pulse.CDM
       if (action.GetType().IsAssignableFrom(typeof(SETensionPneumothorax)))
       {
         any.TensionPneumothorax = Unload((SETensionPneumothorax)action);
+        return any;
+      }
+      if (action.GetType().IsAssignableFrom(typeof(SEThermalBurn)))
+      {
+        any.ThermalBurn = Unload((SEThermalBurn)action);
         return any;
       }
       if (action.GetType().IsAssignableFrom(typeof(SETubeThoracostomy)))
@@ -1755,6 +1766,54 @@ namespace Pulse.CDM
       dst.Side = (pulse.cdm.bind.eSide)(int)src.GetSide();
       if (src.HasSeverity())
         dst.Severity = PBProperty.Unload(src.GetSeverity());
+    }
+    #endregion
+
+    #region SEThermalBurn
+    public static void Load(pulse.cdm.bind.ThermalBurnData src, SEThermalBurn dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.ThermalBurnData src, SEThermalBurn dst)
+    {
+      if (src.PatientAction != null)
+        Serialize(src.PatientAction, dst);
+      foreach (var woundData in src.Wounds)
+      {
+        SEBurnWound wound = dst.GetWound((eThermalBurn_Compartment)(int)woundData.Compartment);
+        if (woundData.SurfaceAreaFraction != null)
+          PBProperty.Load(woundData.SurfaceAreaFraction, wound.GetSurfaceAreaFraction());
+        else if (woundData.SurfaceArea != null)
+          PBProperty.Load(woundData.SurfaceArea, wound.GetSurfaceArea());
+        if (woundData.Severity != null)
+          PBProperty.Load(woundData.Severity, wound.GetSeverity());
+      }
+    }
+    public static pulse.cdm.bind.ThermalBurnData Unload(SEThermalBurn src)
+    {
+      pulse.cdm.bind.ThermalBurnData dst = new pulse.cdm.bind.ThermalBurnData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEThermalBurn src, pulse.cdm.bind.ThermalBurnData dst)
+    {
+      dst.PatientAction = new pulse.cdm.bind.PatientActionData();
+      Serialize(src, dst.PatientAction);
+      foreach (var entry in src.GetWounds())
+      {
+        if (entry.Value.IsValid())
+        {
+          var woundData = new pulse.cdm.bind.ThermalBurnData.Types.BurnWoundData();
+          woundData.Compartment = (pulse.cdm.bind.ThermalBurnData.Types.eCompartment)(int)entry.Key;
+          if (entry.Value.HasSurfaceAreaFraction())
+            woundData.SurfaceAreaFraction = PBProperty.Unload(entry.Value.GetSurfaceAreaFraction());
+          else if (entry.Value.HasSurfaceArea())
+            woundData.SurfaceArea = PBProperty.Unload(entry.Value.GetSurfaceArea());
+          if (entry.Value.HasSeverity())
+            woundData.Severity = PBProperty.Unload(entry.Value.GetSeverity());
+          dst.Wounds.Add(woundData);
+        }
+      }
     }
     #endregion
 

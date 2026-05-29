@@ -42,6 +42,7 @@ class SESubstanceCompoundInfusion;
 class SESubstanceInfusion;
 class SESupplementalOxygen;
 class SETensionPneumothorax;
+class SEThermalBurn;
 class SETubeThoracostomy;
 class SEUrinate;
 class SEPatientAssessmentRequest;
@@ -270,6 +271,11 @@ public:
   const SESupplementalOxygen* GetSupplementalOxygen() const;
   void RemoveSupplementalOxygen();
 
+  bool HasThermalBurn() const;
+  SEThermalBurn& GetThermalBurn();
+  const SEThermalBurn* GetThermalBurn() const;
+  void RemoveThermalBurn();
+
   bool HasTensionPneumothorax() const;
 
   bool HasLeftClosedTensionPneumothorax() const;
@@ -353,6 +359,7 @@ protected:
   SERespiratoryMechanicsConfiguration*              m_RespiratoryMechanicsConfiguration;
   SERespiratoryMechanicsModification*               m_RespiratoryMechanicsModification;
   SESupplementalOxygen*                             m_SupplementalOxygen;
+  SEThermalBurn*                                    m_ThermalBurn;
   SETensionPneumothorax*                            m_LeftClosedTensionPneumothorax;
   SETensionPneumothorax*                            m_LeftOpenTensionPneumothorax;
   SETensionPneumothorax*                            m_RightClosedTensionPneumothorax;

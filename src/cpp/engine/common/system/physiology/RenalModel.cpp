@@ -1424,7 +1424,6 @@ namespace pulse
     //Do the urine specific values
     GetUrineVolume().SetValue(m_bladderNode->GetNextVolume().GetValue(VolumeUnit::mL), VolumeUnit::mL);
     double urineProductionRate_mL_Per_s = m_leftUreterPath->GetNextFlow().GetValue(VolumePerTimeUnit::mL_Per_s) + m_rightUreterPath->GetNextFlow().GetValue(VolumePerTimeUnit::mL_Per_s);
-    GetUrineProductionRate().SetValue(urineProductionRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
 
     // Urine specific gravity is calculated by dividing the mass of all the substances in a fluid & the fluid itself by the weight of just the fluid
     SEScalarMass substanceMass;
@@ -1439,8 +1438,6 @@ namespace pulse
       Error("Unable to calculate specific gravity of bladder substances");
 
     // Urine osmolality is the osmotic pressure of sodium, glucose and urea over the weight of the fluid
-
-
     GeneralMath::CalculateOsmolality(m_bladderSodium->GetMolarity(), m_bladderPotassium->GetMolarity(), m_bladderGlucose->GetMolarity(), m_bladderUrea->GetMolarity(), GetUrineSpecificGravity(), GetUrineOsmolality());
     GeneralMath::CalculateOsmolarity(m_bladderSodium->GetMolarity(), m_bladderPotassium->GetMolarity(), m_bladderGlucose->GetMolarity(), m_bladderUrea->GetMolarity(), GetUrineOsmolarity());
 
@@ -1468,6 +1465,8 @@ namespace pulse
     //Otherwise, they could turn on and off like crazy as the flows fluctuate throughout the cycle
     if (m_data.GetEvents().IsEventActive(eEvent::StartOfCardiacCycle) && m_Urinating == false)
     {
+      GetUrineProductionRate().SetValue(m_urineProductionRate_mL_Per_min_runningAvg->Value(), VolumePerTimeUnit::mL_Per_min);
+
       if (m_data.GetState() > EngineState::InitialStabilization)
       {// Don't throw events if we are initializing
       //Handle Events

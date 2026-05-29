@@ -64,9 +64,10 @@ set(PULSE_CSHARP_HOWTO_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_MechanicalVentilator.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_PatientStates.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_Pneumonia.cs
-  ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_SystemModifiers.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_RespiratoryMechanics.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_RunScenarios.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_SystemModifiers.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_ThermalBurn.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_VentilationMechanics.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_UseStates.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/Program.cs
@@ -156,6 +157,7 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SESubstanceInfusion.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SESupplementalOxygen.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SETensionPneumothorax.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEThermalBurn.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SETubeThoracostomy.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEUrinate.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/assessments/SEArterialBloodGasTest.cs

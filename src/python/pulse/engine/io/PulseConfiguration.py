@@ -39,7 +39,9 @@ def serialize_pulse_configuration_to_bind(src: PulseConfiguration, dst: Configur
     if src.has_time_step():
         serialize_scalar_time_to_bind(src.get_time_step(), dst.TimeStep)
     if src.use_expanded_lungs() is not eSwitch.NullSwitch:
-        dst.RespiratoryConfigurationData.UseExpandedLungs = src.use_expanded_lungs().value
+        dst.RespiratoryConfiguration.ExpandedLungs = src.use_expanded_lungs().value
+    if src.use_pd_model() is not eSwitch.NullSwitch:
+        dst.DrugsConfiguration.PDModel = src.use_pd_model().value
 
 
 def serialize_pulse_configuration_from_bind(src: ConfigurationData, dst: PulseConfiguration):
