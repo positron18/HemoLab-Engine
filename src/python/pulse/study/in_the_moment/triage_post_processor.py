@@ -973,6 +973,10 @@ def count_tags(study_run: dict, time_of_interest: str, count_final: bool):
         if not run["specification"]["pulse"]:
             continue  # This casualty was not run through Pulse
         injuries = injury_list_to_dict(run["specification"]["injuries"])
+        if time_of_interest not in run["visits"]:
+            print(f"pid {pid} does not have a visit...")
+            continue
+
         visit = run["visits"][time_of_interest]
         visit_tags = visit["triage"]["tags"]
         if "intervention" in visit:
@@ -1587,12 +1591,12 @@ def main():
 
 
 
-    if opts.example_file.exists():
-        _process_eval_file(opts.example_file, "example")
+    #if opts.example_file.exists():
+    #    _process_eval_file(opts.example_file, "example")
     #if opts.eval_1k_file.exists():
     #    _process_eval_file(opts.eval_1k_file, "1k")
-    #if opts.eval_10k_file.exists():
-    #    _process_eval_file(opts.eval_10k_file, "10k")
+    if opts.eval_10k_file.exists():
+        _process_eval_file(opts.eval_10k_file, "10k")
 
 
 if __name__ == "__main__":
