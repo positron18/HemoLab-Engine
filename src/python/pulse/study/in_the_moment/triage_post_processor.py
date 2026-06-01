@@ -1271,6 +1271,8 @@ def _plot_sankey_tag_flows(flows: list, protocol: str, filename: str):
 
     plt.figure(figsize=(10, 8), dpi=96)
     s = Sankey(flows=flows)
+    for node in s.nodes[0]:
+        node.label_opts = {"fontsize": 20}
     # Adjust tag node colors
     for node in s.nodes[1]:
         color = node.label[0]
@@ -1282,6 +1284,7 @@ def _plot_sankey_tag_flows(flows: list, protocol: str, filename: str):
             node.color = "darkred"
         else:
             node.color = 'dimgrey'
+        node.label_opts = {"fontsize": 18}
     # Adjust location nodes
     s.nodes[0][0].label = protocol.upper()
     for node in s.nodes[2]:
@@ -1294,9 +1297,11 @@ def _plot_sankey_tag_flows(flows: list, protocol: str, filename: str):
             node.color = "darkred"
         else:
             node.color = 'dimgrey'
-        node.label = node.name[1:]
+        # Comments below remove the right most value
+        # Removed for paper, put back if you like
+        node.label = ""  # node.name[1:]
         node.label_pos = "right"
-        node.label_format = "{label} {value:,.0f}"
+        node.label_format = ""  # "{label} {value:,.0f}"
         node.label_opts = {"fontsize": 7}
 
     s.draw()
@@ -1324,19 +1329,19 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=None,  # Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(
         "-ev1k", "--eval_1k_file",
         type=Path,
-        default=Path("./test_results/itm/triage_study/1000_casualties.json"),
+        default=None,  # Path("./test_results/itm/triage_study/1000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
         "-ev10k", "--eval_10k_file",
         type=Path,
-        default=Path("./test_results/itm/triage_study/10000_casualties.json"),
+        default=Path("./test_results/itm/springer_2026_synthetic/10000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
@@ -1483,6 +1488,7 @@ def main():
             for pid, run in eval_study.items():
                 if run["specification"]["pulse"]:
                     pulse_casualties += 1
+
             _log.info(f"There are {pulse_casualties} pulse casualties in {eval_file}")
             _log.info(f"That is {pulse_casualties/len(eval_study)*100.0}% of this dataset")
 
@@ -1506,9 +1512,9 @@ def main():
                 plot_tag_count_tables(tag_counts, pulse_casualties, results_stem)
                 if has_final_tags:
                     plot_kaplan_meier(eval_study, results_stem)
-                    plot_sankey_location_tag_count(tag_counts, results_stem)
-                    plot_sankey_overall_ais_tag_count(tag_counts, results_stem)
-                    plot_sankey_hemorrhage_ais_tag_count(tag_counts, results_stem)
+                plot_sankey_location_tag_count(tag_counts, results_stem)
+                plot_sankey_overall_ais_tag_count(tag_counts, results_stem)
+                plot_sankey_hemorrhage_ais_tag_count(tag_counts, results_stem)
 
             if opts.markdown:
                 create_markdown(eval_study, output_md_dir, time_of_interest, dataset.value, set_name)
@@ -1585,18 +1591,42 @@ def main():
                                     if not found:
                                         _log.error(f"Tagging case not found for ICL case {icl_id}")
 
-
-
-
-
-
-
-    #if opts.example_file.exists():
-    #    _process_eval_file(opts.example_file, "example")
-    #if opts.eval_1k_file.exists():
-    #    _process_eval_file(opts.eval_1k_file, "1k")
+    if opts.example_file.exists():
+        _process_eval_file(opts.example_file, "example")
+    if opts.eval_1k_file.exists():
+        _process_eval_file(opts.eval_1k_file, "1k")
     if opts.eval_10k_file.exists():
         _process_eval_file(opts.eval_10k_file, "10k")
+
+
+def _find_conflicting_tags():
+    bcd_file = Path(
+        "C:/Programming/ITM\paper/tagging/10k-Poster/itm_eval_align_tag_10k_bcd_color_only_treated_interventions.json")
+    with open(bcd_file, 'r') as ef:
+        bcd_study = json.load(ef)
+
+    salt_file = Path(
+        "C:/Programming/ITM\paper/tagging/10k-Poster/itm_eval_align_tag_10k_salt_color_only_treated_interventions.json")
+    with open(salt_file, 'r') as ef:
+        salt_study = json.load(ef)
+
+    start_file = Path(
+        "C:/Programming/ITM\paper/tagging/10k-Poster/itm_eval_align_tag_10k_start_color_only_treated_interventions.json")
+    with open(start_file, 'r') as ef:
+        start_study = json.load(ef)
+
+    def _tag_index(tags: list) -> int:
+        for idx, t in enumerate(tags):
+            if len(t) > 0:
+                return idx
+
+    for i in range(len(bcd_study)):
+        a = _tag_index(bcd_study[i]["label"])
+        b = _tag_index(salt_study[i]["label"])
+        c = _tag_index(start_study[i]["label"])
+
+        if (a != b) and (b != c) and (a != c):
+            _log.info(f"{i} has unique tags")
 
 
 if __name__ == "__main__":

@@ -59,3 +59,12 @@ if(Pulse_DATASET_MHSRS2025)
     WORKING_DIRECTORY ${MHSRS_2025_DIR}
   )
 endif()
+if(Pulse_DATASET_SPRINGER2026)
+  message(STATUS "Unzipping Springer 2026 dataset")
+  set(MHSRS_2025_DIR ${CMAKE_INSTALL_PREFIX}/bin/test_results/itm/springer_2026_synthetic/)
+  file(MAKE_DIRECTORY ${MHSRS_2025_DIR})
+  execute_process(
+    COMMAND ${CMAKE_COMMAND} -E tar xzf ${CMAKE_CURRENT_SOURCE_DIR}/pulse/study/in_the_moment/datasets/springer_2026_synthetic.zip
+    WORKING_DIRECTORY ${MHSRS_2025_DIR}
+  )
+endif()
