@@ -237,8 +237,8 @@ namespace pulse
     double RightInferiorLobeAnteriorBasalBronchioleVolume_Percent = 4.20;
     double RightInferiorLobeLateralBasalBronchioleVolume_Percent = 3.67;
     double RightInferiorLobePosteriorBasalBronchioleVolume_Percent = 5.27;
-    double LeftInferiorLobePosteriorBasalBronchioleVolume_Percent = 4.28;
-    double LeftInferiorLobeLateralBasalBronchioleVolume_Percent = 4.89;
+    double LeftInferiorLobePosteriorBasalBronchioleVolume_Percent = 4.89;
+    double LeftInferiorLobeLateralBasalBronchioleVolume_Percent = 4.28;
     double LeftInferiorLobeAnteromedialBasalBronchioleVolume_Percent = 3.21;
     double LeftInferiorLobeSuperiorBronchioleVolume_Percent = 3.90;
     double LeftSuperiorLobeInferiorLingulaBronchioleVolume_Percent = 3.67;
@@ -256,8 +256,8 @@ namespace pulse
     double RightInferiorLobeAnteriorBasalAlveoliVolume_Percent = 5.5;
     double RightInferiorLobeLateralBasalAlveoliVolume_Percent = 4.8;
     double RightInferiorLobePosteriorBasalAlveoliVolume_Percent = 6.9;
-    double LeftInferiorLobePosteriorBasalAlveoliVolume_Percent = 5.6;
-    double LeftInferiorLobeLateralBasalAlveoliVolume_Percent = 6.4;
+    double LeftInferiorLobePosteriorBasalAlveoliVolume_Percent = 6.4;
+    double LeftInferiorLobeLateralBasalAlveoliVolume_Percent = 5.6;
     double LeftInferiorLobeAnteromedialBasalAlveoliVolume_Percent = 4.2;
     double LeftInferiorLobeSuperiorAlveoliVolume_Percent = 5.1;
     double LeftSuperiorLobeInferiorLingulaAlveoliVolume_Percent = 4.8;
@@ -512,8 +512,8 @@ namespace pulse
     double RightInferiorLobarBronchus4ToRightInferiorLobeLateralBasalBronchioleResistance_cmH2O_s_Per_L = 2.465;
     double RightInferiorLobarBronchus4ToRightInferiorLobePosteriorBasalBronchioleResistance_cmH2O_s_Per_L = 2.465;
 
-    double LeftInferiorLobarBronchus3ToLeftInferiorLobeLateralBasalBronchioleResistance_cmH2O_s_Per_L = 1.486;
-    double LeftInferiorLobarBronchus3ToLeftInferiorLobePosteriorBasalBronchioleResistance_cmH2O_s_Per_L = 2.465;
+    double LeftInferiorLobarBronchus3ToLeftInferiorLobeLateralBasalBronchioleResistance_cmH2O_s_Per_L = 2.465;
+    double LeftInferiorLobarBronchus3ToLeftInferiorLobePosteriorBasalBronchioleResistance_cmH2O_s_Per_L = 1.486;
     double LeftInferiorLobarBronchus2ToLeftInferiorLobeAnteromedialBasalBronchioleResistance_cmH2O_s_Per_L = 1.730;
     double LeftInferiorLobarBronchus1ToLeftInferiorLobeSuperiorBronchioleResistance_cmH2O_s_Per_L = 3.515;
     double LeftLingularBonchusToLeftSuperiorLobeInferiorLingulaBronchioleResistance_cmH2O_s_Per_L = 4.292;
@@ -570,8 +570,8 @@ namespace pulse
     double RightInferiorLobeLateralBasalCompliance_Percent = 6.5;
     double RightInferiorLobePosteriorBasalCompliance_Percent = 6.2;
 
-    double LeftInferiorLobePosteriorBasalCompliance_Percent = 6.2;
-    double LeftInferiorLobeLateralBasalCompliance_Percent = 6.4;
+    double LeftInferiorLobePosteriorBasalCompliance_Percent = 6.4;
+    double LeftInferiorLobeLateralBasalCompliance_Percent = 6.2;
     double LeftInferiorLobeAnteromedialBasalCompliance_Percent = 6.1;
     double LeftInferiorLobeSuperiorCompliance_Percent = 5.3;
     double LeftSuperiorLobeInferiorLingulaCompliance_Percent = 6.0;
@@ -1371,8 +1371,8 @@ namespace pulse
     double VascularFlowTargetRightInferiorLobeLateralBasalPulmonaryCapillaries = 7.62 / 100.0 * VascularFlowTargetPulmCapTotal;
     double VascularFlowTargetRightInferiorLobePosteriorBasalPulmonaryCapillaries = 6.94 / 100.0 * VascularFlowTargetPulmCapTotal;
 
-    double VascularFlowTargetLeftInferiorLobePosteriorBasalPulmonaryCapillaries = 7.02 / 100.0 * VascularFlowTargetPulmCapTotal;
-    double VascularFlowTargetLeftInferiorLobeLateralBasalPulmonaryCapillaries = 7.47 / 100.0 * VascularFlowTargetPulmCapTotal;
+    double VascularFlowTargetLeftInferiorLobePosteriorBasalPulmonaryCapillaries = 7.47 / 100.0 * VascularFlowTargetPulmCapTotal;
+    double VascularFlowTargetLeftInferiorLobeLateralBasalPulmonaryCapillaries = 7.02 / 100.0 * VascularFlowTargetPulmCapTotal;
     double VascularFlowTargetLeftInferiorLobeAnteromedialBasalPulmonaryCapillaries = 6.79 / 100.0 * VascularFlowTargetPulmCapTotal;
     double VascularFlowTargetLeftInferiorLobeSuperiorPulmonaryCapillaries = 4.91 / 100.0 * VascularFlowTargetPulmCapTotal;
     double VascularFlowTargetLeftSuperiorLobeInferiorLingulaPulmonaryCapillaries = 6.49 / 100.0 * VascularFlowTargetPulmCapTotal;
@@ -1445,8 +1445,8 @@ namespace pulse
     double VolumeFractionRightInferiorLobeLateralBasalPulmonaryCapillaries = 4.8 / 100.0 * VolumeFractionPulmCapTotal;
     double VolumeFractionRightInferiorLobePosteriorBasalPulmonaryCapillaries = 6.9 / 100.0 * VolumeFractionPulmCapTotal;
 
-    double VolumeFractionLeftInferiorLobePosteriorBasalPulmonaryCapillaries = 5.6 / 100.0 * VolumeFractionPulmCapTotal;
-    double VolumeFractionLeftInferiorLobeLateralBasalPulmonaryCapillaries = 6.4 / 100.0 * VolumeFractionPulmCapTotal;
+    double VolumeFractionLeftInferiorLobePosteriorBasalPulmonaryCapillaries = 6.4 / 100.0 * VolumeFractionPulmCapTotal;
+    double VolumeFractionLeftInferiorLobeLateralBasalPulmonaryCapillaries = 5.6 / 100.0 * VolumeFractionPulmCapTotal;
     double VolumeFractionLeftInferiorLobeAnteromedialBasalPulmonaryCapillaries = 4.2 / 100.0 * VolumeFractionPulmCapTotal;
     double VolumeFractionLeftInferiorLobeSuperiorPulmonaryCapillaries = 5.1 / 100.0 * VolumeFractionPulmCapTotal;
     double VolumeFractionLeftSuperiorLobeInferiorLingulaPulmonaryCapillaries = 4.8 / 100.0 * VolumeFractionPulmCapTotal;
