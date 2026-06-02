@@ -3274,8 +3274,17 @@ namespace pulse
       double rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = m_RightPulmonaryVenousReturnResistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       double leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = m_LeftPulmonaryVenousReturnResistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
 
+      //Dampen the change to prevent potential craziness
+      //It will only change a fraction as much as it wants to each time step to ensure it's critically damped and doesn't overshoot
+      double dampenFraction_perSec = 0.001 * 50.0;
+
+      double previousRightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL;
       rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL *= resistanceMultiplier;
+      rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = GeneralMath::Damper(rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, previousRightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, dampenFraction_perSec, m_data.GetTimeStep_s());
+
+      double previousLeftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL;
       leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL *= resistanceMultiplier;
+      leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = GeneralMath::Damper(leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, previousLeftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, dampenFraction_perSec, m_data.GetTimeStep_s());
 
       m_RightPulmonaryVenousReturnResistancePath->GetNextResistance().SetValue(rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_LeftPulmonaryVenousReturnResistancePath->GetNextResistance().SetValue(leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
@@ -3288,7 +3297,7 @@ namespace pulse
     double pleuralCavityPressureDiff_cmH2O = std::abs(m_LeftPleuralCavity->GetPressure(PressureUnit::cmH2O) - m_RightPleuralCavity->GetPressure(PressureUnit::cmH2O));
 
     double maxPressureDiff_cmH2O = 10.0;
-    double maxResistanceMultiplier = 6.0;
+    double maxResistanceMultiplier = 12.0;
     pleuralCavityPressureDiff_cmH2O = MIN(pleuralCavityPressureDiff_cmH2O, maxPressureDiff_cmH2O);
 
     double factor = pleuralCavityPressureDiff_cmH2O / maxPressureDiff_cmH2O;
