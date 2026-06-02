@@ -215,7 +215,7 @@ bool PulseScenarioExec::Execute(PulseScenario& sce, SEScenarioExecStatus* status
   else if (!GetEngineConfigurationContent().empty())
   {
     PulseConfiguration pc(sce.GetLogger());
-    if (!pc.SerializeFromString(GetEngineConfigurationFilename(), GetContentFormat(), sce.GetSubstanceManager()))
+    if (!pc.SerializeFromString(GetEngineConfigurationContent(), GetContentFormat(), sce.GetSubstanceManager()))
       return false;
     sce.GetConfiguration().Merge(pc, sce.GetSubstanceManager());
   }
