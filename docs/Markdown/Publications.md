@@ -45,6 +45,8 @@ If you have a publication that you would like added to this list, please email <
 
 ## External Pulse Use Publications
 
+- Hao, Teqi, Yuxuan Fu, Xiaoyu Tan, Shaojie Shi, Bohao Lv, Yinghui Xu, and Xihe Qiu. "VentAgent: When LLMs Learn to Breathe--Multi-Objective Arbitration for ARDS Ventilation." arXiv preprint arXiv:2606.04632 (2026). https://doi.org/10.48550/arXiv.2606.04632
+- Tudor, Ada-Maria, Alin-Ciprian Malita, Isabela R. Birs, and Cristina I. Muresan. "A Survey of Patient Simulators for Safe Anesthesia: Advancing Closed-Loop Control Systems." Applied Sciences 16, no. 11 (2026): 5647. https://doi.org/10.3390/app16115647
 - Bogumil, Tim, Ulrike Engeln, and Sibylle Schupp. "Local Explanations for Classification of Ventilation Data by Neural Networks." Proceedings on Automation in Medical Engineering 3, no. 1 (2026): 2511-2511. https://doi.org/10.18416/AUTOMED.2026.2511
 - Lopez, Michael D., Jonathan Marrero Bermudez, David Berard, Lawrence Holland, Austin J. Ruiz, Jose M. Gonzalez, Sofia I. Hernandez Torres, and Eric J. Snider. "Comparison of Controller Logics for Automating Vasopressor Administration Using a Hardware-in-Loop Test Platform." Bioengineering 13, no. 4 (2026): 454. https://doi.org/10.3390/bioengineering13040454
 - Guindani, Bruno, Matteo Camilli, Livia Lestingi, and Marcello M. Bersani. "Automated Detection and Mitigation of Dependability Failures in Healthcare Scenarios through Digital Twins." arXiv preprint arXiv:2602.21037 (2026). https://doi.org/10.48550/arXiv.2602.21037
