@@ -18,13 +18,15 @@ endif()
 # Generally, We only support the latest version at the time of a release
 # And any release that somebody has requested we support for compatibility with their application
 
-set(Protobuf_VERSION "29.2" CACHE STRING "Select the  version of ProtoBuf to build.")
-set_property(CACHE Protobuf_VERSION PROPERTY STRINGS "29.2" "21.12")
+set(Protobuf_VERSION "35.0" CACHE STRING "Select the  version of ProtoBuf to build.")
+set_property(CACHE Protobuf_VERSION PROPERTY STRINGS "35.0" "21.12")
 
-if (Protobuf_VERSION VERSION_EQUAL 29.2)# Latest, Can change
+set(BUILD_PROTOBUG_LIBUPB ON)
+if (Protobuf_VERSION VERSION_EQUAL 35.0)# Latest, Can change
   set(Protobuf_url "https://github.com/protocolbuffers/protobuf/releases/download/v${Protobuf_VERSION}/protobuf-${Protobuf_VERSION}.zip" )
-  set(Protobuf_md5 "d1ec2e72f9eb3d4cbcb15006d2232184" )
+  set(Protobuf_md5 "33b48d10c1054175c35a30238eaf0b73" )
 elseif (Protobuf_VERSION VERSION_EQUAL 21.12)# Last version before the ABSL dependency
+  set(BUILD_PROTOBUG_LIBUPB OFF)
   set(Protobuf_url "https://github.com/protocolbuffers/protobuf/releases/download/v${Protobuf_VERSION}/protobuf-all-${Protobuf_VERSION}.zip" )
   set(Protobuf_md5 "4ef7148d6f8b42bcdba687ea1b60292f" )
 else()
@@ -60,7 +62,7 @@ add_external_project_ex( protobuf
     -Dprotobuf_BUILD_SHARED_LIBS:BOOL=OFF
     -Dprotobuf_MSVC_STATIC_RUNTIME:BOOL=${Pulse_MSVC_STATIC_RUNTIME}
     -Dprotobuf_WITH_ZLIB:BOOL=OFF
-    -Dprotobuf_BUILD_LIBUPB:BOOL=OFF
+    -Dprotobuf_BUILD_LIBUPB:BOOL=${BUILD_PROTOBUG_LIBUPB}
     -Dprotobuf_BUILD_PROTOC_BINARIES:BOOL=${BUILD_PROTOC_BINARIES}
     ${_pb_args}
   ${PROTOBUF_MULTI_BUILD}
@@ -72,7 +74,7 @@ add_external_project_ex( protobuf
 if(Pulse_PYTHON_API)
   message(STATUS "Pip installing protobuf")
   ExternalProject_Add_Step(protobuf pypi
-    COMMAND ${Python3_EXECUTABLE} -m pip install --force-reinstall -v "protobuf==5.${Protobuf_VERSION}"
+    COMMAND ${Python3_EXECUTABLE} -m pip install --force-reinstall -v "protobuf==7.${Protobuf_VERSION}"
     DEPENDEES install
     ALWAYS 1
     USES_TERMINAL true)
