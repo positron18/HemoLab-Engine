@@ -459,11 +459,12 @@ public:
       );
   }
 
-  template<class F, class... Args>
+  template<typename F, typename... Args>
+  requires std::invocable<F, Args...>
   auto enqueue(F&& f, Args&&... args)
-    -> std::future<typename std::result_of<F(Args...)>::type>
+    -> std::future<std::invoke_result_t<F, Args...>>
   {
-    using return_type = typename std::result_of<F(Args...)>::type;
+    using return_type = typename std::invoke_result_t< F, Args...>;
 
     auto task = std::make_shared<std::packaged_task<return_type()>>(
       std::bind(std::forward<F>(f), std::forward<Args>(args)...)
@@ -471,7 +472,7 @@ public:
 
     std::future<return_type> res = task->get_future();
     {
-      std::unique_lock<std::mutex> lock(queueMutex);
+      std::scoped_lock lock(queueMutex);
 
       // Don't allow enqueueing after stopping the pool
       if (stop)
@@ -486,20 +487,19 @@ public:
   ~ThreadPool()
   {
     {
-      std::unique_lock<std::mutex> lock(queueMutex);
+      std::scoped_lock lock(queueMutex);
       stop = true;
     }
     condition.notify_all();
-    for (std::thread& worker : workers)
-      worker.join();
+    // Destructing std::jthread objects in 'workers' vector automatically joins
   }
 
 private:
-  std::vector<std::thread> workers;
+  std::vector<std::jthread> workers;
   std::queue<std::function<void()>> tasks;
 
   std::mutex queueMutex;
-  std::condition_variable condition;
+  std::condition_variable_any condition;
   bool stop;
 };
 
