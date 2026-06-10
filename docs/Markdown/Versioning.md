@@ -57,6 +57,9 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Tweaked closed tension pneumothorax model to allow for full lung collapse during positive pressure ventilation
     - Added an optional mechanical dead space volume setting to the mechanical ventilation action
     - Added a thermal burn action that applies a Lund-Browder TBSA-based injury driving tissue and metabolic responses
+    - Defibrillation waveform added
+      - Is applied when you change the rhythm. (You can change it to the same rhythm)
+      - The defib waveform is shown then back to cycling the chosen rhythm
 
 
 ## Pulse v4.3.1 (January 2025)
