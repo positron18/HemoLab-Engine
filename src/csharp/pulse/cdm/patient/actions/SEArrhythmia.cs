@@ -3,6 +3,13 @@
 
 namespace Pulse.CDM
 {
+  public enum eDefibrillate : int
+  {
+    NoShock = 0,
+    Synchronized,
+    Unsynchronized
+  }
+
   public enum eHeartRhythm : int
   {
     NormalSinus = 0,
@@ -19,22 +26,34 @@ namespace Pulse.CDM
 
    public class SEArrhythmia : SEPatientAction
   {
-    protected eHeartRhythm rhythm;
+    protected eDefibrillate defibrillation;
+    protected eHeartRhythm  rhythm;
 
     public SEArrhythmia()
     {
+      defibrillation = eDefibrillate.NoShock;
       rhythm = eHeartRhythm.NormalSinus;
     }
 
     public override void Clear()
     {
       base.Clear();
+      defibrillation = eDefibrillate.NoShock;
       rhythm = eHeartRhythm.NormalSinus;
     }
 
     public override bool IsValid()
     {
       return true;
+    }
+
+    public eDefibrillate GetDefibrillation()
+    {
+      return defibrillation;
+    }
+    public void SetDefibrillation(eDefibrillate d)
+    {
+      defibrillation = d;
     }
 
     public eHeartRhythm GetRhythm()

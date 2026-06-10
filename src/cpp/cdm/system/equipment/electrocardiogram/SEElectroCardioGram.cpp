@@ -23,6 +23,7 @@ SEElectroCardioGram::SEElectroCardioGram(Logger* logger) : SEEquipment(logger)
   m_Lead12ElectricPotential = nullptr;
 
   m_ActiveType = eElectroCardioGram_WaveformType::Sinus;
+  m_Defibrillating = false;
 }
 
 SEElectroCardioGram::~SEElectroCardioGram()
@@ -60,6 +61,7 @@ void SEElectroCardioGram::Clear()
   m_ActiveType = eElectroCardioGram_WaveformType::Sinus;
 
   DELETE_VECTOR(m_Waveforms);
+  m_Defibrillating = false;
 }
 
 void SEElectroCardioGram::Copy(const SEElectroCardioGram& src)

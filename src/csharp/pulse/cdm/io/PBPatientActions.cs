@@ -551,6 +551,7 @@ namespace Pulse.CDM
     {
       if (src.PatientAction != null)
         Serialize(src.PatientAction, dst);
+      dst.SetDefibrillation((eDefibrillate)(int)src.Defibrillation);
       dst.SetRhythm((eHeartRhythm)(int)src.Rhythm);
     }
     public static pulse.cdm.bind.ArrhythmiaData Unload(SEArrhythmia src)
@@ -563,6 +564,7 @@ namespace Pulse.CDM
     {
       dst.PatientAction = new pulse.cdm.bind.PatientActionData();
       Serialize(src, dst.PatientAction);
+      dst.Defibrillation = (pulse.cdm.bind.eDefibrillate)(int)src.GetDefibrillation();
       dst.Rhythm = (pulse.cdm.bind.eHeartRhythm)(int)src.GetRhythm();
     }
     #endregion

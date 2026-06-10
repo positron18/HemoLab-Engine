@@ -57,7 +57,6 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SEUrinate.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceCompound.h"
-#include "cdm/substance/SESubstanceManager.h"
 
 void PBPatientAction::Serialize(const CDM_BIND::PatientActionData& src, SEPatientAction& dst)
 {
@@ -178,6 +177,7 @@ void PBPatientAction::Load(const CDM_BIND::ArrhythmiaData& src, SEArrhythmia& ds
 void PBPatientAction::Serialize(const CDM_BIND::ArrhythmiaData& src, SEArrhythmia& dst)
 {
   PBPatientAction::Serialize(src.patientaction(), dst);
+  dst.SetDefibrillation((eDefibrillate)src.defibrillation());
   dst.SetRhythm((eHeartRhythm)src.rhythm());
 }
 CDM_BIND::ArrhythmiaData* PBPatientAction::Unload(const SEArrhythmia& src)
@@ -189,6 +189,7 @@ CDM_BIND::ArrhythmiaData* PBPatientAction::Unload(const SEArrhythmia& src)
 void PBPatientAction::Serialize(const SEArrhythmia& src, CDM_BIND::ArrhythmiaData& dst)
 {
   PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  dst.set_defibrillation((CDM_BIND::eDefibrillate)src.m_Defibrillate);
   dst.set_rhythm((CDM_BIND::eHeartRhythm)src.m_Rhythm);
 }
 void PBPatientAction::Copy(const SEArrhythmia& src, SEArrhythmia& dst)

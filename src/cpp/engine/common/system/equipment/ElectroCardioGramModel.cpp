@@ -3,7 +3,9 @@
 
 #include "engine/PulseConfiguration.h"
 #include "engine/common/system/equipment/ElectroCardioGramModel.h"
+#include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/SEPatient.h"
+#include "cdm/patient/actions/SEArrhythmia.h"
 #include "cdm/properties/SEArrayElectricPotential.h"
 #include "cdm/properties/SEScalarFrequency.h"
 #include "cdm/properties/SEScalarTime.h"
@@ -87,11 +89,32 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void ElectroCardioGramModel::Process(bool /*solve_and_transport*/)
   {
-    if (m_data.GetEvents().IsEventActive(eEvent::StartOfCardiacCycle))
+    eHeartRhythm rhythm = m_data.GetCardiovascular().GetHeartRhythm();
+
+    if (m_Defibrillating)
+    {
+      if (m_ActiveType != eElectroCardioGram_WaveformType::Defibrillation)
+      {
+        SEScalarFrequency dfbHR;
+        dfbHR.SetValue(65, FrequencyUnit::Per_min);
+        StartNewCycle(eElectroCardioGram_WaveformType::Defibrillation,
+          dfbHR,
+          m_data.GetTimeStep(),
+          1.0);
+      }
+      else
+      {
+        m_Defibrillating = false;
+        for (SEElectroCardioGramWaveform* w : m_Waveforms)
+        {
+          if (w->GetType() == m_ActiveType)
+            m_Defibrillating |= !w->IsComplete(); // If any defib waveform have not completed, we are still defibrillating
+        }
+      }
+    }
+    else if (m_data.GetEvents().IsEventActive(eEvent::StartOfCardiacCycle))
     {
       double amplitudeModifier = 1.0;
-      eHeartRhythm rhythm = m_data.GetCardiovascular().GetHeartRhythm();
-
       switch (rhythm)
       {
       case eHeartRhythm::NormalSinus:

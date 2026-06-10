@@ -95,12 +95,20 @@ message AirwayObstructionData
   eResistanceType                           ResistanceType                  = 3;/**<<@brief Resistance model to use. */
 }
 
+enum eDefibrillate
+{
+  NoShock        = 0; /**<< @brief No defibrillation */ 
+  Synchronized   = 1; /**<< @brief Synchronized defibrillation.   */
+  Unsynchronized = 2; /**<< @brief Unsynchronized defibrillation.  */
+}
+
 /** @brief An arrhythmia is a problem with the rate or rhythm of your heartbeat.
            It means that your heart beats too quickly, too slowly, or with an irregular pattern. */
 message ArrhythmiaData
 {
   PatientActionData                         PatientAction                   = 1;
   eHeartRhythm                              Rhythm                          = 2;/**<<@brief @ref eHeartRhythmTable */
+  eDefibrillate                             Defibrillation                  = 3;/**<<@brief @ref eDefibrillate */
 }
 
 /** @brief A common inflammatory disease of the airways where air flow into the lungs is partially obstructed.

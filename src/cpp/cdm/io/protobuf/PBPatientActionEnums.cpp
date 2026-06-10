@@ -7,12 +7,19 @@ PUSH_PROTO_WARNINGS
 POP_PROTO_WARNINGS
 #include "cdm/io/protobuf/PBUtils.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
+#include "cdm/patient/actions/SEArrhythmia.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SEHemorrhage.h"
 #include "cdm/patient/actions/SEIntubation.h"
 #include "cdm/patient/actions/SESubstanceAdministration.h"
 #include "cdm/patient/actions/SESupplementalOxygen.h"
 #include "cdm/patient/actions/SEThermalBurn.h"
+
+
+const std::string& eDefibrillate_Name(eDefibrillate d)
+{
+  return CDM_BIND::eDefibrillate_Name((CDM_BIND::eDefibrillate)d);
+}
 
 const std::string& eAirwayObstruction_ResistanceType_Name(eAirwayObstruction_ResistanceType rt)
 {

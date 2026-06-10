@@ -32,7 +32,7 @@ message BagValveMaskData
 
 message ECMOData
 {
-  pulse.cdm.bind.ECMOData                          Common                                 = 1;
+  pulse.cdm.bind.ECMOData                          Common                         = 1;
 }
 
 message ElectroCardioGramData
