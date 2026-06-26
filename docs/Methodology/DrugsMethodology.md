@@ -113,7 +113,7 @@ A number of these values are drug parameters found in the substance file definit
 
 The implementation of the partition coefficients calculation and all values shown in the tables are derived from the literature @cite rodgers2005physiologically @cite rodgers2006physiologically @cite khalil2011physiologically @cite huisinga2012modeling @cite valentin2002icrp.
 
-If it is not possible to obtain the information required to compute the partition coefficient for a drug, or if the calculation is not valid for a particular drug for any reason, it is possible to override the computation by directly inputting a constant partition coefficient in the drug file. Note that, to use this functionality, it is best to input a coefficient for every tissue compartment in the model. The engine currently uses the coefficient-computation override methodology for Albuterol, Ketamine, and Naloxone. The parameters used to calculate each partition coefficient were found in published data and/or tuned to get the desired kinetic response.
+If it is not possible to obtain the information required to compute the partition coefficient for a drug, or if the calculation is not valid for a particular drug for any reason, it is possible to override the computation by directly inputting a constant partition coefficient in the drug file. Note that, to use this functionality, it is best to input a coefficient for every tissue compartment in the model. The engine currently uses the coefficient-computation override methodology for Albuterol and Ketamine. The parameters used to calculate each partition coefficient were found in published data and/or tuned to get the desired kinetic response.
 
 @anchor drugs-diffusion
 #### Diffusion
@@ -379,7 +379,7 @@ The PK model was validated by comparing the plasma concentration calculated by t
 
 <a href="./plots/Drugs/Naloxone.jpg"><img src="./plots/Drugs/Naloxone.jpg" width="1100"></a>
 <center>
-<i>@figuredef {NaloxoneValidation} The partition coefficients were calculated from initial physical chemical properties found for Naloxone. However, the fit was unsatisfactory, so the partition coefficients were directly estimated for this drug to produce a good fit with the plasma concentration curve found in @cite aitkenhead1984pharmacokinetics.</i>
+<i>@figuredef {NaloxoneValidation} The physical chemical and clearance parameters were found in the literature for Naloxone. The early plasma concentration are high showing poor agreement likely due to the model's inability to capture the rapid movement into tissues. However, the remainder of the curve shows strong agreement. The experimental data was found in @cite dowling2008population.</i>
 </center><br>
 
 <a href="./plots/Drugs/Pralidoxime.jpg"><img src="./plots/Drugs/Pralidoxime.jpg" width="1100"></a>
