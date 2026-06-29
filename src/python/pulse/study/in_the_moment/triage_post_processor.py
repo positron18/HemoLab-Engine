@@ -438,6 +438,12 @@ def create_align_tagging_scenarios(study_run: dict, time_of_interest: str, outpu
             _vitals["interventions"] = copy.deepcopy(tags[protocol]["interventions"])
             _vitals["major_injuries"] = _vitals["interventions"].pop("major_injuries")
             _vitals["survivable_injuries"] = _vitals["interventions"].pop("survivable_injuries")
+        # Convert vital floats to ints
+        for key, value in _vitals.items():
+            if isinstance(value, float):
+                if key == "spO2":
+                    value *= 100
+                _vitals[key] = round(value)
 
         case = {"input": {
                     "scenario_id": scenario_id,
@@ -1323,7 +1329,7 @@ def main():
     parser.add_argument(
         "-o", "--output_dir",
         type=Path,
-        default="./test_results/itm/triage_study/post_processing/",
+        default=None,
         help="Location to put all files related to this study"
     )
     parser.add_argument(
@@ -1367,17 +1373,25 @@ def main():
     dataset = Dataset.Army
     time_of_interest = opts.time_of_interest
 
-    output_dir = opts.output_dir / dataset.value
-    output_dir.mkdir(parents=True, exist_ok=True)
-
+    output_dir = None
     downloads_dir = Path(f"./docs/html/files/itm/{dataset.value}")
     downloads_dir.mkdir(parents=True, exist_ok=True)
-    if opts.example_file.exists():
+    if opts.example_file is not None and opts.example_file.exists():
+        output_dir = opts.example_file.parent
         shutil.copyfile(opts.example_file, downloads_dir / "itm_example_dataset.json")
-    if opts.eval_1k_file.exists():
+    if opts.eval_1k_file is not None and opts.eval_1k_file.exists():
+        output_dir = opts.eval_1k_file.parent
         shutil.copyfile(opts.eval_1k_file, downloads_dir / "itm_eval1k_dataset.json")
-    if opts.eval_10k_file.exists():
+    if opts.eval_10k_file is not None and opts.eval_10k_file.exists():
+        output_dir = opts.eval_10k_file.parent
         shutil.copyfile(opts.eval_10k_file, downloads_dir / "itm_eval10k_dataset.json")
+    if opts.output_dir is not None:
+        output_dir = opts.output_dir
+    if output_dir is None:
+        output_dir = "./test_results/itm/triage_study"
+
+    output_dir = output_dir / "post_processing" / dataset.value
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     if docs.exists():
         shutil.copyfile(docs / "ALIGN_Triage.pdf", downloads_dir / "ALIGN_Triage.pdf")
@@ -1591,11 +1605,11 @@ def main():
                                     if not found:
                                         _log.error(f"Tagging case not found for ICL case {icl_id}")
 
-    if opts.example_file.exists():
+    if opts.example_file is not None and opts.example_file.exists():
         _process_eval_file(opts.example_file, "example")
-    if opts.eval_1k_file.exists():
+    if opts.eval_1k_file is not None and opts.eval_1k_file.exists():
         _process_eval_file(opts.eval_1k_file, "1k")
-    if opts.eval_10k_file.exists():
+    if opts.eval_10k_file is not None and opts.eval_10k_file.exists():
         _process_eval_file(opts.eval_10k_file, "10k")
 
 
