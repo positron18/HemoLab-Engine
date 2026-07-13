@@ -162,24 +162,39 @@ class SEAirwayObstruction(SEPatientAction):
                 "  Resistance Type: {}").format(self._severity, self._resistance_type)
 
 
+class eDefibrillate(int, Enum):
+    NoShock = 0
+    Synchronized = 1
+    Unsynchronized = 2
+
+
 class SEArrhythmia(SEPatientAction):
-    __slots__ = ["_rhythm"]
+    __slots__ = ["_defibrillation", "_rhythm"]
 
     def __init__(self):
         super().__init__()
+        self._defibrillation = eDefibrillate.NoShock
         self._rhythm = eHeartRhythm.NormalSinus
     def clear(self):
         super().clear()
+        self._defibrillation = eDefibrillate.NoShock
         self._rhythm = eHeartRhythm.NormalSinus
     def is_valid(self):
         return True
+
+    def set_defibrillation(self, d: eDefibrillate):
+        self._defibrillation = d
+    def get_defibrillation(self):
+        return self._defibrillation
+
     def set_rhythm(self, state: eHeartRhythm):
         self._rhythm = state
     def get_rhythm(self):
         return self._rhythm
     def __repr__(self):
-        return ("Arrythmia\n"
-         "  Rhythm: {}").format(self._rhythm)
+        return (f"Arrythmia\n"
+                f" Defibrillation: {self._defibrillation}"
+                f" Rhythm: {self._rhythm}")
 
 class SEAsthmaAttack(SEPatientAction):
     __slots__ = ["_severity"]

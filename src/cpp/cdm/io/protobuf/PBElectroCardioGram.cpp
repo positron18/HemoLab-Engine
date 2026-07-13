@@ -46,6 +46,7 @@ void PBElectroCardioGram::Serialize(const CDM_BIND::ElectroCardioGramData& src, 
     PBProperty::Load(src.lead12electricpotential(), dst.GetLead12ElectricPotential());
 
   dst.m_ActiveType = (eElectroCardioGram_WaveformType)src.activetype();
+  dst.m_Defibrillating = src.defibrillating();
 
   for (int i = 0; i < src.waveforms_size(); i++)
   {
@@ -88,6 +89,7 @@ void PBElectroCardioGram::Serialize(const SEElectroCardioGram& src, CDM_BIND::El
     dst.set_allocated_lead12electricpotential(PBProperty::Unload(*src.m_Lead12ElectricPotential));
 
   dst.set_activetype((CDM_BIND::eElectroCardioGramWaveformType)src.m_ActiveType);
+  dst.set_defibrillating(src.m_Defibrillating);
 
   for (SEElectroCardioGramWaveform* waveform : src.m_Waveforms)
     dst.mutable_waveforms()->AddAllocated(PBElectroCardioGram::Unload(*waveform));

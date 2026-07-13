@@ -115,7 +115,6 @@
 #ifdef _MSC_VER
 #include <direct.h>
 #include <unordered_map>
-using namespace stdext;
 #else//if (__GCC__) || (__GNUC__)
 #include <unordered_map>
 #endif

@@ -3,7 +3,17 @@
 
 #pragma once
 #include "cdm/patient/actions/SEPatientAction.h"
+
 #include "cdm/system/physiology/SECardiovascularSystem.h"
+
+// Keep enums in sync with appropriate schema/cdm/Physiology.proto file !!
+enum class eDefibrillate
+{
+  NoShock = 0,
+  Synchronized,
+  Unsynchronized
+};
+extern CDM_DECL const std::string& eDefibrillate_Name(eDefibrillate d);
 
 class CDM_DECL SEArrhythmia : public SEPatientAction
 {
@@ -25,9 +35,13 @@ public:
   bool IsActive() const override;
   void Deactivate() override;
 
+  virtual eDefibrillate GetDefibrillation() const;
+  virtual void SetDefibrillation(eDefibrillate d);
+
   virtual eHeartRhythm GetRhythm() const;
   virtual void SetRhythm(eHeartRhythm t);
 
 protected:
+  eDefibrillate          m_Defibrillate;
   eHeartRhythm           m_Rhythm;
 };
