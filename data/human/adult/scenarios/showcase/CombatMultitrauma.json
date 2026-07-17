@@ -153,7 +153,7 @@
         "Compartment": "RightLeg",
         "FlowRate": {
           "ScalarVolumePerTime": {
-            "Value": 100.0,
+            "Value": 75.0,
             "Unit": "mL/min"
           }
         }
@@ -170,7 +170,7 @@
         "Compartment": "VenaCava",
         "FlowRate": {
           "ScalarVolumePerTime": {
-            "Value": 250.0,
+            "Value": 100.0,
             "Unit": "mL/min"
           }
         }
@@ -180,7 +180,7 @@
     "AdvanceTime": {
       "Time": {
         "ScalarTime": {
-          "Value": 1.0,
+          "Value": 1.5,
           "Unit": "min"
         }
       }
