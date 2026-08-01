@@ -85,7 +85,7 @@ namespace pulse::study::multiplex_ventilation
     m_FiO2 = nullptr;
   }
 
-  void MVEngine::HandleEvent(eEvent /*e*/, bool /*active*/, const SEScalarTime* /*simTime*/)
+  void MVEngine::HandleEvent(eEvent /*e*/, bool /*active*/)
   {
 
   }

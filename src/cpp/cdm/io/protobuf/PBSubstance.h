@@ -5,6 +5,7 @@
 class SESubstanceManager;
 // Forward Declaire SE and Protobuf Substance Types
 CDM_BIND_DECL2(Substance)
+CDM_BIND_DECL2(SubstanceAerosol)
 CDM_BIND_DECL2(SubstanceAerosolization)
 CDM_BIND_DECL2(SubstanceClearance)
 CDM_BIND_DECL2(SubstanceCompound)
@@ -28,6 +29,11 @@ public:
   static bool SerializeToFile(const SESubstance& src, const std::string& filename);
   static bool SerializeFromString(const std::string& src, SESubstance& dst, eSerializationFormat m);
   static bool SerializeFromFile(const std::string& filename, SESubstance& dst);
+
+  static void Load(const CDM_BIND::SubstanceAerosolData& src, SESubstanceAerosol& dst);
+  static CDM_BIND::SubstanceAerosolData* Unload(const SESubstanceAerosol& src);
+  static void Serialize(const CDM_BIND::SubstanceAerosolData& src, SESubstanceAerosol& dst);
+  static void Serialize(const SESubstanceAerosol& src, CDM_BIND::SubstanceAerosolData& dst);
 
   static void Load(const CDM_BIND::SubstanceAerosolizationData& src, SESubstanceAerosolization& dst);
   static CDM_BIND::SubstanceAerosolizationData* Unload(const SESubstanceAerosolization& src);

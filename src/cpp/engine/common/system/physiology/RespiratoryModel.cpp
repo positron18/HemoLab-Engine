@@ -600,6 +600,12 @@ namespace pulse
     }
     else // Expanded Lungs Components
     {
+      // TODO Compute TotalRespiratoryModelCompliance on the expanded lungs
+      // TODO Compute TotalRespiratoryModelResistance on the expanded lungs
+      GetTotalRespiratoryModelCompliance().Invalidate();
+      GetTotalRespiratoryModelInspiratoryResistance().Invalidate();
+      GetTotalRespiratoryModelExpiratoryResistance().Invalidate();
+
       // Paths specific to this lung configuration
       m_CarinaToLeftLung = m_RespiratoryCircuit->GetPath(pulse::ExpandedLungsRespiratoryPath::CarinaToLeftMainBronchus);
       m_CarinaToRightLung = m_RespiratoryCircuit->GetPath(pulse::ExpandedLungsRespiratoryPath::CarinaToRightMainBronchus);
@@ -1112,6 +1118,9 @@ namespace pulse
     {
       // TODO Compute TotalRespiratoryModelCompliance on the expanded lungs
       // TODO Compute TotalRespiratoryModelResistance on the expanded lungs
+      GetTotalRespiratoryModelCompliance().Invalidate();
+      GetTotalRespiratoryModelInspiratoryResistance().Invalidate();
+      GetTotalRespiratoryModelExpiratoryResistance().Invalidate();
     }
   }
 
@@ -1174,7 +1183,7 @@ namespace pulse
 
     // Currently, There is no way to clear out depositied particulate out of the respiratory systems.
     // Maybe we could have it to cough or some other excretion related method...
-
+    bool activeAerosol = false;
     SELiquidSubstanceQuantity* subQ;
     SELiquidSubstanceQuantity* tSubQ;
     const SizeIndependentDepositionEfficencyCoefficient* SIDECoeff;
@@ -1184,6 +1193,9 @@ namespace pulse
     {
       //initialize substance
       subQ = m_AerosolAirway->GetSubstanceQuantities()[i];
+      if (subQ->GetMass().IsZero() && subQ->GetConcentration().IsZero())
+        continue;
+      activeAerosol = true;
       //Adjust inflammation coefficient (scaled down):
       inflammationCoefficient = subQ->GetSubstance().GetAerosolization().GetInflammationCoefficient().GetValue();// Once for each subQ
       inflammationCoefficient *= 0.01;
@@ -1270,13 +1282,19 @@ namespace pulse
         // Could possibly let it go into the stomach somehow...
         tSubQ = m_LeftLungExtravascular->GetSubstanceQuantity(subQ->GetSubstance());
         tSubQ->GetMass().Increment(leftSideDepositied_ug, MassUnit::ug); tSubQ->Balance(BalanceLiquidBy::Mass);
+        tSubQ->GetMassDeposited().Increment(leftSideDepositied_ug, MassUnit::ug);
         combinedLeftBronchodilationEffects += bronchioleModifier * tSubQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL);
 
         tSubQ = m_RightLungExtravascular->GetSubstanceQuantity(subQ->GetSubstance());
         tSubQ->GetMass().Increment(rightSideDepositied_ug, MassUnit::ug); tSubQ->Balance(BalanceLiquidBy::Mass);
+        tSubQ->GetMassDeposited().Increment(rightSideDepositied_ug, MassUnit::ug);
         combinedRightBronchodilationEffects += bronchioleModifier * tSubQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL);
       }
     }
+
+    // No active aerosol in the airway, nothing to do
+    if (!activeAerosol)
+      return;
 
     //We're going to make the bronchodilation effects be based off of Albuterol.
     //Experimentally, 1mg of Albuterol given via a spacer device on an endotracheal tube caused a pulmonary resistance change of ~20% @cite mancebo1991effects.
@@ -1605,13 +1623,13 @@ namespace pulse
       {
         so.GetVolume().SetValue(0.0, VolumeUnit::L);
         flow_L_Per_min = 0.0;
-        m_data.GetEvents().SetEvent(eEvent::SupplementalOxygenBottleExhausted, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::SupplementalOxygenBottleExhausted, true);
       }
       else
-        m_data.GetEvents().SetEvent(eEvent::SupplementalOxygenBottleExhausted, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::SupplementalOxygenBottleExhausted, false);
     }
     else
-      m_data.GetEvents().SetEvent(eEvent::SupplementalOxygenBottleExhausted, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::SupplementalOxygenBottleExhausted, false);
 
     //Nonrebreather mask works differently with the bag and doesn't have a pressure source for the tank
     if (so.GetDevice() != eSupplementalOxygen_Device::NonRebreatherMask)
@@ -1645,7 +1663,7 @@ namespace pulse
 
         //No air can come from the bag
         OxygenInlet->GetNextResistance().SetValue(m_RespOpenResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-        m_data.GetEvents().SetEvent(eEvent::NonRebreatherMaskOxygenBagEmpty, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::NonRebreatherMaskOxygenBagEmpty, true);
       }
       else
       {
@@ -1653,7 +1671,7 @@ namespace pulse
         {
           bagVolume_L = 1.0;
         }
-        m_data.GetEvents().SetEvent(eEvent::NonRebreatherMaskOxygenBagEmpty, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::NonRebreatherMaskOxygenBagEmpty, false);
       }
       
       NonRebreatherMaskBag->GetNextVolume().SetValue(bagVolume_L, VolumeUnit::L);
@@ -1675,9 +1693,9 @@ namespace pulse
   {
     //Start of exhale/inhale
     if (m_data.GetEvents().IsEventActive(eEvent::StartOfExhale))
-      m_data.GetEvents().SetEvent(eEvent::StartOfExhale, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::StartOfExhale, false);
     if (m_data.GetEvents().IsEventActive(eEvent::StartOfInhale))
-      m_data.GetEvents().SetEvent(eEvent::StartOfInhale, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::StartOfInhale, false);
 
     if (m_data.HasCardiovascular())
     {
@@ -1813,12 +1831,12 @@ namespace pulse
           if (targetPulmonaryVentilation_L_Per_min > maximumPulmonaryVentilationRate_L_Per_min)
           {
             targetPulmonaryVentilation_L_Per_min = maximumPulmonaryVentilationRate_L_Per_min;
-            m_data.GetEvents().SetEvent(eEvent::MaximumPulmonaryVentilationRate, true, m_data.GetSimulationTime());
+            m_data.GetEvents().SetEvent(eEvent::MaximumPulmonaryVentilationRate, true);
           }
 
           if (targetPulmonaryVentilation_L_Per_min < maximumPulmonaryVentilationRate_L_Per_min && m_data.GetEvents().IsEventActive(eEvent::MaximumPulmonaryVentilationRate))
           {
-            m_data.GetEvents().SetEvent(eEvent::MaximumPulmonaryVentilationRate, false, m_data.GetSimulationTime());
+            m_data.GetEvents().SetEvent(eEvent::MaximumPulmonaryVentilationRate, false);
           }
 
           //Calculate the target Tidal Volume based on the calculated target pulmonary ventilation, plot slope (determined during initialization), and x-intercept
@@ -1933,13 +1951,13 @@ namespace pulse
       if (SEScalar::IsZero(m_BreathingCycleTime_s, ZERO_APPROX) &&
         m_InspiratoryRiseFraction != 0.0) //Only call this once per cycle - needed here for conscious respiration
       {
-        m_data.GetEvents().SetEvent(eEvent::StartOfInhale, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::StartOfInhale, true);
       }
 
       if (m_BreathingCycleTime_s >= InspiratoryReleaseTimeStart_s &&
         m_BreathingCycleTime_s < InspiratoryReleaseTimeStart_s + m_data.GetTimeStep_s()) //Only call this once per cycle
       {
-        m_data.GetEvents().SetEvent(eEvent::StartOfExhale, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::StartOfExhale, true);
       }
     }
 
@@ -2491,27 +2509,27 @@ namespace pulse
 
     if (totalBloodVolume_L > 1.0)
     {
-      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, true, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, true);
+      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, false);
+      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, false);
     }
     else if (totalBloodVolume_L > 0.4)
     {
-      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, true, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, false);
+      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, true);
+      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, false);
     }
     else if (totalBloodVolume_L > 0.001)
     {
-      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, false);
+      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, false);
+      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, true);
     }
     else
     {
-      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MassiveHemothorax, false);
+      m_data.GetEvents().SetEvent(eEvent::MediumHemothorax, false);
+      m_data.GetEvents().SetEvent(eEvent::MinimalHemothorax, false);
     }
   }
 
@@ -3139,24 +3157,24 @@ namespace pulse
       if (GetRespirationRate().GetValue(FrequencyUnit::Per_min) < 10)
       {
         /// The patient has bradypnea.
-        m_data.GetEvents().SetEvent(eEvent::Bradypnea, true, m_data.GetSimulationTime());  /// \cite overdyk2007continuous
+        m_data.GetEvents().SetEvent(eEvent::Bradypnea, true);  /// \cite overdyk2007continuous
       }
       else if (GetRespirationRate().GetValue(FrequencyUnit::Per_min) >= 10.5)  // offset by .5 
       {
         /// The patient is no longer considered to have bradypnea.
-        m_data.GetEvents().SetEvent(eEvent::Bradypnea, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::Bradypnea, false);
       }
 
       //Tachypnea
       if (GetRespirationRate().GetValue(FrequencyUnit::Per_min) > 20)
       {
         /// The patient has tachypnea.
-        m_data.GetEvents().SetEvent(eEvent::Tachypnea, true, m_data.GetSimulationTime());  /// \cite 
+        m_data.GetEvents().SetEvent(eEvent::Tachypnea, true);  /// \cite 
       }
       else if (GetRespirationRate().GetValue(FrequencyUnit::Per_min) <= 19.5) // offset by .5 
       {
         /// The patient is no longer considered to have tachypnea.
-        m_data.GetEvents().SetEvent(eEvent::Tachypnea, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::Tachypnea, false);
       }
     }
 
@@ -3185,26 +3203,26 @@ namespace pulse
         if (m_LastCardiacCycleBloodPH < 7.35 && m_ArterialCO2PartialPressure_mmHg > 47.0)
         {
           /// The patient has respiratory acidosis.
-          m_data.GetEvents().SetEvent(eEvent::RespiratoryAcidosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::RespiratoryAcidosis, true);
 
         }
         else if (m_LastCardiacCycleBloodPH >= 7.38 && m_ArterialCO2PartialPressure_mmHg < 44.0)
         {
           /// The patient is no longer considered to have respiratory acidosis.
-          m_data.GetEvents().SetEvent(eEvent::RespiratoryAcidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::RespiratoryAcidosis, false);
         }
 
         ////Respiratory Alkalosis
         if (m_LastCardiacCycleBloodPH > 7.45 && m_ArterialCO2PartialPressure_mmHg < 37.0)
         {
           /// The patient has respiratory alkalosis.
-          m_data.GetEvents().SetEvent(eEvent::RespiratoryAlkalosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::RespiratoryAlkalosis, true);
 
         }
         else if (m_LastCardiacCycleBloodPH <= 7.43 && m_ArterialCO2PartialPressure_mmHg > 39.0)
         {
           /// The patient is no longer considered to have respiratory alkalosis.
-          m_data.GetEvents().SetEvent(eEvent::RespiratoryAlkalosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::RespiratoryAlkalosis, false);
         }
       }
     }

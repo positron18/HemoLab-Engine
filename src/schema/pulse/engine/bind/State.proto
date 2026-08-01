@@ -28,7 +28,7 @@ message StateData
   pulse.cdm.bind.PatientData                    InitialPatient                          = 6;
   pulse.cdm.bind.ConditionListData              Conditions                              = 7;
   pulse.cdm.bind.ActionListData                 ActiveActions                           = 8;
-  pulse.cdm.bind.ActiveEventListData            ActiveEvents                            = 9;
+  pulse.cdm.bind.EventChangeListData            ActiveEvents                            = 9; // Saving some space by only keeping active events
   BloodChemistryData                            BloodChemistry                          = 10;
   CardiovascularData                            Cardiovascular                          = 11;
   DrugData                                      Drug                                    = 12;

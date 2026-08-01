@@ -15,7 +15,6 @@ from timeit import default_timer as timer
 
 from pulse.cdm.plots import *
 from pulse.cdm.io.plots import serialize_plotter_list_from_file
-from pulse.cdm.scalars import TimeUnit
 from pulse.cdm.utils.file_utils import get_config_dir
 from pulse.cdm.utils.generate_monitors import generate_monitors
 
@@ -184,22 +183,23 @@ def multi_header_series_plotter(plotter: SEMultiHeaderSeriesPlotter, benchmark: 
         _pulse_logger.info(f'Plotter Execution Time: {timedelta(seconds=timer() - start_of_timer)}')
 
 
-def csv_plotter(csv: Path, benchmark: bool = False):
+def csv_plotter(csv: Path, header: str | None = None, show: bool = False, benchmark: bool = False):
     if benchmark:
         start = timer()
 
     if not csv.is_file():
         _pulse_logger.error(f"CSV does not exist {csv}")
 
-    output_dir = csv.parent / f"{csv.stem}_plots"
-
-    # Remove and recreate directory
-    try:
-        if output_dir.is_dir():
-            shutil.rmtree(output_dir)
-    except OSError as e:
-        _pulse_logger.warning(f"Could not remove old report directory: {output_dir}")
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = None
+    if not show:
+        # Remove and recreate directory
+        output_dir = csv.parent / f"{csv.stem}_plots"
+        try:
+            if output_dir.is_dir():
+                shutil.rmtree(output_dir)
+        except OSError as e:
+            _pulse_logger.warning(f"Could not remove old report directory: {output_dir}")
+        output_dir.mkdir(parents=True, exist_ok=True)
 
     # Create plot source so we can open csv just once
     ps = SEPlotSource(csv_data=str(csv), line_format="-k")
@@ -234,7 +234,7 @@ def csv_plotter(csv: Path, benchmark: bool = False):
             events = ps.get_events(allow_events_with=config.get_allow_events_with(),
                                    omit_events_with=config.get_omit_events_with(),
                                    count_limit=20) if config.get_plot_events() else []
-            if len(actions) > 0 or len(events) > 0:
+            if (len(actions) > 0 or len(events) > 0) and not show:
                 config.set_legend_mode(eLegendMode.OnlyActionEventLegend)
                 output_filename = "ActionEventLegend" + config.get_image_properties().get_file_format()
                 output_filepath = output_dir / output_filename
@@ -269,10 +269,11 @@ def csv_plotter(csv: Path, benchmark: bool = False):
         config.set_output_filename(generate_filename(config.get_title()))
         config.set_legend_mode(eLegendMode.HideActionEventLegend)
 
-        output_filename = Path(config.get_output_filename())
-        if not output_filename.suffix:
-            output_filename = output_filename.with_suffix(config.get_image_properties().get_file_format())
-        output_filepath = output_dir / output_filename
+        if not show:
+            output_filename = Path(config.get_output_filename())
+            if not output_filename.suffix:
+                output_filename = output_filename.with_suffix(config.get_image_properties().get_file_format())
+            output_filepath = output_dir / output_filename
 
         x_label = " ".join(
             [f"{s.get_label() if s.has_label() else y_header} is NaN"
@@ -291,7 +292,10 @@ def csv_plotter(csv: Path, benchmark: bool = False):
             x_header,
             [y_header],
         ):
-            save_current_plot(output_filepath, config.get_image_properties())
+            if show:
+                show_current_plot()
+            else:
+                save_current_plot(output_filepath, config.get_image_properties())
         else:
             _pulse_logger.error(f"Failed to create plot {output_filepath}")
 
@@ -304,10 +308,18 @@ def csv_plotter(csv: Path, benchmark: bool = False):
         if benchmark:
             end_series = timer()
             _pulse_logger.info(f'Series Execution Time: {timedelta(seconds=end_series - start_series)}')
+
     for y_header in df.columns:
         if y_header == x_header:
             continue
-        _plot_header([ps])
+        if len(header) > 0:
+            prop = y_header
+            if '(' in y_header:
+                prop = prop[:y_header.find('(')]
+            if header == prop:
+                _plot_header([ps])
+        else:
+            _plot_header([ps])
 
     if benchmark:
         end = timer()
@@ -898,6 +910,12 @@ def save_current_plot(filename: Path, image_props: SEImageProperties, facecolor:
         figure.savefig(filename, dpi=image_props.get_dpi(), facecolor=facecolor, bbox_inches='tight')
 
 
+def show_current_plot():
+    figure = plt.gcf()
+    figure.set_size_inches(12, 6)
+    plt.show()
+
+
 def clear_current_plot():
     plt.close('all')
     plt.clf()
@@ -927,7 +945,8 @@ if __name__ == "__main__":
     if plot_file.suffix.lower().endswith(".json"):
         process_plot_file(plot_file, benchmark)
     elif plot_file.suffix.lower().endswith(".csv"):
-        csv_plotter(plot_file, benchmark)
+        csv_plotter(plot_file, benchmark=benchmark)
+        # csv_plotter(plot_file, header="RespirationRate", show=True, benchmark=benchmark)
     else:
         _pulse_logger.error("Unknown plot file type. Please provide a JSON plot configuration or a CSV data file.")
         sys.exit(1)

@@ -471,25 +471,25 @@ namespace pulse
         double hypercapniaFlag = 60.0; // \cite Guyton11thEd p.531 
         if (arterialCarbonDioxide_mmHg >= hypercapniaFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, true);
 
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Hypercapnia) && arterialCarbonDioxide_mmHg < (hypercapniaFlag - 3))
         {
           /// This event is triggered if the patient was hypercapnic and is now considered to be recovered.
-          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, false);
         }
 
         // hypoxia check
         double hypoxiaFlag = 65.0; //Arterial O2 Partial Pressure in mmHg \cite Pierson2000Pathophysiology
         if (arterialOxygen_mmHg <= hypoxiaFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hypoxia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypoxia, true);
         }
         else if (arterialOxygen_mmHg > (hypoxiaFlag + 3))
         {
           /// The patient is no longer considered to be hypoxic.
-          m_data.GetEvents().SetEvent(eEvent::Hypoxia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypoxia, false);
         }
 
         // hyperoxemia check
@@ -497,18 +497,18 @@ namespace pulse
         double hyperoxemiaSevereFlag = 200.0; //Arterial O2 Partial Pressure in mmHg
         if (arterialOxygen_mmHg > hyperoxemiaSevereFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, true);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false);
         }
         else if (arterialOxygen_mmHg > hyperoxemiaModerateFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, true);
         }
         else if (arterialOxygen_mmHg < hyperoxemiaModerateFlag - 3)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false);
         }
 
         // hypocapnia check
@@ -516,18 +516,18 @@ namespace pulse
         double hypocapniaSevereFlag = 15.0; //Arterial CO2 Partial Pressure in mmHg
         if (arterialOxygen_mmHg < hypocapniaSevereFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, true);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false);
         }
         else if (arterialOxygen_mmHg < hypocapniaModerateFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, true);
         }
         else if (arterialOxygen_mmHg > hypocapniaModerateFlag + 3)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false);
         }
 
         // sodium check
@@ -539,66 +539,66 @@ namespace pulse
         if (sodiumMolarity_mEq_Per_L < 135.0 || ///\cite rondon2017hyponatremia
           (m_data.GetEvents().IsEventActive(eEvent::Hyponatremia) && sodiumMolarity_mEq_Per_L < 135.0 + buffer_mEq_Per_L))
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, true);
+          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false);
         }
         else if (sodiumMolarity_mEq_Per_L > 145.0 || ///\cite Lewis2023Hypernatremia
           (m_data.GetEvents().IsEventActive(eEvent::Hypernatremia) && sodiumMolarity_mEq_Per_L > 145.0 - buffer_mEq_Per_L))
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false);
+          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, true);
         }
         else
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false);
+          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false);
         }
 
         double bloodGlucoseConcentration_mg_Per_dL = m_data.GetSubstances().GetGlucose().GetBloodConcentration(MassPerVolumeUnit::mg_Per_dL);
         if (bloodGlucoseConcentration_mg_Per_dL > 180.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, true);
+          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false);
         }
         else if (bloodGlucoseConcentration_mg_Per_dL < 70.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false);
+          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Hyperglycemia) && bloodGlucoseConcentration_mg_Per_dL < 178.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Hypoglycemia) && bloodGlucoseConcentration_mg_Per_dL >  72.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false);
         }
 
         if (bloodGlucoseConcentration_mg_Per_dL > 250.0 && m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis))
         {
-          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Ketoacidosis) && !m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis))
         {
-          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Ketoacidosis) && bloodGlucoseConcentration_mg_Per_dL < 240.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false);
         }
 
         double bloodLactateConcentration_mg_Per_dL = m_data.GetSubstances().GetLactate().GetBloodConcentration(MassPerVolumeUnit::mg_Per_dL);
         if (bloodLactateConcentration_mg_Per_dL > 36.04 && m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis)) // > 4 mmol/L
         {
-          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::LacticAcidosis) && !m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis))
         {
-          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::LacticAcidosis) && bloodLactateConcentration_mg_Per_dL < 35.04)
         {
-          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false);
         }
       }
 
@@ -615,36 +615,36 @@ namespace pulse
       // and from data presented in @cite purins2012brain and @cite doppenberg1998determination.
       if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) < 19.0) // We are using the mean from dhawan
       {
-        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, true);
 
         // If the O2 tension is below a critical threshold, the damage occurs more quickly
         if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) < 10.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, true);
         }
         else if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) > 12.0)
         {
           /// The brain is not in a critical oxygen deficit.
-          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false);
         }
       }
       else if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) > 25.0)
       {
         /// The brain is getting oxygen.
-        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, false);
         // The critical deficit event is also set to false just in case there is an unrealistically rapid transition in oxygen partial pressure.
-        m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false);
       }
 
       //Myocardium Oxygen Check
       if (m_MyocardiumO2->GetPartialPressure(PressureUnit::mmHg) < 5)
       {
-        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, true);
       }
       else if (m_MyocardiumO2->GetPartialPressure(PressureUnit::mmHg) > 8)
       {
         /// The brain is getting oxygen.
-        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, false);
       }
     }
   }

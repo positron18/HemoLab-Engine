@@ -4,6 +4,7 @@ package com.kitware.pulse.howto;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +15,6 @@ import com.kitware.pulse.cdm.bind.Patient.PatientData.eSex;
 import com.kitware.pulse.cdm.bind.PatientActions.HemorrhageData.eCompartment;
 import com.kitware.pulse.cdm.conditions.SECondition;
 import com.kitware.pulse.cdm.engine.SEDataRequestManager;
-import com.kitware.pulse.cdm.engine.SEActiveEvent;
 import com.kitware.pulse.cdm.engine.SEEventHandler;
 import com.kitware.pulse.cdm.engine.SEPatientConfiguration;
 import com.kitware.pulse.cdm.patient.SEPatient;
@@ -85,11 +85,11 @@ public class HowTo_EngineUse
   protected static class MyEventHandler implements SEEventHandler
   {
     @Override
-    public void handleEvent(eEvent e, boolean active, SEScalarTime time)
+    public void handleEvent(eEvent e, boolean active)
     {
       // Here is how you test against an event of interest and do something
       if(e == eEvent.CardiacArrest && active)
-        Log.info("Patient is in cardiac arrest "+time);
+        Log.info("Patient is in cardiac arrest");
     }
   }
 
@@ -343,10 +343,10 @@ public class HowTo_EngineUse
     }
 
     // You can explicitly check if the patient is in a specific state/event
-    List<SEActiveEvent> activeEvents = new ArrayList<SEActiveEvent>();
-    pe.getActiveEvents(activeEvents);
-    for(SEActiveEvent ae : activeEvents)
-      Log.info(ae.type+" has been active for "+ae.duration);
+    Map<eEvent, Double> activeEvents = pe.getActiveEvents(); // The Double is the active duration in seconds
+    activeEvents.forEach((event, duration_s) -> {
+      Log.info(event+" has been active for "+duration_s+"s");
+  });
 
     // Let's get an assessment from the engine
     // Assessments can involve extra calculation to generate the data necessary for the specified assessment

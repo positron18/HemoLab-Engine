@@ -72,11 +72,15 @@ public:
 /// The provided methods will be called at the end of the time step when the event was triggered
 /// This allows a calling program to be notified of events in order to handle them as needed.
 //--------------------------------------------------------------------------------------------------
-class MyEventHandler : public SEEventHandler
+class MyEventHandler : public SEEventHandler, Loggable // We want to gain easy access to the engine logger
 {
 public:
-  MyEventHandler() : SEEventHandler() {}
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override {}
+  MyEventHandler(Logger* logger) : SEEventHandler(), Loggable(logger) {};
+  void HandleEvent(eEvent type, bool active) override
+  {
+    if (type != eEvent::StartOfCardiacCycle && type != eEvent::StartOfExhale && type != eEvent::StartOfInhale)
+      GetLogger()->Info(std::stringstream() << "Recieved Event : " << eEvent_Name(type));
+  }
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -169,7 +173,7 @@ void HowToEngineUse()
   // You can either poll/query the patient object to see if it is in a specific state
   pe->GetEventManager().IsEventActive(eEvent::CardiacArrest);
   // You can also derive a callback class that will be called whenever an Event is entered or exited by the engine
-  MyEventHandler myEventHandler;
+  MyEventHandler myEventHandler(pe->GetLogger());
   pe->GetEventManager().ForwardEvents(&myEventHandler);
 
   // We are interested in 2 substances and their amounts in compartments

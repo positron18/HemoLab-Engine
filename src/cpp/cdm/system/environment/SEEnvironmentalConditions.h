@@ -5,8 +5,8 @@
 #include "cdm/system/SESystem.h"
 class SESubstance;
 class SESubstanceManager;
+class SESubstanceAerosol;
 class SESubstanceFraction;
-class SESubstanceConcentration;
 
 // Keep enums in sync with appropriate schema/cdm/EnvironmentEnums.proto file !!
 enum class eSurroundingType { NullSurrounding = 0, Air, Water };
@@ -81,19 +81,19 @@ public:
   bool HasAmbientGas() const;
   bool HasAmbientGas(const SESubstance& substance) const;
   const std::vector<SESubstanceFraction*>& GetAmbientGases();
-  const std::vector<const SESubstanceFraction*>& GetAmbientGases() const;
+  const std::vector<SESubstanceFraction*>& GetAmbientGases() const;
   SESubstanceFraction& GetAmbientGas(const SESubstance& substance);
   const SESubstanceFraction* GetAmbientGas(const SESubstance& substance) const;
   void RemoveAmbientGas(const SESubstance& substance);
   void RemoveAmbientGases();
 
   bool HasAmbientAerosol() const;
-  bool HasAmbientAerosol(const SESubstance& substance) const;
-  const std::vector<SESubstanceConcentration*>& GetAmbientAerosols();
-  const std::vector<const SESubstanceConcentration*>& GetAmbientAerosols() const;
-  SESubstanceConcentration& GetAmbientAerosol(const SESubstance& substance);
-  const SESubstanceConcentration* GetAmbientAerosol(const SESubstance& substance) const;
-  void RemoveAmbientAerosol(const SESubstance& substance);
+  bool HasAmbientAerosol(const std::string& name) const;
+  const std::vector<SESubstanceAerosol*>& GetAmbientAerosols();
+  const std::vector<SESubstanceAerosol*>& GetAmbientAerosols() const;
+  SESubstanceAerosol& GetAmbientAerosol(const std::string& name);
+  const SESubstanceAerosol* GetAmbientAerosol(const std::string& name) const;
+  void RemoveAmbientAerosol(const std::string& name);
   void RemoveAmbientAerosols();
 
 protected:
@@ -112,8 +112,6 @@ protected:
   SEScalarTemperature*                         m_RespirationAmbientTemperature;
 
   std::vector<SESubstanceFraction*>            m_AmbientGases;
-  std::vector<const SESubstanceFraction*>      m_cAmbientGases;
 
-  std::vector<SESubstanceConcentration*>       m_AmbientAerosols;
-  std::vector<const SESubstanceConcentration*> m_cAmbientAerosols;
+  std::vector<SESubstanceAerosol*>             m_AmbientAerosols;
 };

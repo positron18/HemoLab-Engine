@@ -15,25 +15,42 @@ SEHistogramFractionVsLength::SEHistogramFractionVsLength() : SEHistogram()
 
 SEHistogramFractionVsLength::~SEHistogramFractionVsLength()
 {
-  Clear();
+  Invalidate();
 }
 
-void SEHistogramFractionVsLength::Clear()
+void SEHistogramFractionVsLength::Copy(const SEHistogramFractionVsLength& s)
 {
-  SEHistogram::Clear();
+  SEHistogram::Copy(s);
+  m_LengthUnit = s.m_LengthUnit;
+}
+
+bool SEHistogramFractionVsLength::Set(const SEHistogramFractionVsLength& s)
+{
+  if (!s.IsValid())
+    return false;
+  Copy(s);
+  return true;
+}
+
+void SEHistogramFractionVsLength::Invalidate()
+{
+  SEHistogram::Invalidate();
   m_LengthUnit = nullptr;
 }
 
-bool SEHistogramFractionVsLength::IsVaild() const
+bool SEHistogramFractionVsLength::IsValid() const
 {
   if (!SEHistogram::IsValid())
+    return false;
+
+  if (m_Dependent.size()+1 != m_Independent.size())
     return false;
 
   double binned = std::accumulate(m_Dependent.begin(), m_Dependent.end(), 0.);
   if (!SEScalar::IsValue(1, binned))
   {
-   std::cerr << "Particle distribution histogram: Failed to correct a distribution error. Check distribution histogram." << std::endl; // todo properties need a logger
-   return false;
+    std::cerr << "Particle distribution histogram: Failed to correct a distribution error. Check distribution histogram." << std::endl; // todo properties need a logger
+    return false;
   }
   return true;
 }

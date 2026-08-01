@@ -1294,29 +1294,29 @@ namespace pulse
     if (massLossFraction > 0.10 ||
       (m_data.GetEvents().IsEventActive(eEvent::SevereDehydration) && massLossFraction > 0.095))
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, true);
     }
     else if (massLossFraction > 0.05 ||
       (m_data.GetEvents().IsEventActive(eEvent::ModerateDehydration) && massLossFraction > 0.045))
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, true, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, true);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false);
     }
     else if (massLossFraction > 0.03 ||
       (m_data.GetEvents().IsEventActive(eEvent::MildDehydration) && massLossFraction > 0.025))
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, true, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, true);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false);
     }
     else
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false);
     }
 
     m_PreviousFluidMass_kg = currentFluidMass_kg;
@@ -1326,11 +1326,11 @@ namespace pulse
     // Electrolyte imbalance may cause fasciculations.
     /*if (m_Muscleintracellular.GetSubstanceQuantity(*m_Calcium)->GetConcentration(MassPerVolumeUnit::g_Per_L) < 1.0)
     {
-      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, true, m_data.GetSimulationTime());
+      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, true);
     }
     else if (m_Muscleintracellular.GetSubstanceQuantity(*m_Calcium)->GetConcentration(MassPerVolumeUnit::g_Per_L) > 3.0)
     {
-      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, false, m_data.GetSimulationTime());
+      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, false);
     }*/
   }
 

@@ -10,6 +10,7 @@ POP_PROTO_WARNINGS
 #include "cdm/io/protobuf/PBProperties.h"
 #include "cdm/io/protobuf/PBUtils.h"
 #include "cdm/substance/SESubstance.h"
+#include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/substance/SESubstanceAerosolization.h"
 #include "cdm/substance/SESubstanceClearance.h"
 #include "cdm/substance/SESubstanceCompound.h"
@@ -163,6 +164,36 @@ void PBSubstance::Serialize(const SESubstance& src, CDM_BIND::SubstanceData& dst
     dst.set_allocated_pharmacokinetics(PBSubstance::Unload(*src.m_PK));
   if (src.HasPD())
     dst.set_allocated_pharmacodynamics(PBSubstance::Unload(*src.m_PD));
+}
+
+
+void PBSubstance::Load(const CDM_BIND::SubstanceAerosolData& src, SESubstanceAerosol& dst)
+{
+  dst.Clear();
+  PBSubstance::Serialize(src, dst);
+}
+void PBSubstance::Serialize(const CDM_BIND::SubstanceAerosolData& src, SESubstanceAerosol& dst)
+{
+  dst.SetSubstanceName(src.name());
+  Serialize(src.aerosolization(), dst);
+  if (src.has_concentration())
+    PBProperty::Load(src.concentration(), dst.GetConcentration());
+  PBSubstance::Serialize(src.aerosolization(), dst);
+}
+
+CDM_BIND::SubstanceAerosolData* PBSubstance::Unload(const SESubstanceAerosol& src)
+{
+  CDM_BIND::SubstanceAerosolData* dst = new CDM_BIND::SubstanceAerosolData();
+  PBSubstance::Serialize(src, *dst);
+  return dst;
+}
+void PBSubstance::Serialize(const SESubstanceAerosol& src, CDM_BIND::SubstanceAerosolData& dst)
+{
+  dst.set_name(src.GetSubstanceName());
+  Serialize(src, *dst.mutable_aerosolization());
+  if (src.HasConcentration())
+    dst.set_allocated_concentration(PBProperty::Unload(*src.m_Concentration));
+  PBSubstance::Serialize(src, *dst.mutable_aerosolization());
 }
 
 

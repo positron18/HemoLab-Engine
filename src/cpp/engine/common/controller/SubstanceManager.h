@@ -7,6 +7,7 @@
 #include "cdm/substance/SESubstanceManager.h"
 class SELiquidCompartment;
 class SETissueCompartment;
+class SESubstanceAerosolization;
 
 namespace pulse
 {
@@ -46,8 +47,9 @@ namespace pulse
     virtual bool Setup();
     virtual void InitializeSubstances();
 
-    virtual void AddActiveSubstance(const SESubstance& substance) override;
-    virtual bool IsActive(const SESubstance& sub) const override;
+    void AddActiveAerosol(const SESubstance& substance) override;
+    void AddActiveSubstance(const SESubstance& substance) override;
+    bool IsActive(const SESubstance& sub) const override;
 
     inline SESubstance& GetO2() { return *m_O2; }
     inline SESubstance& GetCO() { return *m_CO; }
@@ -136,9 +138,9 @@ namespace pulse
     SESubstance* m_sodium;
     SESubstance* m_urea;
 
-    bool          m_isCOActive;
+    bool         m_isCOActive;
 
-    std::map<const SESubstance*, SizeIndependentDepositionEfficencyCoefficient*> m_SIDECoefficients;
+    std::map<const SESubstance*, SizeIndependentDepositionEfficencyCoefficient> m_SIDECoefficients;
 
     Data& m_data;
   };

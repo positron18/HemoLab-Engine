@@ -1368,20 +1368,20 @@ namespace pulse
     // Check for hypovolemic shock
       if (GetBloodVolume().GetValue(VolumeUnit::mL) <= (m_data.GetConfiguration().GetMinimumBloodVolumeFraction() * m_data.GetCurrentPatient().GetBloodVolumeBaseline(VolumeUnit::mL)))
       {
-        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, false);
       }
 
       if (GetMeanArterialPressure().GetValue(PressureUnit::mmHg) <= m_MAPCollapse_mmHg)
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, false);
       }
 
       //Check for cardiogenic shock
@@ -1390,38 +1390,38 @@ namespace pulse
         GetPulmonaryCapillariesWedgePressure(PressureUnit::mmHg) > 15.0)
       {
         /// \cite dhakam2008review
-        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, false);
       }
     }
 
     if (m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
     {
-      m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+      m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
     }
     else if(!m_StartCardiacArrest && GetHeartRhythm() >= eHeartRhythm::NormalSinus)
 		{
 			if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
 			{
 				SetHeartRhythm(eHeartRhythm::SinusBradycardia);
-				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-				m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, true);
 			}
 			else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
 			{
 				SetHeartRhythm(eHeartRhythm::SinusTachycardia);
-				m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
-				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, true);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
 			}
 			else
 			{
 				SetHeartRhythm(eHeartRhythm::NormalSinus);
-				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
 			}
 		}
 
@@ -2383,7 +2383,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::SinusBradycardia:
@@ -2406,7 +2406,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::SinusTachycardia:
@@ -2430,7 +2430,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::UnstableVentricularTachycardia:
@@ -2453,7 +2453,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         default:// Any other rhythms take us out of cardiac arrest
@@ -2531,7 +2531,7 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::HeartDriver()
   {
-    m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, false, m_data.GetSimulationTime());
+    m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, false);
 
     if (m_StartCardiacArrest)
     {
@@ -2552,11 +2552,11 @@ namespace pulse
       m_CardiacCycleSkinFlow_mL_Per_s->Invalidate();
 
       GetHeartRate().SetValue(0.0, FrequencyUnit::Per_min);
-      m_data.GetEvents().SetEvent(eEvent::CardiacArrest, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::CardiacArrest, true);
 
       m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
       m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-      m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
     }
 
     double LeftHeartCompliance_mL_Per_mmHg;
@@ -2571,7 +2571,7 @@ namespace pulse
         BeginDriverCycle();
         m_StartSystole = false;
         m_CurrentDriverCycleTime_s = 0.0;
-        m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
       }
 
       CalculateHeartElastance();

@@ -96,7 +96,7 @@ namespace pulse::study::multiplex_ventilation
     void SetFiO2(double fio2);
     double GetMinSpO2();
     double GetMinPAO2_mmHg();
-    void HandleEvent(eEvent e, bool active, const SEScalarTime* simTime = nullptr) override;
+    void HandleEvent(eEvent e, bool active) override;
 
 
     std::string m_DataDir;

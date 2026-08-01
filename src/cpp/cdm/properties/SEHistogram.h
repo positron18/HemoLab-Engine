@@ -12,22 +12,22 @@ public:
   SEHistogram();
   virtual ~SEHistogram();
 
-  virtual void Clear(); //clear memory
-  void Copy(const SEHistogram& s);
+  void                          Copy(const SEHistogram& s);// Copies, even if not valid
+  bool                          Set(const SEHistogram& s); // Returns false if is not invalid (does not copy)
 
-  bool                          IsValid() const override;
   void                          Invalidate() override;
+  bool                          IsValid() const override;
 
-  virtual size_t                        NumberOfBins() const;
-  virtual size_t                        NumberOfBoundaries() const;
+  virtual size_t                NumberOfBins() const;
+  virtual size_t                NumberOfBoundaries() const;
   
-  double                                GetDependentValue(size_t index) const;
-  std::vector<double>&                  GetDependent();      
-  const std::vector<double>&            GetDependent() const;
+  double                        GetDependentValue(size_t index) const;
+  std::vector<double>&          GetDependent();      
+  const std::vector<double>&    GetDependent() const;
 
-  double                                GetIndependentValue(size_t index) const;
-  std::vector<double>&                  GetIndependent();
-  const std::vector<double>&            GetIndependent() const;
+  double                        GetIndependentValue(size_t index) const;
+  std::vector<double>&          GetIndependent();
+  const std::vector<double>&    GetIndependent() const;
   
 protected:
 

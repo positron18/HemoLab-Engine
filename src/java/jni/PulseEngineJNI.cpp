@@ -269,21 +269,13 @@ JNIEXPORT jstring JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativePullLo
 }
 
 extern "C"
-JNIEXPORT void JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativeKeepEventChanges(JNIEnv * env, jobject obj, jlong ptr, jboolean b)
-{
-  PulseEngineJNI* engineJNI = reinterpret_cast<PulseEngineJNI*>(ptr);
-  engineJNI->jniEnv = env;
-  engineJNI->jniObj = obj;
-  engineJNI->KeepEventChanges(b);
-}
-extern "C"
-JNIEXPORT jstring JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativePullEvents(JNIEnv * env, jobject obj, jlong ptr, jint format)
+JNIEXPORT jstring JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativePullEventChanges(JNIEnv * env, jobject obj, jlong ptr, jint format)
 {
   PulseEngineJNI* engineJNI = reinterpret_cast<PulseEngineJNI*>(ptr);
   engineJNI->jniEnv = env;
   engineJNI->jniObj = obj;
 
-  std::string out = engineJNI->PullEvents((eSerializationFormat)format);
+  std::string out = engineJNI->PullEventChanges((eSerializationFormat)format);
   jstring events = env->NewStringUTF(out.c_str());
   return events;
 }

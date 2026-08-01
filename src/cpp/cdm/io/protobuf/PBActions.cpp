@@ -20,7 +20,9 @@ POP_PROTO_WARNINGS
 #include "cdm/engine/SESerializeRequested.h"
 #include "cdm/engine/SESerializeState.h"
 #include "cdm/engine/SEOverrides.h"
+#include "cdm/engine/SELiquidCompartmentsSubstanceModification.h"
 #include "cdm/substance/SESubstanceManager.h"
+#include "cdm/substance/SESubstance.h"
 #include "cdm/properties/SEScalarTime.h"
 
 const std::string& eAppliedRespiratoryCycle_Name(eAppliedRespiratoryCycle c)
@@ -73,6 +75,12 @@ SEAction* PBAction::Load(const CDM_BIND::AnyActionData& action, const SESubstanc
     PBAction::Load(action.overrides(), *a);
     return a;
   }
+  case CDM_BIND::AnyActionData::kLiquidCompartmentsSubstanceModification:
+  {
+    SELiquidCompartmentsSubstanceModification* lcsm = new SELiquidCompartmentsSubstanceModification();
+    PBAction::Load(action.liquidcompartmentssubstancemodification(), *lcsm);
+    return lcsm;
+  }
   case CDM_BIND::AnyActionData::ACTION_NOT_SET:
   {
     subMgr.Warning("AnyActionData is empty...was that intended?");
@@ -116,6 +124,12 @@ CDM_BIND::AnyActionData* PBAction::Unload(const SEAction& action)
     any->set_allocated_overrides(PBAction::Unload(*o));
     return any;
   }
+  const SELiquidCompartmentsSubstanceModification* csm = dynamic_cast<const SELiquidCompartmentsSubstanceModification*>(&action);
+  if (csm != nullptr)
+  {
+    any->set_allocated_liquidcompartmentssubstancemodification(PBAction::Unload(*csm));
+    return any;
+  }
 
   const SEPatientAction* pa = dynamic_cast<const SEPatientAction*>(&action);
   if (pa != nullptr)
@@ -150,6 +164,8 @@ SEAction* PBAction::Copy(const SEAction& a, const SESubstanceManager& subMgr)
 bool PBAction::SerializeToString(const SEAction& a, std::string& dst, eSerializationFormat fmt)
 {
   auto* bind = Unload(a);
+  if (!bind)
+    return false;
   return PBUtils::SerializeToString(*bind, dst, fmt, nullptr);
 }
 SEAction* PBAction::SerializeFromString(const std::string& src, eSerializationFormat fmt, const SESubstanceManager& subMgr)
@@ -302,6 +318,50 @@ void PBAction::Copy(const SEOverrides& src, SEOverrides& dst)
 {
   dst.Clear();
   CDM_BIND::OverridesData data;
+  PBAction::Serialize(src, data);
+  PBAction::Serialize(data, dst);
+}
+
+void PBAction::Load(const CDM_BIND::LiquidCompartmentsSubstanceModificationData& src, SELiquidCompartmentsSubstanceModification& dst)
+{
+  dst.Clear();
+  PBAction::Serialize(src, dst);
+}
+void PBAction::Serialize(const CDM_BIND::LiquidCompartmentsSubstanceModificationData& src, SELiquidCompartmentsSubstanceModification& dst)
+{
+  PBAction::Serialize(src.action(), dst);
+  for (size_t i = 0; i < src.modifier_size(); i++)
+  {
+    auto& mD = src.modifier()[i];
+    auto& m = dst.GetModifier(mD.compartment(), mD.substance());
+    if (mD.has_massincrement())
+      PBProperty::Load(mD.massincrement(), m.MassIncrement);
+  }
+}
+CDM_BIND::LiquidCompartmentsSubstanceModificationData* PBAction::Unload(const SELiquidCompartmentsSubstanceModification& src)
+{
+  CDM_BIND::LiquidCompartmentsSubstanceModificationData* dst = new CDM_BIND::LiquidCompartmentsSubstanceModificationData();
+  PBAction::Serialize(src, *dst);
+  return dst;
+}
+void PBAction::Serialize(const SELiquidCompartmentsSubstanceModification& src, CDM_BIND::LiquidCompartmentsSubstanceModificationData& dst)
+{
+  PBAction::Serialize(src, *dst.mutable_action());
+  for (const auto& m : src.GetModifiers())
+  {
+    if (m->IsValid())
+    {
+      auto mD = dst.add_modifier();
+      mD->set_compartment(m->Compartment);
+      mD->set_substance(m->Substance);
+      PBProperty::Serialize(m->MassIncrement, *mD->mutable_massincrement());
+    }
+  }
+}
+void PBAction::Copy(const SELiquidCompartmentsSubstanceModification& src, SELiquidCompartmentsSubstanceModification& dst)
+{
+  dst.Clear();
+  CDM_BIND::LiquidCompartmentsSubstanceModificationData data;
   PBAction::Serialize(src, data);
   PBAction::Serialize(data, dst);
 }

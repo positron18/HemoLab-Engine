@@ -12,7 +12,9 @@ public:
   virtual ~SESubstanceAerosolization();
 
   virtual void Clear();
+  void Copy(const SESubstanceAerosolization& from);
   virtual bool IsValid() const;
+  virtual void Zero();
 
   virtual const SEScalar* GetScalar(const std::string& name);
 

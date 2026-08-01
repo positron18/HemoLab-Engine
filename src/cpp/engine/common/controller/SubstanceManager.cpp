@@ -967,6 +967,14 @@ namespace pulse
     }
   }
 
+  void SubstanceManager::AddActiveAerosol(const SESubstance& substance)
+  {
+    if (IsActiveAerosol(substance))
+      return;// If its already active, don't do anything
+    SESubstanceManager::AddActiveAerosol(substance);
+    m_data.GetCompartments().AddLiquidCompartmentSubstance(const_cast<SESubstance&>(substance), true);
+  }
+
   bool SubstanceManager::IsActive(const SESubstance& sub) const
   {
     if (&sub == m_CO)
@@ -1248,7 +1256,9 @@ namespace pulse
   {
     auto itr = m_SIDECoefficients.find(&substance);
     if (itr != m_SIDECoefficients.end())
-      return *itr->second;
+      return itr->second;
+
+    // TODO assumes bins are static, which they might not be in some scenarios
 
     if (!substance.HasAerosolization())
       Fatal("Cannot generate a SIDE Coefficient if no aerosolization data is provided");
@@ -1267,7 +1277,7 @@ namespace pulse
     const SEHistogramFractionVsLength* concentrations = substance.GetAerosolization()->GetParticulateSizeDistribution();
 
     // Check to make sure everything is in the right form.
-    if (!concentrations->IsVaild())
+    if (!concentrations->IsValid())
       Fatal("Particle distribution histogram is not valid");
 
     // First we need compartment-specific deposition fractions for each size
@@ -1346,14 +1356,12 @@ namespace pulse
       sumAlveoliProducts += concentrations->GetFraction()[i] * depositionsAlveoli.GetFraction()[i];
     }
 
-    SizeIndependentDepositionEfficencyCoefficient* SIDECoefficients = new SizeIndependentDepositionEfficencyCoefficient();
-    SIDECoefficients->m_airway = sumAirwayProducts;
-    SIDECoefficients->m_carina = (sumAirwayOneMinusProducts < 1.0e-12) ? 0 : sumCarinaProducts / sumAirwayOneMinusProducts;
-    SIDECoefficients->m_deadSpace = (sumCarinaOneMinusProducts < 1.0e-12) ? 0 : sumDeadspaceProducts / sumCarinaOneMinusProducts;
-    SIDECoefficients->m_alveoli = (sumDeadspaceOneMinusProducts < 1.0e-12) ? 0 : sumAlveoliProducts / sumDeadspaceOneMinusProducts;
-    m_SIDECoefficients[&substance] = SIDECoefficients;
+    m_SIDECoefficients[&substance].m_airway = sumAirwayProducts;
+    m_SIDECoefficients[&substance].m_carina = (sumAirwayOneMinusProducts < 1.0e-12) ? 0 : sumCarinaProducts / sumAirwayOneMinusProducts;
+    m_SIDECoefficients[&substance].m_deadSpace = (sumCarinaOneMinusProducts < 1.0e-12) ? 0 : sumDeadspaceProducts / sumCarinaOneMinusProducts;
+    m_SIDECoefficients[&substance].m_alveoli = (sumDeadspaceOneMinusProducts < 1.0e-12) ? 0 : sumAlveoliProducts / sumDeadspaceOneMinusProducts;
     // Now we do not need to track size distributions, only mass (via concentration).
 
-    return *SIDECoefficients;
+    return m_SIDECoefficients[&substance];
   }
 }

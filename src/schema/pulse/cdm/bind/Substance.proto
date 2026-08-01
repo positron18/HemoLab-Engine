@@ -19,13 +19,35 @@ import "pulse/cdm/bind/Physiology.proto";
   going to enforce these requirements in the data model as well with an isValid method (like actions)
   **************************************************************************************************/
 
-/** @brief  Data for if a substance was to be aerosolizized. */
+message SubstanceAerosolData
+{
+  string                                       Name                           = 1; /**<< @brief Name of a substance*/
+  SubstanceAerosolizationData                  Aerosolization                 = 2; /**<< @brief Inheritance through encapsulation*/
+  ScalarMassPerVolumeData                      Concentration                  = 3; /**<< @brief The concentration of the substance. */
+}
+
+/** @brief  Data for if a substance is aerosolizized. */
 message SubstanceAerosolizationData
 {
   ScalarNegative1To1Data                       BronchioleModifier             = 1; /**<< @brief Factor to characterize the localized bronchiole effects -1 is full constriction, 1 is full dilation. */
-  Scalar0To1Data                               InflammationCoefficient        = 2; /**<< @brief Factor to characterize the inflamation of respiratory tract tissue caused by this substance. */
-  HistogramFractionVsLengthData                ParticulateSizeDistribution    = 3; /**<< @brief Histogram of Particle Fraction Vs. Size */
+  Scalar0To1Data                               InflammationCoefficient        = 3; /**<< @brief Factor to characterize the inflamation of respiratory tract tissue caused by this substance. */
+  HistogramFractionVsLengthData                ParticulateSizeDistribution    = 4; /**<< @brief Histogram of Particle Fraction Vs. Size */
 }
+
+/** @brief A concentration amount associated with a substance. */
+message SubstanceConcentrationData
+{
+  string                                       Name                           = 1; /**<< @brief Name of a substance*/
+  ScalarMassPerVolumeData                      Concentration                  = 2; /**<< @brief The concentration of the substance. */
+}
+
+/** @brief A fractional amount associated with a substance. */
+message SubstanceFractionData
+{
+  string                                       Name                           = 1; /**<< @brief Name of a substance*/
+  Scalar0To1Data                               Amount                         = 2; /**<< @brief The fractional amount of the substance. */
+}
+
 
 /** */
 message SubstancePhysicochemicalsData
@@ -129,20 +151,6 @@ message SubstanceClearanceData
 {
   SubstanceSystemicClearanceData               SystemicClearance              = 1; /**<< @brief */
   SubstanceRenalClearanceData                  RenalClearance                 = 2; /**<< @brief */
-}
-
-/** @brief A fractional amount associated with a substance. */
-message SubstanceFractionData
-{
-  string                                       Name                           = 1; /**<< @brief Name of a substance*/
-  Scalar0To1Data                               Amount                         = 2; /**<< @brief The fractional amount of the substance. */
-}
-
-/** @brief A concentration amount associated with a substance. */
-message SubstanceConcentrationData
-{
-  string                                       Name                           = 1; /**<< @brief Name of a substance*/
-  ScalarMassPerVolumeData                      Concentration                  = 2; /**<< @brief The concentration of the substance. */
 }
 
 message SubstanceData

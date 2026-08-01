@@ -32,7 +32,7 @@
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
 #include "cdm/compartment/substances/SELiquidSubstanceQuantity.h"
 #include "cdm/substance/SESubstance.h"
-#include "cdm/substance/SESubstanceAerosolization.h"
+#include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/substance/SESubstanceFraction.h"
 #include "cdm/substance/SESubstanceConcentration.h"
 #include "cdm/properties/SEScalarVolume.h"
@@ -196,14 +196,33 @@ namespace pulse
     // you need to provide a zero concentration.
     for (auto s : GetEnvironmentalConditions().GetAmbientAerosols())
     {
-      const SESubstance& sub = s->GetSubstance();
-      if (!sub.HasAerosolization())
+      // Check if aerosol info is valid.
+      // We will provide an error if aerosol data is bad during an action
+      // If you are reusing an engine where you dynamicall added aersol info to a substance
+      // That info will still be in the system, but invalid, so this is meant to skip those invalid ambient aerosols
+      // Once we allocate objects, we resuse them (no delete) until engine death
+      // SO this object is allocated but no longer valid for this engine usage
+      if (!s->IsValid())
+        continue;
+      // We are allowing a user to modify the aerosolization parameters on the substance.
+      // Aerosol parameters can vary in the environment, (ex. concentration and size)
+      // We may want to decouple these from the substance all together and put them on the exposure method
+      // such as the environment, and equipment (i.e. ventilator)
+      // But for now, just modify these values on the substance directly from what is provided in the environment
+      // If we decouple we would need to refactor the Respiratory::ProcessAerosolSubstance methodology
+      const SESubstance* sub = m_data.GetSubstances().GetAerosolizedSubstance(*s);
+      if (!sub)
       {
-        Error("Ignorning environment aerosol as it does not have any aerosol data : " + sub.GetName());
+        Error("Ignorning environment aerosol of unknown substance : " + s->GetSubstanceName());
         continue;
       }
-      m_data.GetSubstances().AddActiveSubstance(sub);
-      SELiquidSubstanceQuantity* subQ = m_AmbientAerosols->GetSubstanceQuantity(sub);
+      if (!sub->HasAerosolization())
+      {
+        Error("Ignorning environment aerosol as it does not have any aerosol data : " + sub->GetName());
+        continue;
+      }
+      m_data.GetSubstances().AddActiveAerosol(*sub);
+      SELiquidSubstanceQuantity* subQ = m_AmbientAerosols->GetSubstanceQuantity(*sub);
       subQ->GetConcentration().Set(s->GetConcentration());
     }
   }

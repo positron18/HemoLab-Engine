@@ -31,8 +31,9 @@ public class SESubstanceAerosolization
   
   public boolean isValid()
   {
-    if(!hasInflammationCoefficient() || !hasParticulateSizeDistribution() || !hasBronchioleModifier())
-      return false;
+    // You don't have to have these, users can set them in simulation via actions
+    //if(!hasInflammationCoefficient() || !hasBronchioleModifier())
+    //  return false;
     return true;
   }
   

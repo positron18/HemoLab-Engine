@@ -13,6 +13,7 @@ void HowToSerialize();
 void HowToPulseEnginePool();
 
 void HowToACLS();
+void HowToAerosol();
 void HowToAirwayObstruction();
 void HowToAnemia();
 void HowToAnesthesiaMachine();
@@ -24,6 +25,7 @@ void HowToBrainInjury();
 void HowToCardiovascularMechanics();
 void HowToCardiovascularMechanicsModification();
 void HowToCardiovascularMechanicsModificationAnalysis();
+void HowToChestMovement();
 void HowToCombatMultitrauma();
 void HowToConsumeNutrients();
 void HowToCOPD();

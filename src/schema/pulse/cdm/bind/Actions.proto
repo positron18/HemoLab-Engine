@@ -24,24 +24,24 @@ enum eAppliedRespiratoryCycle
 
 message ActionData
 {
-  string                 Comment  = 1;
+  string                        Comment  = 1;
 }
 
 message EquipmentActionData
 {
-  ActionData             Action   = 1;
+  ActionData                    Action   = 1;
 }
 
 message AdvanceTimeData
 {
-  ActionData             Action   = 1;
-  ScalarTimeData         Time     = 2;
+  ActionData                    Action   = 1;
+  ScalarTimeData                Time     = 2;
 }
 
 message AdvanceUntilStableData
 {
-  ActionData             Action   = 1;
-  string                 Criteria = 2;
+  ActionData                    Action   = 1;
+  string                        Criteria = 2;
 }
 
 message SerializeStateData
@@ -51,22 +51,36 @@ message SerializeStateData
     Save = 0;
     Load = 1;
   }
-  ActionData             Action     = 1;
-  eMode                  Mode       = 2;
-  string                 Filename   = 3;
+  ActionData                    Action     = 1;
+  eMode                         Mode       = 2;
+  string                        Filename   = 3;
 }
 
 message SerializeRequestedData
 {
   
-  ActionData             Action     = 1;
-  bool                   ClearCache = 2;/**<< @brief If false, all previous requested times are kept and provided in requested file, default is true (Only the data of the engine at the time this actions is processed is in the file.) */
-  string                 Filename   = 3;
-  int32                  ID         = 4;/**<< @brief Give an ID to the segment of data, useful when writing more than one time set */
+  ActionData                    Action     = 1;
+  bool                          ClearCache = 2;/**<< @brief If false, all previous requested times are kept and provided in requested file, default is true (Only the data of the engine at the time this actions is processed is in the file.) */
+  string                        Filename   = 3;
+  int32                         ID         = 4;/**<< @brief Give an ID to the segment of data, useful when writing more than one time set */
 }
 
 message OverridesData
 {
-  ActionData             Action           = 1;
-  map<string,ScalarData> ScalarProperties = 2;
+  ActionData                    Action           = 1;
+  map<string,ScalarData>        ScalarProperties = 2;
+}
+
+message CompartmentsSubstanceModifiersData
+{
+  string                        Compartment              = 1;
+  string                        Substance                = 2;
+  
+  ScalarMassData                MassIncrement            = 3;
+}
+/** @brief Increment quantity values of a specified substance on a compartment. */
+message LiquidCompartmentsSubstanceModificationData
+{
+  ActionData                                  Action        = 1;
+  repeated CompartmentsSubstanceModifiersData Modifier     = 2;
 }

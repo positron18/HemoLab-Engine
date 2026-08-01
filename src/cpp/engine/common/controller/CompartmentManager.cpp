@@ -446,9 +446,9 @@ for (const std::string& name : pulse::bin##Compartment::GetValues()) \
   {
     SECompartmentManager::AddGasCompartmentSubstance(sub);
   }
-  void CompartmentManager::AddLiquidCompartmentSubstance(SESubstance& sub)
+  void CompartmentManager::AddLiquidCompartmentSubstance(SESubstance& sub, bool forceCheck)
   {
-    SECompartmentManager::AddLiquidCompartmentSubstance(sub);
+    SECompartmentManager::AddLiquidCompartmentSubstance(sub, forceCheck);
   }
 
   bool CompartmentManager::AllowGasSubstance(SESubstance& /*s*/, SEGasCompartment& /*cmpt*/) const

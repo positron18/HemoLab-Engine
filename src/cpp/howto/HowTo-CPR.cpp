@@ -46,8 +46,8 @@
 class MyListener : public SEEventHandler, Loggable // We want to gain easy access to the engine logger
 {
 public:
-  MyListener(Logger* logger) : Loggable(logger) {};
-  virtual void HandleEvent(eEvent type, bool active, const SEScalarTime* time) override
+  MyListener(Logger* logger) : SEEventHandler(), Loggable(logger) {};
+  virtual void HandleEvent(eEvent type, bool active) override
   {
     if(type != eEvent::StartOfCardiacCycle && type != eEvent::StartOfExhale && type != eEvent::StartOfInhale)
       GetLogger()->Info(std::stringstream() <<"Recieved Event : " << eEvent_Name(type));

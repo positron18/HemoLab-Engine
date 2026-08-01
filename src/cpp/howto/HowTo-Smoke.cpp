@@ -16,8 +16,9 @@
 #include "cdm/system/environment/conditions/SEInitialEnvironmentalConditions.h"
 #include "cdm/system/environment/actions/SEChangeEnvironmentalConditions.h"
 #include "cdm/system/environment/SEEnvironmentalConditions.h"
+#include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceFraction.h"
-#include "cdm/substance/SESubstanceConcentration.h"
+#include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/system/physiology/SEEnergySystem.h"
@@ -126,7 +127,7 @@ void HowToSmoke()
   envChange.GetEnvironmentalConditions().GetAmbientGas(*CO2).GetFractionAmount().SetValue(4.0E-4);
   envChange.GetEnvironmentalConditions().GetAmbientGas(*CO).GetFractionAmount().SetValue(2.0E-5);
   // Concentrations are independent and do not need to add up to 1.0
-  envChange.GetEnvironmentalConditions().GetAmbientAerosol(*Particulate).GetConcentration().SetValue(2.9, MassPerVolumeUnit::mg_Per_m3);
+  envChange.GetEnvironmentalConditions().GetAmbientAerosol(Particulate->GetName()).GetConcentration().SetValue(2.9, MassPerVolumeUnit::mg_Per_m3);
   pe->ProcessAction(envChange);
   pe->AdvanceModelTime(30, TimeUnit::s);
 

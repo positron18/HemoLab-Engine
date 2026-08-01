@@ -11,33 +11,41 @@ SEHistogram::SEHistogram() : SEProperty()
 
 SEHistogram::~SEHistogram()
 {
-  Clear();
+  Invalidate();
 }
 
-void SEHistogram::Clear()
+void SEHistogram::Copy(const SEHistogram& s)
+{
+  Invalidate();
+  m_Dependent = s.m_Dependent;
+  m_Independent = s.m_Independent;
+}
+
+bool SEHistogram::Set(const SEHistogram& s)
+{
+  if (!s.IsValid())
+    return false;
+  Copy(s);
+  return true;
+}
+
+void SEHistogram::Invalidate()
 {
   m_Dependent.clear();
   m_Independent.clear();
 }
 
 bool SEHistogram::IsValid() const
-{  
-  if (m_Dependent.size() == 0 || m_Independent.size() == 0)
-  {
-    std::cerr << "Histogram: No data provided." << std::endl;//todo make properties have a logger
+{
+  if (m_Dependent.size() == 0 && m_Independent.size() == 0)
     return false;
-  }
+
   if (m_Dependent.size() + 1 != m_Independent.size())
   {
     std::cerr << "Histogram: Size mismatch between boundaries and bins." << std::endl;//todo make properties have a logger
     return false;
   }
   return true;
-}
-
-void SEHistogram::Invalidate()
-{
-  Clear();
 }
 
 size_t SEHistogram::NumberOfBins() const

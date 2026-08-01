@@ -5,9 +5,10 @@
 #include "cdm/system/environment/SEEnvironmentalConditions.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceManager.h"
+#include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/substance/SESubstanceFraction.h"
-#include "cdm/substance/SESubstanceConcentration.h"
 #include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarNegative1To1.h"
 #include "cdm/properties/SEScalarHeatConductancePerArea.h"
 #include "cdm/properties/SEScalarHeatResistanceArea.h"
 #include "cdm/properties/SEScalarLengthPerTime.h"
@@ -16,6 +17,7 @@
 #include "cdm/properties/SEScalarPressure.h"
 #include "cdm/properties/SEScalarTemperature.h"
 #include "cdm/properties/SEScalarVolume.h"
+#include "cdm/properties/SEHistogramFractionVsLength.h"
 #include "cdm/io/protobuf/PBEnvironment.h"
 
 
@@ -50,10 +52,8 @@ SEEnvironmentalConditions::~SEEnvironmentalConditions()
   SAFE_DELETE(m_RespirationAmbientTemperature);
 
   DELETE_VECTOR(m_AmbientGases);
-  m_cAmbientGases.clear();
 
   DELETE_VECTOR(m_AmbientAerosols);
-  m_cAmbientAerosols.clear();
 }
 
 void SEEnvironmentalConditions::Clear()
@@ -163,10 +163,22 @@ void SEEnvironmentalConditions::Merge(const SEEnvironmentalConditions& from, SES
 
   if (from.HasAmbientAerosol())
   {
-    for (SESubstanceConcentration* sc : from.m_AmbientAerosols)
+    for (SESubstanceAerosol* sa : from.m_AmbientAerosols)
     {
-      SESubstanceConcentration& mine = GetAmbientAerosol(sc->GetSubstance());
-      mine.GetConcentration().Set(sc->GetConcentration());
+      if (!sa->IsValid())
+      {
+        subMgr.Error("Ignoring invalid provided ambient aerosol: " + sa->GetSubstanceName());
+        continue;
+      }
+      SESubstanceAerosol& mine = GetAmbientAerosol(sa->GetSubstanceName());
+      if (sa->HasConcentration())
+        mine.GetConcentration().Set(sa->GetConcentration());
+      if (sa->HasBronchioleModifier())
+        mine.GetBronchioleModifier().Set(sa->GetBronchioleModifier());
+      if (sa->HasInflammationCoefficient())
+        mine.GetInflammationCoefficient().Set(sa->GetInflammationCoefficient());
+      if (sa->HasParticulateSizeDistribution())
+        mine.GetParticulateSizeDistribution().Set(sa->GetParticulateSizeDistribution());
     }
   }
 }
@@ -373,9 +385,9 @@ const std::vector<SESubstanceFraction*>& SEEnvironmentalConditions::GetAmbientGa
 {
   return m_AmbientGases;
 }
-const std::vector<const SESubstanceFraction*>& SEEnvironmentalConditions::GetAmbientGases() const
+const std::vector<SESubstanceFraction*>& SEEnvironmentalConditions::GetAmbientGases() const
 {
-  return m_cAmbientGases;
+  return m_AmbientGases;
 }
 SESubstanceFraction& SEEnvironmentalConditions::GetAmbientGas(const SESubstance& s)
 {
@@ -387,7 +399,6 @@ SESubstanceFraction& SEEnvironmentalConditions::GetAmbientGas(const SESubstance&
   SESubstanceFraction* sf = new SESubstanceFraction(s);
   sf->GetFractionAmount().SetValue(0);
   m_AmbientGases.push_back(sf);
-  m_cAmbientGases.push_back(sf);
   return *sf;
 }
 const SESubstanceFraction* SEEnvironmentalConditions::GetAmbientGas(const SESubstance& s) const
@@ -416,63 +427,59 @@ bool SEEnvironmentalConditions::HasAmbientAerosol() const
 {
   if (m_AmbientAerosols.empty())
     return false;
-  for (auto a : m_AmbientAerosols)
-    if (a->HasConcentration() && a->GetConcentration().IsPositive())
-      return true;
-  return false;
+  return true;
 }
-bool SEEnvironmentalConditions::HasAmbientAerosol(const SESubstance& substance) const
+bool SEEnvironmentalConditions::HasAmbientAerosol(const std::string& name) const
 {
-  for (SESubstanceConcentration* sc : m_AmbientAerosols)
+  for (SESubstanceAerosol* sc : m_AmbientAerosols)
   {
-    if (&substance == &sc->GetSubstance())
+    if (name == sc->GetSubstanceName())
       return sc->HasConcentration() && sc->GetConcentration().IsPositive();
   }
   return false;
 }
-const std::vector<SESubstanceConcentration*>& SEEnvironmentalConditions::GetAmbientAerosols()
+const std::vector<SESubstanceAerosol*>& SEEnvironmentalConditions::GetAmbientAerosols()
 {
   return m_AmbientAerosols;
 }
-const std::vector<const SESubstanceConcentration*>& SEEnvironmentalConditions::GetAmbientAerosols() const
+const std::vector<SESubstanceAerosol*>& SEEnvironmentalConditions::GetAmbientAerosols() const
 {
-  return m_cAmbientAerosols;
+  return m_AmbientAerosols;
 }
-SESubstanceConcentration& SEEnvironmentalConditions::GetAmbientAerosol(const SESubstance& substance)
+SESubstanceAerosol& SEEnvironmentalConditions::GetAmbientAerosol(const std::string& name)
 {
-  for (SESubstanceConcentration* sc : m_AmbientAerosols)
+  for (SESubstanceAerosol* sc : m_AmbientAerosols)
   {
-    if (&substance == &sc->GetSubstance())
+    if (name == sc->GetSubstanceName())
       return *sc;
   }
-  SESubstanceConcentration* sc = new SESubstanceConcentration(substance);
-  sc->GetConcentration().SetValue(0,MassPerVolumeUnit::ug_Per_L);
+  SESubstanceAerosol* sc = new SESubstanceAerosol(GetLogger());
+  sc->SetSubstanceName(name);
+  sc->Zero();
   m_AmbientAerosols.push_back(sc);
-  m_cAmbientAerosols.push_back(sc);
   return *sc;
 }
-const SESubstanceConcentration* SEEnvironmentalConditions::GetAmbientAerosol(const SESubstance& substance) const
+const SESubstanceAerosol* SEEnvironmentalConditions::GetAmbientAerosol(const std::string& name) const
 {
-  const SESubstanceConcentration* sc = nullptr;
+  const SESubstanceAerosol* sc = nullptr;
   for (unsigned int i = 0; i<m_AmbientAerosols.size(); i++)
   {
     sc = m_AmbientAerosols[i];
-    if (&substance == &sc->GetSubstance())
+    if (name == sc->GetSubstanceName())
       return sc;
   }
   return sc;
 }
-void SEEnvironmentalConditions::RemoveAmbientAerosol(const SESubstance& substance)
+void SEEnvironmentalConditions::RemoveAmbientAerosol(const std::string& name)
 {
-  SESubstanceConcentration& sc = GetAmbientAerosol(substance);
+  SESubstanceAerosol& sc = GetAmbientAerosol(name);
   auto& unit = *sc.GetConcentration().GetUnit();
-  sc.GetConcentration().SetValue(0, unit);
+  sc.Zero();
 }
 void SEEnvironmentalConditions::RemoveAmbientAerosols()
 {
-  for (SESubstanceConcentration* sc : m_AmbientAerosols)
+  for (SESubstanceAerosol* sc : m_AmbientAerosols)
   {
-    auto& unit = *sc->GetConcentration().GetUnit();
-    sc->GetConcentration().SetValue(0, unit);
+    sc->Zero();
   }
 }

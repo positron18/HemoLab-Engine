@@ -13,7 +13,7 @@ import com.google.protobuf.util.JsonFormat;
 
 import com.kitware.pulse.cdm.bind.Environment.EnvironmentalConditionsData;
 import com.kitware.pulse.cdm.bind.Environment.EnvironmentalConditionsData.eSurroundingType;
-import com.kitware.pulse.cdm.bind.Substance.SubstanceConcentrationData;
+import com.kitware.pulse.cdm.bind.Substance.SubstanceAerosolData;
 import com.kitware.pulse.cdm.bind.Substance.SubstanceFractionData;
 import com.kitware.pulse.cdm.properties.SEScalar0To1;
 import com.kitware.pulse.cdm.properties.SEScalarHeatResistanceArea;
@@ -22,7 +22,8 @@ import com.kitware.pulse.cdm.properties.SEScalarMassPerVolume;
 import com.kitware.pulse.cdm.properties.SEScalarPressure;
 import com.kitware.pulse.cdm.properties.SEScalarTemperature;
 import com.kitware.pulse.cdm.properties.SEScalarVolume;
-import com.kitware.pulse.cdm.substance.SESubstanceConcentration;
+import com.kitware.pulse.cdm.properties.CommonUnits.MassPerVolumeUnit;
+import com.kitware.pulse.cdm.substance.SESubstanceAerosol;
 import com.kitware.pulse.cdm.substance.SESubstanceFraction;
 import com.kitware.pulse.utilities.FileUtils;
 
@@ -41,7 +42,7 @@ public class SEEnvironmentalConditions
   protected SEScalarTemperature             respirationAmbientTemperature;
 
   protected List<SESubstanceFraction>       ambientGases;
-  protected List<SESubstanceConcentration>  ambientAerosols;
+  protected List<SESubstanceAerosol>        ambientAerosols;
   
   
   public SEEnvironmentalConditions()
@@ -131,8 +132,8 @@ public class SEEnvironmentalConditions
     
     if(from.ambientAerosols!=null)
     {
-      SESubstanceConcentration mine;
-      for(SESubstanceConcentration sc : from.ambientAerosols)
+      SESubstanceAerosol mine;
+      for(SESubstanceAerosol sc : from.ambientAerosols)
       {
         mine=this.createAmbientAerosol(sc.getSubstance());
         if(sc.hasConcentration())
@@ -188,7 +189,7 @@ public class SEEnvironmentalConditions
     
     if(src.getAmbientAerosolList()!=null)
     {
-      for(SubstanceConcentrationData subData : src.getAmbientAerosolList())
+      for(SubstanceAerosolData subData : src.getAmbientAerosolList())
       {
         SEScalarMassPerVolume.load(subData.getConcentration(),dst.createAmbientAerosol(subData.getName()).getConcentration());
       }
@@ -223,13 +224,13 @@ public class SEEnvironmentalConditions
     if (src.hasRelativeHumidity())
       dst.setRelativeHumidity(SEScalar0To1.unload(src.relativeHumidity));
     if (src.hasRespirationAmbientTemperature())
-      dst.setRespirationAmbientTemperature(SEScalarTemperature.unload(src.respirationAmbientTemperature));    
+      dst.setRespirationAmbientTemperature(SEScalarTemperature.unload(src.respirationAmbientTemperature));
     
     for(SESubstanceFraction ambSub : src.ambientGases)
       dst.addAmbientGas(SESubstanceFraction.unload(ambSub));
     
-    for(SESubstanceConcentration ambSub : src.ambientAerosols)
-      dst.addAmbientAerosol(SESubstanceConcentration.unload(ambSub));
+    for(SESubstanceAerosol ambSub : src.ambientAerosols)
+      dst.addAmbientAerosol(SESubstanceAerosol.unload(ambSub));
   }
   
   public boolean hasSurroundingType()
@@ -367,7 +368,8 @@ public class SEEnvironmentalConditions
         return sf;
       }
     }    
-    SESubstanceFraction sf = new SESubstanceFraction(substance);    
+    SESubstanceFraction sf = new SESubstanceFraction(substance);
+    sf.getAmount().setValue(0);
     this.ambientGases.add(sf);
     return sf;
   }
@@ -403,20 +405,23 @@ public class SEEnvironmentalConditions
   }
 
   
-  public SESubstanceConcentration createAmbientAerosol(String substance)
+  public SESubstanceAerosol createAmbientAerosol(String substance)
   {
     return getAmbientAerosol(substance);
   }
-  public SESubstanceConcentration getAmbientAerosol(String substance)
+  public SESubstanceAerosol getAmbientAerosol(String substance)
   {
-    for(SESubstanceConcentration sc : this.ambientAerosols)
+    for(SESubstanceAerosol sc : this.ambientAerosols)
     {
       if(sc.getSubstance().equals(substance))
       {
         return sc;
       }
     }    
-    SESubstanceConcentration sc = new SESubstanceConcentration(substance);
+    SESubstanceAerosol sc = new SESubstanceAerosol(substance);
+    sc.getBronchioleModifier().setValue(0);
+    sc.getConcentration().setValue(0, MassPerVolumeUnit.g_Per_m3);
+    sc.getInflammationCoefficient().setValue(0);
     this.ambientAerosols.add(sc);
     return sc;
   }
@@ -426,7 +431,7 @@ public class SEEnvironmentalConditions
   }
   public boolean hasAmbientAerosol(String substance)
   {
-    for(SESubstanceConcentration sc : this.ambientAerosols)
+    for(SESubstanceAerosol sc : this.ambientAerosols)
     {
       if(sc.getSubstance().equals(substance))
       {
@@ -435,13 +440,13 @@ public class SEEnvironmentalConditions
     }
     return false;
   }
-  public List<SESubstanceConcentration> getAmbientAerosol()
+  public List<SESubstanceAerosol> getAmbientAerosol()
   {
     return Collections.unmodifiableList(this.ambientAerosols);
   }
   public void removeAmbientAerosol(String substance)
   {
-    for(SESubstanceConcentration sc : this.ambientAerosols)
+    for(SESubstanceAerosol sc : this.ambientAerosols)
     {
       if(sc.getSubstance().equals(substance))
       {
@@ -454,8 +459,8 @@ public class SEEnvironmentalConditions
   
   public void trim()
   {
-    SESubstanceConcentration sc;
-    Iterator<SESubstanceConcentration> icon = this.ambientAerosols.iterator();
+    SESubstanceAerosol sc;
+    Iterator<SESubstanceAerosol> icon = this.ambientAerosols.iterator();
     while(icon.hasNext())
     {
       sc=icon.next();
@@ -490,7 +495,7 @@ public class SEEnvironmentalConditions
           + "\n\tRespirationAmbientTemperature: " + (hasRespirationAmbientTemperature()?getRespirationAmbientTemperature():"None");
       for(SESubstanceFraction sf : this.ambientGases)
         str += "\n\t"+sf.toString();
-      for(SESubstanceConcentration sc : this.ambientAerosols)
+      for(SESubstanceAerosol sc : this.ambientAerosols)
       str += "\n\t"+sc.toString();
       
       return str;

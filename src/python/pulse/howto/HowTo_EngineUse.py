@@ -6,9 +6,9 @@ import logging
 from enum import Enum
 from pulse.cdm.engine import IEventHandler, SEEventChange, ILoggerForward, eEvent, SEDataRequest, SEDataRequestManager
 
-from pulse.cdm.patient import SEPatient, SEPatientConfiguration
+from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEExercise
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.scalars import ElectricPotentialUnit, FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, \
                               PressureUnit, TemperatureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit
 
@@ -23,10 +23,10 @@ class eStartType(Enum):
 
 
 class local_event_handler(IEventHandler):
-    def handle_event(self, change: SEEventChange):
+    def handle_event(self, event: eEvent, active: bool):
         # Listen for specific event states you are interested in
-        if change.event == eEvent.StartOfInhale and change.active:
-            print(change)
+        if event == eEvent.StartOfInhale and active:
+            print("Starting Inhale")
 
 
 class local_log_fowrwad(ILoggerForward):
@@ -58,7 +58,7 @@ class local_log_fowrwad(ILoggerForward):
         print(msg)
 
 def HowTo_UseEngine():
-    print("Using Pulse Version "+version()+"-"+hash())
+    print("Using Pulse Version "+version()+"-"+git_hash())
 
     pulse = PulseEngine()
 
@@ -132,6 +132,7 @@ def HowTo_UseEngine():
             # We can create our own patient
             p = pc.get_patient()
             # You only need to set sex and all other properties will be computed
+            p.set_sex(eSex.Male)
             # per https://pulse.kitware.com/_patient_methodology.html
             # Let's  load up a file from disk (You don't have to start with a file)
             serialize_patient_from_file("./patients/Soldier.json", p)
