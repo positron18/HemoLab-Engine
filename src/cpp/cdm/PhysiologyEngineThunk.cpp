@@ -374,7 +374,7 @@ void PhysiologyEngineThunk::SetupDefaultDataRequests(SEDataRequestManager& drMgr
   drMgr.CreatePhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit::mmHg);
   drMgr.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
   drMgr.CreatePhysiologyDataRequest("CoreTemperature", TemperatureUnit::C);
-  drMgr.CreateGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
+  drMgr.CreateGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
   drMgr.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
 }
 

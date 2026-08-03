@@ -79,7 +79,8 @@ namespace pulse
     m_LeakConnectionToEnvironment = nullptr;
     m_ConnectionToReliefValve = nullptr;
     m_EnvironmentToReliefValve = nullptr;
-    m_ConnectionToAirway = nullptr;
+    m_ConnectionToMouth = nullptr;
+    m_ConnectionToNasalCavity = nullptr;
     m_MachineClosedResistance_cmH2O_s_Per_L = 0;
 
     m_MeanAirwayPressure_cmH2O->Invalidate();
@@ -191,7 +192,8 @@ namespace pulse
     m_EnvironmentToReliefValve = m_data.GetCircuits().GetMechanicalVentilatorCircuit().GetPath(pulse::MechanicalVentilatorPath::EnvironmentToReliefValve);
     m_LeakConnectionToEnvironment = m_data.GetCircuits().GetMechanicalVentilatorCircuit().GetPath(pulse::MechanicalVentilatorPath::LeakConnectionToEnvironment);
 
-    m_ConnectionToAirway = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilatorCircuit().GetPath(pulse::CombinedMechanicalVentilatorPath::ConnectionToAirway);
+    m_ConnectionToMouth = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilatorCircuit().GetPath(pulse::CombinedMechanicalVentilatorPath::ConnectionToMouth);
+    m_ConnectionToNasalCavity = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilatorCircuit().GetPath(pulse::CombinedMechanicalVentilatorPath::ConnectionToNasalCavity);
 
     // Configuration
     m_MachineClosedResistance_cmH2O_s_Per_L = m_data.GetConfiguration().GetMachineClosedResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -1180,9 +1182,13 @@ namespace pulse
     m_CurrentVentilatorVolume_L += inspiratoryFlow_L_Per_s * m_data.GetTimeStep_s();
 
     inspiratoryFlow_L_Per_s = 0.0;
-    if (m_ConnectionToAirway->HasNextFlow())
+    if (m_ConnectionToMouth->HasNextFlow())
     {
-      inspiratoryFlow_L_Per_s = m_ConnectionToAirway->GetNextFlow(VolumePerTimeUnit::L_Per_s);
+      inspiratoryFlow_L_Per_s += m_ConnectionToMouth->GetNextFlow(VolumePerTimeUnit::L_Per_s);
+    }
+    if (m_ConnectionToNasalCavity->HasNextFlow())
+    {
+      inspiratoryFlow_L_Per_s += m_ConnectionToNasalCavity->GetNextFlow(VolumePerTimeUnit::L_Per_s);
     }
     double previousRespiratoryVolume_L = m_CurrentRespiratoryVolume_L;
     m_CurrentRespiratoryVolume_L += inspiratoryFlow_L_Per_s * m_data.GetTimeStep_s();
@@ -1221,7 +1227,7 @@ namespace pulse
     double airwayPressure_cmH2O = m_ConnectionNode->GetNextPressure(PressureUnit::cmH2O);
     GetPeakInspiratoryPressure().SetValue(airwayPressure_cmH2O - ambientPressure_cmH2O, PressureUnit::cmH2O);
 
-    m_InspiratoryFlow_L_Per_s = m_ConnectionToAirway->GetNextFlow(VolumePerTimeUnit::L_Per_s);
+    m_InspiratoryFlow_L_Per_s = m_ConnectionToMouth->GetNextFlow(VolumePerTimeUnit::L_Per_s) + m_ConnectionToNasalCavity->GetNextFlow(VolumePerTimeUnit::L_Per_s);
   }
 
   //--------------------------------------------------------------------------------------------------

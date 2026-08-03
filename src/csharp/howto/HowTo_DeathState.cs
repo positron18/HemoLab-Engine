@@ -183,7 +183,7 @@ namespace HowTo_DeathState
         SEDataRequest.CreatePhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit.mmHg),
         SEDataRequest.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit.Per_min),
         SEDataRequest.CreatePhysiologyDataRequest("SkinTemperature", TemperatureUnit.C),
-        SEDataRequest.CreateGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg),
+        SEDataRequest.CreateGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg),
         SEDataRequest.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit.mL),
         SEDataRequest.CreateECGDataRequest("Lead3ElectricPotential", ElectricPotentialUnit.mV),
         // Hemorrhage Related Data Requests

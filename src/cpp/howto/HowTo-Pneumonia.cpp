@@ -49,7 +49,7 @@ void HowToPneumonia()
   drMgr.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
   drMgr.CreatePhysiologyDataRequest("HemoglobinContent", MassUnit::g);
   drMgr.CreatePhysiologyDataRequest("InspiratoryExpiratoryRatio");
-  drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Carina, "Inflow");
+  drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Trachea, "Inflow");
   drMgr.SetResultsFilename("./test_results/howto/HowTo_Pneumonia.cpp/HowTo_Pneumonia.csv");
 
   //  pneumonia is a form of pneumonia that affects one or more lobes of the lungs.  
@@ -79,6 +79,6 @@ void HowToPneumonia()
   pe->GetLogger()->Info(std::stringstream() <<"Diastolic Pressure : " << pe->GetCardiovascularSystem()->GetDiastolicArterialPressure(PressureUnit::mmHg) << PressureUnit::mmHg);
   pe->GetLogger()->Info(std::stringstream() <<"Heart Rate : " << pe->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min) << "bpm");
   pe->GetLogger()->Info(std::stringstream() <<"InspiratoryExpiratoryRatio : " << pe->GetRespiratorySystem()->GetInspiratoryExpiratoryRatio());
-  pe->GetLogger()->Info(std::stringstream() <<"Carina Inflow : " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Carina)->GetInflow(VolumePerTimeUnit::L_Per_s) << VolumePerTimeUnit::L_Per_s);;
+  pe->GetLogger()->Info(std::stringstream() <<"Trachea Inflow : " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Trachea)->GetInflow(VolumePerTimeUnit::L_Per_s) << VolumePerTimeUnit::L_Per_s);;
   pe->GetLogger()->Info("Finished");
 }

@@ -626,12 +626,7 @@ namespace pulse
   void SubstanceManager::WritePulmonaryGases()
   {
     std::stringstream ss;
-    std::vector<SEGasCompartment*> cmpts;
-    cmpts.push_back(m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Carina));
-    cmpts.push_back(m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::LeftAnatomicDeadSpace));
-    cmpts.push_back(m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::LeftAlveoli));
-    cmpts.push_back(m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightAnatomicDeadSpace));
-    cmpts.push_back(m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightAlveoli));
+    const std::vector<SEGasCompartment*>& cmpts = m_data.GetCompartments().GetPulmonaryLeafCompartments();
     for (SEGasCompartment* cmpt : cmpts)
     {
       if (cmpt->HasVolume())

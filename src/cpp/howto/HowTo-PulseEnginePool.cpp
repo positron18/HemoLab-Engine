@@ -61,7 +61,7 @@ void HowToPulseEnginePool()
     e->EngineInitialization.GetDataRequestManager().CreatePhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit::mmHg);
     e->EngineInitialization.GetDataRequestManager().CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
     e->EngineInitialization.GetDataRequestManager().CreatePhysiologyDataRequest("CoreTemperature", TemperatureUnit::C);
-    e->EngineInitialization.GetDataRequestManager().CreateGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
+    e->EngineInitialization.GetDataRequestManager().CreateGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit::mmHg);
     e->EngineInitialization.GetDataRequestManager().CreatePhysiologyDataRequest("BloodVolume", VolumeUnit::mL);
   }
 

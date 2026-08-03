@@ -52,9 +52,20 @@ namespace pulse
     //const double AlveoliDuctResistanceFraction = 0.2;
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
+    double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
     double anatomicDeadSpaceVolume_L = 0.002 * m_InitialPatient->GetWeight(MassUnit::kg); /// \cite Levitzky2013pulmonary
     double alveolarDeadSpaceVolume_L = 0.001;  //Should change with certain diseases /// \cite Levitzky2013pulmonary
     double physiologicDeadSpaceVolume_L = anatomicDeadSpaceVolume_L + alveolarDeadSpaceVolume_L;
+
+    // Partition the total anatomic dead space: the (nasal-route) upper airway is resolved as its own
+    // compartments and the trachea + branch tree hold the remainder, so upper airway + trachea +
+    // branches == the anatomic dead space. Upper-airway volumes are anatomic reference values scaled
+    // by ideal body weight. \cite Levitzky2013pulmonary \cite kacmarek2016egan
+    double mouthVolume_L       = 0.0004  * idealBodyWeight_kg; // oral cavity, ~30 mL adult (parallel to the nasal route, sealed during nasal breathing)
+    double nasalCavityVolume_L = 0.0003  * idealBodyWeight_kg; // nasal cavity, ~20 mL adult
+    double pharynxVolume_L     = 0.0004  * idealBodyWeight_kg; // pharynx, ~30 mL adult
+    double larynxVolume_L      = 0.00007 * idealBodyWeight_kg; // larynx, ~5 mL adult
+    double conductingAirwaysVolume_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L); // trachea + branch tree budget
     //double pleuralVolume_L = 20.0 / 1000.0; //this is a liquid volume  /// \cite Levitzky2013pulmonary
     double pleuralVolume_L = functionalResidualCapacity_L; //Make this a gas volume to mimic the liquid volume
     double alveoliVolume_L = functionalResidualCapacity_L - physiologicDeadSpaceVolume_L;
@@ -266,41 +277,46 @@ namespace pulse
     double LeftSuperiorLobeApicoposteriorAlveoliVolume_Percent = 8.1;
 
     double remainingVolume_Percent = 100.0 - TracheaVolume_Percent;
-    RightMainBronchus.GetVolumeBaseline().SetValue(RightMainBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftMainBronchus.GetVolumeBaseline().SetValue(LeftMainBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightIntermediateBronchus.GetVolumeBaseline().SetValue(RightIntermediateBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightSuperiorLobarBronchus.GetVolumeBaseline().SetValue(RightSuperiorLobarBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightMiddleLobarBronchus.GetVolumeBaseline().SetValue(RightMiddleLobarBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobarBronchus1.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus1Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobarBronchus1.GetVolumeBaseline().SetValue(LeftInferiorLobarBronchus1Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftSuperiorLobarBronchus.GetVolumeBaseline().SetValue(LeftSuperiorLobarBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobarBronchus2.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus2Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobarBronchus2.GetVolumeBaseline().SetValue(LeftInferiorLobarBronchus2Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightSuperiorApicoposteriorBronchus.GetVolumeBaseline().SetValue(RightSuperiorApicoposteriorBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobarBronchus3.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus3Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobarBronchus3.GetVolumeBaseline().SetValue(LeftInferiorLobarBronchus3Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftLingularBonchus.GetVolumeBaseline().SetValue(LeftLingularBonchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftSuperiorApicoposteriorBronchus.GetVolumeBaseline().SetValue(LeftSuperiorApicoposteriorBronchusVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobarBronchus4.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus4Volume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
+    // Trachea takes its share of the (upper-airway-adjusted) conducting volume; the branch tree holds
+    // the rest, so trachea + branches == conductingAirwaysVolume_L and the whole conducting tree
+    // (upper airway + trachea + branches) sums to the anatomic dead space.
+    double tracheaVolume_L = 0.0004 * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
+    double branchesBudget_L = conductingAirwaysVolume_L - tracheaVolume_L;
+    RightMainBronchus.GetVolumeBaseline().SetValue(RightMainBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftMainBronchus.GetVolumeBaseline().SetValue(LeftMainBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightIntermediateBronchus.GetVolumeBaseline().SetValue(RightIntermediateBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightSuperiorLobarBronchus.GetVolumeBaseline().SetValue(RightSuperiorLobarBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightMiddleLobarBronchus.GetVolumeBaseline().SetValue(RightMiddleLobarBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobarBronchus1.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus1Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobarBronchus1.GetVolumeBaseline().SetValue(LeftInferiorLobarBronchus1Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftSuperiorLobarBronchus.GetVolumeBaseline().SetValue(LeftSuperiorLobarBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobarBronchus2.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus2Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobarBronchus2.GetVolumeBaseline().SetValue(LeftInferiorLobarBronchus2Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightSuperiorApicoposteriorBronchus.GetVolumeBaseline().SetValue(RightSuperiorApicoposteriorBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobarBronchus3.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus3Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobarBronchus3.GetVolumeBaseline().SetValue(LeftInferiorLobarBronchus3Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftLingularBonchus.GetVolumeBaseline().SetValue(LeftLingularBonchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftSuperiorApicoposteriorBronchus.GetVolumeBaseline().SetValue(LeftSuperiorApicoposteriorBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobarBronchus4.GetVolumeBaseline().SetValue(RightInferiorLobarBronchus4Volume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
 
-    RightSuperiorLobeApicalBronchiole.GetVolumeBaseline().SetValue(RightSuperiorLobeApicalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightSuperiorLobePosteriorBronchiole.GetVolumeBaseline().SetValue(RightSuperiorLobePosteriorBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightSuperiorLobeAnteriorBronchiole.GetVolumeBaseline().SetValue(RightSuperiorLobeAnteriorBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightMiddleLobeLateralBronchiole.GetVolumeBaseline().SetValue(RightMiddleLobeLateralBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightMiddleLobeMedialBronchiole.GetVolumeBaseline().SetValue(RightMiddleLobeMedialBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobeSuperiorBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeSuperiorBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobeMedialBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeMedialBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobeAnteriorBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeAnteriorBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobeLateralBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeLateralBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    RightInferiorLobePosteriorBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobePosteriorBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobePosteriorBasalBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobePosteriorBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobeLateralBasalBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobeLateralBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobeAnteromedialBasalBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobeAnteromedialBasalBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftInferiorLobeSuperiorBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobeSuperiorBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftSuperiorLobeInferiorLingulaBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeInferiorLingulaBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftSuperiorLobeSuperiorLingulaBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeSuperiorLingulaBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftSuperiorLobeAnteriorBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeAnteriorBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    LeftSuperiorLobeApicoposteriorBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeApicoposteriorBronchioleVolume_Percent / remainingVolume_Percent * anatomicDeadSpaceVolume_L, VolumeUnit::L);
+    RightSuperiorLobeApicalBronchiole.GetVolumeBaseline().SetValue(RightSuperiorLobeApicalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightSuperiorLobePosteriorBronchiole.GetVolumeBaseline().SetValue(RightSuperiorLobePosteriorBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightSuperiorLobeAnteriorBronchiole.GetVolumeBaseline().SetValue(RightSuperiorLobeAnteriorBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightMiddleLobeLateralBronchiole.GetVolumeBaseline().SetValue(RightMiddleLobeLateralBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightMiddleLobeMedialBronchiole.GetVolumeBaseline().SetValue(RightMiddleLobeMedialBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobeSuperiorBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeSuperiorBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobeMedialBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeMedialBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobeAnteriorBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeAnteriorBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobeLateralBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobeLateralBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    RightInferiorLobePosteriorBasalBronchiole.GetVolumeBaseline().SetValue(RightInferiorLobePosteriorBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobePosteriorBasalBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobePosteriorBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobeLateralBasalBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobeLateralBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobeAnteromedialBasalBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobeAnteromedialBasalBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftInferiorLobeSuperiorBronchiole.GetVolumeBaseline().SetValue(LeftInferiorLobeSuperiorBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftSuperiorLobeInferiorLingulaBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeInferiorLingulaBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftSuperiorLobeSuperiorLingulaBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeSuperiorLingulaBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftSuperiorLobeAnteriorBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeAnteriorBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
+    LeftSuperiorLobeApicoposteriorBronchiole.GetVolumeBaseline().SetValue(LeftSuperiorLobeApicoposteriorBronchioleVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
 
     RightSuperiorLobeApicalAlveoli.GetVolumeBaseline().SetValue(RightSuperiorLobeApicalAlveoliVolume_Percent / 100.0 * alveoliVolume_L, VolumeUnit::L);
     RightSuperiorLobePosteriorAlveoli.GetVolumeBaseline().SetValue(RightSuperiorLobePosteriorAlveoliVolume_Percent / 100.0 * alveoliVolume_L, VolumeUnit::L);
@@ -340,18 +356,27 @@ namespace pulse
     LeftSuperiorLobeAnteriorAlveolarDeadSpace.GetVolumeBaseline().SetValue(alveolarDeadSpaceVolume_L / 18.0, VolumeUnit::L);
     LeftSuperiorLobeApicoposteriorAlveolarDeadSpace.GetVolumeBaseline().SetValue(alveolarDeadSpaceVolume_L / 18.0, VolumeUnit::L);
 
-    // Airway
-    SEFluidCircuitNode& Airway = cRespiratory.CreateNode(pulse::RespiratoryNode::Airway);
-    Airway.GetPressure().Set(Ambient.GetNextPressure());
-    Airway.GetVolumeBaseline().SetValue(0.0206, VolumeUnit::L);
-    // Pharynx
+    // Upper (extrathoracic) conducting-airway volumes (see the anatomic dead space partition above).
+    // Mouth - oral cavity; sealed from the pharynx during nasal breathing, opened by oral devices. \cite kacmarek2016egan
+    SEFluidCircuitNode& Mouth = cRespiratory.CreateNode(pulse::RespiratoryNode::Mouth);
+    Mouth.GetPressure().Set(Ambient.GetNextPressure());
+    Mouth.GetVolumeBaseline().SetValue(mouthVolume_L, VolumeUnit::L);
+    // Nasal Cavity - the default conducting route for spontaneous breathing. \cite kacmarek2016egan
+    SEFluidCircuitNode& NasalCavity = cRespiratory.CreateNode(pulse::RespiratoryNode::NasalCavity);
+    NasalCavity.GetPressure().Set(Ambient.GetNextPressure());
+    NasalCavity.GetVolumeBaseline().SetValue(nasalCavityVolume_L, VolumeUnit::L);
+    // Pharynx \cite kacmarek2016egan
     SEFluidCircuitNode& Pharynx = cRespiratory.CreateNode(pulse::RespiratoryNode::Pharynx);
     Pharynx.GetPressure().Set(Ambient.GetNextPressure());
-    Pharynx.GetVolumeBaseline().SetValue(0.001, VolumeUnit::L);
-    // Carina
-    SEFluidCircuitNode& Carina = cRespiratory.CreateNode(pulse::RespiratoryNode::Carina);
-    Carina.GetPressure().Set(Ambient.GetNextPressure());
-    Carina.GetVolumeBaseline().SetValue(TracheaVolume_Percent / 100.0 * anatomicDeadSpaceVolume_L, VolumeUnit::L); //Trachea Volume
+    Pharynx.GetVolumeBaseline().SetValue(pharynxVolume_L, VolumeUnit::L);
+    // Larynx \cite kacmarek2016egan
+    SEFluidCircuitNode& Larynx = cRespiratory.CreateNode(pulse::RespiratoryNode::Larynx);
+    Larynx.GetPressure().Set(Ambient.GetNextPressure());
+    Larynx.GetVolumeBaseline().SetValue(larynxVolume_L, VolumeUnit::L);
+    // Trachea
+    SEFluidCircuitNode& Trachea = cRespiratory.CreateNode(pulse::RespiratoryNode::Trachea);
+    Trachea.GetPressure().Set(Ambient.GetNextPressure());
+    Trachea.GetVolumeBaseline().SetValue(tracheaVolume_L, VolumeUnit::L); //Trachea Volume
 
     // Right Pleural Connection - no volume, so it doesn't get modified by compliances
     SEFluidCircuitNode& RightPleuralConnection = cRespiratory.CreateNode(pulse::RespiratoryNode::RightPleuralConnection);
@@ -376,16 +401,20 @@ namespace pulse
     Stomach.GetVolumeBaseline().SetValue(0.1, VolumeUnit::L);
 
     //-------------------------------------------------------------------------------------------------------------------------------------
-    // Environment to Airway connections, the path has no element.
+    // Environment to airway connections, the paths have no element.
     double TracheaResistance_cmH2O_s_Per_L = 0.8;// Tuned from 1.125;
-    SEFluidCircuitPath& EnvironmentToAirway = cRespiratory.CreatePath(Ambient, Airway, pulse::RespiratoryPath::EnvironmentToAirway);
-    SEFluidCircuitPath& AirwayToPharynx = cRespiratory.CreatePath(Airway, Pharynx, pulse::RespiratoryPath::AirwayToPharynx);
-    SEFluidCircuitPath& PharynxToCarina = cRespiratory.CreatePath(Pharynx, Carina, pulse::RespiratoryPath::PharynxToCarina);
-    PharynxToCarina.GetResistanceBaseline().SetValue(TracheaResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& EnvironmentToNasalCavity = cRespiratory.CreatePath(Ambient, NasalCavity, pulse::RespiratoryPath::EnvironmentToNasalCavity);
+    SEFluidCircuitPath& EnvironmentToMouth = cRespiratory.CreatePath(Ambient, Mouth, pulse::RespiratoryPath::EnvironmentToMouth);
+    SEFluidCircuitPath& NasalCavityToPharynx = cRespiratory.CreatePath(NasalCavity, Pharynx, pulse::RespiratoryPath::NasalCavityToPharynx);
+    SEFluidCircuitPath& MouthToPharynx = cRespiratory.CreatePath(Mouth, Pharynx, pulse::RespiratoryPath::MouthToPharynx);
+    MouthToPharynx.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& PharynxToLarynx = cRespiratory.CreatePath(Pharynx, Larynx, pulse::RespiratoryPath::PharynxToLarynx);
+    SEFluidCircuitPath& LarynxToTrachea = cRespiratory.CreatePath(Larynx, Trachea, pulse::RespiratoryPath::LarynxToTrachea);
+    LarynxToTrachea.GetResistanceBaseline().SetValue(TracheaResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& PharynxToEnvironment = cRespiratory.CreatePath(Pharynx, Ambient, pulse::RespiratoryPath::PharynxToEnvironment);
     PharynxToEnvironment.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
-    SEFluidCircuitPath& CarinaToRightMainBronchus = cRespiratory.CreatePath(Carina, RightMainBronchus, pulse::ExpandedLungsRespiratoryPath::CarinaToRightMainBronchus);
+    SEFluidCircuitPath& TracheaToRightMainBronchus = cRespiratory.CreatePath(Trachea, RightMainBronchus, pulse::ExpandedLungsRespiratoryPath::TracheaToRightMainBronchus);
     SEFluidCircuitPath& RightMainBronchusToRightIntermediateBronchus = cRespiratory.CreatePath(RightMainBronchus, RightIntermediateBronchus, pulse::ExpandedLungsRespiratoryPath::RightMainBronchusToRightIntermediateBronchus);
     SEFluidCircuitPath& RightMainBronchusToRightSuperiorLobarBronchus = cRespiratory.CreatePath(RightMainBronchus, RightSuperiorLobarBronchus, pulse::ExpandedLungsRespiratoryPath::RightMainBronchusToRightSuperiorLobarBronchus);
     SEFluidCircuitPath& RightIntermediateBronchusToRightMiddleLobarBronchus = cRespiratory.CreatePath(RightIntermediateBronchus, RightMiddleLobarBronchus, pulse::ExpandedLungsRespiratoryPath::RightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -395,7 +424,7 @@ namespace pulse
     SEFluidCircuitPath& RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3 = cRespiratory.CreatePath(RightInferiorLobarBronchus2, RightInferiorLobarBronchus3, pulse::ExpandedLungsRespiratoryPath::RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
     SEFluidCircuitPath& RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4 = cRespiratory.CreatePath(RightInferiorLobarBronchus2, RightInferiorLobarBronchus4, pulse::ExpandedLungsRespiratoryPath::RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-    SEFluidCircuitPath& CarinaToLeftMainBronchus = cRespiratory.CreatePath(Carina, LeftMainBronchus, pulse::ExpandedLungsRespiratoryPath::CarinaToLeftMainBronchus);
+    SEFluidCircuitPath& TracheaToLeftMainBronchus = cRespiratory.CreatePath(Trachea, LeftMainBronchus, pulse::ExpandedLungsRespiratoryPath::TracheaToLeftMainBronchus);
     SEFluidCircuitPath& LeftMainBronchusToLeftInferiorLobarBronchus1 = cRespiratory.CreatePath(LeftMainBronchus, LeftInferiorLobarBronchus1, pulse::ExpandedLungsRespiratoryPath::LeftMainBronchusToLeftInferiorLobarBronchus1);
     SEFluidCircuitPath& LeftMainBronchusToLeftSuperiorLobarBronchus = cRespiratory.CreatePath(LeftMainBronchus, LeftSuperiorLobarBronchus, pulse::ExpandedLungsRespiratoryPath::LeftMainBronchusToLeftSuperiorLobarBronchus);
     SEFluidCircuitPath& LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2 = cRespiratory.CreatePath(LeftInferiorLobarBronchus1, LeftInferiorLobarBronchus2, pulse::ExpandedLungsRespiratoryPath::LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);
@@ -483,7 +512,7 @@ namespace pulse
     SEFluidCircuitPath& LeftSuperiorLobeAnteriorAlveoliToLeftPleuralConnection = cRespiratory.CreatePath(LeftSuperiorLobeAnteriorAlveoli, LeftPleuralConnection, pulse::ExpandedLungsRespiratoryPath::LeftSuperiorLobeAnteriorAlveoliToLeftPleuralConnection);
     SEFluidCircuitPath& LeftSuperiorLobeApicoposteriorAlveoliToLeftPleuralConnection = cRespiratory.CreatePath(LeftSuperiorLobeApicoposteriorAlveoli, LeftPleuralConnection, pulse::ExpandedLungsRespiratoryPath::LeftSuperiorLobeApicoposteriorAlveoliToLeftPleuralConnection);
 
-    double CarinaToRightMainBronchusResistance_cmH2O_s_Per_L = 0.231;
+    double TracheaToRightMainBronchusResistance_cmH2O_s_Per_L = 0.231;
     double RightMainBronchusToRightIntermediateBronchusResistance_cmH2O_s_Per_L = 0.150;
     double RightMainBronchusToRightSuperiorLobarBronchusResistance_cmH2O_s_Per_L = 0.387;
     double RightIntermediateBronchusToRightMiddleLobarBronchusResistance_cmH2O_s_Per_L = 0.877;
@@ -493,7 +522,7 @@ namespace pulse
     double RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3Resistance_cmH2O_s_Per_L = 0.150;
     double RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4Resistance_cmH2O_s_Per_L = 0.578;
 
-    double CarinaToLeftMainBronchusResistance_cmH2O_s_Per_L = 0.276;
+    double TracheaToLeftMainBronchusResistance_cmH2O_s_Per_L = 0.276;
     double LeftMainBronchusToLeftInferiorLobarBronchus1Resistance_cmH2O_s_Per_L = 0.337;
     double LeftMainBronchusToLeftSuperiorLobarBronchusResistance_cmH2O_s_Per_L = 0.410;
     double LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2Resistance_cmH2O_s_Per_L = 0.150;
@@ -521,7 +550,7 @@ namespace pulse
     double LeftSuperiorApicoposteriorBronchusToLeftSuperiorLobeAnteriorBronchioleResistance_cmH2O_s_Per_L = 1.811;
     double LeftSuperiorApicoposteriorBronchusToLeftSuperiorLobeApicoposteriorBronchioleResistance_cmH2O_s_Per_L = 1.486;
 
-    CarinaToRightMainBronchus.GetResistanceBaseline().SetValue(CarinaToRightMainBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    TracheaToRightMainBronchus.GetResistanceBaseline().SetValue(TracheaToRightMainBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     RightMainBronchusToRightIntermediateBronchus.GetResistanceBaseline().SetValue(RightMainBronchusToRightIntermediateBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     RightMainBronchusToRightSuperiorLobarBronchus.GetResistanceBaseline().SetValue(RightMainBronchusToRightSuperiorLobarBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     RightIntermediateBronchusToRightMiddleLobarBronchus.GetResistanceBaseline().SetValue(RightIntermediateBronchusToRightMiddleLobarBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -531,7 +560,7 @@ namespace pulse
     RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3.GetResistanceBaseline().SetValue(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3Resistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4.GetResistanceBaseline().SetValue(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4Resistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
-    CarinaToLeftMainBronchus.GetResistanceBaseline().SetValue(CarinaToLeftMainBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    TracheaToLeftMainBronchus.GetResistanceBaseline().SetValue(TracheaToLeftMainBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     LeftMainBronchusToLeftInferiorLobarBronchus1.GetResistanceBaseline().SetValue(LeftMainBronchusToLeftInferiorLobarBronchus1Resistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     LeftMainBronchusToLeftSuperiorLobarBronchus.GetResistanceBaseline().SetValue(LeftMainBronchusToLeftSuperiorLobarBronchusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2.GetResistanceBaseline().SetValue(LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2Resistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -609,8 +638,8 @@ namespace pulse
     SEFluidCircuitPath& EnvironmentToRespiratoryMuscle = cRespiratory.CreatePath(Ambient, RespiratoryMuscle, pulse::RespiratoryPath::EnvironmentToRespiratoryMuscle);
     EnvironmentToRespiratoryMuscle.GetPressureSourceBaseline().SetValue(RespiratoryMuscle.GetPressure(PressureUnit::cmH2O) - Ambient.GetNextPressure(PressureUnit::cmH2O), PressureUnit::cmH2O);
     // Esophageal (Stomach) path
-    SEFluidCircuitPath& AirwayToStomach = cRespiratory.CreatePath(Airway, Stomach, pulse::RespiratoryPath::AirwayToStomach);
-    AirwayToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& PharynxToStomach = cRespiratory.CreatePath(Pharynx, Stomach, pulse::RespiratoryPath::PharynxToStomach);
+    PharynxToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& StomachToEnvironment = cRespiratory.CreatePath(Stomach, Ambient, pulse::RespiratoryPath::StomachToEnvironment);
     StomachToEnvironment.GetComplianceBaseline().SetValue(0.05, VolumePerPressureUnit::L_Per_cmH2O);
     StomachToEnvironment.SetNextPolarizedState(eGate::Closed);
@@ -626,14 +655,18 @@ namespace pulse
     // Setup Compartments // 
 
     // Pulmonary Compartments
-    SEGasCompartment& pAirway = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Airway);
-    pAirway.MapNode(Airway);
+    SEGasCompartment& pMouth = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    pMouth.MapNode(Mouth);
+    SEGasCompartment& pNasalCavity = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
+    pNasalCavity.MapNode(NasalCavity);
     SEGasCompartment& pStomach = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Stomach);
     pStomach.MapNode(Stomach);
     SEGasCompartment& pPharynx = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Pharynx);
     pPharynx.MapNode(Pharynx);
-    SEGasCompartment& pCarina = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Carina);
-    pCarina.MapNode(Carina);
+    SEGasCompartment& pLarynx = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Larynx);
+    pLarynx.MapNode(Larynx);
+    SEGasCompartment& pTrachea = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Trachea);
+    pTrachea.MapNode(Trachea);
     SEGasCompartment& pLeftPleural = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftPleuralCavity);
     pLeftPleural.MapNode(LeftPleural);
     SEGasCompartment& pRightPleural = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightPleuralCavity);
@@ -834,11 +867,11 @@ namespace pulse
     pRightBranches.AddChild(pRightInferiorLobeLateralBasalBronchiole);
     pRightBranches.AddChild(pRightInferiorLobePosteriorBasalBronchiole);
 
-    SEGasCompartment& pLeftAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftAnatomicDeadSpace);
-    pLeftAnatomicDeadSpace.AddChild(pLeftBranches);
+    SEGasCompartment& pLeftConductingAirways = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftConductingAirways);
+    pLeftConductingAirways.AddChild(pLeftBranches);
 
-    SEGasCompartment& pRightAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightAnatomicDeadSpace);
-    pRightAnatomicDeadSpace.AddChild(pRightBranches);
+    SEGasCompartment& pRightConductingAirways = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightConductingAirways);
+    pRightConductingAirways.AddChild(pRightBranches);
 
     SEGasCompartment& pLeftAlveolarDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace);
     pLeftAlveolarDeadSpace.AddChild(pLeftInferiorLobePosteriorBasalAlveolarDeadSpace);
@@ -906,27 +939,36 @@ namespace pulse
     pAlveolarDeadSpace.AddChild(pLeftAlveolarDeadSpace);
     pAlveolarDeadSpace.AddChild(pRightAlveolarDeadSpace);
     SEGasCompartment& pAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::AnatomicDeadSpace);
-    /// \TODO: Add these to the dead space, and make sure to account for it in node volume
-    //pAnatomicDeadSpace.AddChild(pAirway);
-    //pAnatomicDeadSpace.AddChild(pPharynx);
-    //pAnatomicDeadSpace.AddChild(pCarina);
-    pAnatomicDeadSpace.AddChild(pLeftAnatomicDeadSpace);
-    pAnatomicDeadSpace.AddChild(pRightAnatomicDeadSpace);
+    // The anatomic dead space is the full conducting-airway volume: the (nasal-route) upper airway,
+    // trachea, and branch tree together sum to the anatomic dead space budget. The Mouth is the
+    // parallel oral route (sealed during nasal breathing) and is excluded to avoid double counting.
+    pAnatomicDeadSpace.AddChild(pNasalCavity);
+    pAnatomicDeadSpace.AddChild(pPharynx);
+    pAnatomicDeadSpace.AddChild(pLarynx);
+    pAnatomicDeadSpace.AddChild(pTrachea);
+    pAnatomicDeadSpace.AddChild(pLeftConductingAirways);
+    pAnatomicDeadSpace.AddChild(pRightConductingAirways);
 
     //// Setup Links //
     SEGasCompartment* gEnvironment = m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
-    SEGasCompartmentLink& pEnvironmentToAirway = m_Compartments->CreateGasLink(*gEnvironment, pAirway, pulse::PulmonaryLink::EnvironmentToAirway);
-    pEnvironmentToAirway.MapPath(EnvironmentToAirway);
-    SEGasCompartmentLink& pAirwayToPharynx = m_Compartments->CreateGasLink(pAirway, pPharynx, pulse::PulmonaryLink::AirwayToPharynx);
-    pAirwayToPharynx.MapPath(AirwayToPharynx);
-    SEGasCompartmentLink& pPharynxToCarina = m_Compartments->CreateGasLink(pPharynx, pCarina, pulse::PulmonaryLink::PharynxToCarina);
-    pPharynxToCarina.MapPath(PharynxToCarina);
+    SEGasCompartmentLink& pEnvironmentToNasalCavity = m_Compartments->CreateGasLink(*gEnvironment, pNasalCavity, pulse::PulmonaryLink::EnvironmentToNasalCavity);
+    pEnvironmentToNasalCavity.MapPath(EnvironmentToNasalCavity);
+    SEGasCompartmentLink& pEnvironmentToMouth = m_Compartments->CreateGasLink(*gEnvironment, pMouth, pulse::PulmonaryLink::EnvironmentToMouth);
+    pEnvironmentToMouth.MapPath(EnvironmentToMouth);
+    SEGasCompartmentLink& pNasalCavityToPharynx = m_Compartments->CreateGasLink(pNasalCavity, pPharynx, pulse::PulmonaryLink::NasalCavityToPharynx);
+    pNasalCavityToPharynx.MapPath(NasalCavityToPharynx);
+    SEGasCompartmentLink& pMouthToPharynx = m_Compartments->CreateGasLink(pMouth, pPharynx, pulse::PulmonaryLink::MouthToPharynx);
+    pMouthToPharynx.MapPath(MouthToPharynx);
+    SEGasCompartmentLink& pPharynxToLarynx = m_Compartments->CreateGasLink(pPharynx, pLarynx, pulse::PulmonaryLink::PharynxToLarynx);
+    pPharynxToLarynx.MapPath(PharynxToLarynx);
+    SEGasCompartmentLink& pLarynxToTrachea = m_Compartments->CreateGasLink(pLarynx, pTrachea, pulse::PulmonaryLink::LarynxToTrachea);
+    pLarynxToTrachea.MapPath(LarynxToTrachea);
     SEGasCompartmentLink& pPharynxToEnvironment = m_Compartments->CreateGasLink(pPharynx, *gEnvironment, pulse::PulmonaryLink::PharynxToEnvironment);
     pPharynxToEnvironment.MapPath(PharynxToEnvironment);
-    SEGasCompartmentLink& pAirwayToStomach = m_Compartments->CreateGasLink(pAirway, pStomach, pulse::PulmonaryLink::AirwayToStomach);
-    pAirwayToStomach.MapPath(AirwayToStomach);
+    SEGasCompartmentLink& pPharynxToStomach = m_Compartments->CreateGasLink(pPharynx, pStomach, pulse::PulmonaryLink::PharynxToStomach);
+    pPharynxToStomach.MapPath(PharynxToStomach);
 
-    SEGasCompartmentLink& pCarinaToRightMainBronchus = m_Compartments->CreateGasLink(pCarina, pRightMainBronchus, pulse::ExpandedLungsPulmonaryLink::CarinaToRightMainBronchus);
+    SEGasCompartmentLink& pTracheaToRightMainBronchus = m_Compartments->CreateGasLink(pTrachea, pRightMainBronchus, pulse::ExpandedLungsPulmonaryLink::TracheaToRightMainBronchus);
     SEGasCompartmentLink& pRightMainBronchusToRightIntermediateBronchus = m_Compartments->CreateGasLink(pRightMainBronchus, pRightIntermediateBronchus, pulse::ExpandedLungsPulmonaryLink::RightMainBronchusToRightIntermediateBronchus);
     SEGasCompartmentLink& pRightMainBronchusToRightSuperiorLobarBronchus = m_Compartments->CreateGasLink(pRightMainBronchus, pRightSuperiorLobarBronchus, pulse::ExpandedLungsPulmonaryLink::RightMainBronchusToRightSuperiorLobarBronchus);
     SEGasCompartmentLink& pRightIntermediateBronchusToRightMiddleLobarBronchus = m_Compartments->CreateGasLink(pRightIntermediateBronchus, pRightMiddleLobarBronchus, pulse::ExpandedLungsPulmonaryLink::RightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -936,7 +978,7 @@ namespace pulse
     SEGasCompartmentLink& pRightInferiorLobarBronchus2ToRightInferiorLobarBronchus3 = m_Compartments->CreateGasLink(pRightInferiorLobarBronchus2, pRightInferiorLobarBronchus3, pulse::ExpandedLungsPulmonaryLink::RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
     SEGasCompartmentLink& pRightInferiorLobarBronchus2ToRightInferiorLobarBronchus4 = m_Compartments->CreateGasLink(pRightInferiorLobarBronchus2, pRightInferiorLobarBronchus4, pulse::ExpandedLungsPulmonaryLink::RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-    SEGasCompartmentLink& pCarinaToLeftMainBronchus = m_Compartments->CreateGasLink(pCarina, pLeftMainBronchus, pulse::ExpandedLungsPulmonaryLink::CarinaToLeftMainBronchus);
+    SEGasCompartmentLink& pTracheaToLeftMainBronchus = m_Compartments->CreateGasLink(pTrachea, pLeftMainBronchus, pulse::ExpandedLungsPulmonaryLink::TracheaToLeftMainBronchus);
     SEGasCompartmentLink& pLeftMainBronchusToLeftInferiorLobarBronchus1 = m_Compartments->CreateGasLink(pLeftMainBronchus, pLeftInferiorLobarBronchus1, pulse::ExpandedLungsPulmonaryLink::LeftMainBronchusToLeftInferiorLobarBronchus1);
     SEGasCompartmentLink& pLeftMainBronchusToLeftSuperiorLobarBronchus = m_Compartments->CreateGasLink(pLeftMainBronchus, pLeftSuperiorLobarBronchus, pulse::ExpandedLungsPulmonaryLink::LeftMainBronchusToLeftSuperiorLobarBronchus);
     SEGasCompartmentLink& pLeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2 = m_Compartments->CreateGasLink(pLeftInferiorLobarBronchus1, pLeftInferiorLobarBronchus2, pulse::ExpandedLungsPulmonaryLink::LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);
@@ -1004,7 +1046,7 @@ namespace pulse
     SEGasCompartmentLink& pLeftSuperiorLobeAnteriorAlveolarDeadSpaceToLeftSuperiorLobeAnteriorAlveoli = m_Compartments->CreateGasLink(pLeftSuperiorLobeAnteriorAlveolarDeadSpace, pLeftSuperiorLobeAnteriorAlveoli, pulse::ExpandedLungsPulmonaryLink::LeftSuperiorLobeAnteriorAlveolarDeadSpaceToLeftSuperiorLobeAnteriorAlveoli);
     SEGasCompartmentLink& pLeftSuperiorLobeApicoposteriorAlveolarDeadSpaceToLeftSuperiorLobeApicoposteriorAlveoli = m_Compartments->CreateGasLink(pLeftSuperiorLobeApicoposteriorAlveolarDeadSpace, pLeftSuperiorLobeApicoposteriorAlveoli, pulse::ExpandedLungsPulmonaryLink::LeftSuperiorLobeApicoposteriorAlveolarDeadSpaceToLeftSuperiorLobeApicoposteriorAlveoli);
 
-    pCarinaToRightMainBronchus.MapPath(CarinaToRightMainBronchus);
+    pTracheaToRightMainBronchus.MapPath(TracheaToRightMainBronchus);
     pRightMainBronchusToRightIntermediateBronchus.MapPath(RightMainBronchusToRightIntermediateBronchus);
     pRightMainBronchusToRightSuperiorLobarBronchus.MapPath(RightMainBronchusToRightSuperiorLobarBronchus);
     pRightIntermediateBronchusToRightMiddleLobarBronchus.MapPath(RightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -1014,7 +1056,7 @@ namespace pulse
     pRightInferiorLobarBronchus2ToRightInferiorLobarBronchus3.MapPath(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
     pRightInferiorLobarBronchus2ToRightInferiorLobarBronchus4.MapPath(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-    pCarinaToLeftMainBronchus.MapPath(CarinaToLeftMainBronchus);
+    pTracheaToLeftMainBronchus.MapPath(TracheaToLeftMainBronchus);
     pLeftMainBronchusToLeftInferiorLobarBronchus1.MapPath(LeftMainBronchusToLeftInferiorLobarBronchus1);
     pLeftMainBronchusToLeftSuperiorLobarBronchus.MapPath(LeftMainBronchusToLeftSuperiorLobarBronchus);
     pLeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2.MapPath(LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);
@@ -1087,9 +1129,11 @@ namespace pulse
 
     gRespiratory.AddCompartment(*gEnvironment);
 
-    gRespiratory.AddCompartment(pAirway);
+    gRespiratory.AddCompartment(pMouth);
+    gRespiratory.AddCompartment(pNasalCavity);
     gRespiratory.AddCompartment(pPharynx);
-    gRespiratory.AddCompartment(pCarina);
+    gRespiratory.AddCompartment(pLarynx);
+    gRespiratory.AddCompartment(pTrachea);
 
     gRespiratory.AddCompartment(pStomach);
 
@@ -1170,13 +1214,16 @@ namespace pulse
     gRespiratory.AddCompartment(pLeftSuperiorLobeAnteriorAlveoli);
     gRespiratory.AddCompartment(pLeftSuperiorLobeApicoposteriorAlveoli);
 
-    gRespiratory.AddLink(pEnvironmentToAirway);
-    gRespiratory.AddLink(pAirwayToPharynx);
-    gRespiratory.AddLink(pAirwayToStomach);
-    gRespiratory.AddLink(pPharynxToCarina);
+    gRespiratory.AddLink(pEnvironmentToNasalCavity);
+    gRespiratory.AddLink(pEnvironmentToMouth);
+    gRespiratory.AddLink(pNasalCavityToPharynx);
+    gRespiratory.AddLink(pMouthToPharynx);
+    gRespiratory.AddLink(pPharynxToLarynx);
+    gRespiratory.AddLink(pLarynxToTrachea);
+    gRespiratory.AddLink(pPharynxToStomach);
     gRespiratory.AddLink(pPharynxToEnvironment);
 
-    gRespiratory.AddLink(pCarinaToRightMainBronchus);
+    gRespiratory.AddLink(pTracheaToRightMainBronchus);
     gRespiratory.AddLink(pRightMainBronchusToRightIntermediateBronchus);
     gRespiratory.AddLink(pRightMainBronchusToRightSuperiorLobarBronchus);
     gRespiratory.AddLink(pRightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -1186,7 +1233,7 @@ namespace pulse
     gRespiratory.AddLink(pRightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
     gRespiratory.AddLink(pRightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-    gRespiratory.AddLink(pCarinaToLeftMainBronchus);
+    gRespiratory.AddLink(pTracheaToLeftMainBronchus);
     gRespiratory.AddLink(pLeftMainBronchusToLeftInferiorLobarBronchus1);
     gRespiratory.AddLink(pLeftMainBronchusToLeftSuperiorLobarBronchus);
     gRespiratory.AddLink(pLeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);

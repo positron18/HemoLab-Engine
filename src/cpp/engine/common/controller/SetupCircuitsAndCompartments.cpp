@@ -3166,35 +3166,58 @@ namespace pulse
     double AlveoliDuctResistance = 2 * (TotalAirwayResistance_cmH2O_s_Per_L - TracheaResistance) - BronchiResistance;
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
-    double anatomicDeadSpaceVolume_L = 0.002 * m_InitialPatient->GetIdealBodyWeight(MassUnit::kg); /// \cite Levitzky2013pulmonary
+    double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
+    double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite Levitzky2013pulmonary
     double alveolarDeadSpaceVolume_L = 0.001;  //Should change with certain diseases /// \cite Levitzky2013pulmonary
     double physiologicDeadSpaceVolume_L = anatomicDeadSpaceVolume_L + alveolarDeadSpaceVolume_L;
+
+    // Partition the total anatomic dead space across the conducting-airway segments. The in-series
+    // (nasal-route) upper airway and the trachea are resolved as their own compartments; the lower
+    // conducting airways (main bronchus through conducting bronchioles) hold the remainder, so
+    // nasal cavity + pharynx + larynx + trachea + conducting airways == the anatomic dead space.
+    // Segment volumes are anatomic reference values scaled by ideal body weight. \cite Levitzky2013pulmonary \cite kacmarek2016egan
+    double mouthVolume_L       = 0.0004  * idealBodyWeight_kg; // oral cavity, ~30 mL adult (parallel to the nasal route, sealed during nasal breathing)
+    double nasalCavityVolume_L = 0.0003  * idealBodyWeight_kg; // nasal cavity, ~20 mL adult
+    double pharynxVolume_L     = 0.0004  * idealBodyWeight_kg; // pharynx, ~30 mL adult
+    double larynxVolume_L      = 0.00007 * idealBodyWeight_kg; // larynx, ~5 mL adult
+    double tracheaVolume_L     = 0.0004 * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
+    double conductingAirwaysVolume_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L + tracheaVolume_L);
     //double pleuralVolume_L = 20.0 / 1000.0; //this is a liquid volume  /// \cite Levitzky2013pulmonary
     double pleuralVolume_L = functionalResidualCapacity_L; //Make this a gas volume to mimic the liquid volume
 
     double openResistance_cmH2O_s_Per_L = m_Config->GetDefaultOpenFlowResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
-    // Airway
-    SEFluidCircuitNode& Airway = cRespiratory.CreateNode(pulse::RespiratoryNode::Airway);
-    Airway.GetPressure().Set(Ambient.GetNextPressure());
-    Airway.GetVolumeBaseline().SetValue(0.0206, VolumeUnit::L);
-    // Pharynx
+    // Upper (extrathoracic) conducting-airway volumes (see the anatomic dead space partition above).
+    // Mouth - oral cavity. Sealed from the pharynx (closed MouthToPharynx) during nasal breathing;
+    // opened by oral devices (inhaler, mask, ventilator). \cite kacmarek2016egan
+    SEFluidCircuitNode& Mouth = cRespiratory.CreateNode(pulse::RespiratoryNode::Mouth);
+    Mouth.GetPressure().Set(Ambient.GetNextPressure());
+    Mouth.GetVolumeBaseline().SetValue(mouthVolume_L, VolumeUnit::L);
+    // Nasal Cavity - the default conducting route for spontaneous breathing. \cite kacmarek2016egan
+    SEFluidCircuitNode& NasalCavity = cRespiratory.CreateNode(pulse::RespiratoryNode::NasalCavity);
+    NasalCavity.GetPressure().Set(Ambient.GetNextPressure());
+    NasalCavity.GetVolumeBaseline().SetValue(nasalCavityVolume_L, VolumeUnit::L);
+    // Pharynx \cite kacmarek2016egan
     SEFluidCircuitNode& Pharynx = cRespiratory.CreateNode(pulse::RespiratoryNode::Pharynx);
     Pharynx.GetPressure().Set(Ambient.GetNextPressure());
-    Pharynx.GetVolumeBaseline().SetValue(0.001, VolumeUnit::L);
-    // Carina
-    SEFluidCircuitNode& Carina = cRespiratory.CreateNode(pulse::RespiratoryNode::Carina);
-    Carina.GetPressure().Set(Ambient.GetNextPressure());
-    Carina.GetVolumeBaseline().SetValue(0.05 * functionalResidualCapacity_L / 2.4, VolumeUnit::L); //Trachea Volume
+    Pharynx.GetVolumeBaseline().SetValue(pharynxVolume_L, VolumeUnit::L);
+    // Larynx \cite kacmarek2016egan
+    SEFluidCircuitNode& Larynx = cRespiratory.CreateNode(pulse::RespiratoryNode::Larynx);
+    Larynx.GetPressure().Set(Ambient.GetNextPressure());
+    Larynx.GetVolumeBaseline().SetValue(larynxVolume_L, VolumeUnit::L);
+    // Trachea
+    SEFluidCircuitNode& Trachea = cRespiratory.CreateNode(pulse::RespiratoryNode::Trachea);
+    Trachea.GetPressure().Set(Ambient.GetNextPressure());
+    Trachea.GetVolumeBaseline().SetValue(tracheaVolume_L, VolumeUnit::L); //Trachea Volume
 
-    // Right Anatomic Dead Space
-    SEFluidCircuitNode& RightAnatomicDeadSpace = cRespiratory.CreateNode(pulse::RespiratoryNode::RightAnatomicDeadSpace);
-    RightAnatomicDeadSpace.GetPressure().Set(Ambient.GetNextPressure());
-    RightAnatomicDeadSpace.GetVolumeBaseline().SetValue(RightLungRatio * anatomicDeadSpaceVolume_L, VolumeUnit::L);
-    // Left Anatomic Dead Space
-    SEFluidCircuitNode& LeftAnatomicDeadSpace = cRespiratory.CreateNode(pulse::RespiratoryNode::LeftAnatomicDeadSpace);
-    LeftAnatomicDeadSpace.GetPressure().Set(Ambient.GetNextPressure());
-    LeftAnatomicDeadSpace.GetVolumeBaseline().SetValue(LeftLungRatio * anatomicDeadSpaceVolume_L, VolumeUnit::L);
+    // Right Conducting Airways - main bronchus through conducting bronchioles (remainder of the anatomic dead space)
+    SEFluidCircuitNode& RightConductingAirways = cRespiratory.CreateNode(pulse::RespiratoryNode::RightConductingAirways);
+    RightConductingAirways.GetPressure().Set(Ambient.GetNextPressure());
+    RightConductingAirways.GetVolumeBaseline().SetValue(RightLungRatio * conductingAirwaysVolume_L, VolumeUnit::L);
+    // Left Conducting Airways - main bronchus through conducting bronchioles (remainder of the anatomic dead space)
+    SEFluidCircuitNode& LeftConductingAirways = cRespiratory.CreateNode(pulse::RespiratoryNode::LeftConductingAirways);
+    LeftConductingAirways.GetPressure().Set(Ambient.GetNextPressure());
+    LeftConductingAirways.GetVolumeBaseline().SetValue(LeftLungRatio * conductingAirwaysVolume_L, VolumeUnit::L);
     // Right Alveolar Dead Space
     SEFluidCircuitNode& RightAlveolarDeadSpace = cRespiratory.CreateNode(pulse::RespiratoryNode::RightAlveolarDeadSpace);
     RightAlveolarDeadSpace.GetPressure().Set(Ambient.GetNextPressure());
@@ -3251,21 +3274,30 @@ namespace pulse
     SEFluidCircuitNode& RespiratoryMuscle = cRespiratory.CreateNode(pulse::RespiratoryNode::RespiratoryMuscle);
     RespiratoryMuscle.GetPressure().Set(Ambient.GetNextPressure());
 
-    // Environment to Airway connections, the path has no element.
-    SEFluidCircuitPath& EnvironmentToAirway = cRespiratory.CreatePath(Ambient, Airway, pulse::RespiratoryPath::EnvironmentToAirway);
-    SEFluidCircuitPath& AirwayToPharynx = cRespiratory.CreatePath(Airway, Pharynx, pulse::RespiratoryPath::AirwayToPharynx);
-    SEFluidCircuitPath& PharynxToCarina = cRespiratory.CreatePath(Pharynx, Carina, pulse::RespiratoryPath::PharynxToCarina);
-    PharynxToCarina.GetResistanceBaseline().SetValue(TracheaResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    // Environment to nasal/oral airway connections, these paths have no element.
+    // Spontaneous breathing is nasal by default (Environment->NasalCavity->Pharynx). The oral
+    // route is patent to atmosphere (Environment->Mouth) but sealed internally (MouthToPharynx is
+    // closed) until an oral device or open-mouth breathing lowers the MouthToPharynx resistance.
+    SEFluidCircuitPath& EnvironmentToNasalCavity = cRespiratory.CreatePath(Ambient, NasalCavity, pulse::RespiratoryPath::EnvironmentToNasalCavity);
+    SEFluidCircuitPath& EnvironmentToMouth = cRespiratory.CreatePath(Ambient, Mouth, pulse::RespiratoryPath::EnvironmentToMouth);
+    SEFluidCircuitPath& NasalCavityToPharynx = cRespiratory.CreatePath(NasalCavity, Pharynx, pulse::RespiratoryPath::NasalCavityToPharynx);
+    SEFluidCircuitPath& MouthToPharynx = cRespiratory.CreatePath(Mouth, Pharynx, pulse::RespiratoryPath::MouthToPharynx);
+    MouthToPharynx.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& PharynxToLarynx = cRespiratory.CreatePath(Pharynx, Larynx, pulse::RespiratoryPath::PharynxToLarynx);
+    // The trachea resistance is carried by the Larynx->Trachea segment; the total series resistance
+    // from the environment to the trachea is unchanged from the prior single-airway model.
+    SEFluidCircuitPath& LarynxToTrachea = cRespiratory.CreatePath(Larynx, Trachea, pulse::RespiratoryPath::LarynxToTrachea);
+    LarynxToTrachea.GetResistanceBaseline().SetValue(TracheaResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& PharynxToEnvironment = cRespiratory.CreatePath(Pharynx, Ambient, pulse::RespiratoryPath::PharynxToEnvironment);
     PharynxToEnvironment.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    SEFluidCircuitPath& CarinaToRightAnatomicDeadSpace = cRespiratory.CreatePath(Carina, RightAnatomicDeadSpace, pulse::RespiratoryPath::CarinaToRightAnatomicDeadSpace);
-    CarinaToRightAnatomicDeadSpace.GetResistanceBaseline().SetValue(BronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    SEFluidCircuitPath& CarinaToLeftAnatomicDeadSpace = cRespiratory.CreatePath(Carina, LeftAnatomicDeadSpace, pulse::RespiratoryPath::CarinaToLeftAnatomicDeadSpace);
-    CarinaToLeftAnatomicDeadSpace.GetResistanceBaseline().SetValue(BronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    SEFluidCircuitPath& RightAnatomicDeadSpaceToRightAlveolarDeadSpace = cRespiratory.CreatePath(RightAnatomicDeadSpace, RightAlveolarDeadSpace, pulse::RespiratoryPath::RightAnatomicDeadSpaceToRightAlveolarDeadSpace);
-    RightAnatomicDeadSpaceToRightAlveolarDeadSpace.GetResistanceBaseline().SetValue(AlveoliDuctResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    SEFluidCircuitPath& LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace = cRespiratory.CreatePath(LeftAnatomicDeadSpace, LeftAlveolarDeadSpace, pulse::RespiratoryPath::LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
-    LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace.GetResistanceBaseline().SetValue(AlveoliDuctResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& TracheaToRightConductingAirways = cRespiratory.CreatePath(Trachea, RightConductingAirways, pulse::RespiratoryPath::TracheaToRightConductingAirways);
+    TracheaToRightConductingAirways.GetResistanceBaseline().SetValue(BronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& TracheaToLeftConductingAirways = cRespiratory.CreatePath(Trachea, LeftConductingAirways, pulse::RespiratoryPath::TracheaToLeftConductingAirways);
+    TracheaToLeftConductingAirways.GetResistanceBaseline().SetValue(BronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& RightConductingAirwaysToRightAlveolarDeadSpace = cRespiratory.CreatePath(RightConductingAirways, RightAlveolarDeadSpace, pulse::RespiratoryPath::RightConductingAirwaysToRightAlveolarDeadSpace);
+    RightConductingAirwaysToRightAlveolarDeadSpace.GetResistanceBaseline().SetValue(AlveoliDuctResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    SEFluidCircuitPath& LeftConductingAirwaysToLeftAlveolarDeadSpace = cRespiratory.CreatePath(LeftConductingAirways, LeftAlveolarDeadSpace, pulse::RespiratoryPath::LeftConductingAirwaysToLeftAlveolarDeadSpace);
+    LeftConductingAirwaysToLeftAlveolarDeadSpace.GetResistanceBaseline().SetValue(AlveoliDuctResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& RightAlveolarDeadSpaceToRightAlveoli = cRespiratory.CreatePath(RightAlveolarDeadSpace, RightAlveoli, pulse::RespiratoryPath::RightAlveolarDeadSpaceToRightAlveoli);
     SEFluidCircuitPath& LeftAlveolarDeadSpaceToLeftAlveoli = cRespiratory.CreatePath(LeftAlveolarDeadSpace, LeftAlveoli, pulse::RespiratoryPath::LeftAlveolarDeadSpaceToLeftAlveoli);
     SEFluidCircuitPath& RightAlveoliToRightPleuralConnection = cRespiratory.CreatePath(RightAlveoli, RightPleuralConnection, pulse::RespiratoryPath::RightAlveoliToRightPleuralConnection);
@@ -3311,9 +3343,9 @@ namespace pulse
     // Paths for the Driver
     SEFluidCircuitPath& EnvironmentToRespiratoryMuscle = cRespiratory.CreatePath(Ambient, RespiratoryMuscle, pulse::RespiratoryPath::EnvironmentToRespiratoryMuscle);
     EnvironmentToRespiratoryMuscle.GetPressureSourceBaseline().SetValue(RespiratoryMuscle.GetPressure(PressureUnit::cmH2O) - Ambient.GetNextPressure(PressureUnit::cmH2O), PressureUnit::cmH2O);
-    // Esophageal (Stomach) path
-    SEFluidCircuitPath& AirwayToStomach = cRespiratory.CreatePath(Airway, Stomach, pulse::RespiratoryPath::AirwayToStomach);
-    AirwayToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    // Esophageal (Stomach) path - the esophagus opens at the laryngopharynx
+    SEFluidCircuitPath& PharynxToStomach = cRespiratory.CreatePath(Pharynx, Stomach, pulse::RespiratoryPath::PharynxToStomach);
+    PharynxToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& StomachToEnvironment = cRespiratory.CreatePath(Stomach, Ambient, pulse::RespiratoryPath::StomachToEnvironment);
     StomachToEnvironment.GetComplianceBaseline().SetValue(0.05, VolumePerPressureUnit::L_Per_cmH2O);
     StomachToEnvironment.SetNextPolarizedState(eGate::Closed);
@@ -3329,24 +3361,28 @@ namespace pulse
     // Setup Compartments // 
 
     // Pulmonary Compartments
-    SEGasCompartment& pAirway = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Airway);
-    pAirway.MapNode(Airway);
+    SEGasCompartment& pMouth = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    pMouth.MapNode(Mouth);
+    SEGasCompartment& pNasalCavity = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
+    pNasalCavity.MapNode(NasalCavity);
     SEGasCompartment& pStomach = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Stomach);
     pStomach.MapNode(Stomach);
     SEGasCompartment& pPharynx = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Pharynx);
     pPharynx.MapNode(Pharynx);
-    SEGasCompartment& pCarina = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Carina);
-    pCarina.MapNode(Carina);
-    SEGasCompartment& pLeftAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftAnatomicDeadSpace);
-    pLeftAnatomicDeadSpace.MapNode(LeftAnatomicDeadSpace);
+    SEGasCompartment& pLarynx = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Larynx);
+    pLarynx.MapNode(Larynx);
+    SEGasCompartment& pTrachea = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Trachea);
+    pTrachea.MapNode(Trachea);
+    SEGasCompartment& pLeftConductingAirways = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftConductingAirways);
+    pLeftConductingAirways.MapNode(LeftConductingAirways);
     SEGasCompartment& pLeftAlveolarDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace);
     pLeftAlveolarDeadSpace.MapNode(LeftAlveolarDeadSpace);
     SEGasCompartment& pLeftAlveoli = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftAlveoli);
     pLeftAlveoli.MapNode(LeftAlveoli);
     SEGasCompartment& pLeftPleuralCavity = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftPleuralCavity);
     pLeftPleuralCavity.MapNode(LeftPleural);
-    SEGasCompartment& pRightAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightAnatomicDeadSpace);
-    pRightAnatomicDeadSpace.MapNode(RightAnatomicDeadSpace);
+    SEGasCompartment& pRightConductingAirways = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightConductingAirways);
+    pRightConductingAirways.MapNode(RightConductingAirways);
     SEGasCompartment& pRightAlveolarDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightAlveolarDeadSpace);
     pRightAlveolarDeadSpace.MapNode(RightAlveolarDeadSpace);
     SEGasCompartment& pRightAlveoli = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightAlveoli);
@@ -3368,11 +3404,11 @@ namespace pulse
 
     // Set up hierarchy
     SEGasCompartment& pLeftLung = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftLung);
-    pLeftLung.AddChild(pLeftAnatomicDeadSpace);
+    pLeftLung.AddChild(pLeftConductingAirways);
     pLeftLung.AddChild(pLeftAlveolarDeadSpace);
     pLeftLung.AddChild(pLeftAlveoli);
     SEGasCompartment& pRightLung = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightLung);
-    pRightLung.AddChild(pRightAnatomicDeadSpace);
+    pRightLung.AddChild(pRightConductingAirways);
     pRightLung.AddChild(pRightAlveolarDeadSpace);
     pRightLung.AddChild(pRightAlveoli);
     SEGasCompartment& pLungs = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Lungs);
@@ -3390,35 +3426,44 @@ namespace pulse
     pAlveolarDeadSpace.AddChild(pLeftAlveolarDeadSpace);
     pAlveolarDeadSpace.AddChild(pRightAlveolarDeadSpace);
     SEGasCompartment& pAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::AnatomicDeadSpace);
-    /// \TODO: Add these to the dead space, and make sure to account for it in node volume
-    //pAnatomicDeadSpace.AddChild(pAirway);
-    //pAnatomicDeadSpace.AddChild(pPharynx);
-    //pAnatomicDeadSpace.AddChild(pCarina);
-    pAnatomicDeadSpace.AddChild(pLeftAnatomicDeadSpace);
-    pAnatomicDeadSpace.AddChild(pRightAnatomicDeadSpace);
+    // The anatomic dead space is the full conducting-airway volume: the (nasal-route) upper airway,
+    // trachea, and lower conducting airways together sum to the anatomic dead space budget. The Mouth
+    // is the parallel oral route (sealed during nasal breathing) and is excluded to avoid double counting.
+    pAnatomicDeadSpace.AddChild(pNasalCavity);
+    pAnatomicDeadSpace.AddChild(pPharynx);
+    pAnatomicDeadSpace.AddChild(pLarynx);
+    pAnatomicDeadSpace.AddChild(pTrachea);
+    pAnatomicDeadSpace.AddChild(pLeftConductingAirways);
+    pAnatomicDeadSpace.AddChild(pRightConductingAirways);
 
     // Setup Links //
     SEGasCompartment* gEnvironment = m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
-    SEGasCompartmentLink& pEnvironmentToAirway = m_Compartments->CreateGasLink(*gEnvironment, pAirway, pulse::PulmonaryLink::EnvironmentToAirway);
-    pEnvironmentToAirway.MapPath(EnvironmentToAirway);
-    SEGasCompartmentLink& pAirwayToPharynx = m_Compartments->CreateGasLink(pAirway, pPharynx, pulse::PulmonaryLink::AirwayToPharynx);
-    pAirwayToPharynx.MapPath(AirwayToPharynx);
-    SEGasCompartmentLink& pPharynxToCarina = m_Compartments->CreateGasLink(pPharynx, pCarina, pulse::PulmonaryLink::PharynxToCarina);
-    pPharynxToCarina.MapPath(PharynxToCarina);
+    SEGasCompartmentLink& pEnvironmentToNasalCavity = m_Compartments->CreateGasLink(*gEnvironment, pNasalCavity, pulse::PulmonaryLink::EnvironmentToNasalCavity);
+    pEnvironmentToNasalCavity.MapPath(EnvironmentToNasalCavity);
+    SEGasCompartmentLink& pEnvironmentToMouth = m_Compartments->CreateGasLink(*gEnvironment, pMouth, pulse::PulmonaryLink::EnvironmentToMouth);
+    pEnvironmentToMouth.MapPath(EnvironmentToMouth);
+    SEGasCompartmentLink& pNasalCavityToPharynx = m_Compartments->CreateGasLink(pNasalCavity, pPharynx, pulse::PulmonaryLink::NasalCavityToPharynx);
+    pNasalCavityToPharynx.MapPath(NasalCavityToPharynx);
+    SEGasCompartmentLink& pMouthToPharynx = m_Compartments->CreateGasLink(pMouth, pPharynx, pulse::PulmonaryLink::MouthToPharynx);
+    pMouthToPharynx.MapPath(MouthToPharynx);
+    SEGasCompartmentLink& pPharynxToLarynx = m_Compartments->CreateGasLink(pPharynx, pLarynx, pulse::PulmonaryLink::PharynxToLarynx);
+    pPharynxToLarynx.MapPath(PharynxToLarynx);
+    SEGasCompartmentLink& pLarynxToTrachea = m_Compartments->CreateGasLink(pLarynx, pTrachea, pulse::PulmonaryLink::LarynxToTrachea);
+    pLarynxToTrachea.MapPath(LarynxToTrachea);
     SEGasCompartmentLink& pPharynxToEnvironment = m_Compartments->CreateGasLink(pPharynx, *gEnvironment, pulse::PulmonaryLink::PharynxToEnvironment);
     pPharynxToEnvironment.MapPath(PharynxToEnvironment);
-    SEGasCompartmentLink& pAirwayToStomach = m_Compartments->CreateGasLink(pAirway, pStomach, pulse::PulmonaryLink::AirwayToStomach);
-    pAirwayToStomach.MapPath(AirwayToStomach);
-    SEGasCompartmentLink& pCarinaToLeftAnatomicDeadSpace = m_Compartments->CreateGasLink(pCarina, pLeftAnatomicDeadSpace, pulse::PulmonaryLink::CarinaToLeftAnatomicDeadSpace);
-    pCarinaToLeftAnatomicDeadSpace.MapPath(CarinaToLeftAnatomicDeadSpace);
-    SEGasCompartmentLink& pLeftAnatomicDeadSpaceToLeftAlveolarDeadSpace = m_Compartments->CreateGasLink(pLeftAnatomicDeadSpace, pLeftAlveolarDeadSpace, pulse::PulmonaryLink::LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
-    pLeftAnatomicDeadSpaceToLeftAlveolarDeadSpace.MapPath(LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
+    SEGasCompartmentLink& pPharynxToStomach = m_Compartments->CreateGasLink(pPharynx, pStomach, pulse::PulmonaryLink::PharynxToStomach);
+    pPharynxToStomach.MapPath(PharynxToStomach);
+    SEGasCompartmentLink& pTracheaToLeftConductingAirways = m_Compartments->CreateGasLink(pTrachea, pLeftConductingAirways, pulse::PulmonaryLink::TracheaToLeftConductingAirways);
+    pTracheaToLeftConductingAirways.MapPath(TracheaToLeftConductingAirways);
+    SEGasCompartmentLink& pLeftConductingAirwaysToLeftAlveolarDeadSpace = m_Compartments->CreateGasLink(pLeftConductingAirways, pLeftAlveolarDeadSpace, pulse::PulmonaryLink::LeftConductingAirwaysToLeftAlveolarDeadSpace);
+    pLeftConductingAirwaysToLeftAlveolarDeadSpace.MapPath(LeftConductingAirwaysToLeftAlveolarDeadSpace);
     SEGasCompartmentLink& pLeftAlveolarDeadSpaceToLeftAlveoli = m_Compartments->CreateGasLink(pLeftAlveolarDeadSpace, pLeftAlveoli, pulse::PulmonaryLink::LeftAlveolarDeadSpaceToLeftAlveoli);
     pLeftAlveolarDeadSpaceToLeftAlveoli.MapPath(LeftAlveolarDeadSpaceToLeftAlveoli);
-    SEGasCompartmentLink& pCarinaToRightAnatomicDeadSpace = m_Compartments->CreateGasLink(pCarina, pRightAnatomicDeadSpace, pulse::PulmonaryLink::CarinaToRightAnatomicDeadSpace);
-    pCarinaToRightAnatomicDeadSpace.MapPath(CarinaToRightAnatomicDeadSpace);
-    SEGasCompartmentLink& pRightAnatomicDeadSpaceToRightAlveolarDeadSpace = m_Compartments->CreateGasLink(pRightAnatomicDeadSpace, pRightAlveolarDeadSpace, pulse::PulmonaryLink::RightAnatomicDeadSpaceToRightAlveolarDeadSpace);
-    pRightAnatomicDeadSpaceToRightAlveolarDeadSpace.MapPath(RightAnatomicDeadSpaceToRightAlveolarDeadSpace);
+    SEGasCompartmentLink& pTracheaToRightConductingAirways = m_Compartments->CreateGasLink(pTrachea, pRightConductingAirways, pulse::PulmonaryLink::TracheaToRightConductingAirways);
+    pTracheaToRightConductingAirways.MapPath(TracheaToRightConductingAirways);
+    SEGasCompartmentLink& pRightConductingAirwaysToRightAlveolarDeadSpace = m_Compartments->CreateGasLink(pRightConductingAirways, pRightAlveolarDeadSpace, pulse::PulmonaryLink::RightConductingAirwaysToRightAlveolarDeadSpace);
+    pRightConductingAirwaysToRightAlveolarDeadSpace.MapPath(RightConductingAirwaysToRightAlveolarDeadSpace);
     SEGasCompartmentLink& pRightAlveolarDeadSpaceToRightAlveoli = m_Compartments->CreateGasLink(pRightAlveolarDeadSpace, pRightAlveoli, pulse::PulmonaryLink::RightAlveolarDeadSpaceToRightAlveoli);
     pRightAlveolarDeadSpaceToRightAlveoli.MapPath(RightAlveolarDeadSpaceToRightAlveoli);
     SEGasCompartmentLink& pEnvironmentToLeftChestLeak = m_Compartments->CreateGasLink(*gEnvironment, pLeftChestLeak, pulse::PulmonaryLink::EnvironmentToLeftChestLeak);
@@ -3449,14 +3494,16 @@ namespace pulse
     // Create the respiratory graph for transport //
     SEGasCompartmentGraph& gRespiratory = m_Compartments->GetRespiratoryGraph();
     gRespiratory.AddCompartment(*gEnvironment);
-    gRespiratory.AddCompartment(pAirway);
+    gRespiratory.AddCompartment(pMouth);
+    gRespiratory.AddCompartment(pNasalCavity);
     gRespiratory.AddCompartment(pStomach);
     gRespiratory.AddCompartment(pPharynx);
-    gRespiratory.AddCompartment(pCarina);
-    gRespiratory.AddCompartment(pLeftAnatomicDeadSpace);
+    gRespiratory.AddCompartment(pLarynx);
+    gRespiratory.AddCompartment(pTrachea);
+    gRespiratory.AddCompartment(pLeftConductingAirways);
     gRespiratory.AddCompartment(pLeftAlveolarDeadSpace);
     gRespiratory.AddCompartment(pLeftAlveoli);
-    gRespiratory.AddCompartment(pRightAnatomicDeadSpace);
+    gRespiratory.AddCompartment(pRightConductingAirways);
     gRespiratory.AddCompartment(pRightAlveolarDeadSpace);
     gRespiratory.AddCompartment(pRightPleuralCavity);
     gRespiratory.AddCompartment(pLeftPleuralCavity);
@@ -3467,16 +3514,19 @@ namespace pulse
     gRespiratory.AddCompartment(pRightAlveoliLeak);
     gRespiratory.AddCompartment(pRightChestLeak);
     gRespiratory.AddCompartment(pRightNeedle);
-    gRespiratory.AddLink(pEnvironmentToAirway);
-    gRespiratory.AddLink(pAirwayToPharynx);
-    gRespiratory.AddLink(pPharynxToCarina);
+    gRespiratory.AddLink(pEnvironmentToNasalCavity);
+    gRespiratory.AddLink(pEnvironmentToMouth);
+    gRespiratory.AddLink(pNasalCavityToPharynx);
+    gRespiratory.AddLink(pMouthToPharynx);
+    gRespiratory.AddLink(pPharynxToLarynx);
+    gRespiratory.AddLink(pLarynxToTrachea);
     gRespiratory.AddLink(pPharynxToEnvironment);
-    gRespiratory.AddLink(pAirwayToStomach);
-    gRespiratory.AddLink(pCarinaToLeftAnatomicDeadSpace);
-    gRespiratory.AddLink(pLeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
+    gRespiratory.AddLink(pPharynxToStomach);
+    gRespiratory.AddLink(pTracheaToLeftConductingAirways);
+    gRespiratory.AddLink(pLeftConductingAirwaysToLeftAlveolarDeadSpace);
     gRespiratory.AddLink(pLeftAlveolarDeadSpaceToLeftAlveoli);
-    gRespiratory.AddLink(pCarinaToRightAnatomicDeadSpace);
-    gRespiratory.AddLink(pRightAnatomicDeadSpaceToRightAlveolarDeadSpace);
+    gRespiratory.AddLink(pTracheaToRightConductingAirways);
+    gRespiratory.AddLink(pRightConductingAirwaysToRightAlveolarDeadSpace);
     gRespiratory.AddLink(pRightAlveolarDeadSpaceToRightAlveoli);
     gRespiratory.AddLink(pEnvironmentToLeftChestLeak);
     gRespiratory.AddLink(pEnvironmentToRightChestLeak);
@@ -3713,9 +3763,13 @@ namespace pulse
     SEFluidCircuit& cCombinedAnesthesia = m_Circuits->GetRespiratoryAndAnesthesiaMachineCircuit();
     cCombinedAnesthesia.AddCircuit(cRespiratory);
     cCombinedAnesthesia.AddCircuit(cAnesthesia);
-    SEFluidCircuitNode& Airway = *cCombinedAnesthesia.GetNode(pulse::RespiratoryNode::Airway);
-    SEFluidCircuitPath& AnesthesiaConnectionToAirway = cCombinedAnesthesia.CreatePath(AnesthesiaConnection, Airway, pulse::CombinedAnesthesiaMachinePath::ConnectionToAirway);
-    cCombinedAnesthesia.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    // The mask seals over both the mouth and nose, so connect to both and remove the spontaneous breathing paths.
+    SEFluidCircuitNode& Mouth = *cCombinedAnesthesia.GetNode(pulse::RespiratoryNode::Mouth);
+    SEFluidCircuitNode& NasalCavity = *cCombinedAnesthesia.GetNode(pulse::RespiratoryNode::NasalCavity);
+    SEFluidCircuitPath& AnesthesiaConnectionToMouth = cCombinedAnesthesia.CreatePath(AnesthesiaConnection, Mouth, pulse::CombinedAnesthesiaMachinePath::ConnectionToMouth);
+    SEFluidCircuitPath& AnesthesiaConnectionToNasalCavity = cCombinedAnesthesia.CreatePath(AnesthesiaConnection, NasalCavity, pulse::CombinedAnesthesiaMachinePath::ConnectionToNasalCavity);
+    cCombinedAnesthesia.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    cCombinedAnesthesia.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     cCombinedAnesthesia.SetNextAndCurrentFromBaselines();
     cCombinedAnesthesia.StateChange();
 
@@ -3796,16 +3850,21 @@ namespace pulse
     gAnesthesia.StateChange();
 
     //Now do the combined transport setup
-    // Grab the Airway from pulmonary
-    SEGasCompartment* pAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
-    SEGasCompartmentLink& aAnesthesiaConnectionToAirway = m_Compartments->CreateGasLink(aAnesthesiaConnection, *pAirway, pulse::AnesthesiaMachineLink::ConnectionToAirway);
-    aAnesthesiaConnectionToAirway.MapPath(AnesthesiaConnectionToAirway);
+    // Grab the Mouth and Nasal Cavity from pulmonary
+    SEGasCompartment* pMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    SEGasCompartment* pNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
+    SEGasCompartmentLink& aAnesthesiaConnectionToMouth = m_Compartments->CreateGasLink(aAnesthesiaConnection, *pMouth, pulse::AnesthesiaMachineLink::ConnectionToMouth);
+    aAnesthesiaConnectionToMouth.MapPath(AnesthesiaConnectionToMouth);
+    SEGasCompartmentLink& aAnesthesiaConnectionToNasalCavity = m_Compartments->CreateGasLink(aAnesthesiaConnection, *pNasalCavity, pulse::AnesthesiaMachineLink::ConnectionToNasalCavity);
+    aAnesthesiaConnectionToNasalCavity.MapPath(AnesthesiaConnectionToNasalCavity);
 
     SEGasCompartmentGraph& gCombinedRespiratoryAnesthesia = m_Compartments->GetRespiratoryAndAnesthesiaMachineGraph();
     gCombinedRespiratoryAnesthesia.AddGraph(gRespiratory);
     gCombinedRespiratoryAnesthesia.AddGraph(gAnesthesia);
-    gCombinedRespiratoryAnesthesia.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
-    gCombinedRespiratoryAnesthesia.AddLink(aAnesthesiaConnectionToAirway);
+    gCombinedRespiratoryAnesthesia.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedRespiratoryAnesthesia.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
+    gCombinedRespiratoryAnesthesia.AddLink(aAnesthesiaConnectionToMouth);
+    gCombinedRespiratoryAnesthesia.AddLink(aAnesthesiaConnectionToNasalCavity);
     gCombinedRespiratoryAnesthesia.StateChange();
   }
 
@@ -3878,9 +3937,12 @@ namespace pulse
     SEFluidCircuit& cCombinedBagValveMask = m_Circuits->GetRespiratoryAndBagValveMaskCircuit();
     cCombinedBagValveMask.AddCircuit(cRespiratory);
     cCombinedBagValveMask.AddCircuit(cBagValveMask);
-    SEFluidCircuitNode& Airway = *cCombinedBagValveMask.GetNode(pulse::RespiratoryNode::Airway);
-    SEFluidCircuitPath& ConnectionToAirway = cCombinedBagValveMask.CreatePath(Connection, Airway, pulse::CombinedBagValveMaskPath::ConnectionToAirway);
-    cCombinedBagValveMask.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitNode& Mouth = *cCombinedBagValveMask.GetNode(pulse::RespiratoryNode::Mouth);
+    SEFluidCircuitNode& NasalCavity = *cCombinedBagValveMask.GetNode(pulse::RespiratoryNode::NasalCavity);
+    SEFluidCircuitPath& ConnectionToMouth = cCombinedBagValveMask.CreatePath(Connection, Mouth, pulse::CombinedBagValveMaskPath::ConnectionToMouth);
+    SEFluidCircuitPath& ConnectionToNasalCavity = cCombinedBagValveMask.CreatePath(Connection, NasalCavity, pulse::CombinedBagValveMaskPath::ConnectionToNasalCavity);
+    cCombinedBagValveMask.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    cCombinedBagValveMask.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     cCombinedBagValveMask.SetNextAndCurrentFromBaselines();
     cCombinedBagValveMask.StateChange();
 
@@ -3926,22 +3988,28 @@ namespace pulse
     gBagValveMask.StateChange();
 
     //Now do the combined transport setup
-    // Grab the Airway from pulmonary
-    SEGasCompartment* pAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
-    SEGasCompartmentLink& mConnectionToAirway = m_Compartments->CreateGasLink(mConnection, *pAirway, pulse::BagValveMaskLink::ConnectionToAirway);
-    mConnectionToAirway.MapPath(ConnectionToAirway);
+    // Grab the Mouth and Nasal Cavity from pulmonary
+    SEGasCompartment* pMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    SEGasCompartment* pNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
+    SEGasCompartmentLink& mConnectionToMouth = m_Compartments->CreateGasLink(mConnection, *pMouth, pulse::BagValveMaskLink::ConnectionToMouth);
+    mConnectionToMouth.MapPath(ConnectionToMouth);
+    SEGasCompartmentLink& mConnectionToNasalCavity = m_Compartments->CreateGasLink(mConnection, *pNasalCavity, pulse::BagValveMaskLink::ConnectionToNasalCavity);
+    mConnectionToNasalCavity.MapPath(ConnectionToNasalCavity);
 
     SEGasCompartmentGraph& gCombinedRespiratoryBagValveMask = m_Compartments->GetRespiratoryAndBagValveMaskGraph();
     gCombinedRespiratoryBagValveMask.AddGraph(gRespiratory);
     gCombinedRespiratoryBagValveMask.AddGraph(gBagValveMask);
-    gCombinedRespiratoryBagValveMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
-    gCombinedRespiratoryBagValveMask.AddLink(mConnectionToAirway);
+    gCombinedRespiratoryBagValveMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedRespiratoryBagValveMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
+    gCombinedRespiratoryBagValveMask.AddLink(mConnectionToMouth);
+    gCombinedRespiratoryBagValveMask.AddLink(mConnectionToNasalCavity);
     gCombinedRespiratoryBagValveMask.StateChange();
 
     ///////////////////////////////////
     // LIQUID (AEROSOL) COMPARTMENTS //
     // Grab from pulmonary
-    SELiquidCompartment* lAirway = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Airway);
+    SELiquidCompartment* lMouth = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Mouth);
+    SELiquidCompartment* lNasalCavity = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
     SELiquidCompartment* lEnvironment = m_Compartments->GetLiquidCompartment(pulse::EnvironmentCompartment::Ambient);
 
     SELiquidCompartment& lReservoir = m_Compartments->CreateLiquidCompartment(pulse::BagValveMaskCompartment::Reservoir);
@@ -3956,8 +4024,10 @@ namespace pulse
     lConnection.MapNode(Connection);
 
     //Links
-    SELiquidCompartmentLink& lConnectionToAirway = m_Compartments->CreateLiquidLink(lConnection, *lAirway, pulse::BagValveMaskLink::ConnectionToAirway);
-    lConnectionToAirway.MapPath(ConnectionToAirway);
+    SELiquidCompartmentLink& lConnectionToMouth = m_Compartments->CreateLiquidLink(lConnection, *lMouth, pulse::BagValveMaskLink::ConnectionToMouth);
+    lConnectionToMouth.MapPath(ConnectionToMouth);
+    SELiquidCompartmentLink& lConnectionToNasalCavity = m_Compartments->CreateLiquidLink(lConnection, *lNasalCavity, pulse::BagValveMaskLink::ConnectionToNasalCavity);
+    lConnectionToNasalCavity.MapPath(ConnectionToNasalCavity);
 
     SELiquidCompartmentLink& lReservoirToBag = m_Compartments->CreateLiquidLink(lReservoir, lBag, pulse::BagValveMaskLink::ReservoirToBag);
     lReservoirToBag.MapPath(ReservoirToBag);
@@ -3974,7 +4044,8 @@ namespace pulse
     SELiquidCompartmentGraph& lCombinedBagValveMask = m_Compartments->GetAerosolAndBagValveMaskGraph();
     //Respiratory Graph
     lCombinedBagValveMask.AddGraph(lAerosol);
-    lCombinedBagValveMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    lCombinedBagValveMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    lCombinedBagValveMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     //Mechanical Ventilator Additions
     lCombinedBagValveMask.AddCompartment(lReservoir);
     lCombinedBagValveMask.AddCompartment(lBag);
@@ -3987,7 +4058,8 @@ namespace pulse
     lCombinedBagValveMask.AddLink(lFilterToConnection);
     lCombinedBagValveMask.AddLink(lConnectionToEnvironment);
     //Connection to Respiratory
-    lCombinedBagValveMask.AddLink(lConnectionToAirway);
+    lCombinedBagValveMask.AddLink(lConnectionToMouth);
+    lCombinedBagValveMask.AddLink(lConnectionToNasalCavity);
     //Set it
     lCombinedBagValveMask.StateChange();
   }
@@ -4006,7 +4078,7 @@ namespace pulse
     SEFluidCircuit& m_CombinedInhaler = m_Circuits->GetRespiratoryAndInhalerCircuit();
     m_CombinedInhaler.AddCircuit(cRespiratory);
     // Grab connection points/nodes
-    SEFluidCircuitNode& Airway = *cRespiratory.GetNode(pulse::RespiratoryNode::Airway);
+    SEFluidCircuitNode& Mouth = *cRespiratory.GetNode(pulse::RespiratoryNode::Mouth);
     SEFluidCircuitNode& Ambient = *cRespiratory.GetNode(pulse::EnvironmentNode::Ambient);
     // Define node on the combined graph, this is a simple circuit, no reason to make a independent circuit at this point
     SEFluidCircuitNode& Mouthpiece = m_CombinedInhaler.CreateNode(pulse::InhalerNode::Mouthpiece);
@@ -4017,15 +4089,18 @@ namespace pulse
     // Define path on the combined graph, this is a simple circuit, no reason to make a independent circuit at this point
     SEFluidCircuitPath& EnvironmentToMouthpiece = m_CombinedInhaler.CreatePath(Ambient, Mouthpiece, pulse::InhalerPath::EnvironmentToMouthpiece);
     // Connect Path
-    SEFluidCircuitPath& MouthpieceToAirway = m_CombinedInhaler.CreatePath(Mouthpiece, Airway, pulse::InhalerPath::MouthpieceToAirway);
-    MouthpieceToAirway.GetResistanceBaseline().SetValue(dLowResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    m_CombinedInhaler.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitPath& MouthpieceToMouth = m_CombinedInhaler.CreatePath(Mouthpiece, Mouth, pulse::InhalerPath::MouthpieceToMouth);
+    MouthpieceToMouth.GetResistanceBaseline().SetValue(dLowResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    // The mouth's internal route is closed by default; open it so the patient inhales through the mouthpiece
+    m_CombinedInhaler.GetPath(pulse::RespiratoryPath::MouthToPharynx)->GetResistanceBaseline().SetValue(dLowResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    m_CombinedInhaler.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    m_CombinedInhaler.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     m_CombinedInhaler.SetNextAndCurrentFromBaselines();
     m_CombinedInhaler.StateChange();
 
     //////////////////////
     // GAS COMPARTMENTS //
-    SEGasCompartment* gAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
+    SEGasCompartment* gMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
     SEGasCompartment* gAmbient = m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
     //////////////////
     // Compartments //
@@ -4035,16 +4110,17 @@ namespace pulse
     // Links //
     SEGasCompartmentLink& gEnvironmentToMouthpiece = m_Compartments->CreateGasLink(*gAmbient, gMouthpiece, pulse::InhalerLink::EnvironmentToMouthpiece);
     gEnvironmentToMouthpiece.MapPath(EnvironmentToMouthpiece);
-    SEGasCompartmentLink& gMouthpieceToAirway = m_Compartments->CreateGasLink(gMouthpiece, *gAirway, pulse::InhalerLink::MouthpieceToAirway);
-    gMouthpieceToAirway.MapPath(MouthpieceToAirway);
+    SEGasCompartmentLink& gMouthpieceToMouth = m_Compartments->CreateGasLink(gMouthpiece, *gMouth, pulse::InhalerLink::MouthpieceToMouth);
+    gMouthpieceToMouth.MapPath(MouthpieceToMouth);
     ///////////
     // Graph //
     SEGasCompartmentGraph& gCombinedInhaler = m_Compartments->GetRespiratoryAndInhalerGraph();
     gCombinedInhaler.AddGraph(gRespiratory);
-    gCombinedInhaler.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    gCombinedInhaler.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedInhaler.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     gCombinedInhaler.AddCompartment(gMouthpiece);
     gCombinedInhaler.AddLink(gEnvironmentToMouthpiece);
-    gCombinedInhaler.AddLink(gMouthpieceToAirway);
+    gCombinedInhaler.AddLink(gMouthpieceToMouth);
     gCombinedInhaler.StateChange();
 
     // I could probably take the generic code I wrote in SetupRespiratory to clone the gas setup into a liquid setup
@@ -4052,7 +4128,7 @@ namespace pulse
 
      ///////////////////////////////////
     // LIQUID (AEROSOL) COMPARTMENTS //
-    SELiquidCompartment* lAirway = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Airway);
+    SELiquidCompartment* lMouth = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Mouth);
     SELiquidCompartment* lAmbient = m_Compartments->GetLiquidCompartment(pulse::EnvironmentCompartment::Ambient);
     //////////////////
     // Compartments //
@@ -4062,16 +4138,17 @@ namespace pulse
     // Links //
     SELiquidCompartmentLink& lEnvironmentToMouthpiece = m_Compartments->CreateLiquidLink(*lAmbient, lMouthpiece, pulse::InhalerLink::EnvironmentToMouthpiece);
     lEnvironmentToMouthpiece.MapPath(EnvironmentToMouthpiece);
-    SELiquidCompartmentLink& lMouthpieceToAirway = m_Compartments->CreateLiquidLink(lMouthpiece, *lAirway, pulse::InhalerLink::MouthpieceToAirway);
-    lMouthpieceToAirway.MapPath(MouthpieceToAirway);
+    SELiquidCompartmentLink& lMouthpieceToMouth = m_Compartments->CreateLiquidLink(lMouthpiece, *lMouth, pulse::InhalerLink::MouthpieceToMouth);
+    lMouthpieceToMouth.MapPath(MouthpieceToMouth);
     ///////////
     // Graph //
     SELiquidCompartmentGraph& lCombinedInhaler = m_Compartments->GetAerosolAndInhalerGraph();
     lCombinedInhaler.AddGraph(lAerosol);
-    lCombinedInhaler.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    lCombinedInhaler.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    lCombinedInhaler.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     lCombinedInhaler.AddCompartment(lMouthpiece);
     lCombinedInhaler.AddLink(lEnvironmentToMouthpiece);
-    lCombinedInhaler.AddLink(lMouthpieceToAirway);
+    lCombinedInhaler.AddLink(lMouthpieceToMouth);
     lCombinedInhaler.StateChange();
   }
 
@@ -4088,7 +4165,8 @@ namespace pulse
     SEFluidCircuit& m_CombinedMechanicalVentilation = m_Circuits->GetRespiratoryAndMechanicalVentilationCircuit();
     m_CombinedMechanicalVentilation.AddCircuit(cRespiratory);
     // Grab connection points/nodes
-    SEFluidCircuitNode& Airway = *cRespiratory.GetNode(pulse::RespiratoryNode::Airway);
+    SEFluidCircuitNode& Mouth = *cRespiratory.GetNode(pulse::RespiratoryNode::Mouth);
+    SEFluidCircuitNode& NasalCavity = *cRespiratory.GetNode(pulse::RespiratoryNode::NasalCavity);
     SEFluidCircuitNode& Ambient = *cRespiratory.GetNode(pulse::EnvironmentNode::Ambient);
     // Define node on the combined graph, this is a simple circuit, no reason to make a independent circuit at this point
     SEFluidCircuitNode& Connection = m_CombinedMechanicalVentilation.CreateNode(pulse::MechanicalVentilationNode::Connection);
@@ -4101,17 +4179,20 @@ namespace pulse
     DeadSpace.GetVolumeBaseline().SetValue(0.001, VolumeUnit::L);
     // Paths
     SEFluidCircuitPath& ConnectionToDeadSpace = m_CombinedMechanicalVentilation.CreatePath(Connection, DeadSpace, pulse::MechanicalVentilationPath::ConnectionToDeadSpace);
-    //ConnectionToAirway.GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::L_Per_s); //We add this on the fly, it can only be there when explicitly set
+    //ConnectionToDeadSpace.GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::L_Per_s); //We add this on the fly, it can only be there when explicitly set
     SEFluidCircuitPath& GroundToConnection = m_CombinedMechanicalVentilation.CreatePath(Ambient, Connection, pulse::MechanicalVentilationPath::GroundToConnection);
     GroundToConnection.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::cmH2O);
-    SEFluidCircuitPath& DeadSpaceToAirway = m_CombinedMechanicalVentilation.CreatePath(DeadSpace, Airway, pulse::MechanicalVentilationPath::DeadSpaceToAirway);
-    m_CombinedMechanicalVentilation.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitPath& DeadSpaceToMouth = m_CombinedMechanicalVentilation.CreatePath(DeadSpace, Mouth, pulse::MechanicalVentilationPath::DeadSpaceToMouth);
+    SEFluidCircuitPath& DeadSpaceToNasalCavity = m_CombinedMechanicalVentilation.CreatePath(DeadSpace, NasalCavity, pulse::MechanicalVentilationPath::DeadSpaceToNasalCavity);
+    m_CombinedMechanicalVentilation.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    m_CombinedMechanicalVentilation.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     m_CombinedMechanicalVentilation.SetNextAndCurrentFromBaselines();
     m_CombinedMechanicalVentilation.StateChange();
 
     //////////////////////
     // GAS COMPARTMENTS //
-    SEGasCompartment* gAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
+    SEGasCompartment* gMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    SEGasCompartment* gNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
     //////////////////
     // Compartments //
     SEGasCompartment& gConnection = m_Compartments->CreateGasCompartment(pulse::MechanicalVentilationCompartment::Connection);
@@ -4119,25 +4200,30 @@ namespace pulse
     SEGasCompartment& gDeadSpace = m_Compartments->CreateGasCompartment(pulse::MechanicalVentilationCompartment::DeadSpace);
     gDeadSpace.MapNode(DeadSpace);
     ///////////
-    // Links //  
+    // Links //
     SEGasCompartmentLink& gConnectionToDeadSpace = m_Compartments->CreateGasLink(gConnection, gDeadSpace, pulse::MechanicalVentilationLink::ConnectionToDeadSpace);
     gConnectionToDeadSpace.MapPath(ConnectionToDeadSpace);
-    SEGasCompartmentLink& gDeadSpaceToAirway = m_Compartments->CreateGasLink(gDeadSpace, *gAirway, pulse::MechanicalVentilationLink::DeadSpaceToAirway);
-    gDeadSpaceToAirway.MapPath(DeadSpaceToAirway);
+    SEGasCompartmentLink& gDeadSpaceToMouth = m_Compartments->CreateGasLink(gDeadSpace, *gMouth, pulse::MechanicalVentilationLink::DeadSpaceToMouth);
+    gDeadSpaceToMouth.MapPath(DeadSpaceToMouth);
+    SEGasCompartmentLink& gDeadSpaceToNasalCavity = m_Compartments->CreateGasLink(gDeadSpace, *gNasalCavity, pulse::MechanicalVentilationLink::DeadSpaceToNasalCavity);
+    gDeadSpaceToNasalCavity.MapPath(DeadSpaceToNasalCavity);
     ///////////
     // Graph //
     SEGasCompartmentGraph& gCombinedMechanicalVentilation = m_Compartments->GetRespiratoryAndMechanicalVentilationGraph();
     gCombinedMechanicalVentilation.AddGraph(gRespiratory);
-    gCombinedMechanicalVentilation.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    gCombinedMechanicalVentilation.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedMechanicalVentilation.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     gCombinedMechanicalVentilation.AddCompartment(gConnection);
     gCombinedMechanicalVentilation.AddCompartment(gDeadSpace);
     gCombinedMechanicalVentilation.AddLink(gConnectionToDeadSpace);
-    gCombinedMechanicalVentilation.AddLink(gDeadSpaceToAirway);
+    gCombinedMechanicalVentilation.AddLink(gDeadSpaceToMouth);
+    gCombinedMechanicalVentilation.AddLink(gDeadSpaceToNasalCavity);
     gCombinedMechanicalVentilation.StateChange();
 
     ///////////////////////////////////
     // LIQUID (AEROSOL) COMPARTMENTS //
-    SELiquidCompartment* lAirway = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Airway);
+    SELiquidCompartment* lMouth = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Mouth);
+    SELiquidCompartment* lNasalCavity = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
     //////////////////
     // Compartments //
     SELiquidCompartment& lConnection = m_Compartments->CreateLiquidCompartment(pulse::MechanicalVentilationCompartment::Connection);
@@ -4145,20 +4231,24 @@ namespace pulse
     SELiquidCompartment& lDeadSpace = m_Compartments->CreateLiquidCompartment(pulse::MechanicalVentilationCompartment::DeadSpace);
     lDeadSpace.MapNode(DeadSpace);
     ///////////
-    // Links //  
+    // Links //
     SELiquidCompartmentLink& lConnectionToDeadSpace = m_Compartments->CreateLiquidLink(lConnection, lDeadSpace, pulse::MechanicalVentilationLink::ConnectionToDeadSpace);
     lConnectionToDeadSpace.MapPath(ConnectionToDeadSpace);
-    SELiquidCompartmentLink& lDeadSpaceToAirway = m_Compartments->CreateLiquidLink(lDeadSpace, *lAirway, pulse::MechanicalVentilationLink::DeadSpaceToAirway);
-    lDeadSpaceToAirway.MapPath(DeadSpaceToAirway);
+    SELiquidCompartmentLink& lDeadSpaceToMouth = m_Compartments->CreateLiquidLink(lDeadSpace, *lMouth, pulse::MechanicalVentilationLink::DeadSpaceToMouth);
+    lDeadSpaceToMouth.MapPath(DeadSpaceToMouth);
+    SELiquidCompartmentLink& lDeadSpaceToNasalCavity = m_Compartments->CreateLiquidLink(lDeadSpace, *lNasalCavity, pulse::MechanicalVentilationLink::DeadSpaceToNasalCavity);
+    lDeadSpaceToNasalCavity.MapPath(DeadSpaceToNasalCavity);
     ///////////
     // Graph //
     SELiquidCompartmentGraph& lCombinedMechanicalVentilation = m_Compartments->GetAerosolAndMechanicalVentilationGraph();
     lCombinedMechanicalVentilation.AddGraph(lAerosol);
-    lCombinedMechanicalVentilation.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    lCombinedMechanicalVentilation.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    lCombinedMechanicalVentilation.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     lCombinedMechanicalVentilation.AddCompartment(lConnection);
     lCombinedMechanicalVentilation.AddCompartment(lDeadSpace);
     lCombinedMechanicalVentilation.AddLink(lConnectionToDeadSpace);
-    lCombinedMechanicalVentilation.AddLink(lDeadSpaceToAirway);
+    lCombinedMechanicalVentilation.AddLink(lDeadSpaceToMouth);
+    lCombinedMechanicalVentilation.AddLink(lDeadSpaceToNasalCavity);
     lCombinedMechanicalVentilation.StateChange();
   }
 
@@ -4263,9 +4353,12 @@ namespace pulse
     SEFluidCircuit& cCombinedMechanicalVentilator = m_Circuits->GetRespiratoryAndMechanicalVentilatorCircuit();
     cCombinedMechanicalVentilator.AddCircuit(cRespiratory);
     cCombinedMechanicalVentilator.AddCircuit(cMechanicalVentilator);
-    SEFluidCircuitNode& Airway = *cCombinedMechanicalVentilator.GetNode(pulse::RespiratoryNode::Airway);
-    SEFluidCircuitPath& ConnectionToAirway = cCombinedMechanicalVentilator.CreatePath(Connection, Airway, pulse::CombinedMechanicalVentilatorPath::ConnectionToAirway);
-    cCombinedMechanicalVentilator.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitNode& Mouth = *cCombinedMechanicalVentilator.GetNode(pulse::RespiratoryNode::Mouth);
+    SEFluidCircuitNode& NasalCavity = *cCombinedMechanicalVentilator.GetNode(pulse::RespiratoryNode::NasalCavity);
+    SEFluidCircuitPath& ConnectionToMouth = cCombinedMechanicalVentilator.CreatePath(Connection, Mouth, pulse::CombinedMechanicalVentilatorPath::ConnectionToMouth);
+    SEFluidCircuitPath& ConnectionToNasalCavity = cCombinedMechanicalVentilator.CreatePath(Connection, NasalCavity, pulse::CombinedMechanicalVentilatorPath::ConnectionToNasalCavity);
+    cCombinedMechanicalVentilator.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    cCombinedMechanicalVentilator.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     cCombinedMechanicalVentilator.RemovePath(pulse::MechanicalVentilatorPath::ConnectionToEnvironment);
     cCombinedMechanicalVentilator.SetNextAndCurrentFromBaselines();
     cCombinedMechanicalVentilator.StateChange();
@@ -4338,23 +4431,29 @@ namespace pulse
     gMechanicalVentilator.StateChange();
 
     //Now do the combined transport setup
-    // Grab the Airway from pulmonary
-    SEGasCompartment* pAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
-    SEGasCompartmentLink& mConnectionToAirway = m_Compartments->CreateGasLink(mConnection, *pAirway, pulse::MechanicalVentilatorLink::ConnectionToAirway);
-    mConnectionToAirway.MapPath(ConnectionToAirway);
+    // Grab the Mouth and Nasal Cavity from pulmonary
+    SEGasCompartment* pMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    SEGasCompartment* pNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
+    SEGasCompartmentLink& mConnectionToMouth = m_Compartments->CreateGasLink(mConnection, *pMouth, pulse::MechanicalVentilatorLink::ConnectionToMouth);
+    mConnectionToMouth.MapPath(ConnectionToMouth);
+    SEGasCompartmentLink& mConnectionToNasalCavity = m_Compartments->CreateGasLink(mConnection, *pNasalCavity, pulse::MechanicalVentilatorLink::ConnectionToNasalCavity);
+    mConnectionToNasalCavity.MapPath(ConnectionToNasalCavity);
 
     SEGasCompartmentGraph& gCombinedRespiratoryMechanicalVentilator = m_Compartments->GetRespiratoryAndMechanicalVentilatorGraph();
     gCombinedRespiratoryMechanicalVentilator.AddGraph(gRespiratory);
     gCombinedRespiratoryMechanicalVentilator.AddGraph(gMechanicalVentilator);
-    gCombinedRespiratoryMechanicalVentilator.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    gCombinedRespiratoryMechanicalVentilator.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedRespiratoryMechanicalVentilator.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     gCombinedRespiratoryMechanicalVentilator.RemoveLink(pulse::MechanicalVentilatorLink::ConnectionToEnvironment);
-    gCombinedRespiratoryMechanicalVentilator.AddLink(mConnectionToAirway);
+    gCombinedRespiratoryMechanicalVentilator.AddLink(mConnectionToMouth);
+    gCombinedRespiratoryMechanicalVentilator.AddLink(mConnectionToNasalCavity);
     gCombinedRespiratoryMechanicalVentilator.StateChange();
 
     ///////////////////////////////////
     // LIQUID (AEROSOL) COMPARTMENTS //
     // Grab from pulmonary
-    SELiquidCompartment* lAirway = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Airway);
+    SELiquidCompartment* lMouth = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::Mouth);
+    SELiquidCompartment* lNasalCavity = m_Compartments->GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
     SELiquidCompartment* lEnvironment = m_Compartments->GetLiquidCompartment(pulse::EnvironmentCompartment::Ambient);
 
     // Mechanical Ventilator Compartments
@@ -4376,8 +4475,10 @@ namespace pulse
     lConnection.MapNode(Connection);
 
     //Links
-    SELiquidCompartmentLink& lConnectionToAirway = m_Compartments->CreateLiquidLink(lConnection, *lAirway, pulse::MechanicalVentilatorLink::ConnectionToAirway);
-    lConnectionToAirway.MapPath(ConnectionToAirway);
+    SELiquidCompartmentLink& lConnectionToMouth = m_Compartments->CreateLiquidLink(lConnection, *lMouth, pulse::MechanicalVentilatorLink::ConnectionToMouth);
+    lConnectionToMouth.MapPath(ConnectionToMouth);
+    SELiquidCompartmentLink& lConnectionToNasalCavity = m_Compartments->CreateLiquidLink(lConnection, *lNasalCavity, pulse::MechanicalVentilatorLink::ConnectionToNasalCavity);
+    lConnectionToNasalCavity.MapPath(ConnectionToNasalCavity);
 
     SELiquidCompartmentLink& lVentilatorToExpiratoryValve = m_Compartments->CreateLiquidLink(lVentilator, lExpiratoryValve, pulse::MechanicalVentilatorLink::MechanicalVentilatorToExpiratoryValve);
     lVentilatorToExpiratoryValve.MapPath(VentilatorToExpiratoryValve);
@@ -4406,7 +4507,8 @@ namespace pulse
     SELiquidCompartmentGraph& lCombinedMechanicalVentilator = m_Compartments->GetAerosolAndMechanicalVentilatorGraph();
     //Respiratory Graph
     lCombinedMechanicalVentilator.AddGraph(lAerosol);
-    lCombinedMechanicalVentilator.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    lCombinedMechanicalVentilator.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    lCombinedMechanicalVentilator.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     //Mechanical Ventilator Additions
     lCombinedMechanicalVentilator.AddCompartment(lVentilator);
     lCombinedMechanicalVentilator.AddCompartment(lExpiratoryValve);
@@ -4427,7 +4529,8 @@ namespace pulse
     lCombinedMechanicalVentilator.AddLink(lEnvironmentToReliefValve);
     //lCombinedMechanicalVentilator.AddLink(lConnectionToEnvironment);
     //Connection to Respiratory
-    lCombinedMechanicalVentilator.AddLink(lConnectionToAirway);
+    lCombinedMechanicalVentilator.AddLink(lConnectionToMouth);
+    lCombinedMechanicalVentilator.AddLink(lConnectionToNasalCavity);
     //Set it
     lCombinedMechanicalVentilator.StateChange();
   }
@@ -4445,7 +4548,7 @@ namespace pulse
     SEFluidCircuit& CombinedNasalCannula = m_Circuits->GetRespiratoryAndNasalCannulaCircuit();
     CombinedNasalCannula.AddCircuit(cRespiratory);
     // Grab connection points/nodes
-    SEFluidCircuitNode& Airway = *cRespiratory.GetNode(pulse::RespiratoryNode::Airway);
+    SEFluidCircuitNode& NasalCavity = *cRespiratory.GetNode(pulse::RespiratoryNode::NasalCavity);
     SEFluidCircuitNode& Ambient = *cRespiratory.GetNode(pulse::EnvironmentNode::Ambient);
     // Define node on the combined graph, this is a simple circuit, no reason to make a independent circuit at this point
     SEFluidCircuitNode& NasalCannula = CombinedNasalCannula.CreateNode(pulse::NasalCannulaNode::NasalCannula);
@@ -4460,14 +4563,14 @@ namespace pulse
     SEFluidCircuitPath& Seal = CombinedNasalCannula.CreatePath(NasalCannula, Ambient, pulse::NasalCannulaPath::NasalCannulaSeal);
     //No resistance
     // Connect Path
-    SEFluidCircuitPath& NasalCannulaToAirway = CombinedNasalCannula.CreatePath(NasalCannula, Airway, pulse::NasalCannulaPath::NasalCannulaToAirway);
-    CombinedNasalCannula.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitPath& NasalCannulaToNasalCavity = CombinedNasalCannula.CreatePath(NasalCannula, NasalCavity, pulse::NasalCannulaPath::NasalCannulaToNasalCavity);
+    CombinedNasalCannula.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     CombinedNasalCannula.SetNextAndCurrentFromBaselines();
     CombinedNasalCannula.StateChange();
 
     //////////////////////
     // GAS COMPARTMENTS //
-    SEGasCompartment* gAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
+    SEGasCompartment* gNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
     SEGasCompartment* gAmbient = m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
     //////////////////
     // Compartments //
@@ -4481,18 +4584,18 @@ namespace pulse
     gOxygenInlet.MapPath(OxygenInlet);
     SEGasCompartmentLink& gSeal = m_Compartments->CreateGasLink(*gAmbient, gNasalCannula, pulse::NasalCannulaLink::NasalCannulaSeal);
     gSeal.MapPath(Seal);
-    SEGasCompartmentLink& gNasalCannulaToAirway = m_Compartments->CreateGasLink(gNasalCannula, *gAirway, pulse::NasalCannulaLink::NasalCannulaToAirway);
-    gNasalCannulaToAirway.MapPath(NasalCannulaToAirway);
+    SEGasCompartmentLink& gNasalCannulaToNasalCavity = m_Compartments->CreateGasLink(gNasalCannula, *gNasalCavity, pulse::NasalCannulaLink::NasalCannulaToNasalCavity);
+    gNasalCannulaToNasalCavity.MapPath(NasalCannulaToNasalCavity);
     ///////////
     // Graph //
     SEGasCompartmentGraph& gCombinedNasalCannula = m_Compartments->GetRespiratoryAndNasalCannulaGraph();
     gCombinedNasalCannula.AddGraph(gRespiratory);
-    gCombinedNasalCannula.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    gCombinedNasalCannula.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     gCombinedNasalCannula.AddCompartment(gNasalCannula);
     gCombinedNasalCannula.AddCompartment(gOxygenSource);
     gCombinedNasalCannula.AddLink(gOxygenInlet);
     gCombinedNasalCannula.AddLink(gSeal);
-    gCombinedNasalCannula.AddLink(gNasalCannulaToAirway);
+    gCombinedNasalCannula.AddLink(gNasalCannulaToNasalCavity);
     gCombinedNasalCannula.StateChange();
   }
 
@@ -4510,7 +4613,8 @@ namespace pulse
     SEFluidCircuit& CombinedNonRebreatherMask = m_Circuits->GetRespiratoryAndNonRebreatherMaskCircuit();
     CombinedNonRebreatherMask.AddCircuit(cRespiratory);
     // Grab connection points/nodes
-    SEFluidCircuitNode& Airway = *cRespiratory.GetNode(pulse::RespiratoryNode::Airway);
+    SEFluidCircuitNode& Mouth = *cRespiratory.GetNode(pulse::RespiratoryNode::Mouth);
+    SEFluidCircuitNode& NasalCavity = *cRespiratory.GetNode(pulse::RespiratoryNode::NasalCavity);
     SEFluidCircuitNode& Ambient = *cRespiratory.GetNode(pulse::EnvironmentNode::Ambient);
     // Define node on the combined graph, this is a simple circuit, no reason to make a independent circuit at this point
     SEFluidCircuitNode& Mask = CombinedNonRebreatherMask.CreateNode(pulse::NonRebreatherMaskNode::NonRebreatherMask);
@@ -4541,14 +4645,17 @@ namespace pulse
     SEFluidCircuitPath& Exhalation = CombinedNonRebreatherMask.CreatePath(Ports, Ambient, pulse::NonRebreatherMaskPath::NonRebreatherMaskExhalation);
     Exhalation.GetResistanceBaseline().SetValue(PortsResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     // Connect Path
-    SEFluidCircuitPath& MaskToAirway = CombinedNonRebreatherMask.CreatePath(Mask, Airway, pulse::NonRebreatherMaskPath::NonRebreatherMaskToAirway);
-    CombinedNonRebreatherMask.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitPath& MaskToMouth = CombinedNonRebreatherMask.CreatePath(Mask, Mouth, pulse::NonRebreatherMaskPath::NonRebreatherMaskToMouth);
+    SEFluidCircuitPath& MaskToNasalCavity = CombinedNonRebreatherMask.CreatePath(Mask, NasalCavity, pulse::NonRebreatherMaskPath::NonRebreatherMaskToNasalCavity);
+    CombinedNonRebreatherMask.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    CombinedNonRebreatherMask.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     CombinedNonRebreatherMask.SetNextAndCurrentFromBaselines();
     CombinedNonRebreatherMask.StateChange();
 
     //////////////////////
     // GAS COMPARTMENTS //
-    SEGasCompartment* gAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
+    SEGasCompartment* gMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    SEGasCompartment* gNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
     SEGasCompartment* gAmbient = m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
     //////////////////
     // Compartments //
@@ -4572,13 +4679,16 @@ namespace pulse
     gExhalationValves.MapPath(ExhalationValves);
     SEGasCompartmentLink& gExhalation = m_Compartments->CreateGasLink(gPorts, *gAmbient, pulse::NonRebreatherMaskLink::NonRebreatherMaskExhalation);
     gExhalation.MapPath(Exhalation);
-    SEGasCompartmentLink& gMaskToAirway = m_Compartments->CreateGasLink(gMask, *gAirway, pulse::NonRebreatherMaskLink::NonRebreatherMaskToAirway);
-    gMaskToAirway.MapPath(MaskToAirway);
+    SEGasCompartmentLink& gMaskToMouth = m_Compartments->CreateGasLink(gMask, *gMouth, pulse::NonRebreatherMaskLink::NonRebreatherMaskToMouth);
+    gMaskToMouth.MapPath(MaskToMouth);
+    SEGasCompartmentLink& gMaskToNasalCavity = m_Compartments->CreateGasLink(gMask, *gNasalCavity, pulse::NonRebreatherMaskLink::NonRebreatherMaskToNasalCavity);
+    gMaskToNasalCavity.MapPath(MaskToNasalCavity);
     ///////////
     // Graph //
     SEGasCompartmentGraph& gCombinedNonRebreatherMask = m_Compartments->GetRespiratoryAndNonRebreatherMaskGraph();
     gCombinedNonRebreatherMask.AddGraph(gRespiratory);
-    gCombinedNonRebreatherMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    gCombinedNonRebreatherMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedNonRebreatherMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     gCombinedNonRebreatherMask.AddCompartment(gMask);
     gCombinedNonRebreatherMask.AddCompartment(gOxygenSource);
     gCombinedNonRebreatherMask.AddCompartment(gBag);
@@ -4588,7 +4698,8 @@ namespace pulse
     gCombinedNonRebreatherMask.AddLink(gSeal);
     gCombinedNonRebreatherMask.AddLink(gExhalationValves);
     gCombinedNonRebreatherMask.AddLink(gExhalation);
-    gCombinedNonRebreatherMask.AddLink(gMaskToAirway);
+    gCombinedNonRebreatherMask.AddLink(gMaskToMouth);
+    gCombinedNonRebreatherMask.AddLink(gMaskToNasalCavity);
     gCombinedNonRebreatherMask.StateChange();
   }
 
@@ -4606,7 +4717,8 @@ namespace pulse
     SEFluidCircuit& CombinedSimpleMask = m_Circuits->GetRespiratoryAndSimpleMaskCircuit();
     CombinedSimpleMask.AddCircuit(cRespiratory);
     // Grab connection points/nodes
-    SEFluidCircuitNode& Airway = *cRespiratory.GetNode(pulse::RespiratoryNode::Airway);
+    SEFluidCircuitNode& Mouth = *cRespiratory.GetNode(pulse::RespiratoryNode::Mouth);
+    SEFluidCircuitNode& NasalCavity = *cRespiratory.GetNode(pulse::RespiratoryNode::NasalCavity);
     SEFluidCircuitNode& Ambient = *cRespiratory.GetNode(pulse::EnvironmentNode::Ambient);
     // Define node on the combined graph, this is a simple circuit, no reason to make a independent circuit at this point
     SEFluidCircuitNode& Mask = CombinedSimpleMask.CreateNode(pulse::SimpleMaskNode::SimpleMask);
@@ -4627,14 +4739,17 @@ namespace pulse
     SEFluidCircuitPath& Ports = CombinedSimpleMask.CreatePath(Mask, Ambient, pulse::SimpleMaskPath::SimpleMaskPorts);
     Ports.GetResistanceBaseline().SetValue(PortsResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     // Connect Path
-    SEFluidCircuitPath& MaskToAirway = CombinedSimpleMask.CreatePath(Mask, Airway, pulse::SimpleMaskPath::SimpleMaskToAirway);
-    CombinedSimpleMask.RemovePath(pulse::RespiratoryPath::EnvironmentToAirway);
+    SEFluidCircuitPath& MaskToMouth = CombinedSimpleMask.CreatePath(Mask, Mouth, pulse::SimpleMaskPath::SimpleMaskToMouth);
+    SEFluidCircuitPath& MaskToNasalCavity = CombinedSimpleMask.CreatePath(Mask, NasalCavity, pulse::SimpleMaskPath::SimpleMaskToNasalCavity);
+    CombinedSimpleMask.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
+    CombinedSimpleMask.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     CombinedSimpleMask.SetNextAndCurrentFromBaselines();
     CombinedSimpleMask.StateChange();
 
     //////////////////////
     // GAS COMPARTMENTS //
-    SEGasCompartment* gAirway = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Airway);
+    SEGasCompartment* gMouth = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::Mouth);
+    SEGasCompartment* gNasalCavity = m_Compartments->GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity);
     SEGasCompartment* gAmbient = m_Compartments->GetGasCompartment(pulse::EnvironmentCompartment::Ambient);
     //////////////////
     // Compartments //
@@ -4650,19 +4765,23 @@ namespace pulse
     gSeal.MapPath(Seal);
     SEGasCompartmentLink& gPorts = m_Compartments->CreateGasLink(gMask, *gAmbient, pulse::SimpleMaskLink::SimpleMaskPorts);
     gPorts.MapPath(Ports);
-    SEGasCompartmentLink& gMaskToAirway = m_Compartments->CreateGasLink(gMask, *gAirway, pulse::SimpleMaskLink::SimpleMaskToAirway);
-    gMaskToAirway.MapPath(MaskToAirway);
+    SEGasCompartmentLink& gMaskToMouth = m_Compartments->CreateGasLink(gMask, *gMouth, pulse::SimpleMaskLink::SimpleMaskToMouth);
+    gMaskToMouth.MapPath(MaskToMouth);
+    SEGasCompartmentLink& gMaskToNasalCavity = m_Compartments->CreateGasLink(gMask, *gNasalCavity, pulse::SimpleMaskLink::SimpleMaskToNasalCavity);
+    gMaskToNasalCavity.MapPath(MaskToNasalCavity);
     ///////////
     // Graph //
     SEGasCompartmentGraph& gCombinedSimpleMask = m_Compartments->GetRespiratoryAndSimpleMaskGraph();
     gCombinedSimpleMask.AddGraph(gRespiratory);
-    gCombinedSimpleMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToAirway);
+    gCombinedSimpleMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToMouth);
+    gCombinedSimpleMask.RemoveLink(pulse::PulmonaryLink::EnvironmentToNasalCavity);
     gCombinedSimpleMask.AddCompartment(gMask);
     gCombinedSimpleMask.AddCompartment(gOxygenSource);
     gCombinedSimpleMask.AddLink(gOxygenInlet);
     gCombinedSimpleMask.AddLink(gSeal);
     gCombinedSimpleMask.AddLink(gPorts);
-    gCombinedSimpleMask.AddLink(gMaskToAirway);
+    gCombinedSimpleMask.AddLink(gMaskToMouth);
+    gCombinedSimpleMask.AddLink(gMaskToNasalCavity);
     gCombinedSimpleMask.StateChange();
   }
 

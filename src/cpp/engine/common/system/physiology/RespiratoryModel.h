@@ -207,7 +207,7 @@ namespace pulse
     SEGasTransporter* m_GasTransporter;
     SELiquidTransporter* m_AerosolTransporter;
     // Nodes
-    SEFluidCircuitNode* m_AirwayNode;
+    SEFluidCircuitNode* m_PharynxNode;
     SEFluidCircuitNode* m_RespiratoryMuscleNode;
     SEFluidCircuitNode* m_LeftPleuralNode;
     SEFluidCircuitNode* m_RightPleuralNode;
@@ -217,14 +217,14 @@ namespace pulse
     SEFluidCircuitPath* m_LeftPleuralToRespiratoryMuscle;
     SEFluidCircuitPath* m_RightPleuralToRespiratoryMuscle;
     SEFluidCircuitPath* m_DriverPressurePath;
-    SEFluidCircuitPath* m_AirwayToPharynx;
+    SEFluidCircuitPath* m_NasalCavityToPharynx;
     SEFluidCircuitPath* m_PharynxToEnvironment;
-    SEFluidCircuitPath* m_PharynxToCarina;
-    SEFluidCircuitPath* m_AirwayToStomach;
+    SEFluidCircuitPath* m_LarynxToTrachea;
+    SEFluidCircuitPath* m_PharynxToStomach;
     // Compartments
     SEGasCompartment* m_Environment;
-    SEGasCompartment* m_Carina;
-    SEGasSubstanceQuantity* m_CarinaO2;
+    SEGasCompartment* m_Trachea;
+    SEGasSubstanceQuantity* m_TracheaO2;
     SEGasCompartment* m_Lungs;
     SEGasCompartment* m_LeftLung;
     SEGasCompartment* m_RightLung;
@@ -277,30 +277,30 @@ namespace pulse
     };
     std::map<eLungCompartment, LungComponent> m_LungComponents;
     // Paths
-    SEFluidCircuitPath* m_CarinaToRightLung;
-    SEFluidCircuitPath* m_CarinaToLeftLung;
+    SEFluidCircuitPath* m_TracheaToRightLung;
+    SEFluidCircuitPath* m_TracheaToLeftLung;
 
     ///////////////////////////////////////////////////
     // Currently only for default lung configuration //
     ///////////////////////////////////////////////////
 
     // Aerosol
-    SELiquidCompartment* m_AerosolAirway;
-    SELiquidCompartment* m_AerosolCarina;
-    SELiquidCompartment* m_AerosolLeftAnatomicDeadSpace;
+    SELiquidCompartment* m_AerosolMouth;
+    SELiquidCompartment* m_AerosolTrachea;
+    SELiquidCompartment* m_AerosolLeftConductingAirways;
     SELiquidCompartment* m_AerosolLeftAlveolarDeadSpace;
     SELiquidCompartment* m_AerosolLeftAlveoli;
-    SELiquidCompartment* m_AerosolRightAnatomicDeadSpace;
+    SELiquidCompartment* m_AerosolRightConductingAirways;
     SELiquidCompartment* m_AerosolRightAlveolarDeadSpace;
     SELiquidCompartment* m_AerosolRightAlveoli;
     std::vector<SELiquidCompartment*> m_AerosolEffects;
     SELiquidCompartment* m_LeftLungExtravascular;
     SELiquidCompartment* m_RightLungExtravascular;
 
-    SEFluidCircuitPath* m_CarinaToLeftAnatomicDeadSpace;
-    SEFluidCircuitPath* m_CarinaToRightAnatomicDeadSpace;
-    SEFluidCircuitPath* m_LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace;
-    SEFluidCircuitPath* m_RightAnatomicDeadSpaceToRightAlveolarDeadSpace;
+    SEFluidCircuitPath* m_TracheaToLeftConductingAirways;
+    SEFluidCircuitPath* m_TracheaToRightConductingAirways;
+    SEFluidCircuitPath* m_LeftConductingAirwaysToLeftAlveolarDeadSpace;
+    SEFluidCircuitPath* m_RightConductingAirwaysToRightAlveolarDeadSpace;
     SEFluidCircuitPath* m_LeftAlveolarDeadSpaceToLeftAlveoli;
     SEFluidCircuitPath* m_RightAlveolarDeadSpaceToRightAlveoli;
 
