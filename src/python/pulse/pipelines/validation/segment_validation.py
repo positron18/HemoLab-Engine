@@ -59,8 +59,8 @@ def _remove_parens(s: str) -> str:
 
 
 def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str = "") -> None:
-    target_files = [item.name for item in scenario_dir.glob("*")
-                    if not item.is_dir() and "-ValidationTargets.json" in item.name]
+    target_files = sorted([item.name for item in scenario_dir.glob("*")
+                          if not item.is_dir() and "-ValidationTargets.json" in item.name])
 
     use_test_results = "test_results" in str(results_dir)
 
@@ -237,7 +237,7 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                             b_tgt = bt
                             break
                 if b_tgt is None:
-                    print("Here")
+                    _pulse_logger.warning(f"No baseline found for {tgt.get_header()}")
                 first = True
                 tgt_color = _color(tgt.get_grade())
                 if not b_tgt:

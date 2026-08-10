@@ -90,6 +90,7 @@ bool PatientAPI(PhysiologyEngine& pe, SEDataRequestManager& drMgr)
     pe.GetLogger()->Fatal("Unable to advance engine time");
     return false;
   }
+  return true;
 }
 
 void PatientFile(PhysiologyEngine& pe, SEDataRequestManager& drMgr, const std::string& patientFile)
