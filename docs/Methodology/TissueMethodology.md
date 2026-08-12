@@ -254,7 +254,7 @@ Special attention is given to fluid removal from the cardiovascular and tissue c
 
 Metabolic consumption and production vary during dehydration due to reduced tissue perfusion from decreased blood volumes. In the model, this is represented by adjusting the local ATP use rate for each tissue compartment, based on the blood volume reduction relative to a healthy patient. This leads to increased CO2 production, ultimately causing vital sign changes through chemoreceptor feedback.
 
-For more information on the application of the dehydration model, see the @ref EnergySystem and @ref NervousSystem documentation.
+For more information on the application of the dehydration model, see the @ref EnergyMethodology and @ref NervousMethodology documentation.
 
 
 Actions
@@ -345,11 +345,11 @@ The tissue system volumes are validated using data from @cite valentin2002icrp.
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/Tissue-StandardMaleValidationTable.md
+@insert ./validation/tables/Tissue-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/Tissue-StandardFemaleValidationTable.md
+@insert ./validation/tables/Tissue-StandardFemaleValidationTable.md
 
 <br><center>
 *@tabledef {TissueCompartmentValidation} Validation of the resting physiologic state comparison of compartment-level outputs from the engine to referenced values. The compartments are currently validated on a flow/volume basis. Flows and most of the volumes show good agreement with validation values.*
@@ -357,11 +357,11 @@ The tissue system volumes are validated using data from @cite valentin2002icrp.
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/TissueCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/TissueCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/TissueCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/TissueCompartments-StandardFemaleValidationTable.md
 
 More validation of this system can be found in the system outputs of all other systems, e.g., the oxygen and carbon dioxide saturation, the blood pH, and the bicarbonate concentration values are found in the @ref BloodChemistryMethodology and the alveoli oxygen and carbon dioxide partial pressures are found in the @ref RespiratoryMethodology.
 

@@ -7,6 +7,7 @@ from pulse.cdm.io.curve import serialize_curve_to_bind
 from pulse.cdm.io.scalars import serialize_scalar_pressure_time_per_volume_to_bind, \
                                  serialize_scalar_pressure_to_bind, \
                                  serialize_scalar_unsigned_to_bind, \
+                                 serialize_scalar_volume_to_bind, \
                                  serialize_scalar_time_to_bind
 
 
@@ -115,7 +116,7 @@ def serialize_respiratory_mechanics_modifiers_to_bind(src: SERespiratoryMechanic
     for c, s in src._volume_increments.items():
         i = dst.VolumeIncrement.add()
         i.Compartment = c.value
-        serialize_scalar_unsigned_to_bind(s, i.Increment)
+        serialize_scalar_volume_to_bind(s, i.Increment)
 
 def serialize_respiratory_mechanics_modifiers_from_bind(src: RespiratoryMechanicsModifiersData, dst: SERespiratoryMechanicsModifiers):
     raise Exception("serialize_respiratory_mechanics_modifiers_from_bind not implemented")

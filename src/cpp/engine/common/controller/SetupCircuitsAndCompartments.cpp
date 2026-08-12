@@ -73,7 +73,6 @@ namespace pulse
     }
 
     SetupGastrointestinal();
-    SetupECMO();
 
     ///////////////////////////////////////////////////////////////////
     // Create abd Combine External and Internal Temperature Circuits //
@@ -103,7 +102,7 @@ namespace pulse
     SEThermalCompartmentLink& InternalSkinToExternalSkin = m_Compartments->CreateThermalLink(*cInSkin, *cExSkin, pulse::TemperatureLink::InternalSkinToExternalSkin);
     InternalSkinToExternalSkin.MapPath(SkinTemperatureConnection);
 
-    // This node is shared between the respiratory, anesthesia, and inhaler circuits
+    // This node is shared between the respiratory, anesthesia, inhaler and ECMO circuits
     SEFluidCircuitNode& Ambient = m_Circuits->CreateFluidNode(pulse::EnvironmentNode::Ambient);
     Ambient.GetNextVolume().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::L);
     Ambient.GetVolumeBaseline().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::L);
@@ -129,6 +128,8 @@ namespace pulse
     SetupNasalCannula();
     SetupNonRebreatherMask();
     SetupSimpleMask();
+
+    SetupExtracorporealMembraneOxygenationDevice();
 
     m_Compartments->StateChange();
     return true;
@@ -1343,6 +1344,7 @@ namespace pulse
     //Resistances with some tuning multipliers
     double urineTuningMultiplier = 0.80; //0.85;
     double arteryTuningMultiplier = 1.25;//0.35;
+    double venousTuningMultiplier = 1.25;
 
     double renalArteryResistanceFactor = male ? 0.025 : 0.055;
 
@@ -1350,8 +1352,8 @@ namespace pulse
     double afferentResistance_mmHg_s_Per_mL = Convert(0.0417 * arteryTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     double efferentResistance_mmHg_s_Per_mL = Convert(0.0763 * arteryTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     double glomerularResistance_mmHg_s_Per_mL = Convert(0.0019 * arteryTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-    double peritubularResistance_mmHg_s_Per_mL = Convert(0.0167 * arteryTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-    double renalVeinResistance_mmHg_s_Per_mL = Convert(0.0066 * arteryTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    double peritubularResistance_mmHg_s_Per_mL = Convert(0.0167 * venousTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    double renalVeinResistance_mmHg_s_Per_mL = Convert(0.0066 * venousTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     double glomerularFilterResistance_mmHg_s_Per_mL = Convert(0.1600 * urineTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     double tubulesResistance_mmHg_s_Per_mL = Convert(0.1920 * urineTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     double reabsoprtionResistance_mmHg_s_Per_mL = Convert(0.1613 * urineTuningMultiplier, PressureTimePerVolumeUnit::mmHg_min_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
@@ -2120,9 +2122,10 @@ namespace pulse
     double RightLungRatio = m_InitialPatient->GetRightLungRatio().GetValue();
     double LeftLungRatio = 1 - RightLungRatio;
 
-    // The assumption for the vascular-tissue convection drag is that the resistance is inversely proportional to the tissue mass.
-    // This is the proportionality constant
-    double resistanceConstant = 20000.0; // Large resistance to prevent fluid from freely moving into the vascular space
+    // The max pressure difference (45%) between the cv and tissue system divided by
+    // The maximum flow between vascular and tissue is 1 mL/hr or 0.0003 mL/s
+    // R = P / F = P * 0.45 / 0.003 = P * resistanceFactor
+    double resistanceFactor = 0.45 / 0.0003;
 
     /// \todo Put Initial Circuit/Compartment data values into the configuration file.
 
@@ -2242,7 +2245,7 @@ namespace pulse
     SEFluidCircuitPath& Fat1ToFatT2 = cCombinedCardiovascular.CreatePath(*Fat1, FatT2, pulse::TissuePath::Fat1ToFatT2);
     Fat1ToFatT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& FatT2ToFatT1 = cCombinedCardiovascular.CreatePath(FatT2, FatT1, pulse::TissuePath::FatT2ToFatT1);
-    FatT2ToFatT1.GetResistanceBaseline().SetValue((1 / AdiposeTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    FatT2ToFatT1.GetResistanceBaseline().SetValue(Fat1->GetPressure(PressureUnit::mmHg) * resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& FatT1ToFatT3 = cCombinedCardiovascular.CreatePath(FatT1, FatT3, pulse::TissuePath::FatT1ToFatT3);
     FatT1ToFatT3.GetComplianceBaseline().SetValue(FatT1.GetVolumeBaseline(VolumeUnit::mL) / FatT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToFatT3 = cCombinedCardiovascular.CreatePath(*Ground, FatT3, pulse::TissuePath::GroundToFatT3);
@@ -2289,7 +2292,7 @@ namespace pulse
     SEFluidCircuitPath& Bone1ToBoneT2 = cCombinedCardiovascular.CreatePath(*Bone1, BoneT2, pulse::TissuePath::Bone1ToBoneT2);
     Bone1ToBoneT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& BoneT2ToBoneT1 = cCombinedCardiovascular.CreatePath(BoneT2, BoneT1, pulse::TissuePath::BoneT2ToBoneT1);
-    BoneT2ToBoneT1.GetResistanceBaseline().SetValue((1 / BoneTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    BoneT2ToBoneT1.GetResistanceBaseline().SetValue(Bone1->GetPressure(PressureUnit::mmHg) * resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& BoneT1ToBoneT3 = cCombinedCardiovascular.CreatePath(BoneT1, BoneT3, pulse::TissuePath::BoneT1ToBoneT3);
     BoneT1ToBoneT3.GetComplianceBaseline().SetValue(BoneT1.GetVolumeBaseline(VolumeUnit::mL) / BoneT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToBoneT3 = cCombinedCardiovascular.CreatePath(*Ground, BoneT3, pulse::TissuePath::GroundToBoneT3);
@@ -2336,7 +2339,7 @@ namespace pulse
     SEFluidCircuitPath& Brain1ToBrainT2 = cCombinedCardiovascular.CreatePath(*Brain1, BrainT2, pulse::TissuePath::Brain1ToBrainT2);
     Brain1ToBrainT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& BrainT2ToBrainT1 = cCombinedCardiovascular.CreatePath(BrainT2, BrainT1, pulse::TissuePath::BrainT2ToBrainT1);
-    BrainT2ToBrainT1.GetResistanceBaseline().SetValue((1 / BrainTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    BrainT2ToBrainT1.GetResistanceBaseline().SetValue(Brain1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& BrainT1ToBrainT3 = cCombinedCardiovascular.CreatePath(BrainT1, BrainT3, pulse::TissuePath::BrainT1ToBrainT3);
     BrainT1ToBrainT3.GetComplianceBaseline().SetValue(BrainT1.GetVolumeBaseline(VolumeUnit::mL) / BrainT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToBrainT3 = cCombinedCardiovascular.CreatePath(*Ground, BrainT3, pulse::TissuePath::GroundToBrainT3);
@@ -2389,7 +2392,7 @@ namespace pulse
     SEFluidCircuitPath& Splanchnic1ToGutT2 = cCombinedCardiovascular.CreatePath(*Splanchnic1, GutT2, pulse::TissuePath::Splanchnic1ToGutT2);
     Splanchnic1ToGutT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& GutT2ToGutT1 = cCombinedCardiovascular.CreatePath(GutT2, GutT1, pulse::TissuePath::GutT2ToGutT1);
-    GutT2ToGutT1.GetResistanceBaseline().SetValue((1 / GutTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    GutT2ToGutT1.GetResistanceBaseline().SetValue(SmallIntestine1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& GutT1ToGutT3 = cCombinedCardiovascular.CreatePath(GutT1, GutT3, pulse::TissuePath::GutT1ToGutT3);
     GutT1ToGutT3.GetComplianceBaseline().SetValue(GutT1.GetVolumeBaseline(VolumeUnit::mL) / GutT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToGutT3 = cCombinedCardiovascular.CreatePath(*Ground, GutT3, pulse::TissuePath::GroundToGutT3);
@@ -2449,7 +2452,7 @@ namespace pulse
     SEFluidCircuitPath& LeftKidney1ToLeftKidneyT2 = cCombinedCardiovascular.CreatePath(*LeftKidney1, LeftKidneyT2, pulse::TissuePath::LeftKidney1ToLeftKidneyT2);
     LeftKidney1ToLeftKidneyT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& LeftKidneyT2ToLeftKidneyT1 = cCombinedCardiovascular.CreatePath(LeftKidneyT2, LeftKidneyT1, pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1);
-    LeftKidneyT2ToLeftKidneyT1.GetResistanceBaseline().SetValue((1 / LKidneyTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    LeftKidneyT2ToLeftKidneyT1.GetResistanceBaseline().SetValue(LeftKidney1->GetPressure(PressureUnit::mmHg) * resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& LeftKidneyT1ToLeftKidneyT3 = cCombinedCardiovascular.CreatePath(LeftKidneyT1, LeftKidneyT3, pulse::TissuePath::LeftKidneyT1ToLeftKidneyT3);
     LeftKidneyT1ToLeftKidneyT3.GetComplianceBaseline().SetValue(LeftKidneyT1.GetVolumeBaseline(VolumeUnit::mL) / LeftKidneyT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToLeftKidneyT3 = cCombinedCardiovascular.CreatePath(*Ground, LeftKidneyT3, pulse::TissuePath::GroundToLeftKidneyT3);
@@ -2499,7 +2502,7 @@ namespace pulse
       SEFluidCircuitPath& LeftLung1ToLeftLungT2 = cCombinedCardiovascular.CreatePath(*LeftLung1, LeftLungT2, pulse::TissuePath::LeftLung1ToLeftLungT2);
       LeftLung1ToLeftLungT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
       SEFluidCircuitPath& LeftLungT2ToLeftLungT1 = cCombinedCardiovascular.CreatePath(LeftLungT2, LeftLungT1, pulse::TissuePath::LeftLungT2ToLeftLungT1);
-      LeftLungT2ToLeftLungT1.GetResistanceBaseline().SetValue((1 / LLungTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      LeftLungT2ToLeftLungT1.GetResistanceBaseline().SetValue(LeftLung1->GetPressure(PressureUnit::mmHg) * resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       SEFluidCircuitPath& LeftLungT1ToLeftLungT3 = cCombinedCardiovascular.CreatePath(LeftLungT1, LeftLungT3, pulse::TissuePath::LeftLungT1ToLeftLungT3);
       LeftLungT1ToLeftLungT3.GetComplianceBaseline().SetValue(LeftLungT1.GetVolumeBaseline(VolumeUnit::mL) / LeftLungT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
       SEFluidCircuitPath& GroundToLeftLungT3 = cCombinedCardiovascular.CreatePath(*Ground, LeftLungT3, pulse::TissuePath::GroundToLeftLungT3);
@@ -2547,7 +2550,7 @@ namespace pulse
     SEFluidCircuitPath& Liver1ToLiverT2 = cCombinedCardiovascular.CreatePath(*Liver1, LiverT2, pulse::TissuePath::Liver1ToLiverT2);
     Liver1ToLiverT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& LiverT2ToLiverT1 = cCombinedCardiovascular.CreatePath(LiverT2, LiverT1, pulse::TissuePath::LiverT2ToLiverT1);
-    LiverT2ToLiverT1.GetResistanceBaseline().SetValue((1 / LiverTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    LiverT2ToLiverT1.GetResistanceBaseline().SetValue(Liver1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& LiverT1ToLiverT3 = cCombinedCardiovascular.CreatePath(LiverT1, LiverT3, pulse::TissuePath::LiverT1ToLiverT3);
     LiverT1ToLiverT3.GetComplianceBaseline().SetValue(LiverT1.GetVolumeBaseline(VolumeUnit::mL) / LiverT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToLiverT3 = cCombinedCardiovascular.CreatePath(*Ground, LiverT3, pulse::TissuePath::GroundToLiverT3);
@@ -2594,7 +2597,7 @@ namespace pulse
     SEFluidCircuitPath& Muscle1ToMuscleT2 = cCombinedCardiovascular.CreatePath(*Muscle1, MuscleT2, pulse::TissuePath::Muscle1ToMuscleT2);
     Muscle1ToMuscleT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& MuscleT2ToMuscleT1 = cCombinedCardiovascular.CreatePath(MuscleT2, MuscleT1, pulse::TissuePath::MuscleT2ToMuscleT1);
-    MuscleT2ToMuscleT1.GetResistanceBaseline().SetValue((1 / MuscleTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    MuscleT2ToMuscleT1.GetResistanceBaseline().SetValue(Muscle1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& MuscleT1ToMuscleT3 = cCombinedCardiovascular.CreatePath(MuscleT1, MuscleT3, pulse::TissuePath::MuscleT1ToMuscleT3);
     MuscleT1ToMuscleT3.GetComplianceBaseline().SetValue(MuscleT1.GetVolumeBaseline(VolumeUnit::mL) / MuscleT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToMuscleT3 = cCombinedCardiovascular.CreatePath(*Ground, MuscleT3, pulse::TissuePath::GroundToMuscleT3);
@@ -2641,7 +2644,7 @@ namespace pulse
     SEFluidCircuitPath& Myocardium1ToMyocardiumT2 = cCombinedCardiovascular.CreatePath(*Myocardium1, MyocardiumT2, pulse::TissuePath::Myocardium1ToMyocardiumT2);
     Myocardium1ToMyocardiumT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& MyocardiumT2ToMyocardiumT1 = cCombinedCardiovascular.CreatePath(MyocardiumT2, MyocardiumT1, pulse::TissuePath::MyocardiumT2ToMyocardiumT1);
-    MyocardiumT2ToMyocardiumT1.GetResistanceBaseline().SetValue((1 / MyocardiumTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    MyocardiumT2ToMyocardiumT1.GetResistanceBaseline().SetValue(Myocardium1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& MyocardiumT1ToMyocardiumT3 = cCombinedCardiovascular.CreatePath(MyocardiumT1, MyocardiumT3, pulse::TissuePath::MyocardiumT1ToMyocardiumT3);
     MyocardiumT1ToMyocardiumT3.GetComplianceBaseline().SetValue(MyocardiumT1.GetVolumeBaseline(VolumeUnit::mL) / MyocardiumT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToMyocardiumT3 = cCombinedCardiovascular.CreatePath(*Ground, MyocardiumT3, pulse::TissuePath::GroundToMyocardiumT3);
@@ -2693,7 +2696,7 @@ namespace pulse
     SEFluidCircuitPath& RightKidney1ToRightKidneyT2 = cCombinedCardiovascular.CreatePath(*RightKidney1, RightKidneyT2, pulse::TissuePath::RightKidney1ToRightKidneyT2);
     RightKidney1ToRightKidneyT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& RightKidneyT2ToRightKidneyT1 = cCombinedCardiovascular.CreatePath(RightKidneyT2, RightKidneyT1, pulse::TissuePath::RightKidneyT2ToRightKidneyT1);
-    RightKidneyT2ToRightKidneyT1.GetResistanceBaseline().SetValue((1 / RKidneyTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    RightKidneyT2ToRightKidneyT1.GetResistanceBaseline().SetValue(RightKidney1->GetPressure(PressureUnit::mmHg) * resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& RightKidneyT1ToRightKidneyT3 = cCombinedCardiovascular.CreatePath(RightKidneyT1, RightKidneyT3, pulse::TissuePath::RightKidneyT1ToRightKidneyT3);
     RightKidneyT1ToRightKidneyT3.GetComplianceBaseline().SetValue(RightKidneyT1.GetVolumeBaseline(VolumeUnit::mL) / RightKidneyT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToRightKidneyT3 = cCombinedCardiovascular.CreatePath(*Ground, RightKidneyT3, pulse::TissuePath::GroundToRightKidneyT3);
@@ -2743,7 +2746,7 @@ namespace pulse
       SEFluidCircuitPath& RightLung1ToRightLungT2 = cCombinedCardiovascular.CreatePath(*RightLung1, RightLungT2, pulse::TissuePath::RightLung1ToRightLungT2);
       RightLung1ToRightLungT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
       SEFluidCircuitPath& RightLungT2ToRightLungT1 = cCombinedCardiovascular.CreatePath(RightLungT2, RightLungT1, pulse::TissuePath::RightLungT2ToRightLungT1);
-      RightLungT2ToRightLungT1.GetResistanceBaseline().SetValue((1 / RLungTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      RightLungT2ToRightLungT1.GetResistanceBaseline().SetValue(RightLung1->GetPressure(PressureUnit::mmHg) * resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       SEFluidCircuitPath& RightLungT1ToRightLungT3 = cCombinedCardiovascular.CreatePath(RightLungT1, RightLungT3, pulse::TissuePath::RightLungT1ToRightLungT3);
       RightLungT1ToRightLungT3.GetComplianceBaseline().SetValue(RightLungT1.GetVolumeBaseline(VolumeUnit::mL) / RightLungT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
       SEFluidCircuitPath& GroundToRightLungT3 = cCombinedCardiovascular.CreatePath(*Ground, RightLungT3, pulse::TissuePath::GroundToRightLungT3);
@@ -2791,7 +2794,7 @@ namespace pulse
     SEFluidCircuitPath& Skin1ToSkinT2 = cCombinedCardiovascular.CreatePath(*Skin1, SkinT2, pulse::TissuePath::Skin1ToSkinT2);
     Skin1ToSkinT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& SkinT2ToSkinT1 = cCombinedCardiovascular.CreatePath(SkinT2, SkinT1, pulse::TissuePath::SkinT2ToSkinT1);
-    SkinT2ToSkinT1.GetResistanceBaseline().SetValue((1 / SkinTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    SkinT2ToSkinT1.GetResistanceBaseline().SetValue(Skin1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& SkinT1ToSkinT3 = cCombinedCardiovascular.CreatePath(SkinT1, SkinT3, pulse::TissuePath::SkinT1ToSkinT3);
     SkinT1ToSkinT3.GetComplianceBaseline().SetValue(SkinT1.GetVolumeBaseline(VolumeUnit::mL) / SkinT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToSkinT3 = cCombinedCardiovascular.CreatePath(*Ground, SkinT3, pulse::TissuePath::GroundToSkinT3);
@@ -2830,18 +2833,18 @@ namespace pulse
 
     ////////////
     // Spleen //
-    SEFluidCircuitNode* Spleen = cCardiovascular.GetNode(pulse::CardiovascularNode::Spleen1);
+    SEFluidCircuitNode* Spleen1 = cCardiovascular.GetNode(pulse::CardiovascularNode::Spleen1);
     SEFluidCircuitNode& SpleenT1 = cCombinedCardiovascular.CreateNode(pulse::TissueNode::SpleenT1);
     SEFluidCircuitNode& SpleenT2 = cCombinedCardiovascular.CreateNode(pulse::TissueNode::SpleenT2);
     SEFluidCircuitNode& SpleenT3 = cCombinedCardiovascular.CreateNode(pulse::TissueNode::SpleenT3);
-    SpleenT1.GetPressure().Set(Spleen->GetPressure());
+    SpleenT1.GetPressure().Set(Spleen1->GetPressure());
     SpleenT3.GetPressure().Set(Ground->GetPressure());
     SpleenT1.GetVolumeBaseline().SetValue(SpleenEWFraction * SpleenTissueVolume * 1000.0, VolumeUnit::mL);
 
-    SEFluidCircuitPath& Spleen1ToSpleenT2 = cCombinedCardiovascular.CreatePath(*Spleen, SpleenT2, pulse::TissuePath::Spleen1ToSpleenT2);
+    SEFluidCircuitPath& Spleen1ToSpleenT2 = cCombinedCardiovascular.CreatePath(*Spleen1, SpleenT2, pulse::TissuePath::Spleen1ToSpleenT2);
     Spleen1ToSpleenT2.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
     SEFluidCircuitPath& SpleenT2ToSpleenT1 = cCombinedCardiovascular.CreatePath(SpleenT2, SpleenT1, pulse::TissuePath::SpleenT2ToSpleenT1);
-    SpleenT2ToSpleenT1.GetResistanceBaseline().SetValue((1 / SpleenTissueMass) * resistanceConstant, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    SpleenT2ToSpleenT1.GetResistanceBaseline().SetValue(Spleen1->GetPressure(PressureUnit::mmHg)* resistanceFactor, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     SEFluidCircuitPath& SpleenT1ToSpleenT3 = cCombinedCardiovascular.CreatePath(SpleenT1, SpleenT3, pulse::TissuePath::SpleenT1ToSpleenT3);
     SpleenT1ToSpleenT3.GetComplianceBaseline().SetValue(SpleenT1.GetVolumeBaseline(VolumeUnit::mL) / SpleenT1.GetPressure(PressureUnit::mmHg), VolumePerPressureUnit::mL_Per_mmHg);
     SEFluidCircuitPath& GroundToSpleenT3 = cCombinedCardiovascular.CreatePath(*Ground, SpleenT3, pulse::TissuePath::GroundToSpleenT3);
@@ -2930,35 +2933,205 @@ namespace pulse
     gCombinedCardiovascular.StateChange();
   }
 
-  void Controller::SetupECMO()
+  void Controller::SetupExtracorporealMembraneOxygenationDevice()
   {
     Info("Setting Up ECMO");
 
-    /////////////
-    // Circuit //
+    //Default circuit parameters - these can be updated in the settings
+    double cannulaVolume_mL = 50.0;
+    double limbVolume_mL = 75.0;
+    double infuserVolume_mL = 20.0;
+    double probeVolume_m = 10.0;
+    double oxygenatorBloodVolume_mL = 100.0;
+    double pumpVolume_mL = 150.0;
+    double bagVolume_mL = 500.0;
+
+    double cannulaResistance_mmHg_s_Per_mL = 1.0;
+    double limbResistance_mmHg_s_Per_mL = 1.0;
+    double oxygenatorResistance_mmHg_s_Per_mL = 1.0;
+
+    double oxygenatorAirVolume_mL = 100.0;
+
+    ////////////////////
+    // Liquid Circuit //
+    SEFluidCircuit& cECMO = m_Circuits->GetExtracorporealMembraneOxygenationDeviceCircuit();
+
     // Nodes
-    SEFluidCircuitNode& nBloodSamplingPort = m_Circuits->CreateFluidNode(pulse::ECMONode::BloodSamplingPort);
-    nBloodSamplingPort.GetVolumeBaseline().SetValue(5, VolumeUnit::mL); // User cannot change
-    SEFluidCircuitNode& nOxygenator = m_Circuits->CreateFluidNode(pulse::ECMONode::Oxygenator);
-    nOxygenator.GetVolumeBaseline().SetValue(5, VolumeUnit::mL); // User can change
-    //Paths
-    SEFluidCircuitNode* nGround = m_Circuits->GetActiveCardiovascularCircuit().GetNode(pulse::CardiovascularNode::Ground);
-    m_Circuits->CreateFluidPath(nBloodSamplingPort, *nGround, pulse::ECMOPath::BloodSamplingPortToGround);
-    m_Circuits->CreateFluidPath(*nGround, nOxygenator, pulse::ECMOPath::GroundToOxygenator);
+    SEFluidCircuitNode& nGround = *m_Circuits->GetActiveCardiovascularCircuit().GetNode(pulse::CardiovascularNode::Ground);
+    cECMO.AddNode(nGround);
 
-    /////////////////////////
-    // LIQUID COMPARTMENTS //
-    SELiquidCompartment& cBloodSamplingPort = m_Compartments->CreateLiquidCompartment(pulse::ECMOCompartment::BloodSamplingPort);
-    cBloodSamplingPort.MapNode(nBloodSamplingPort);
-    SELiquidCompartment& cOxygenator = m_Compartments->CreateLiquidCompartment(pulse::ECMOCompartment::Oxygenator);
-    cOxygenator.MapNode(nOxygenator);
-    // Setup Links //
-    m_Compartments->CreateLiquidLink(cBloodSamplingPort, cOxygenator, pulse::ECMOLink::BloodSamplingPortToOxygenator);
+    SEFluidCircuitNode& nDrainageCannula = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::DrainageCannula);
+    nDrainageCannula.GetVolumeBaseline().SetValue(cannulaVolume_mL, VolumeUnit::mL);
+    nDrainageCannula.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nReturnCannula = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ReturnCannula);
+    nReturnCannula.GetVolumeBaseline().SetValue(cannulaVolume_mL, VolumeUnit::mL);
+    nReturnCannula.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nDrainageLimb = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::DrainageLimb);
+    nDrainageLimb.GetVolumeBaseline().SetValue(limbVolume_mL, VolumeUnit::mL);
+    nDrainageLimb.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nReturnLimb = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::ReturnLimb);
+    nReturnLimb.GetVolumeBaseline().SetValue(limbVolume_mL, VolumeUnit::mL);
+    nReturnLimb.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nInfuser = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Infuser);
+    nInfuser.GetVolumeBaseline().SetValue(infuserVolume_mL, VolumeUnit::mL);
+    nInfuser.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nPump = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Pump);
+    nPump.GetVolumeBaseline().SetValue(pumpVolume_mL, VolumeUnit::mL);
+    nPump.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nOxygenatorLiquid = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OxygenatorLiquid);
+    nOxygenatorLiquid.GetVolumeBaseline().SetValue(oxygenatorBloodVolume_mL, VolumeUnit::mL);
+    nOxygenatorLiquid.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nInletProbe = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::InletProbe);
+    nInletProbe.GetVolumeBaseline().SetValue(probeVolume_m, VolumeUnit::mL);
+    nInletProbe.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nOutletProbe = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OutletProbe);
+    nOutletProbe.GetVolumeBaseline().SetValue(probeVolume_m, VolumeUnit::mL);
+    nOutletProbe.GetNextPressure().Set(nGround.GetPressure());
+    SEFluidCircuitNode& nBag = cECMO.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Bag);
+    nBag.GetVolumeBaseline().SetValue(bagVolume_mL, VolumeUnit::mL);
+    nBag.GetNextPressure().Set(nGround.GetPressure());
 
-    // Will dynamically add/remove nodes/paths and compartments/links to ciruict/graph on ECMOModel::StateChange
-    // This will also include creating/deleting paths from vasculature to/from the ECMO machine
+    // Paths
+    SEFluidCircuitPath& pDrainageCannulaToDrainageLimb = cECMO.CreatePath(nDrainageCannula, nDrainageLimb, pulse::ExtracorporealMembraneOxygenationDevicePath::DrainageCannulaToDrainageLimb);
+    pDrainageCannulaToDrainageLimb.GetResistanceBaseline().SetValue(cannulaResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    SEFluidCircuitPath& pDrainageLimbToInfuser = cECMO.CreatePath(nDrainageLimb, nInfuser, pulse::ExtracorporealMembraneOxygenationDevicePath::DrainageLimbToInfuser);
+    pDrainageLimbToInfuser.GetResistanceBaseline().SetValue(limbResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    SEFluidCircuitPath& pInfuserToPump = cECMO.CreatePath(nInfuser, nPump, pulse::ExtracorporealMembraneOxygenationDevicePath::InfuserToPump);
+    pInfuserToPump.GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
+    SEFluidCircuitPath& pPumpToInletProbe = cECMO.CreatePath(nPump, nInletProbe, pulse::ExtracorporealMembraneOxygenationDevicePath::PumpToInletProbe);
+    SEFluidCircuitPath& pInletProbeToOxygenator = cECMO.CreatePath(nInletProbe, nOxygenatorLiquid, pulse::ExtracorporealMembraneOxygenationDevicePath::InletProbeToOxygenator);
+    SEFluidCircuitPath& pOxygenatorToOutletProbe = cECMO.CreatePath(nOxygenatorLiquid, nOutletProbe, pulse::ExtracorporealMembraneOxygenationDevicePath::OxygenatorToOutletProbe);
+    pOxygenatorToOutletProbe.GetResistanceBaseline().SetValue(oxygenatorResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    SEFluidCircuitPath& pOutletProbeToReturnLimb = cECMO.CreatePath(nOutletProbe, nReturnLimb, pulse::ExtracorporealMembraneOxygenationDevicePath::OutletProbeToReturnLimb);
+    pOutletProbeToReturnLimb.GetResistanceBaseline().SetValue(limbResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    SEFluidCircuitPath& pReturnLimbToReturnCannula = cECMO.CreatePath(nReturnLimb, nReturnCannula, pulse::ExtracorporealMembraneOxygenationDevicePath::ReturnLimbToReturnCannula);
+    pReturnLimbToReturnCannula.GetResistanceBaseline().SetValue(cannulaResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    cECMO.CreatePath(nGround, nBag, pulse::ExtracorporealMembraneOxygenationDevicePath::GroundToBag);
+    SEFluidCircuitPath& pBagToInfuser = cECMO.CreatePath(nBag, nInfuser, pulse::ExtracorporealMembraneOxygenationDevicePath::BagToInfuser);
+    pBagToInfuser.GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
 
-    // We intentionally have the circuit going to/from ground to preserve volume, while the link stay in the machine to preserve substance values
+    cECMO.SetNextAndCurrentFromBaselines();
+    cECMO.StateChange();
+
+    ///////////
+    // Graph //
+    // Compartments
+    SELiquidCompartment& cDrainageCannula = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::DrainageCannula);
+    cDrainageCannula.MapNode(nDrainageCannula);
+    SELiquidCompartment& cReturnCannula = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::ReturnCannula);
+    cReturnCannula.MapNode(nReturnCannula);
+    SELiquidCompartment& cDrainageLimb = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::DrainageLimb);
+    cDrainageLimb.MapNode(nDrainageLimb);
+    SELiquidCompartment& cReturnLimb = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::ReturnLimb);
+    cReturnLimb.MapNode(nReturnLimb);
+    SELiquidCompartment& cInfuser = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Infuser);
+    cInfuser.MapNode(nInfuser);
+    SELiquidCompartment& cPump = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Pump);
+    cPump.MapNode(nPump);
+    SELiquidCompartment& cOxygenatorLiquid = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorLiquid);
+    cOxygenatorLiquid.MapNode(nOxygenatorLiquid);
+    SELiquidCompartment& cInletProbe = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::InletProbe);
+    cInletProbe.MapNode(nInletProbe);
+    SELiquidCompartment& cOutletProbe = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OutletProbe);
+    cOutletProbe.MapNode(nOutletProbe);
+    SELiquidCompartment& cBag = m_Compartments->CreateLiquidCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Bag);
+    cBag.MapNode(nBag);
+
+    // Links
+    SELiquidCompartmentLink& lDrainageCannulaToDrainageLimb = m_Compartments->CreateLiquidLink(cDrainageCannula, cDrainageLimb, pulse::ExtracorporealMembraneOxygenationDeviceLink::DrainageCannulaToDrainageLimb);
+    lDrainageCannulaToDrainageLimb.MapPath(pDrainageCannulaToDrainageLimb);
+    SELiquidCompartmentLink& lDrainageLimbToInfuser = m_Compartments->CreateLiquidLink(cDrainageLimb, cInfuser, pulse::ExtracorporealMembraneOxygenationDeviceLink::DrainageLimbToInfuser);
+    lDrainageLimbToInfuser.MapPath(pDrainageLimbToInfuser);
+    SELiquidCompartmentLink& lInfuserToPump = m_Compartments->CreateLiquidLink(cInfuser, cPump, pulse::ExtracorporealMembraneOxygenationDeviceLink::InfuserToPump);
+    lInfuserToPump.MapPath(pInfuserToPump);
+    SELiquidCompartmentLink& lPumpToInletProbe = m_Compartments->CreateLiquidLink(cPump, cInletProbe, pulse::ExtracorporealMembraneOxygenationDeviceLink::PumpToInletProbe);
+    lPumpToInletProbe.MapPath(pPumpToInletProbe);
+    SELiquidCompartmentLink& lInletProbeToOxygenator = m_Compartments->CreateLiquidLink(cInletProbe, cOxygenatorLiquid, pulse::ExtracorporealMembraneOxygenationDeviceLink::InletProbeToOxygenator);
+    lInletProbeToOxygenator.MapPath(pInletProbeToOxygenator);
+    SELiquidCompartmentLink& lOxygenatorToOutletProbe = m_Compartments->CreateLiquidLink(cOxygenatorLiquid, cOutletProbe, pulse::ExtracorporealMembraneOxygenationDeviceLink::OxygenatorToOutletProbe);
+    lOxygenatorToOutletProbe.MapPath(pOxygenatorToOutletProbe);
+    SELiquidCompartmentLink& lOutletProbeToReturnLimb = m_Compartments->CreateLiquidLink(cOutletProbe, cReturnLimb, pulse::ExtracorporealMembraneOxygenationDeviceLink::OutletProbeToReturnLimb);
+    lOutletProbeToReturnLimb.MapPath(pOutletProbeToReturnLimb);
+    SELiquidCompartmentLink& lReturnLimbToReturnCannula = m_Compartments->CreateLiquidLink(cReturnLimb, cReturnCannula, pulse::ExtracorporealMembraneOxygenationDeviceLink::ReturnLimbToReturnCannula);
+    lReturnLimbToReturnCannula.MapPath(pReturnLimbToReturnCannula);
+    SELiquidCompartmentLink& lBagToInfuser = m_Compartments->CreateLiquidLink(cBag, cInfuser, pulse::ExtracorporealMembraneOxygenationDeviceLink::BagToInfuser);
+    lBagToInfuser.MapPath(pBagToInfuser);
+
+    SELiquidCompartmentGraph& gECMO = m_Compartments->GetExtracorporealMembraneOxygenationDeviceGraph();
+    gECMO.AddCompartment(cDrainageCannula);
+    gECMO.AddCompartment(cReturnCannula);
+    gECMO.AddCompartment(cDrainageLimb);
+    gECMO.AddCompartment(cReturnLimb);
+    gECMO.AddCompartment(cInfuser);
+    gECMO.AddCompartment(cPump);
+    gECMO.AddCompartment(cOxygenatorLiquid);
+    gECMO.AddCompartment(cInletProbe);
+    gECMO.AddCompartment(cOutletProbe);
+    gECMO.AddCompartment(cBag);
+    gECMO.AddLink(lDrainageCannulaToDrainageLimb);
+    gECMO.AddLink(lDrainageLimbToInfuser);
+    gECMO.AddLink(lInfuserToPump);
+    gECMO.AddLink(lPumpToInletProbe);
+    gECMO.AddLink(lInletProbeToOxygenator);
+    gECMO.AddLink(lOxygenatorToOutletProbe);
+    gECMO.AddLink(lOutletProbeToReturnLimb);
+    gECMO.AddLink(lReturnLimbToReturnCannula);
+    gECMO.AddLink(lBagToInfuser);
+    gECMO.StateChange();
+
+    // Will dynamically connect the inlet and outlet when settings are applied
+
+    //-------------------------------
+
+    /////////////////
+    // Gas Circuit //
+    SEFluidCircuit& cECMOGas = m_Circuits->GetExtracorporealMembraneOxygenationDeviceGasCircuit();
+
+    // Nodes
+    SEFluidCircuitNode& nAmbient = *m_Circuits->GetFluidNode(pulse::EnvironmentNode::Ambient);
+    cECMOGas.AddNode(nAmbient);
+    nAmbient.SetAsReferenceNode();
+
+    SEFluidCircuitNode& nBlender = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::Blender);
+    nBlender.GetNextPressure().Set(nAmbient.GetPressure());
+    nBlender.GetVolumeBaseline().SetValue(std::numeric_limits<double>::infinity(), VolumeUnit::mL);
+    SEFluidCircuitNode& nOxygenatorGas = cECMOGas.CreateNode(pulse::ExtracorporealMembraneOxygenationDeviceNode::OxygenatorGas);
+    nOxygenatorGas.GetNextPressure().Set(nAmbient.GetPressure());
+    nOxygenatorGas.GetVolumeBaseline().SetValue(oxygenatorAirVolume_mL, VolumeUnit::mL);
+
+    // Paths
+    cECMOGas.CreatePath(nAmbient, nBlender, pulse::ExtracorporealMembraneOxygenationDevicePath::AmbientToBlender);
+    SEFluidCircuitPath& pBlenderToOxygenator = cECMOGas.CreatePath(nBlender, nOxygenatorGas, pulse::ExtracorporealMembraneOxygenationDevicePath::BlenderToOxygenator);
+    pBlenderToOxygenator.GetFlowSourceBaseline().SetValue(0.0, VolumePerTimeUnit::mL_Per_s);
+    SEFluidCircuitPath& pAmbientToOxygenator = cECMOGas.CreatePath(nAmbient, nOxygenatorGas, pulse::ExtracorporealMembraneOxygenationDevicePath::AmbientToOxygenator);
+    pAmbientToOxygenator.GetPressureSourceBaseline().SetValue(0.0, PressureUnit::mmHg);
+
+    cECMOGas.SetNextAndCurrentFromBaselines();
+    cECMOGas.StateChange();
+
+    ///////////
+    // Graph //
+    // Compartments
+    SEGasCompartment& cAmbient = m_Compartments->CreateGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Ambient);
+    cAmbient.MapNode(nAmbient);
+    SEGasCompartment& cBlender = m_Compartments->CreateGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::Blender);
+    cBlender.MapNode(nBlender);
+    SEGasCompartment& cOxygenatorGas = m_Compartments->CreateGasCompartment(pulse::ExtracorporealMembraneOxygenationDeviceCompartment::OxygenatorGas);
+    cOxygenatorGas.MapNode(nOxygenatorGas);
+
+    // Links
+    SEGasCompartmentLink& lBlenderToOxygenator = m_Compartments->CreateGasLink(cBlender, cOxygenatorGas, pulse::ExtracorporealMembraneOxygenationDeviceLink::BlenderToOxygenator);
+    lBlenderToOxygenator.MapPath(pBlenderToOxygenator);
+    SEGasCompartmentLink& lAmbientToOxygenator = m_Compartments->CreateGasLink(cAmbient, cOxygenatorGas, pulse::ExtracorporealMembraneOxygenationDeviceLink::AmbientToOxygenator);
+    lAmbientToOxygenator.MapPath(pAmbientToOxygenator);
+
+    SEGasCompartmentGraph& gECMOGas = m_Compartments->GetExtracorporealMembraneOxygenationDeviceGasGraph();
+    gECMOGas.AddCompartment(cAmbient);
+    gECMOGas.AddCompartment(cBlender);
+    gECMOGas.AddCompartment(cOxygenatorGas);
+    gECMOGas.AddLink(lBlenderToOxygenator);
+    gECMOGas.AddLink(lAmbientToOxygenator);
+    gECMOGas.StateChange();
   }
 
 

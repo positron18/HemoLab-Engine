@@ -47,6 +47,7 @@
 
 PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(logger)
 {
+  // Just use On/Off here for switches
   m_TimeStep = nullptr;
   m_AllowDynamicTimeStep = eSwitch::Off;
   m_TimedStabilization = nullptr;
@@ -60,7 +61,7 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   m_StandardOxygenDiffusionCoefficient = nullptr;
 
   // Cardiovascular
-  m_UseComputationalLifeExpansion = eSwitch::NullSwitch;
+  m_UseComputationalLifeExpansion = eSwitch::Off;
   m_LeftHeartElastanceMaximum = nullptr;
   m_LeftHeartElastanceMinimum = nullptr;
   m_MinimumBloodVolumeFraction = nullptr;
@@ -163,7 +164,7 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   
 
   // Respiratory
-  m_UseExpandedLungs = eSwitch::NullSwitch;
+  m_UseExpandedLungs = eSwitch::Off;
   m_CentralControllerCO2PressureSetPoint = nullptr;
   m_CentralVentilatoryControllerGain = nullptr;
   m_MinimumAllowableInpiratoryAndExpiratoryPeriod = nullptr;
@@ -300,12 +301,14 @@ PulseConfiguration::~PulseConfiguration()
 
 void PulseConfiguration::Clear()
 {
+  // Use On or Null for switches here for merge support
+  // Null indicates a value is not used, so it won't overwrite in a merge
   INVALIDATE_PROPERTY(m_TimeStep);
-  m_AllowDynamicTimeStep = eSwitch::Off;
+  m_AllowDynamicTimeStep = eSwitch::NullSwitch;
   RemoveStabilization();
   m_Overrides.clear();
   m_Modifiers.clear();
-  m_TrackStabilization = eSwitch::Off;
+  m_TrackStabilization = eSwitch::NullSwitch;
   
   // Blood Chemistry
   INVALIDATE_PROPERTY(m_MeanCorpuscularHemoglobin);
@@ -383,7 +386,7 @@ void PulseConfiguration::Clear()
   INVALIDATE_PROPERTY(m_WaterDigestionRate);
 
   // Nervous
-  m_CerebrospinalFluidEnabled = eSwitch::Off;
+  m_CerebrospinalFluidEnabled = eSwitch::NullSwitch;
   m_BaroreceptorFeedback = eSwitch::On;
   m_ChemoreceptorFeedback = eSwitch::On;
   INVALIDATE_PROPERTY(m_HeartElastanceDistributedTimeDelay);

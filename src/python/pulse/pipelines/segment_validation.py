@@ -6,7 +6,6 @@ import glob
 import shutil
 import logging
 import argparse
-import matplotlib.pyplot as plt
 from enum import Enum
 from pathlib import Path
 
@@ -30,7 +29,8 @@ class eExecOpt(Enum):
     GenerateAndRun = 1
     SkipScenarioExecution = 2
     MarkdownOnly = 3
-    Full = 4
+    BaselineOnly = 4
+    Full = 5
 
 # Pipeline Flow
 #   1. Read the xlsx and generate scenario and validation target files
@@ -184,42 +184,43 @@ def segment_validation_pipeline(folder: Path, exec_opt: eExecOpt,
                 image_dir.mkdir(parents=True, exist_ok=True)
                 shutil.copy(image, str(image_dir))
 
-    config = None
-    if config_file is not None:
-        config = SESegmentValidationPipelineConfig()
-        serialize_segment_validation_pipeline_config_from_file(str(config_file), config)
-
     # Carry out validation on the targets of each scenario
     validate(xls_dir.name, scenario_dir, validate_dir, sheet_name=sheet_name)
 
-    if config is not None:
-        for table in config.get_tables():
-            if sheet_name and table.get_scenario_name() != sheet_name:
-                continue
-            if not table.write_table(
-                validate_dir=validate_dir,
-                in_dir=xls_dir,
-                out_dir=Path("./validation/tables") / xls_dir.name / table.get_scenario_name()
-            ):
-                _pulse_logger.error(f"Could not write {table.get_scenario_name()}/{table.get_table_name()}")
-        if use_test_results:
-            plot_with_test_results(config.get_plotters())
-        create_plots(config.get_plotters(), sheet_name=sheet_name)
+    if exec_opt != eExecOpt.BaselineOnly:
+        config = None
+        if config_file is not None:
+            config = SESegmentValidationPipelineConfig()
+            serialize_segment_validation_pipeline_config_from_file(str(config_file), config)
 
-    # Run doxygen preprocessor
-    for md_file in md_files:
-        process_file(
-            fpath=md_file,
-            ref_dir=Path("./validation/tables"),
-            dest_dir=Path(f"./validation/markdown/{xls_dir.name}"),
-            replace_refs=False
-        )
+        # Create plots
+        if config is not None:
+            for table in config.get_tables():
+                if sheet_name and table.get_scenario_name() != sheet_name:
+                    continue
+                if not table.write_table(
+                    validate_dir=validate_dir,
+                    in_dir=xls_dir,
+                    out_dir=Path("./validation/tables") / xls_dir.name / table.get_scenario_name()
+                ):
+                    _pulse_logger.error(f"Could not write {table.get_scenario_name()}/{table.get_table_name()}")
+            if use_test_results:
+                plot_with_test_results(config.get_plotters())
+            create_plots(config.get_plotters(), sheet_name=sheet_name)
+
+        # Run doxygen preprocessor
+        for md_file in md_files:
+            process_file(
+                fpath=md_file,
+                ref_dir=Path("./validation/tables"),
+                dest_dir=Path(f"./validation/markdown/{xls_dir.name}"),
+                replace_refs=False
+            )
 
 
 def main():
     logging.basicConfig(level=logging.DEBUG, format='%(levelname)s: %(message)s')
     logging.getLogger('PIL').setLevel(logging.INFO)
-    plt.set_loglevel("info")
 
     parser = argparse.ArgumentParser(description="Process the full pipeline for segment validation")
     parser.add_argument(
@@ -262,6 +263,11 @@ def main():
         help="only validate and build markdown"
     )
     run_group.add_argument(
+        "-b", "--baseline",
+        action='store_true',
+        help="Only generate targets and html"
+    )
+    run_group.add_argument(
         "-f", "--full",
         action='store_true',
         help="Run the full pipeline"
@@ -275,9 +281,11 @@ def main():
     else:
         # In the future, we will do all xlsx in the data/validation dir
         # But for now, we are just hard coding the automated xlsx files
+        folders.append("Anemia")
         folders.append("AirwayObstruction")
         folders.append("Burn")
         folders.append("Dehydration")
+        folders.append("ECMO")
         folders.append("EnRouteCare")
         folders.append("Hemorrhage")
         folders.append("MechanicalVentilator")
@@ -291,6 +299,8 @@ def main():
         exec_opt = eExecOpt.SkipScenarioExecution
     elif opts.markdown:
         exec_opt = eExecOpt.MarkdownOnly
+    elif opts.baseline:
+        exec_opt = eExecOpt.BaselineOnly
 
     for folder in folders:
         segment_validation_pipeline(

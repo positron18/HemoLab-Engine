@@ -11,6 +11,12 @@ namespace Pulse.CDM
     /** Create a new action based on the binding object, load that data into the new action, and return said action */
     public static SEPatientAction Load(pulse.cdm.bind.AnyPatientActionData any/*, SESubstanceManager subMgr*/)
     {
+      if (any.AcuteAnemia != null)
+      {
+        SEAcuteAnemia aa = new SEAcuteAnemia();
+        Serialize(any.AcuteAnemia, aa);
+        return aa;
+      }
       if (any.AcuteRespiratoryDistressSyndromeExacerbation != null)
       {
         SEAcuteRespiratoryDistressSyndromeExacerbation ards = new SEAcuteRespiratoryDistressSyndromeExacerbation();
@@ -246,6 +252,11 @@ namespace Pulse.CDM
     {
       pulse.cdm.bind.AnyPatientActionData any = new pulse.cdm.bind.AnyPatientActionData();
 
+      if (action.GetType().IsAssignableFrom(typeof(SEAcuteAnemia)))
+      {
+        any.AcuteAnemia = Unload((SEAcuteAnemia)action);
+        return any;
+      }
       if (action.GetType().IsAssignableFrom(typeof(SEAcuteRespiratoryDistressSyndromeExacerbation)))
       {
         any.AcuteRespiratoryDistressSyndromeExacerbation = Unload((SEAcuteRespiratoryDistressSyndromeExacerbation)action);
@@ -483,6 +494,33 @@ namespace Pulse.CDM
         d.Severity = PBProperty.Unload(s.Value);
         dst.Severity.Add(d);
       }
+    }
+    #endregion
+
+    #region SEAcuteAnemia
+    public static void Load(pulse.cdm.bind.AcuteAnemiaData src, SEAcuteAnemia dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.AcuteAnemiaData src, SEAcuteAnemia dst)
+    {
+      if (src.PatientAction != null)
+        Serialize(src.PatientAction, dst);
+      if (src.ReductionFactor != null)
+        PBProperty.Load(src.ReductionFactor, dst.GetReductionFactor());
+    }
+    public static pulse.cdm.bind.AcuteAnemiaData Unload(SEAcuteAnemia src)
+    {
+      pulse.cdm.bind.AcuteAnemiaData dst = new pulse.cdm.bind.AcuteAnemiaData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEAcuteAnemia src, pulse.cdm.bind.AcuteAnemiaData dst)
+    {
+      dst.PatientAction = new pulse.cdm.bind.PatientActionData();
+      Serialize(src, dst.PatientAction);
+      if (src.HasReductionFactor())
+        dst.ReductionFactor = PBProperty.Unload(src.GetReductionFactor());
     }
     #endregion
 

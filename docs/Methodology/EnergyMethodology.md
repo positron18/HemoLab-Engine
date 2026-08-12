@@ -282,11 +282,11 @@ Validation - Resting Physiologic State
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/Energy-StandardMaleValidationTable.md
+@insert ./validation/tables/Energy-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/Energy-StandardFemaleValidationTable.md
+@insert ./validation/tables/Energy-StandardFemaleValidationTable.md
 
 The resting system properties for the energy system are temperatures and metabolic production rates. From @tableref {EnergySystemProperties}, it is shown that the temperatures meet the validation criteria extremely well for resting conditions. The production rates show reasonable agreement with the validation data. Gas consumption and production yield the largest disparity. This is due to accurate resting physiology being achieved for the displayed consumption and production rates. Additional refinement of the gas consumption and production rates can occur, but the change would propagate through the other systems. In order to preserve accurate resting physiology all other systems would need to be adjusted for this change. This is currently planned for a future release. The remaining metabolic production rates show good agreement with the validation data.
 

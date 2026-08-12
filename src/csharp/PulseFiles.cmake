@@ -11,8 +11,8 @@ set(PULSE_CSHARP_BIND_FILES
   ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/Circuit.cs
   ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/Compartment.cs
   ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/Conditions.cs
-  ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/ECMO.cs
-  ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/ECMOActions.cs
+  ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/ExtracorporealMembraneOxygenationDevice.cs
+  ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/ExtracorporealMembraneOxygenationDeviceActions.cs
   ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/ElectroCardioGram.cs
   ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/Engine.cs
   ${PULSE_CSHARP_BIND_DIR}/pulse/cdm/bind/Enums.cs
@@ -58,7 +58,7 @@ set(PULSE_CSHARP_HOWTO_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_Dehydration.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_EngineUse.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_Environment.cs
-  ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_ECMO.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_ExtracorporealMembraneOxygenationDevice.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_Hemorrhage.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_Hemothorax.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/howto/HowTo_MechanicalVentilator.cs
@@ -98,7 +98,7 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBBagValveMask.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBConditions.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBDataRequest.cs
-  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBECMO.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBExtracorporealMembraneOxygenationDevice.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBEngine.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBEnums.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBEnvironment.cs
@@ -120,6 +120,7 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBScenario.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/SENutrition.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/SEPatient.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEAcuteAnemia.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEAcuteStress.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEAirwayObstruction.cs
@@ -256,9 +257,9 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskConfiguration.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.cs
-  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/ecmo/SEECMOSettings.cs
-  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/ecmo/actions/SEECMOAction.cs
-  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/ecmo/actions/SEECMOConfiguration.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDeviceSettings.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceAction.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/inhaler/SEInhaler.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/inhaler/actions/SEInhalerAction.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/equipment/inhaler/actions/SEInhalerConfiguration.cs

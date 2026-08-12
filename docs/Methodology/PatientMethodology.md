@@ -148,115 +148,115 @@ Values that are colored green are within 10% of the original set or calculated/e
 *@tabledef {PatientStandardMaleValidation} StandardMale patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-StandardMaleValidationTable.md
+@insert ./validation/tables/Patient-StandardMaleValidationTable.md
 
 <center>
 *@tabledef {PatientStandardFemaleValidation} StandardFemale patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patient-StandardFemaleValidationTable.md
 
 <center>
 *@tabledef {PatientDefaultMaleValidation} DefaultMale patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-DefaultMaleValidationTable.md
+@insert ./validation/tables/Patient-DefaultMaleValidationTable.md
 
 <center>
 *@tabledef {PatientDefaultFemaleValidation} DefaultFemale patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-DefaultFemaleValidationTable.md
+@insert ./validation/tables/Patient-DefaultFemaleValidationTable.md
 
 <center>
 *@tabledef {PatientOverweightValidation} Overweight patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-OverweightValidationTable.md
+@insert ./validation/tables/Patient-OverweightValidationTable.md
 
 <center>
 *@tabledef {PatientUnderweightValidation} Underweight patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-UnderweightValidationTable.md
+@insert ./validation/tables/Patient-UnderweightValidationTable.md
 
 <center>
 *@tabledef {PatientTachycardicValidation} Tachycardic patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-TachycardicValidationTable.md
+@insert ./validation/tables/Patient-TachycardicValidationTable.md
 
 <center>
 *@tabledef {PatientBradycardicValidation} Bradycardic patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-BradycardicValidationTable.md
+@insert ./validation/tables/Patient-BradycardicValidationTable.md
 
 <center>
 *@tabledef {PatientCynthiaValidation} Cynthia patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-CynthiaValidationTable.md
+@insert ./validation/tables/Patient-CynthiaValidationTable.md
 
 <center>
 *@tabledef {PatientGusValidation} Gus patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-GusValidationTable.md
+@insert ./validation/tables/Patient-GusValidationTable.md
 
 <center>
 *@tabledef {PatientJoelValidation} Joel patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-JoelValidationTable.md
+@insert ./validation/tables/Patient-JoelValidationTable.md
 
 <center>
 *@tabledef {PatientNathanValidation} Nathan patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-NathanValidationTable.md
+@insert ./validation/tables/Patient-NathanValidationTable.md
 
 <center>
 *@tabledef {PatientHassanValidation} Hassan patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-HassanValidationTable.md
+@insert ./validation/tables/Patient-HassanValidationTable.md
 
 <center>
 *@tabledef {PatientSoldierValidation} Soldier patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-SoldierValidationTable.md
+@insert ./validation/tables/Patient-SoldierValidationTable.md
 
 <center>
 *@tabledef {PatientJeffValidation} Jeff patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-JeffValidationTable.md
+@insert ./validation/tables/Patient-JeffValidationTable.md
 
 <center>
 *@tabledef {PatientCarolValidation} Carol patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-CarolValidationTable.md
+@insert ./validation/tables/Patient-CarolValidationTable.md
 
 <center>
 *@tabledef {PatientJaneValidation} Jane patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-JaneValidationTable.md
+@insert ./validation/tables/Patient-JaneValidationTable.md
 
 <center>
 *@tabledef {PatientExtremeFemaleValidation} ExtremeFemale patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-ExtremeFemaleValidationTable.md
+@insert ./validation/tables/Patient-ExtremeFemaleValidationTable.md
 
 <center>
 *@tabledef {PatientExtremeMaleValidation} ExtremeMale patient values with expected and engine output.*
 </center><br>
 
-@insert ./test_results/tables/Patient-ExtremeMaleValidationTable.md
+@insert ./validation/tables/Patient-ExtremeMaleValidationTable.md
 
 Conclusions
 -----------

@@ -26,7 +26,7 @@ from pulse.cdm.io.patient_conditions import *
 from pulse.cdm.io.environment_actions import *
 from pulse.cdm.io.environment_conditions import *
 from pulse.cdm.io.bag_valve_mask_actions import *
-from pulse.cdm.io.ecmo_actions import *
+from pulse.cdm.io.extracorporeal_membrane_oxygenation_device_actions import *
 from pulse.cdm.io.mechanical_ventilator_actions import *
 from pulse.cdm.io.plots import *
 
@@ -182,6 +182,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
                 src,
                 any_action.PatientAction.AcuteRespiratoryDistressSyndromeExacerbation)
             return any_action
+        if isinstance(src, SEAcuteAnemia):
+            serialize_acute_anemia_to_bind(src, any_action.PatientAction.AcuteAnemia)
+            return any_action
         if isinstance(src, SEAcuteStress):
             serialize_acute_stress_to_bind(src, any_action.PatientAction.AcuteStress)
             return any_action
@@ -334,8 +337,10 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
             serialize_bag_valve_mask_squeeze_to_bind(src, any_action.EquipmentAction.BagValveMaskSqueeze)
             return any_action
 
-        if isinstance(src, SEECMOConfiguration):
-            serialize_ecmo_configuration_to_bind(src, any_action.EquipmentAction.ECMOConfiguration)
+        if isinstance(src, SEExtracorporealMembraneOxygenationDeviceConfiguration):
+            serialize_extracorporeal_membrane_oxygenation_device_configuration_to_bind(
+                src,
+                any_action.EquipmentAction.ExtracorporealMembraneOxygenationDeviceConfiguration)
             return any_action
 
         #if isinstance(src, SEInhalerConfiguration):

@@ -166,15 +166,16 @@ message MonitorPlotterData
 
   optional PlotConfigData             PlotConfig                = 2;  /**<< @brief Provided settings take precedence over PlotConfig settings defined in plotter list. */
   PlotSourceData                      PlotSource                = 3;
-  bool                                Vitals                    = 4;  /**<< @brief Generate vitals monitor. */
-  bool                                Ventilator                = 5;  /**<< @brief Generate ventilator monitor and loops. */
+  bool                                BurnChart                 = 4;  /**<< @brief Generate Lund-Browder burn chart from log file. */
+  bool                                Landing                   = 5;  /**<< @brief Generate ECMO landing monitor. */
+  bool                                Vitals                    = 6;  /**<< @brief Generate vitals monitor. */
+  bool                                Ventilator                = 7;  /**<< @brief Generate ventilator monitor and loops. */
   oneof MonitorTimes
   {
-    TimeData                          Times                     = 6;  /**<< @brief Generate monitor for each time provided. */
-    string                            DataRequestedFile         = 7;  /**<< @brief Generate monitor for every time data was saved. */
+    TimeData                          Times                     = 8;  /**<< @brief Generate monitor for each time provided. */
+    string                            DataRequestedFile         = 9;  /**<< @brief Generate monitor for every time data was saved. */
   }
-  optional string                     OutputPrefix              = 8;  /**<< @brief Set the desired filename prefix for the generated monitors. */
-  bool                                BurnChart                 = 9;  /**<< @brief Generate Lund-Browder burn chart from log file. */
+  optional string                     OutputPrefix              = 10; /**<< @brief Set the desired filename prefix for the generated monitors. */
 }
 
 /** @brief Data used to specify bounds. */

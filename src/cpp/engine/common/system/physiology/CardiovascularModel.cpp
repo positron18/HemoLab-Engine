@@ -15,8 +15,10 @@
 // Actions
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEArrhythmia.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -26,6 +28,7 @@
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
+#include "cdm/system/physiology/SECardiovascularMechanics.h"
 #include "cdm/system/physiology/SECardiovascularMechanicsModifiers.h"
 #include "cdm/system/physiology/SEDrugSystem.h"
 #include "cdm/system/physiology/SEEnergySystem.h"
@@ -46,7 +49,6 @@
 #include "cdm/properties/SEScalarLength.h"
 #include "cdm/properties/SEScalarMass.h"
 #include "cdm/properties/SEScalarMassPerVolume.h"
-#include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarForce.h"
 #include "cdm/properties/SEScalarElectricPotential.h"
 #include "cdm/properties/SEScalarTime.h"
@@ -87,6 +89,7 @@ namespace pulse
     m_CircuitCalculator = new SEFluidCircuitCalculator(VolumePerPressureUnit::mL_Per_mmHg, VolumePerTimeUnit::mL_Per_s, PressureTimeSquaredPerVolumeUnit::mmHg_s2_Per_mL, PressureUnit::mmHg, VolumeUnit::mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL, data.GetLogger());
     m_CardiacCycleArterialPressure_mmHg = new SERunningAverage();
     m_CardiacCycleArterialCO2PartialPressure_mmHg = new SERunningAverage();
+    m_CardiacCycleArterialO2PartialPressure_mmHg = new SERunningAverage();
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg = new SERunningAverage();
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s = new SERunningAverage();
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s = new SERunningAverage();
@@ -112,6 +115,7 @@ namespace pulse
     delete m_CircuitCalculator;
     delete m_CardiacCycleArterialPressure_mmHg;
     delete m_CardiacCycleArterialCO2PartialPressure_mmHg;
+    delete m_CardiacCycleArterialO2PartialPressure_mmHg;
     delete m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg;
     delete m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s;
     delete m_CardiacCyclePulmonaryShuntFlow_mL_Per_s;
@@ -159,6 +163,7 @@ namespace pulse
 
     m_Aorta = nullptr;
     m_AortaCO2 = nullptr;
+    m_AortaO2 = nullptr;
     m_Ground = nullptr;
     m_LeftHeart = nullptr;
     m_LeftPulmonaryCapillaries = nullptr;
@@ -202,6 +207,7 @@ namespace pulse
 
     m_CardiacCycleArterialPressure_mmHg->Invalidate();
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Invalidate();
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Invalidate();
@@ -262,6 +268,7 @@ namespace pulse
 
     m_StabilizedHeartRateBaseline_Per_min = 0;
     m_StabilizedMeanArterialPressureBaseline_mmHg = 0;
+    m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = 0;
     m_HeartRateBaseline_Per_min->Set(m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min));
     m_HeartComplianceModifier->Set(1.0);
     m_AortaComplianceModifier->Set(1.0);
@@ -299,6 +306,7 @@ namespace pulse
     // Set system data based on physiology norms
     GetMeanCentralVenousPressure().SetValue(5.0, PressureUnit::mmHg);
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Sample(60.0);
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Sample(60.0);
     m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg = 60.0;
     GetMeanArterialCarbonDioxidePartialPressure().SetValue(60, PressureUnit::mmHg);
     GetMeanArterialCarbonDioxidePartialPressureDelta().SetValue(0.0, PressureUnit::mmHg);
@@ -352,6 +360,7 @@ namespace pulse
     //Compartments
     m_Aorta = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
     m_AortaCO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
+    m_AortaO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_Ground = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Ground);
     m_LeftPulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftPulmonaryArteries);
     m_RightPulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightPulmonaryArteries);
@@ -940,12 +949,20 @@ namespace pulse
       typeString = "Starting ";
     else
     {
-      if (!(m_data.GetState() > EngineState::AtInitialStableState && m_data.GetConditions().HasDehydration()))
+      // Don't set new baselines if the baroreceptors are on during stabilization, it will cause a block of instability
+      if (m_data.GetState() >= EngineState::AtInitialStableState)
       {
+        Info("Resetting cardiovascular baselines");
         m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
         m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());
         m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
         m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
+        m_data.GetCurrentPatient().GetBloodVolumeBaseline().Set(GetBloodVolume());
+        m_data.GetCurrentPatient().GetPulsePressureBaseline().Set(GetPulsePressure());
+
+        // This is used for shunting, this will zero out the delta and remove the shunting
+        m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
+
         // Keep these for moving between arrhythmia's, note InitialPatient is pre conditions
         m_StabilizedHeartRateBaseline_Per_min = m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min);
         m_HeartRateBaseline_Per_min->Set(m_StabilizedHeartRateBaseline_Per_min);
@@ -956,7 +973,7 @@ namespace pulse
       {// At Resting State, apply conditions if we have them
         typeString = "Initial Stabilization Homeostasis: ";
         if (m_data.GetConditions().HasChronicAnemia())
-          ChronicAnemia();
+          ApplyAnemia(m_data.GetConditions().GetChronicAnemia().GetReductionFactor().GetValue());
         if (m_data.GetConditions().HasChronicRenalStenosis())
           ChronicRenalStenosis();
         if (m_data.GetConditions().HasChronicVentricularSystolicDysfunction())
@@ -988,19 +1005,11 @@ namespace pulse
   /// seen with the reduced viscosity. The oxygen carrying capacity of the blood is reduced due to the
   /// decrease in hemoglobin content.
   //--------------------------------------------------------------------------------------------------
-  void CardiovascularModel::ChronicAnemia()
+  void CardiovascularModel::ApplyAnemia(double reductionFactor)
   {
-    SEChronicAnemia& anemia = m_data.GetConditions().GetChronicAnemia();
-    double rf = anemia.GetReductionFactor().GetValue();
-
-    // Maximum 30% reduction
-    if (rf > 0.3)
-    {
-      Error("Cannot remove more than 30% of hemoglobin in anemia in the Pulse Engine. Setting value to 30% and continuing.");
-      rf = 0.3;
-    }
     // Empirical resistance modification
-    double viscousModifier = 1.0 - (0.15 * rf);
+    double viscousModifier = 1.0 - (0.15 * reductionFactor);
+    viscousModifier = LIMIT(viscousModifier, 0.9, 1.0);
 
     std::vector<SESubstance*> hemoglobinSubs;
     hemoglobinSubs.push_back(&m_data.GetSubstances().GetHb());
@@ -1019,7 +1028,7 @@ namespace pulse
       for (SESubstance* subst : hemoglobinSubs)
       {
         subQ = cmpt->GetSubstanceQuantity(*subst);
-        newMass_g = subQ->GetMass(MassUnit::g) * (1 - rf);
+        newMass_g = subQ->GetMass(MassUnit::g) * (1 - reductionFactor);
         subQ->GetMass().SetValue(newMass_g, MassUnit::g);
         subQ->Balance(BalanceLiquidBy::Mass);
       }
@@ -1214,6 +1223,7 @@ namespace pulse
     // Grab data from the circuit in order to calculate a running mean
     const double AortaNodePressure_mmHg = m_Aorta->GetPressure(PressureUnit::mmHg);
     const double AortaNodeCO2PartialPressure_mmHg = m_AortaCO2 == nullptr ? 0 : m_AortaCO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
+    const double AortaNodeO2PartialPressure_mmHg = m_AortaO2 == nullptr ? 0 : m_AortaO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
     const double LeftPulmonaryArteryVolume_mL = m_LeftPulmonaryArteries->GetVolume(VolumeUnit::mL);
     const double RightPulmonaryArteryVolume_mL = m_RightPulmonaryArteries->GetVolume(VolumeUnit::mL);
     const double TotalPulmonaryArteryVolume_mL = LeftPulmonaryArteryVolume_mL + RightPulmonaryArteryVolume_mL;
@@ -1327,6 +1337,7 @@ namespace pulse
     //Get samples for running means
     m_CardiacCycleArterialPressure_mmHg->Sample(AortaNodePressure_mmHg);
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Sample(AortaNodeCO2PartialPressure_mmHg);
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Sample(AortaNodeO2PartialPressure_mmHg);
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Sample(PulmVeinNodePressure_mmHg);
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Sample(PulmCapFlow_mL_Per_s);
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Sample(PulmShuntFlow_mL_Per_s);
@@ -1484,7 +1495,7 @@ namespace pulse
     double peripheralPerfusionIndex = (m_PeripheralVolumeHigh_mL - m_PeripheralVolumeLow_mL) / m_PeripheralVolumeLow_mL;
 
     //The normal value of PPI was suggested to range between 0.2% and 20%;
-    // however, an observational study showed a median(quartiles) normal value of PPI of 4.3 (2.9–6.2)
+    // however, an observational study showed a median(quartiles) normal value of PPI of 4.3 (2.9ï¿½6.2)
     ///\cite savastano2021post
 
     //In patients with severe sepsis or septic shock, a PPI < 0.3 can predict the need for vasopressor therapy.
@@ -1574,6 +1585,12 @@ namespace pulse
     GetMeanArterialCarbonDioxidePartialPressureDelta().SetValue(m_CardiacCycleArterialCO2PartialPressure_mmHg->Value() - m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg, PressureUnit::mmHg);
     m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg = m_CardiacCycleArterialCO2PartialPressure_mmHg->Value();
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+    // Mean Aterial O2 Partial Pressure
+    GetMeanArterialOxygenPartialPressure().SetValue(m_CardiacCycleArterialO2PartialPressure_mmHg->Value(), PressureUnit::mmHg);
+    // Mean Aterial O2 Partial Pressure Delta
+    GetMeanArterialOxygenPartialPressureDelta().SetValue(m_CardiacCycleArterialO2PartialPressure_mmHg->Value() - m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg, PressureUnit::mmHg);
+    m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg = m_CardiacCycleArterialO2PartialPressure_mmHg->Value();
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
     // Pulmonary Capillary Wedge Pressure
     GetPulmonaryCapillariesWedgePressure().SetValue(m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Value(), PressureUnit::mmHg);
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
@@ -1647,6 +1664,20 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::ProcessActions()
   {
+    // Configure Mechanics
+    if (m_data.GetActions().GetPatientActions().HasCardiovascularMechanicsConfiguration())
+    {
+      GetMechanics().ProcessConfiguration(m_data.GetActions().GetPatientActions().GetCardiovascularMechanicsConfiguration());
+      m_data.GetActions().GetPatientActions().RemoveCardiovascularMechanicsConfiguration();
+    }
+
+    if (m_data.GetActions().GetPatientActions().HasAcuteAnemia())
+    {
+      ApplyAnemia(m_data.GetActions().GetPatientActions().GetAcuteAnemia().GetReductionFactor().GetValue());
+      //Remove the action so we don't apply it again
+      m_data.GetActions().GetPatientActions().GetAcuteAnemia().Clear();
+    }
+
     Arrhythmia();
     TraumaticBrainInjury();
     Hemorrhage();
@@ -2512,6 +2543,7 @@ namespace pulse
 
       m_CardiacCycleArterialPressure_mmHg->Invalidate();
       m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+      m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
       m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
       m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Invalidate();
       m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Invalidate();
@@ -2615,8 +2647,8 @@ namespace pulse
 
     //Apply heart failure effects
     m_LeftHeartElastanceMax_mmHg_Per_mL *= m_LeftHeartElastanceModifier;
+#endif
 
-    // Custom modifier
     double strokeVolumeMultiplier = m_MechanicsModifiers->GetStrokeVolumeMultiplier().GetValue();
     if (strokeVolumeMultiplier > 1.0)
     {
@@ -2624,8 +2656,18 @@ namespace pulse
     }
     m_LeftHeartElastanceMax_mmHg_Per_mL *= strokeVolumeMultiplier;
     m_RightHeartElastanceMax_mmHg_Per_mL *= strokeVolumeMultiplier;
-#endif
 
+    if (HasActiveMechanics())
+    {
+      if (m_Mechanics->HasLeftHeartPeakElastance())
+      {
+        m_LeftHeartElastanceMax_mmHg_Per_mL = m_Mechanics->GetLeftHeartPeakElastance(PressurePerVolumeUnit::mmHg_Per_mL);
+      }
+      if (m_Mechanics->HasRightHeartPeakElastance())
+      {
+        m_RightHeartElastanceMax_mmHg_Per_mL = m_Mechanics->GetRightHeartPeakElastance(PressurePerVolumeUnit::mmHg_Per_mL);
+      }
+    }
 
     if (m_data.GetState() > EngineState::InitialStabilization && //Only dampen response if we're not initializing
       !m_TransitionArrhythmia) //and not transitioning between arrhythmias
@@ -2634,6 +2676,11 @@ namespace pulse
       double previousHeartDriverFrequency_Per_Min = GetHeartRate(FrequencyUnit::Per_min);
       double dampenFraction_perSec = 2.0;
       HeartDriverFrequency_Per_Min = GeneralMath::Damper(HeartDriverFrequency_Per_Min, previousHeartDriverFrequency_Per_Min, dampenFraction_perSec, m_data.GetTimeStep_s());
+    }
+
+    if (HasActiveMechanics() && m_Mechanics->HasHeartRate())
+    {
+      HeartDriverFrequency_Per_Min = m_Mechanics->GetHeartRate(FrequencyUnit::Per_min);
     }
 
     m_DriverCyclePeriod_s = 60.0 / HeartDriverFrequency_Per_Min;
@@ -2803,71 +2850,128 @@ namespace pulse
     }
 
     //Apply modifiers
+    // \todo Figure out how to distribute the active mechanics modifiers appropriately
     for (SEFluidCircuitPath* Path : m_SystemicResistancePaths)
     {
       /// \todo We are treating all systemic resistance paths equally, including the brain.
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= BaroreceptorResistanceScale;
-      UpdatedResistance_mmHg_s_Per_mL *= m_SystemicVascularResistanceModifier->GetCurrent();
-      UpdatedResistance_mmHg_s_Per_mL *= drugSystemicResistanceScale;
-      if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
-        UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasSystemicResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetSystemicResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= BaroreceptorResistanceScale;
+        UpdatedResistance_mmHg_s_Per_mL *= m_SystemicVascularResistanceModifier->GetCurrent();
+        UpdatedResistance_mmHg_s_Per_mL *= drugSystemicResistanceScale;
+        if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
+          UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_SystemicCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= BaroreceptorComplianceScale;
-      UpdatedCompliance_mL_Per_mmHg *= m_SystemicVascularComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetSystemicComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasSystemicCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetSystemicCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= BaroreceptorComplianceScale;
+        UpdatedCompliance_mL_Per_mmHg *= m_SystemicVascularComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetSystemicComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_AortaResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetArterialResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasArterialResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetArterialResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetArterialResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_AortaCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_AortaComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= drugAortaComplianceScale;
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetArterialComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasArterialCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetArterialCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_AortaComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= drugAortaComplianceScale;
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetArterialComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_VenaCavaResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetVenousResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasVenousResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetVenousResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetVenousResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_VenaCavaCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasVenousCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetVenousCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_PulmonaryResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasPulmonaryResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetPulmonaryResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_PulmonaryCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_PulmonaryComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetPulmonaryComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasPulmonaryCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetPulmonaryCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_PulmonaryComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetPulmonaryComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
@@ -2889,57 +2993,52 @@ namespace pulse
     double shuntModifier = 1;
     double coverageModifier = 1;
 
-    double meanArterialPressure_mmHg = m_data.GetCardiovascular().GetMeanArterialPressure(PressureUnit::mmHg);
     double standardPulmonaryCapillaryCoverage = m_data.GetConfiguration().GetStandardPulmonaryCapillaryCoverage();
+    double meanPulmonaryArterialPressure_mmHg = m_data.GetCardiovascular().GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
 
-    // Set a range between 10% below MAP baseline and Cardiovascular Collapse MAP
-    double shuntEffect_mmHg = m_StabilizedMeanArterialPressureBaseline_mmHg * 0.9;
-    if (meanArterialPressure_mmHg < m_MAPCollapse_mmHg)
-      meanArterialPressure_mmHg = m_MAPCollapse_mmHg;
-    if (meanArterialPressure_mmHg > shuntEffect_mmHg)
+    // Use Pulmonary Pressures to modify the shunt
+    double shuntEffect_mmHg = m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg * 0.98;
+    if (meanPulmonaryArterialPressure_mmHg > shuntEffect_mmHg)
     {
       GetPulmonaryCapillariesCoverageFraction().SetValue(standardPulmonaryCapillaryCoverage);
     }
     else
     {
-      baseModifier = (meanArterialPressure_mmHg - m_MAPCollapse_mmHg) /
-        (shuntEffect_mmHg - m_MAPCollapse_mmHg);
-      //modifier = MAX(0.02, modifier);
-      //modifier = MIN(modifier, 1.0);
-      coverageModifier = GeneralMath::ExponentialGrowthFunction(10, 0.75, 1.0, baseModifier);
+      baseModifier = 1.0 - ((shuntEffect_mmHg - meanPulmonaryArterialPressure_mmHg) / shuntEffect_mmHg);
+      coverageModifier = coverageModifier = GeneralMath::ExponentialDecayFunction(10, 1.0, 1.5, baseModifier);
 
       // Update the capillary coverage for tissue diffusion
       GetPulmonaryCapillariesCoverageFraction().SetValue(standardPulmonaryCapillaryCoverage * coverageModifier);
 
-      shuntModifier = GeneralMath::ExponentialGrowthFunction(10, 0.5, 1.0, baseModifier);
+      shuntModifier = GeneralMath::ExponentialDecayFunction(10, 1.0, 50.0, baseModifier);
+    }
 
-      for (auto leftShuntPath : m_LeftPulmonaryArteriesToVeins)
-      {
-        // Update the pulmonary shunt
-        double leftPulmonaryShuntResistance = leftShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        leftPulmonaryShuntResistance *= shuntModifier;
-        leftShuntPath->GetNextResistance().SetValue(leftPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
-      for (auto rightShuntPath : m_RightPulmonaryArteriesToVeins)
-      {
-        // Update the pulmonary shunt
-        double rightPulmonaryShuntResistance = rightShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        rightPulmonaryShuntResistance *= shuntModifier;
-        rightShuntPath->GetNextResistance().SetValue(rightPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
+    for (auto leftShuntPath : m_LeftPulmonaryArteriesToVeins)
+    {
+      // Update the pulmonary shunt
+      double leftPulmonaryShuntResistance = leftShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      leftPulmonaryShuntResistance *= shuntModifier;
+      leftShuntPath->GetNextResistance().SetValue(leftPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
+    for (auto rightShuntPath : m_RightPulmonaryArteriesToVeins)
+    {
+      // Update the pulmonary shunt
+      double rightPulmonaryShuntResistance = rightShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      rightPulmonaryShuntResistance *= shuntModifier;
+      rightShuntPath->GetNextResistance().SetValue(rightPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
 
-      for (auto leftPulmonaryCapillaryPath : m_LeftPulmonaryArteriesToCapillaries)
-      {
-        double leftPulmonaryCapillariesResistance = leftPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        leftPulmonaryCapillariesResistance *= 1 / shuntModifier;
-        leftPulmonaryCapillaryPath->GetNextResistance().SetValue(leftPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
-      for (auto rightPulmonaryCapillaryPath : m_RightPulmonaryArteriesToCapillaries)
-      {
-        double rightPulmonaryCapillariesResistance = rightPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        rightPulmonaryCapillariesResistance *= 1 / shuntModifier;
-        rightPulmonaryCapillaryPath->GetNextResistance().SetValue(rightPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
+    for (auto leftPulmonaryCapillaryPath : m_LeftPulmonaryArteriesToCapillaries)
+    {
+      double leftPulmonaryCapillariesResistance = leftPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      leftPulmonaryCapillariesResistance *= 1 / shuntModifier;
+      leftPulmonaryCapillaryPath->GetNextResistance().SetValue(leftPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
+    for (auto rightPulmonaryCapillaryPath : m_RightPulmonaryArteriesToCapillaries)
+    {
+      double rightPulmonaryCapillariesResistance = rightPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      rightPulmonaryCapillariesResistance *= 1 / shuntModifier;
+      rightPulmonaryCapillaryPath->GetNextResistance().SetValue(rightPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     //m_data.GetDataTrack().Probe("baseModifier", baseModifier);
@@ -2953,7 +3052,7 @@ namespace pulse
     //m_data.GetDataTrack().Probe("VenaCavaToRightHeartResistance", m_RightHeartResistance->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL));
     //m_data.GetDataTrack().Probe("VenaCavaCompliance", m_VenaCavaCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
     //m_data.GetDataTrack().Probe("AortaCompliance", m_AortaCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
-    //m_data.GetDataTrack().Probe("LeftPulmonaryArteriesCompliance", m_LeftPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
+    //_data.GetDataTrack().Probe("LeftPulmonaryArteriesCompliance", m_LeftPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
     //m_data.GetDataTrack().Probe("RightPulmonaryArteriesCompliance", m_RightPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
   }
 
@@ -3199,8 +3298,17 @@ namespace pulse
       double rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = m_RightPulmonaryVenousReturnResistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       double leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = m_LeftPulmonaryVenousReturnResistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
 
+      //Dampen the change to prevent potential craziness
+      //It will only change a fraction as much as it wants to each time step to ensure it's critically damped and doesn't overshoot
+      double dampenFraction_perSec = 0.001 * 50.0;
+
+      double previousRightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL;
       rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL *= resistanceMultiplier;
+      rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = GeneralMath::Damper(rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, previousRightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, dampenFraction_perSec, m_data.GetTimeStep_s());
+
+      double previousLeftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL;
       leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL *= resistanceMultiplier;
+      leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = GeneralMath::Damper(leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, previousLeftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, dampenFraction_perSec, m_data.GetTimeStep_s());
 
       m_RightPulmonaryVenousReturnResistancePath->GetNextResistance().SetValue(rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_LeftPulmonaryVenousReturnResistancePath->GetNextResistance().SetValue(leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
@@ -3213,7 +3321,7 @@ namespace pulse
     double pleuralCavityPressureDiff_cmH2O = std::abs(m_LeftPleuralCavity->GetPressure(PressureUnit::cmH2O) - m_RightPleuralCavity->GetPressure(PressureUnit::cmH2O));
 
     double maxPressureDiff_cmH2O = 10.0;
-    double maxResistanceMultiplier = 6.0;
+    double maxResistanceMultiplier = 12.0;
     pleuralCavityPressureDiff_cmH2O = MIN(pleuralCavityPressureDiff_cmH2O, maxPressureDiff_cmH2O);
 
     double factor = pleuralCavityPressureDiff_cmH2O / maxPressureDiff_cmH2O;
@@ -3451,23 +3559,6 @@ namespace pulse
       m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
       m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
 
-      // Now tune the tissue nodes
-      if (m_data.GetConfiguration().IsTissueEnabled())
-      {
-        TuneTissue(time_s, circuitTrk, circuitFile);
-        m_ss << "Successfully tuned circuit with tissue resistances. Final values : HeartRate(bpm):" << GetHeartRate(FrequencyUnit::Per_min) <<
-          " Systolic(mmHg):" << GetSystolicArterialPressure(PressureUnit::mmHg) <<
-          " Diastolic(mmHg):" << GetDiastolicArterialPressure(PressureUnit::mmHg) <<
-          " Cardiac Output(mL/min):" << GetCardiacOutput(VolumePerTimeUnit::mL_Per_min) <<
-          " Mean CVP(mmHg):" << GetMeanCentralVenousPressure(PressureUnit::mmHg) <<
-          " MAP(mmHg):" << GetMeanArterialPressure(PressureUnit::mmHg) <<
-          " BloodVolume(mL): " << GetBloodVolume(VolumeUnit::mL);
-        Info(m_ss);
-        m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
-        m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());
-        m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
-        m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
-      }
       // Reset our substance masses to the new volumes
       for (SELiquidCompartment* c : m_data.GetCompartments().GetVascularLeafCompartments())
       {
@@ -3546,279 +3637,6 @@ namespace pulse
       m_RightHeartResistancePath->GetResistanceBaseline().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_RightHeartResistancePath->GetResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_RightHeartResistancePath->GetNextResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-    }
-  }
-
-  //--------------------------------------------------------------------------------------------------
-  /// \brief
-  /// Tune the resistance between the CV circuit and Tissue Circuit during stabilization
-  ///
-  /// \details
-  /// Tunes the resistors to achieve a desired flow between tissue and blood compartments
-  //--------------------------------------------------------------------------------------------------
-  void CardiovascularModel::TuneTissue(double time_s, DataTrack& circuitTrk, std::ofstream& circuitFile)
-  {
-    bool stable;
-    bool success = false;
-
-    // Copy all the CV pressures to the associated tissue nodes
-    std::vector<double> flowMax;
-    std::vector<double> flowMin;
-    std::vector<SEFluidCircuitPath*> tissueResistancePaths;
-    std::vector<SEFluidCircuitNode*> tissuePressureCVSources;
-
-    if (m_data.GetConfiguration().UseComputationalLifeExpansion() == eSwitch::On)
-    {
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ComputationalLifeCardiovascularNode::TorsoBone1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BoneT2ToBoneT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ComputationalLifeCardiovascularNode::Intracranial2));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BrainT2ToBrainT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ComputationalLifeCardiovascularNode::TorsoFat1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT2ToFatT1));
-
-      // Have to pick one of the 3 nodes GI is mapped to for pressure (Could use Large Intestine | Splanchnic)
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::SmallIntestine1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::GutT2ToGutT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Liver1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LiverT2ToLiverT1));
-
-      if (m_data.GetConfiguration().UseExpandedKidneys() == eSwitch::On)
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::LeftGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::RightGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-      else
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftKidney2));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightKidney2));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftPulmonaryCapillaries1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftLungT2ToLeftLungT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ComputationalLifeCardiovascularNode::TorsoMuscle1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MuscleT2ToMuscleT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Myocardium2));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MyocardiumT2ToMyocardiumT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightPulmonaryCapillaries1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightLungT2ToRightLungT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ComputationalLifeCardiovascularNode::TorsoSkin1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SkinT2ToSkinT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Spleen1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SpleenT2ToSpleenT1));
-    }
-    else
-    {
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Bone1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BoneT2ToBoneT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Brain1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BrainT2ToBrainT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Fat1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT2ToFatT1));
-
-      // Have to pick one of the 3 nodes GI is mapped to for pressure (Could use Large Intestine | Splanchnic)
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::SmallIntestine1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::GutT2ToGutT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Liver1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LiverT2ToLiverT1));
-
-      if (m_data.GetConfiguration().UseExpandedKidneys()  == eSwitch::On)
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::LeftGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::RightGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-      else
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftKidney1));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightKidney1));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-
-      //TODO: Make this work for the expanded model
-      if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::Off)
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftPulmonaryCapillaries1));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftLungT2ToLeftLungT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightPulmonaryCapillaries1));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightLungT2ToRightLungT1));
-      }
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Muscle1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MuscleT2ToMuscleT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Myocardium1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MyocardiumT2ToMyocardiumT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Skin1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SkinT2ToSkinT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Spleen1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SpleenT2ToSpleenT1));
-    }
-
-    // Get the tissue resistance paths to decrement until we get a flow of at least (TBD)
-   
-    Info("Tuning Tissue resistances at " + cdm::to_string(time_s) + "s");
-    for (SEFluidCircuitPath* path : tissueResistancePaths)
-    {
-      size_t n = flowMax.size();
-      flowMax.push_back(0);
-      flowMin.push_back(0);
-      path->GetTargetNode().GetPressure().Set(tissuePressureCVSources[n]->GetPressure());
-      path->GetTargetNode().GetNextPressure().Set(tissuePressureCVSources[n]->GetNextPressure());
-      Info("  Initial " + path->GetName() + " Flow : " + path->GetFlow().ToString());
-      Info("  Initial " + path->GetName() + " Resistance : " + path->GetResistance().ToString());
-    }
-
-    // Tuning variables unused
-    //const double pressuretolerance = 0.01;
-    //const double stabPercentTolerance = 0.25;
-    //const double stabCheckTime_s = 15.0;
-
-    double currentStableTime_s;
-    double maxStableTime_s = 20;
-    double maxConfigurations = 50;
-    double resistanceScale = 1.0;
-    for (int i = 0; i < maxConfigurations; i++)
-    {
-      stable = false;
-      currentStableTime_s = 0;
-      for (size_t m = 0; m < flowMax.size(); m++)
-      {
-        flowMax[m] = -1000;
-        flowMin[m] = 1000;
-      }
-
-      while (!stable)
-      {
-        m_data.AdvanceCallback(-1);
-        HeartDriver();
-        m_CircuitCalculator->Process(*m_CirculatoryCircuit, m_data.GetTimeStep_s());
-        CalculateVitalSigns();
-        m_CircuitCalculator->PostProcess(*m_CirculatoryCircuit);
-        //return; //Skip stabelization for debugging
-
-        time_s += m_data.GetTimeStep_s();
-        currentStableTime_s += m_data.GetTimeStep_s();
-
-        for (size_t m = 0; m < tissueResistancePaths.size(); m++)
-        {
-          SEFluidCircuitPath* path = tissueResistancePaths[m];
-          double max = flowMax[m];
-          double min = flowMin[m];
-          double current = path->GetFlow(VolumePerTimeUnit::mL_Per_s);
-          if (current > max)
-            flowMax[m] = current;
-          if (current < min)
-            flowMin[m] = current;
-        }
-
-        if (!m_data.GetConfiguration().CardiovascularTuningFile().empty())
-        {
-          circuitTrk.Track(time_s, *m_CirculatoryCircuit);
-          circuitTrk.Track("MAP_mmHg", time_s, GetMeanArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Systolic_mmHg", time_s, GetSystolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Diastolilc_mmHg", time_s, GetDiastolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("MeanCVP_mmHg", time_s, GetMeanCentralVenousPressure(PressureUnit::mmHg));
-          circuitTrk.Track("CardiacOutput_mL_per_s", time_s, GetCardiacOutput(VolumePerTimeUnit::mL_Per_s));
-          circuitTrk.Track("BloodVolume_mL", time_s, GetBloodVolume(VolumeUnit::mL));
-          circuitTrk.StreamTrackToFile(circuitFile);
-        }
-        if (currentStableTime_s > maxStableTime_s)
-          break;
-      }
-
-      // This configuration did not meet the requests patient baselines, Reduce resistance on the paths
-      size_t pCnt = 0;
-      double sp1_mmHg_s_Per_mL;
-      resistanceScale = 0.5;
-      for (size_t m = 0; m < tissueResistancePaths.size(); m++)
-      {
-        double flowWindow = fabs(flowMax[m] - flowMin[m]);
-        SEFluidCircuitPath* p = tissueResistancePaths[m];
-        sp1_mmHg_s_Per_mL = p->GetResistanceBaseline().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        if (flowWindow < 0.00005)// 0.003 mL/min
-        {
-          pCnt++;
-          sp1_mmHg_s_Per_mL = sp1_mmHg_s_Per_mL - (sp1_mmHg_s_Per_mL * resistanceScale);
-        }
-        if (flowWindow > 0.0005)// 0.03 mL/min
-        {
-          pCnt++;
-          sp1_mmHg_s_Per_mL = sp1_mmHg_s_Per_mL + (sp1_mmHg_s_Per_mL * resistanceScale);
-        }
-        p->GetResistanceBaseline().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        p->GetResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        p->GetNextResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        //Info("  " + p->GetName() + " Resistance : " + p->GetResistance().ToString());
-        //Info("  " + p->GetName() + " Flow : " + p->GetFlow().ToString());
-      }
-      Info("Tuning " + std::to_string(pCnt) + "/" + std::to_string(tissueResistancePaths.size()) + " paths at " + cdm::to_string(time_s) + "s");
-
-      if (pCnt == 0)
-      {
-        success = true;
-        break; // Tissue resistances are good
-      }
-    }
-
-    if (!success)
-    {
-      Fatal("Unable to tune circuit at " + cdm::to_string(time_s) + "s");
-    }
-    else
-    {
-      Info("Finalizing CV Circuit...");
-      // Let things settle a bit
-      double extra_s = time_s + 30;
-      while (time_s < extra_s)
-      {
-        m_data.AdvanceCallback(-1);
-        HeartDriver();
-        m_CircuitCalculator->Process(*m_CirculatoryCircuit, m_data.GetTimeStep_s());
-        CalculateVitalSigns();
-        m_CircuitCalculator->PostProcess(*m_CirculatoryCircuit);
-        time_s += m_data.GetTimeStep_s();
-        if (!m_data.GetConfiguration().CardiovascularTuningFile().empty())
-        {
-          circuitTrk.Track(time_s, *m_CirculatoryCircuit);
-          circuitTrk.Track("MAP_mmHg", time_s, GetMeanArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Systolic_mmHg", time_s, GetSystolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Diastolilc_mmHg", time_s, GetDiastolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("MeanCVP_mmHg", time_s, GetMeanCentralVenousPressure(PressureUnit::mmHg));
-          circuitTrk.Track("CardiacOutput_mL_per_s", time_s, GetCardiacOutput(VolumePerTimeUnit::mL_Per_s));
-          circuitTrk.Track("BloodVolume_mL", time_s, GetBloodVolume(VolumeUnit::mL));
-          circuitTrk.StreamTrackToFile(circuitFile);
-        }
-      }
-      Info("Successfully tuned tissue circuit at " + cdm::to_string(time_s) + "s");
-    }
-    for (SEFluidCircuitPath* p : tissueResistancePaths)
-    {
-      Info("  Final " + p->GetName() + " Resistance : " + p->GetResistance().ToString());
-      Info("  Final " + p->GetName() + " Flow : " + p->GetFlow().ToString());
     }
   }
 END_NAMESPACE

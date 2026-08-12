@@ -10,7 +10,7 @@ class SEDataRequestManager;
 enum class eDataRequest_Category {
   Patient = 0, Physiology, Environment, Action,
   GasCompartment, LiquidCompartment, ThermalCompartment, TissueCompartment,
-  Substance, AnesthesiaMachine, BagValveMask, ECG, ECMO, Inhaler, MechanicalVentilator
+  Substance, AnesthesiaMachine, BagValveMask, ECG, ExtracorporealMembraneOxygenationDevice, Inhaler, MechanicalVentilator
 };
 extern CDM_DECL const std::string& eDataRequest_Category_Name(eDataRequest_Category m);
 

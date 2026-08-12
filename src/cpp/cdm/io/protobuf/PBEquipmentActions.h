@@ -23,8 +23,8 @@ CDM_BIND_DECL2(BagValveMaskConfiguration)
 CDM_BIND_DECL2(BagValveMaskAutomated)
 CDM_BIND_DECL2(BagValveMaskInstantaneous)
 CDM_BIND_DECL2(BagValveMaskSqueeze)
-CDM_BIND_DECL2(ECMOAction)
-CDM_BIND_DECL2(ECMOConfiguration)
+CDM_BIND_DECL2(ExtracorporealMembraneOxygenationDeviceAction)
+CDM_BIND_DECL2(ExtracorporealMembraneOxygenationDeviceConfiguration)
 CDM_BIND_DECL2(InhalerAction)
 CDM_BIND_DECL2(InhalerConfiguration)
 CDM_BIND_DECL2(MechanicalVentilatorAction)
@@ -178,18 +178,18 @@ public:
   static void Serialize(const SEInhalerConfiguration& src, CDM_BIND::InhalerConfigurationData& dst);
   static void Copy(const SEInhalerConfiguration& src, SEInhalerConfiguration& dst, const SESubstanceManager& subMgr);
 
-  //////////
-  // ECMO //
-  //////////
+  /////////////////////////////////////////////
+  // ExtracorporealMembraneOxygenationDevice //
+  /////////////////////////////////////////////
 
-  static void Serialize(const CDM_BIND::ECMOActionData& src, SEECMOAction& dst);
-  static void Serialize(const SEECMOAction& src, CDM_BIND::ECMOActionData& dst);
+  static void Serialize(const CDM_BIND::ExtracorporealMembraneOxygenationDeviceActionData& src, SEExtracorporealMembraneOxygenationDeviceAction& dst);
+  static void Serialize(const SEExtracorporealMembraneOxygenationDeviceAction& src, CDM_BIND::ExtracorporealMembraneOxygenationDeviceActionData& dst);
 
-  static void Load(const CDM_BIND::ECMOConfigurationData& src, SEECMOConfiguration& dst, const SESubstanceManager& subMgr);
-  static CDM_BIND::ECMOConfigurationData* Unload(const SEECMOConfiguration& src);
-  static void Serialize(const CDM_BIND::ECMOConfigurationData& src, SEECMOConfiguration& dst, const SESubstanceManager& subMgr);
-  static void Serialize(const SEECMOConfiguration& src, CDM_BIND::ECMOConfigurationData& dst);
-  static void Copy(const SEECMOConfiguration& src, SEECMOConfiguration& dst, const SESubstanceManager& subMgr);
+  static void Load(const CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData& src, SEExtracorporealMembraneOxygenationDeviceConfiguration& dst, const SESubstanceManager& subMgr);
+  static CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData* Unload(const SEExtracorporealMembraneOxygenationDeviceConfiguration& src);
+  static void Serialize(const CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData& src, SEExtracorporealMembraneOxygenationDeviceConfiguration& dst, const SESubstanceManager& subMgr);
+  static void Serialize(const SEExtracorporealMembraneOxygenationDeviceConfiguration& src, CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData& dst);
+  static void Copy(const SEExtracorporealMembraneOxygenationDeviceConfiguration& src, SEExtracorporealMembraneOxygenationDeviceConfiguration& dst, const SESubstanceManager& subMgr);
 
   ///////////////////////////
   // Mechanical Ventilator //

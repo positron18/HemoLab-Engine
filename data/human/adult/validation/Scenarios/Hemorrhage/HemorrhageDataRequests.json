@@ -17,7 +17,12 @@
       { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "TotalHemorrhageRate", "Unit": "mL/s"},
       { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "TotalHemorrhagedVolume", "Unit": "mL"},
       { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "BaseExcess", "Unit": "mEq/L"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "PulmonaryCapillariesWedgePressure", "Unit": "mmHg"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "PulmonaryMeanArterialPressure", "Unit": "mmHg"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "MeanCentralVenousPressure", "Unit": "mmHg"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ClinicalShuntFraction", "Unit": "unitless"},
 
-      { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Lactate","PropertyName": "BloodConcentration",  "Unit": "ug/L" }
+      { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Hemoglobin","PropertyName": "BloodConcentration", "Unit": "g/dL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Lactate",   "PropertyName": "BloodConcentration", "Unit": "mg/L" }
   ]
 }

@@ -64,7 +64,7 @@ POP_PROTO_WARNINGS
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h"
 #include "cdm/system/equipment/inhaler/actions/SEInhalerConfiguration.h"
-#include "cdm/system/equipment/ecmo/actions/SEECMOConfiguration.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorConfiguration.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorContinuousPositiveAirwayPressure.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorPressureControl.h"
@@ -72,6 +72,7 @@ POP_PROTO_WARNINGS
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorHold.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorLeak.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -289,8 +290,8 @@ void PBEngine::Serialize(const SEEquipmentActionCollection& src, CDM_BIND::Actio
   if (src.HasBagValveMaskSqueeze())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_BagValveMaskSqueeze));
 
-  if (src.HasECMOConfiguration())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_ECMOConfiguration));
+  if (src.HasExtracorporealMembraneOxygenationDeviceConfiguration())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_ExtracorporealMembraneOxygenationDeviceConfiguration));
 
   if (src.HasInhalerConfiguration())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_InhalerConfiguration));

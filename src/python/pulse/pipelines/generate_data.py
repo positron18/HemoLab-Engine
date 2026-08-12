@@ -45,8 +45,9 @@ if __name__ == "__main__":
     folders = ["AirwayObstruction",
                "Burn",
                "Dehydration",
-               "EnRouteCare",
+               "ECMO",
                "Hemorrhage",
+               "EnRouteCare",
                "MechanicalVentilator",
                ]
 

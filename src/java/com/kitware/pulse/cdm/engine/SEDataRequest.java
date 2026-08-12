@@ -165,8 +165,8 @@ public class SEDataRequest implements Serializable
     case ECG:
       str = "ECG-";
       break;
-    case ECMO:
-      str = "ECMO-";
+    case ExtracorporealMembraneOxygenationDevice:
+      str = "ExtracorporealMembraneOxygenationDevice-";
       break;
     case Inhaler:
       str = "Inhaler-";

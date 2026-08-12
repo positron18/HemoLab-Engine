@@ -1,50 +1,141 @@
 {
   "Name": "ECMOVariedConfiguration",
-  "Description": "Connect the ECMO machine to a patient.",
-  "PatientConfiguration": { "PatientFile": "StandardMale.json" },
+  "Description": "Connect the ECMO device to a patient.",
+  "PatientConfiguration": {
+    "PatientFile": "StandardMale.json",
+    "Conditions": { "AnyCondition": [{
+      "PatientCondition": {
+        "AcuteRespiratoryDistressSyndrome": {
+          "Severity": [ 
+          { "Compartment": "LeftLung", "Severity": { "Scalar0To1": { "Value": 0.8 }}},
+          { "Compartment": "RightLung", "Severity": { "Scalar0To1": { "Value": 0.8 }}}]
+        }
+      }
+    }]}
+  },
   "DataRequestFile": [
-    "StandardDataRequests.json"
+    "StandardDataRequests.json",
+    "ECMODataRequests.json"
   ],
   "DataRequestManager": {
     "DataRequest":
     [
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "PropertyName": "Inflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOBloodSamplingPort", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Substance",  "SubstanceName": "Oxygen",                    "PropertyName": "MassInBlood",                          "Unit": "g" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Substance",  "SubstanceName": "CarbonDioxide",             "PropertyName": "MassInBlood",                          "Unit": "g" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Substance",  "SubstanceName": "Oxygen",                    "PropertyName": "MassInTissue",                         "Unit": "g" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Substance",  "SubstanceName": "CarbonDioxide",             "PropertyName": "MassInTissue",                         "Unit": "g" },
 
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "PropertyName": "Inflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "ECMOOxygenator", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "CarbonDioxide", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "Carbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "Carboxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "Oxygen", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "OxyCarbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceInletProbe", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
 
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "Inflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "CarbonDioxide", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Carbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Carboxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Oxygen", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "OxyCarbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOutletProbe", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "ExtracorporealMembraneOxygenationDeviceOxygenator", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "CarbonDioxide", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Carbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Carboxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Oxygen", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "OxyCarbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
 
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "PropertyName": "Inflow", "Unit": "mL/s" },
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
 
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "PropertyName": "Inflow", "Unit": "mL/s" },
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
 
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "PropertyName": "Inflow", "Unit": "mL/s" },
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
 
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "PropertyName": "Inflow", "Unit": "mL/s" },
       { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "PropertyName": "Outflow", "Unit": "mL/s" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Sodium", "PropertyName": "Concentration",   "Unit": "g/dL" },
-      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "CarbonDioxide", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Carbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Carboxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Oxygen", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "OxyCarbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
 
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "CarbonDioxide", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "Carbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "Carboxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "Oxygen", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "OxyCarbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
 
-      { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Sodium","PropertyName": "BloodConcentration",  "Unit": "g/dL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "PropertyName": "InFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "PropertyName": "OutFlow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "Oxygen", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "CarbonDioxide", "PropertyName": "Concentration",   "Unit": "mg/mL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "CarbonDioxide", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "Carbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "Carboxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "Oxygen", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "OxyCarbaminohemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "Oxyhemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "LiquidCompartment", "CompartmentName": "Aorta", "SubstanceName": "Hemoglobin", "PropertyName": "Mass",   "Unit": "mg" },
+
       { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Oxygen","PropertyName": "BloodConcentration",  "Unit": "mg/mL" }
     ]
   },
@@ -58,21 +149,14 @@
       }
     }
   }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right to left leg" }}},
-        "Settings":
-        {
-          "InflowLocation": "InternalJugular",
-          "OutflowLocation": "InternalJugular",
-          "OxygenatorVolume": { "ScalarVolume": { "Value": 500.0, "Unit": "mL" } },
-          "TransfusionFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "mL/s" } },
-          "SubstanceConcentrations":
-          [
-            { "Name": "Sodium", "Concentration": { "ScalarMassPerVolume": { "Value": 0.7, "Unit": "g/dL" }}},
-            { "Name": "Oxygen", "Concentration": { "ScalarMassPerVolume": { "Value": 0.0043, "Unit": "mg/mL" }}}
-          ]
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right to left leg" }}} ,
+        "MergeType": "Append",
+        "Settings": {
+          "InletLocation": "RightFemoralVein",
+          "OutletLocation": "LeftFemoralVein"
         }
       }
     }
@@ -86,14 +170,24 @@
       }
     }
   }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right leg to jugular" }}},
-        "Settings":
-        {
-          "InflowLocation": "InternalJugular",
-          "OutflowLocation": "LeftFemoralVein"
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "" }}} ,
+        "MergeType": "Append",
+        "Settings": {
+          "InletLocation": "LeftSubclavianVein",
+          "OutletLocation": "CarotidArtery",
+          "BagCompound": "Saline",
+          "BagVolume": { "ScalarVolume": { "Value": 500.0, "Unit": "mL" } },
+          "PumpFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "mL/s" } },
+          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.2, "Unit": "L/min" } },
+          "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 0.8 } },
+          "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 3.0, "Unit": "L/s mmHg" } },
+          "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "L/s mmHg" } },
+          "SweepGasPressure": { "ScalarPressure": { "Value": 5.0, "Unit": "cmH2O" } },
+          "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 0.5, "Unit": "L/s" } },
+          "OxygenatorGasVolume": { "ScalarVolume": { "Value": 1.0, "Unit": "L" } }
         }
       }
     }
@@ -107,14 +201,20 @@
       }
     }
   }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right leg to jugular" }}},
-        "Settings":
-        {
-          "InflowLocation": "InternalJugular",
-          "OutflowLocation": "RightSubclavianVein"
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from right leg to jugular" }}} ,
+        "MergeType": "Replace",
+        "Settings": {
+          "InletLocation": "RightFemoralVein",
+          "OutletLocation": "InternalJugular",
+          "BagCompound": "Blood",
+          "BagVolume": { "ScalarVolume": { "Value": 450.0, "Unit": "mL" } },
+          "PumpFlow": { "ScalarVolumePerTime": { "Value": 1.2, "Unit": "mL/s" } },
+          "CarbonDioxideRate": { "ScalarVolumePerTime": { "Value": 160, "Unit": "mL/min" } },
+          "OxygenRate": { "ScalarVolumePerTime": { "Value": 220, "Unit": "mL/min" } },
+          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.1, "Unit": "L/min" } }
         }
       }
     }
@@ -128,14 +228,19 @@
       }
     }
   }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from jugular to jugular" }}},
-        "Settings":
-        {
-          "InflowLocation": "InternalJugular",
-          "OutflowLocation": "LeftSubclavianVein"
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Attach the ECMO device from jugular to jugular" }}} ,
+        "Settings": {
+          "InletLocation": "InternalJugular",
+          "OutletLocation": "InternalJugular",
+          "BagCompound": "PackedRBC",
+          "BagVolume": { "ScalarVolume": { "Value": 600.0, "Unit": "mL" } },
+          "PumpFlow": { "ScalarVolumePerTime": { "Value": 1.4, "Unit": "mL/s" } },
+          "CarbonDioxideRate": { "ScalarVolumePerTime": { "Value": 140, "Unit": "mL/min" } },
+          "OxygenRate": { "ScalarVolumePerTime": { "Value": 230, "Unit": "mL/min" } },
+          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0.2, "Unit": "L/min" } }
         }
       }
     }
@@ -149,79 +254,13 @@
       }
     }
   }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right arm to jugular" }}},
-        "Settings":
-        {
-          "InflowLocation": "InternalJugular",
-          "OutflowLocation": "RightFemoralVein",
-          "TransfusionFlow": { "ScalarVolumePerTime": { "Value": 1.5, "Unit": "mL/s" } }
-        }
-      }
-    }
-  }, {
-    "AdvanceTime": {
-      "Time": {
-        "ScalarTime": {
-          "Value": 5.0,
-          "Unit": "s"
-        }
-      }
-    }
-  }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right arm to jugular" }}},
-        "Settings":
-        {
-          "InflowLocation": "RightFemoralVein",
-          "OutflowLocation": "InternalJugular",
-          "TransfusionFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "mL/s" } }
-        }
-      }
-    }
-  }, {
-    "AdvanceTime": {
-      "Time": {
-        "ScalarTime": {
-          "Value": 5.0,
-          "Unit": "s"
-        }
-      }
-    }
-  }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Attach the ECMO machine from right arm to jugular" }}},
-        "Settings":
-        {
-          "InflowLocation": "LeftFemoralVein",
-          "OutflowLocation": "LeftFemoralVein",
-          "TransfusionFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "mL/s" } }
-        }
-      }
-    }
-  }, {
-    "AdvanceTime": {
-      "Time": {
-        "ScalarTime": {
-          "Value": 5.0,
-          "Unit": "s"
-        }
-      }
-    }
-  }, {
-   "EquipmentAction": {
-      "ECMOConfiguration": {
-        "ECMOAction": { "EquipmentAction": { "Action": {
-              "Comment": "Detach the ECMO machine" }}},
-        "Settings":
-        {
-          "TransfusionFlow": { "ScalarVolumePerTime": { "Value": 0, "Unit": "mL/s" } }
+    "EquipmentAction": {
+      "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+        "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+              "Comment": "Detach the ECMO device" }}} ,
+        "Settings": {
+          "PumpFlow": { "ScalarVolumePerTime": { "Value": 0, "Unit": "mL/s" } },
+          "InfuserRate": { "ScalarVolumePerTime": { "Value": 0, "Unit": "L/min" } }
         }
       }
     }

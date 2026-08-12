@@ -17,7 +17,8 @@
     }]}
   },
   "DataRequestFile": [
-    "StandardDataRequests.json"
+    "StandardDataRequests.json",
+    "NervousDataRequests.json"
   ],
   "AnyAction":
   [

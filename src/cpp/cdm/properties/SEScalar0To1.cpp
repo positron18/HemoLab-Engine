@@ -12,7 +12,7 @@ SEScalar0To1::SEScalar0To1() : SEScalar()
 void SEScalar0To1::SetValue(double d)
 { 
   if (d > 1 || d < 0)
-    throw CommonDataModelException("SEScalar0To1 must be between [0,1]");
+    throw CommonDataModelException("SEScalar0To1 must be between [0,1] Value recieved:" + pulse::cdm::to_string(d));
   SEScalar::SetValue(d);
 }
 

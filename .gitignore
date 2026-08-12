@@ -9,6 +9,7 @@
 .idea/*
 
 # Eclipse Build Directory
+/proj
 .eclipse/pulse/build
 .eclipse/bind/build
 .classpath

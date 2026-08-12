@@ -3,6 +3,7 @@
 
 #pragma once
 CDM_BIND_DECL2(PatientAction)
+CDM_BIND_DECL2(AcuteAnemia)
 CDM_BIND_DECL2(AcuteRespiratoryDistressSyndromeExacerbation)
 CDM_BIND_DECL2(AcuteStress)
 CDM_BIND_DECL2(AirwayObstruction)
@@ -10,6 +11,7 @@ CDM_BIND_DECL2(Arrhythmia)
 CDM_BIND_DECL2(AsthmaAttack)
 CDM_BIND_DECL2(BrainInjury)
 CDM_BIND_DECL2(Bronchoconstriction)
+CDM_BIND_DECL2(CardiovascularMechanicsConfiguration)
 CDM_BIND_DECL2(CardiovascularMechanicsModification)
 CDM_BIND_DECL2(ChestCompression)
 CDM_BIND_DECL2(ChestCompressionAutomated)
@@ -60,6 +62,12 @@ public:
   static void Serialize(const CDM_BIND::PatientActionData& src, SEPatientAction& dst);
   static void Serialize(const SEPatientAction& src, CDM_BIND::PatientActionData& dst);
 
+  static void Load(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst);
+  static CDM_BIND::AcuteAnemiaData* Unload(const SEAcuteAnemia& src);
+  static void Serialize(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst);
+  static void Serialize(const SEAcuteAnemia& src, CDM_BIND::AcuteAnemiaData& dst);
+  static void Copy(const SEAcuteAnemia& src, SEAcuteAnemia& dst);
+
   static void Load(const CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData& src, SEAcuteRespiratoryDistressSyndromeExacerbation& dst);
   static CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData* Unload(const SEAcuteRespiratoryDistressSyndromeExacerbation& src);
   static void Serialize(const CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData& src, SEAcuteRespiratoryDistressSyndromeExacerbation& dst);
@@ -101,6 +109,12 @@ public:
   static void Serialize(const CDM_BIND::BronchoconstrictionData& src, SEBronchoconstriction& dst);
   static void Serialize(const SEBronchoconstriction& src, CDM_BIND::BronchoconstrictionData& dst);
   static void Copy(const SEBronchoconstriction& src, SEBronchoconstriction& dst);
+
+  static void Load(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst);
+  static CDM_BIND::CardiovascularMechanicsConfigurationData* Unload(const SECardiovascularMechanicsConfiguration& src);
+  static void Serialize(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst);
+  static void Serialize(const SECardiovascularMechanicsConfiguration& src, CDM_BIND::CardiovascularMechanicsConfigurationData& dst);
+  static void Copy(const SECardiovascularMechanicsConfiguration& src, SECardiovascularMechanicsConfiguration& dst);
 
   static void Load(const CDM_BIND::CardiovascularMechanicsModificationData& src, SECardiovascularMechanicsModification& dst);
   static CDM_BIND::CardiovascularMechanicsModificationData* Unload(const SECardiovascularMechanicsModification& src);

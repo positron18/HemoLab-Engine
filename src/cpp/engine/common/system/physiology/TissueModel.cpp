@@ -285,7 +285,7 @@ namespace pulse
       }
     }
 
-    // Collect the vascular to tissue paths to tune druing cardiac arrest
+    // Collect the vascular to tissue paths
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BoneT2ToBoneT1));
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BrainT2ToBrainT1));
     m_VascularResistances.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT2ToFatT1));
@@ -315,7 +315,8 @@ namespace pulse
   void TissueModel::AtSteadyState()
   {
     if (m_data.GetState() == EngineState::AtInitialStableState)
-    {// Apply our conditions
+    {
+      // Apply our conditions
       if (m_data.GetConditions().HasConsumeMeal())
       {
         SEScalarMass mass;
@@ -422,6 +423,14 @@ namespace pulse
     }
     CalculateVitals();
     ComputeExposedModelParameters();
+
+    //for (auto path : m_VascularResistances)
+    //{
+    //  m_data.GetDataTrack().Probe(path->GetName() + "Flow_mL_Per_min", path->GetFlow(VolumePerTimeUnit::mL_Per_min));
+    //  m_data.GetDataTrack().Probe(path->GetName() + "Resistance_mmHg_s_Per_mL", path->GetResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL));
+    //  m_data.GetDataTrack().Probe(path->GetName() + "SourcePressure_mmmHg", path->GetSourceNode().GetPressure(PressureUnit::mmHg));
+    //  m_data.GetDataTrack().Probe(path->GetName() + "TargetPressure_mmmHg", path->GetTargetNode().GetPressure(PressureUnit::mmHg));
+    //}
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -831,6 +840,7 @@ namespace pulse
     // Lactate production is computed per tissue
     //double lactateProduction_mol_Per_s = 0.0;
     double lactateProductionTuningParameter = 0.6;
+    //double anaerobicLactateTuningParameter = 0.5;
     double lactateConsumptionTuningParameter = 0.000075;
 
     double tissueO2_mM;
@@ -910,6 +920,11 @@ namespace pulse
 
       LocalATPUseRate_mol_Per_s = BloodFlowFraction * ATPUseRate_mol_Per_s * vascularVolumeMultiplier;
       anaerobicWeight = MIN(1.0, tissueO2_mM / anaerobicThresholdConcentration_mM);
+
+      if (anaerobicWeight < 0.7)
+        lactateProductionTuningParameter = 4.0;
+
+      //m_data.GetDataTrack().Probe("Anaerobic Weight", anaerobicWeight);
       /// \todo This is the reason for the decrease in O2 consumption and CO2 production with oxygen depletion. It looks like we are mixing models here. 
       // At a minimum, we know that CO2 production should not decrease at the same rate as O2 consumption during anaerobic metabolism.
 
@@ -1795,6 +1810,8 @@ namespace pulse
     if (!m_data.GetConditions().HasDehydration())
       return;
 
+    // The baroreceptors need to be on to bring the MAP back up when it drops from the volume removal
+    m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::On);
     double severity = m_data.GetConditions().GetDehydration().GetSeverity().GetValue();
 
     double initialBodyWeight_kg = m_data.GetInitialPatient().GetWeight(MassUnit::kg);

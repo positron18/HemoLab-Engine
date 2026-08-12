@@ -46,8 +46,8 @@
 #include "cdm/system/environment/SEEnvironment.h"
 #include "cdm/system/equipment/anesthesia_machine/SEAnesthesiaMachine.h"
 #include "cdm/system/equipment/bag_valve_mask/SEBagValveMask.h"
-#include "cdm/system/equipment/ecmo/SEECMO.h"
 #include "cdm/system/equipment/electrocardiogram/SEElectroCardioGram.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h"
 #include "cdm/system/equipment/inhaler/SEInhaler.h"
 #include "cdm/system/equipment/mechanical_ventilator/SEMechanicalVentilator.h"
 // Scalars
@@ -169,7 +169,7 @@ void SEEngineTracker::SetElectroCardioGram(SEElectroCardioGram& ecg)
   m_ECG = &ecg;
 }
 
-void SEEngineTracker::SetECMO(SEECMO& ecmo)
+void SEEngineTracker::SetExtracorporealMembraneOxygenationDevice(SEExtracorporealMembraneOxygenationDevice& ecmo)
 {
   m_ECMO = &ecmo;
 }
@@ -396,7 +396,7 @@ bool SEEngineTracker::ConnectRequest(SEDataRequest& dr, SEDataRequestScalar& ds)
         Error("Cannot track ECG data as no ECG was provided");
       break;
     }
-    case eDataRequest_Category::ECMO:
+    case eDataRequest_Category::ExtracorporealMembraneOxygenationDevice:
     {
       if (m_ECMO != nullptr)
         s = m_ECMO->GetScalar(propertyName);

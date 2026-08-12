@@ -21,6 +21,7 @@ public:
   SEElectricalCircuitPath& CreatePath(SEElectricalCircuitNode& src, SEElectricalCircuitNode& tgt, const std::string& name);
 
   void AddCircuit(SEElectricalCircuit& circuit);
+  void RemoveCircuit(SEElectricalCircuit& circuit);
 
 protected:
   SECircuitManager& m_Mgr;

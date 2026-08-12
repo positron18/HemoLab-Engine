@@ -3,13 +3,6 @@ En Route Care Scenario 7 - NoSpontaneous {#EnRouteCareScenario7_NoSpontaneous}
 
 @insert ./validation/scenarios/EnRouteCare/Scenario7_NoSpontaneous-Introduction.md
 
-@htmlonly
-<a href="./Images/EnRouteCare/Placeholder.png"><img src="./Images/EnRouteCare/Placeholder.png" width="400"></a>
-<center>
-<i>@figuredef {Scenario7_NoSpontaneousXRay}. Chest radiograph demonstrates right middle lobe consolidation, flattened diaphragms and hyperinflation in the upper lobes bilaterally, but no signs of barotrauma.</i>
-</center><br>
-@endhtmlonly
-
 ### Segment Validation
 
 #### Segment 1

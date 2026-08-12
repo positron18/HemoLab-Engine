@@ -21,12 +21,14 @@ int main()
 
   //HowToACLS();
   //HowToAirwayObstruction();
+  //HowToAnemia();
   //HowToAnesthesiaMachine();
   //HowToArrythmia();
   //HowToAsthmaAttack();
   //HowToBagValveMask();
   //HowToBolusDrug();
   //HowToBrainInjury();
+  //HowToCardiovascularMechanics();
   //HowToCardiovascularMechanicsModification();
   //HowToCombatMultitrauma();
   //HowToConsumeNutrients();
@@ -35,7 +37,7 @@ int main()
   //HowToCPR();
   //HowToDeathCheck();
   //HowToDehydration();
-  //HowToECMO();
+  //HowToExtracorporealMembraneOxygenationDevice();
   //HowToEnvironmentChange();
   //HowToExercise();
   //HowToHemorrhage();

@@ -71,25 +71,35 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
 
     vitals = monitor_plotter.get_plot_vitals()
     ventilator = monitor_plotter.get_plot_ventilator()
+    landing = monitor_plotter.get_plot_landing()
 
     # Make sure destination dir exists
     dest_dir.mkdir(parents=True, exist_ok=True)
 
+    # The maximum amount of time for each monitor type
+    # If we reset the start time to 0 (which should only be for the landing monitor)
+    # That's fine, we will just plot what we have (i.e. the full scenario data)
     vitals_monitor_timeframe_s = 15.
     ventilator_timeframe_s = 15.
+    landing_monitor_timeframe_s = 2. * 60. * 60.  # 2 hours
     for idx, end_time_s in enumerate(times_s):
         if vitals:
+            out_file = dest_dir / f"{filename_prefix}vitals_monitor_{idx + 1}.jpg"
             start_time_s = end_time_s - vitals_monitor_timeframe_s
             if start_time_s < 0:
-                _pulse_logger.warning("Full vitals monitor timeframe not possible, restricting start time to 0")
+                _pulse_logger.warning(f"Full vitals monitor timeframe ({vitals_monitor_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
                 start_time_s = 0.
-            out_file = dest_dir / f"{filename_prefix}vitals_monitor_{idx+1}.jpg"
             create_vitals_monitor_image(csv_file, start_time_s, end_time_s, out_file)
 
         if ventilator:
+            out_file = dest_dir / f"{filename_prefix}ventilator_monitor_{idx + 1}.jpg"
             start_time_s = end_time_s - ventilator_timeframe_s
             if start_time_s < 0:
-                _pulse_logger.warning("Full ventilator monitor timeframe not possible, restricting start time to 0")
+                _pulse_logger.warning(f"Full ventilator monitor timeframe ({ventilator_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
                 start_time_s = 0.
             
             # Create temporary files for individual components
@@ -176,6 +186,16 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
         else:
             _pulse_logger.warning(f"Log file does not exist: {log_file}. Unable to generate burn chart.")
 
+        if landing:
+            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
+            start_time_s = end_time_s - landing_monitor_timeframe_s
+            if start_time_s < 0:
+                _pulse_logger.warning(f"Full landing monitor timeframe ({landing_monitor_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
+                start_time_s = 0.
+            create_landing_monitor_image(csv_file, start_time_s, end_time_s, out_file)
+
     if benchmark:
         end = timer()
         _pulse_logger.info(f'Plotter Execution Time: {timedelta(seconds=end - start)}')
@@ -253,9 +273,62 @@ def combine_ventilator_images(monitor_path, alarms_path, loops_path, output_path
         _pulse_logger.error(f"Error combining ventilator images: {e}")
 
 
+def get_series_data(data, column, multiply_by_100=False, average_window_s=None):
+    """
+    Get time series data from a DataFrame column with optional time window averaging.
+    
+    Parameters:
+    data (pandas.DataFrame): DataFrame containing the data
+    column (str): Column name to extract
+    multiply_by_100 (bool): Whether to multiply values by 100
+    average_window_s (float): Optional time window in seconds to compute rolling average
+    
+    Returns:
+    pandas.Series: Extracted data series, optionally averaged over time window
+    """
+    if column not in data:
+        return pd.Series([np.nan] * len(data))
+        
+    series = data[column].astype(float)
+    
+    if average_window_s is not None and 'Time(s)' in data:
+        # Calculate samples per window based on time delta
+        time_delta = data['Time(s)'].diff().mean()
+        window_size = int(average_window_s / time_delta)
+        series = series.rolling(window=window_size, min_periods=1, center=True).mean()
+    
+    return series * 100 if multiply_by_100 else series
+
+
+def extract_value(data, column, decimal_places=0, as_percentage=False, average_window_s=None):
+    """
+    Extract the last value from a data series with optional time window averaging.
+    
+    Parameters:
+    data (pandas.DataFrame): DataFrame containing the data
+    column (str): Column name to extract
+    decimal_places (int): Number of decimal places for formatting
+    as_percentage (bool): Whether to multiply by 100 for percentage
+    average_window_s (float): Optional time window in seconds to compute rolling average
+    
+    Returns:
+    str: Formatted value or "--" if not available
+    """
+    if column not in data:
+        return "--"
+    try:
+        series = get_series_data(data, column, multiply_by_100=as_percentage, average_window_s=average_window_s)
+        value = float(series.iloc[-1])
+        if decimal_places == 0:
+            return f'{value:.0f}'
+        return f'{value:.{decimal_places}f}'
+    except (ValueError, TypeError):
+        return "--"
+
+
 def create_vitals_monitor_image(csv_file: Path, start_time_s: float, end_time_s: float, fig_name: str="vitals_monitor.jpg"):
     # Read the CSV file
-    data = pd.read_csv(adjust_filepath(csv_file))
+    data = pd.read_csv(adjust_filepath(csv_file), low_memory=False)
 
     # Filter rows between start time and end time in the "Time(s)" column
     filtered_data_long = data[(data["Time(s)"] >= start_time_s) & (data["Time(s)"] <= end_time_s)]
@@ -392,7 +465,7 @@ def create_vitals_monitor_image(csv_file: Path, start_time_s: float, end_time_s:
 def create_ventilator_monitor_image(csv_file: Path, start_time_s: float, end_time_s: float, fig_name: str="ventilator_monitor.jpg"):
     # Read the CSV file
     csv_path = adjust_filepath(csv_file)
-    data = pd.read_csv(csv_path)
+    data = pd.read_csv(csv_path, low_memory=False)
 
     # Filter rows between 1.0 and 20.0 in the "Time(s)" column
     filtered_data = data[(data["Time(s)"] >= start_time_s) & (data["Time(s)"] <= end_time_s)]
@@ -691,7 +764,7 @@ def create_ventilator_alarms_image(csv_file: Path, start_time_s: float, end_time
 
 def create_ventilator_loops_image(csv_file: Path, start_time_s: float, end_time_s: float, fig_name: str="ventilator_loops.jpg"):
     # Read the CSV file
-    data = pd.read_csv(adjust_filepath(csv_file))
+    data = pd.read_csv(adjust_filepath(csv_file), low_memory=False)
 
     # Filter rows between 1.0 and 20.0 in the "Time(s)" column
     filtered_data = data[(data["Time(s)"] >= start_time_s) & (data["Time(s)"] <= end_time_s)]
@@ -1200,6 +1273,260 @@ def create_lund_browder_chart_image(burn: SEThermalBurn, fig_name: str = "lund_b
     plt.close(fig)
 
 
+def create_landing_monitor_image(csv_file: Path, start_time_s: float, end_time_s: float, fig_name: str="landing_monitor.jpg"):
+    averagingTimeWindow_s = 10
+
+    # Read the CSV file
+    data = pd.read_csv(adjust_filepath(csv_file), low_memory=False)
+
+    # Filter rows between start and end time
+    filtered_data = data[(data["Time(s)"] >= start_time_s) & (data["Time(s)"] <= end_time_s)]
+    if len(filtered_data) == 0:
+        _pulse_logger.error(f"No data found between times {start_time_s} and {end_time_s}. Cannot create landing monitor {fig_name}")
+        return
+
+    # Extract time series data for plots
+    time = filtered_data["Time(s)"] / 60.0  # Convert to minutes
+    SaO2_plot = get_series_data(filtered_data, "ExtracorporealMembraneOxygenationDevice-OutletOxygenSaturation", multiply_by_100=True)
+    SvO2_plot = get_series_data(filtered_data, "ExtracorporealMembraneOxygenationDevice-InletOxygenSaturation", multiply_by_100=True)
+    Hb_plot = get_series_data(filtered_data, "ExtracorporealMembraneOxygenationDevice-HemoglobinConcentration(g/dL)")
+
+    # Extract values for display boxes
+    # Pink/Red box values
+    SaO2 = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-OutletOxygenSaturation", decimal_places=1, as_percentage=True)
+    QBlood = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-BloodFlow(L/min)", decimal_places=1)
+    Ta = extract_value(filtered_data, "CoreTemperature(degC)", decimal_places=1)
+
+    # Blue box values
+    SvO2 = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-InletOxygenSaturation", decimal_places=1, as_percentage=True)
+    Tv = extract_value(filtered_data, "CoreTemperature(degC)", decimal_places=1)
+    Hb = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-HemoglobinConcentration(g/dL)", decimal_places=1)
+
+    # Gray/Green box values
+    GFML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-SweepGasFlow(L/min)", decimal_places=1)
+    CO2ML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDeviceOxygenatorGas-CarbonDioxide-VolumeFraction", decimal_places=2, as_percentage=True, average_window_s=averagingTimeWindow_s)
+
+    # Pressure box values
+    PIN = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-InletPressure(mmHg)", average_window_s=averagingTimeWindow_s)
+    POUT = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-OutletPressure(mmHg)", average_window_s=averagingTimeWindow_s)
+    deltaP = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-TransmembranePressureGradient(mmHg)", average_window_s=averagingTimeWindow_s)
+    PDRAIN = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-DrainagePressure(mmHg)", average_window_s=averagingTimeWindow_s)
+
+    # Yellow box values
+    GFNL = extract_value(filtered_data, "TotalAlveolarVentilation(L/min)", decimal_places=1)
+    CO2NL = extract_value(filtered_data, "Alveoli-CarbonDioxide-VolumeFraction", decimal_places=2, as_percentage=True, average_window_s=averagingTimeWindow_s)
+
+    # Bottom box values
+    VO2ML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-MembraneLungOxygenContribution(mL/min)")
+    VCO2ML = extract_value(filtered_data, "ExtracorporealMembraneOxygenationDevice-MembraneLungCarbonDioxideContribution(mL/min)")
+    # Extract VCO2NL and reverse its sign
+    VCO2NL_raw = extract_value(filtered_data, "CarbonDioxide-AlveolarTransfer(mL/min)", average_window_s=averagingTimeWindow_s)
+    # Only reverse sign if it's a valid number
+    if VCO2NL_raw != "--":
+        try:
+            VCO2NL = f"{-float(VCO2NL_raw):.0f}"
+        except ValueError:
+            VCO2NL = "--"
+    else:
+        VCO2NL = "--"
+
+    # Calculate totals - need to handle string values
+    try:
+        VCO2ML_val = float(VCO2ML) if VCO2ML != "--" else 0
+        VCO2NL_val = float(VCO2NL) if VCO2NL != "--" else 0
+        VCO2T = VCO2ML_val + VCO2NL_val
+        CO2RNL = (VCO2NL_val / VCO2T * 100) if VCO2T > 0 else 0
+    except (ValueError, ZeroDivisionError):
+        VCO2T = 0
+        CO2RNL = 0
+
+    # Create figure
+    fig = plt.figure(figsize=(14, 14))
+
+    # Create box area at top and plot area below
+    box_area = fig.add_axes([0.05, 0.67, 0.9, 0.3])  # [left, bottom, width, height]
+    box_area.set_axis_off()
+    
+    # Create three vertically stacked plots below
+    plot_area = fig.add_gridspec(3, 1, left=0.1, right=0.9, bottom=0.1, top=0.65, hspace=0.2)
+    axs = [fig.add_subplot(plot_area[i]) for i in range(3)]
+
+    # Configure the plots
+    axs[0].plot(time, SaO2_plot, color="white", linewidth=2)
+    axs[0].set_ylabel("SaO2 (%)", color="white", fontsize=14)
+    axs[0].set_ylim(0, 100)
+    axs[0].tick_params(colors="white")
+    axs[0].spines["bottom"].set_color("white")
+    axs[0].spines["top"].set_color("white")
+    axs[0].spines["right"].set_color("white")
+    axs[0].spines["left"].set_color("white")
+    axs[0].grid(True, color='gray', alpha=0.3)
+
+    axs[1].plot(time, SvO2_plot, color="white", linewidth=2)
+    axs[1].set_ylabel("SvO2 (%)", color="white", fontsize=14)
+    axs[1].set_ylim(0, 100)
+    axs[1].tick_params(colors="white")
+    axs[1].spines["bottom"].set_color("white")
+    axs[1].spines["top"].set_color("white")
+    axs[1].spines["right"].set_color("white")
+    axs[1].spines["left"].set_color("white")
+    axs[1].grid(True, color='gray', alpha=0.3)
+
+    axs[2].plot(time, Hb_plot, color="white", linewidth=2)
+    axs[2].set_xlabel("Time (min)", color="white", fontsize=14)
+    axs[2].set_ylabel("Hb (g/dL)", color="white", fontsize=14)
+    axs[2].set_ylim(0, 20)
+    axs[2].tick_params(colors="white")
+    axs[2].spines["bottom"].set_color("white")
+    axs[2].spines["top"].set_color("white")
+    axs[2].spines["right"].set_color("white")
+    axs[2].spines["left"].set_color("white")
+    axs[2].grid(True, color='gray', alpha=0.3)
+
+    def draw_box(box_def, width=0.15, height=0.15):
+        x, y = box_def["position"]
+        rect = plt.Rectangle(
+            (x, y),
+            width,
+            height,
+            facecolor="black",
+            edgecolor=box_def["color"],
+            transform=box_area.transAxes,
+            clip_on=False
+        )
+        box_area.add_patch(rect)
+        
+        num_values = len(box_def["values"])
+        value_width = width / num_values
+        
+        for i, (label, value, unit) in enumerate(box_def["values"]):
+            # Position for this value group
+            value_x = x + i * value_width + value_width/2
+            
+            # Draw label (abbreviation) at top
+            box_area.text(
+                value_x,
+                y + height * 0.8,  # Top position
+                label,
+                color=box_def["color"],
+                ha='center',
+                va='center',
+                fontsize=12,
+                transform=box_area.transAxes
+            )
+            
+            # Draw value in middle
+            box_area.text(
+                value_x,
+                y + height * 0.5,  # Middle position
+                value,
+                color=box_def["color"],
+                ha='center',
+                va='center',
+                fontsize=14,
+                weight='bold',
+                transform=box_area.transAxes
+            )
+            
+            # Draw unit at bottom
+            box_area.text(
+                value_x,
+                y + height * 0.2,  # Bottom position
+                unit,
+                color=box_def["color"],
+                ha='center',
+                va='center',
+                fontsize=10,
+                transform=box_area.transAxes
+            )
+
+    # Define box groups with positions relative to box_area
+    box_groups = [
+        {
+            "title": "",
+            "color": "pink",
+            "values": [
+                ("SaO2", SaO2, "%"),
+                ("QBlood", QBlood, "L/min"),
+                ("Ta", Ta, "C")
+            ],
+            "position": (0.05, 0.7)
+        },
+        {
+            "title": "",
+            "color": "#00BFFF",  # Deep Sky Blue - a lighter, more visible shade
+            "values": [
+                ("SvO2", SvO2, "%"),
+                ("Tv", Tv, "C"),
+                ("Hb", Hb, "g/dL")
+            ],
+            "position": (0.35, 0.7)
+        },
+        {
+            "title": "",
+            "color": "gray",
+            "values": [
+                ("GFML", GFML, "L/min"),
+                ("CO2ML", CO2ML, "%")
+            ],
+            "position": (0.65, 0.7)
+        }
+    ]
+
+    pressure_box = {
+        "title": "",
+        "color": "white",
+        "values": [
+            ("PIN", PIN, "mmHg"),
+            ("POUT", POUT, "mmHg"),
+            ("deltaP", deltaP, "mmHg"),
+            ("PDRAIN", PDRAIN, "mmHg")
+        ],
+        "position": (0.05, 0.35)
+    }
+
+    yellow_box = {
+        "title": "",
+        "color": "yellow",
+        "values": [
+            ("GFNL", GFNL, "L/min"),
+            ("CO2NL", CO2NL, "%")
+        ],
+        "position": (0.65, 0.35)
+    }
+
+    bottom_box = {
+        "title": "",
+        "color": "white",
+        "values": [
+            ("VO2ML", VO2ML, "mL/min"),
+            ("VCO2ML", VCO2ML, "mL/min"),
+            ("VCO2NL", VCO2NL, "mL/min"),
+            ("CO2RNL", f"{CO2RNL:.0f}", "%"),
+            ("VCO2T", f"{VCO2T:.0f}", "mL/min")
+        ],
+        "position": (0.05, 0.0)
+    }
+
+    # Draw all boxes
+    for box in box_groups:
+        draw_box(box, width=0.25, height=0.25)
+    draw_box(pressure_box, width=0.55, height=0.25)  # Adjusted width to make room for yellow box
+    draw_box(yellow_box, width=0.25, height=0.25)
+    draw_box(bottom_box, width=0.85, height=0.25)
+
+    # Set the background colors
+    fig.patch.set_facecolor("black")
+    box_area.set_facecolor("black")
+    for ax in axs:
+        ax.set_facecolor("black")
+
+    # Save the image
+    _pulse_logger.info(f"Saving plot {fig_name}")
+    plt.savefig(fig_name, facecolor="black", bbox_inches="tight")
+    #plt.show()
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG, format='%(levelname)s: %(message)s')
     logging.getLogger('PIL').setLevel(logging.INFO)
@@ -1233,6 +1560,11 @@ if __name__ == "__main__":
         action="store_true",
         help="generate vitals monitors"
     )
+    parser.add_argument(
+        "-l", "--landing",
+        action="store_true",
+        help="generate ECMO landing monitors"
+    )
     opts = parser.parse_args()
 
     plot_config = SEPlotConfig()
@@ -1242,8 +1574,8 @@ if __name__ == "__main__":
         plot_source = SEPlotSource(csv_data=opts.csv_file),
         plot_vitals=opts.vitals,
         plot_ventilator=opts.mechanical_ventilator,
+        plot_landing=opts.landing,
         times_s=opts.times_s,
-
     )
 
     generate_monitors(monitor_plotter)

@@ -45,7 +45,7 @@
           "Comment": "MechanicalVentilator Validation (Healthy) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/HealthyResults.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Healthy-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Healthy-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/HealthyResults-Segments.json"
         }
       },
@@ -90,7 +90,7 @@
           "Comment": "MechanicalVentilator Validation (ARDS) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/ARDSResults.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "ARDS-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "ARDS-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/ARDSResults-Segments.json"
         }
       },
@@ -135,7 +135,7 @@
           "Comment": "MechanicalVentilator Validation (COPD) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/COPDResults.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "COPD-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "COPD-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/COPDResults-Segments.json"
         }
       },
@@ -180,7 +180,7 @@
           "Comment": "MechanicalVentilator Validation (Recruitment) Monitors",
           "PlotSource":
           { "CSVData": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/RecruitmentResults.csv" },
-          "Vitals": true, "Ventilator": true, "OutputPrefix": "Recruitment-",
+          "Vitals": true, "Ventilator": true, "Landing": false, "OutputPrefix": "Recruitment-",
           "DataRequestedFile": "$VERIFICATION_DIR/scenarios/MechanicalVentilator/RecruitmentResults-Segments.json"
         }
       }

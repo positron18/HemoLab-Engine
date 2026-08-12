@@ -113,6 +113,7 @@ class SeverityAnalysis(metaclass=abc.ABCMeta):
                 s.set_engine_state("./states/StandardMale@0s.json")
                 _log.info(f"Creating scenario for {sim_name}")
                 s.get_data_request_manager().set_data_requests(self._data_requests)
+                s.get_data_request_manager().set_samples_per_second(1.0)
                 s.get_data_request_manager().set_results_filename(f"{csv_dir}/{sim_name}.csv")
                 for action in self.create_actions(severity):
                     s.get_actions().append(action)
@@ -258,7 +259,7 @@ class LungAnalysis(SeverityAnalysis):
             SEDataRequest.create_substance_request("CarbonDioxide", "AlveolarTransfer", VolumePerTimeUnit.mL_Per_s)
         ]
         self._ledger = {}
-        self._sample_min = 5
+        self._sample_min = 1
 
     @abc.abstractmethod
     def create_actions(self, severity: float):
@@ -293,7 +294,7 @@ class LungAnalysis(SeverityAnalysis):
             self._ledger[name][severity] = {}
 
         time_min = self._sample_min
-        while time_min < duration_min:
+        while time_min <= duration_min:
             results = r.get_values_at_time(time_min*60)
             self._ledger[name][severity][time_min] = (results[1], results[2])  # SpO2, RR
             time_min += self._sample_min
@@ -439,7 +440,7 @@ def main():
         HEMORRHAGE_ABDOMINAL = 4
         HEMORRHAGE_EXTREMITY = 5
         PNEUMOTHORAX = 6
-    mode = Mode.HEMORRHAGE_ABDOMINAL
+    mode = Mode.PNEUMOTHORAX
 
     tenth_ranges = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     hundredth_ranges = list(np.arange(0.01, 1.01, 0.01))
@@ -490,7 +491,7 @@ def main():
         pneumothorax_analysis = PneumothoraxAnalysis("pneumothorax", three_hundredth_ranges)
         pneumothorax_analysis.add_compartment_group([eLungCompartment.LeftLung])
         pneumothorax_analysis.add_compartment_group([eLungCompartment.RightLung])
-        pneumothorax_analysis.execute(60, out_dir)
+        pneumothorax_analysis.execute(5, out_dir)
 
 
 if __name__ == "__main__":

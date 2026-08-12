@@ -46,7 +46,7 @@
        },
        "Dose": {
          "ScalarVolume": {
-           "Value": 8.0,
+           "Value": 20.0,
            "Unit": "mL"
          }
        }
@@ -56,7 +56,7 @@
             "AdvanceTime": {
        "Time": {
        "ScalarTime": {
-         "Value": 180.0,
+         "Value": 240.0,
          "Unit": "min"
        }
        }

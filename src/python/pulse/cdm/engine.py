@@ -476,7 +476,7 @@ class eDataRequest_category(Enum):
     AnesthesiaMachine = 9
     BagValveMask = 10
     ECG = 11
-    ECMO = 12
+    ExtracorporealMembraneOxygenationDevice = 12
     Inhaler = 13
     MechanicalVentilator = 14
 
@@ -529,8 +529,8 @@ class SEDataRequest(SEDecimalFormat):
             out_string = "BagValveMask-"
         elif self._category == eDataRequest_category.ECG:
             out_string = "ECG-"
-        elif self._category == eDataRequest_category.ECMO:
-            out_string = "ECMO-"
+        elif self._category == eDataRequest_category.ExtracorporealMembraneOxygenationDevice:
+            out_string = "ExtracorporealMembraneOxygenationDevice-"
         elif self._category == eDataRequest_category.Inhaler:
             out_string = "Inhaler-"
         elif self._category == eDataRequest_category.MechanicalVentilator:
@@ -623,8 +623,8 @@ class SEDataRequest(SEDecimalFormat):
     def create_anesthesia_machine_request(cls, property:str, unit:SEScalarUnit=None):
         return cls(eDataRequest_category.AnesthesiaMachine, property=property,  unit=unit)
     @classmethod
-    def create_ecmo_request(cls, property:str, unit:SEScalarUnit=None):
-        return cls(eDataRequest_category.ECMO, property=property,  unit=unit)
+    def create_extracorporeal_membrane_oxygenation_device_request(cls, property:str, unit:SEScalarUnit=None):
+        return cls(eDataRequest_category.ExtracorporealMembraneOxygenationDevice, property=property,  unit=unit)
     @classmethod
     def create_inhaler_request(cls, property:str, unit:SEScalarUnit=None):
         return cls(eDataRequest_category.Inhaler, property=property,  unit=unit)

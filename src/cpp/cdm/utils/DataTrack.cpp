@@ -277,7 +277,50 @@ void DataTrack::Probe(const SEElectricalCircuit& c)
     {
       auto unit = p->GetCurrentSource().GetUnit();
       Probe(p->GetName() + "_CurrentSource_" + unit->GetString(), p->GetCurrentSource().GetValue(*unit));
-    }    
+    }
+  }
+}
+
+void DataTrack::Probe(const SEGasCompartmentGraph& graph)
+{
+  for (SEGasCompartment* cmpt : graph.GetCompartments())
+  {
+    if (cmpt->HasPressure())
+    {
+      auto unit = cmpt->GetPressure().GetUnit();
+      Probe(cmpt->GetName() + "_Pressure_" + unit->GetString(), cmpt->GetPressure().GetValue(*unit));
+    }
+    if (cmpt->HasVolume())
+    {
+      auto unit = cmpt->GetVolume().GetUnit();
+      Probe(cmpt->GetName() + "_Volume_" + unit->GetString(), cmpt->GetVolume().GetValue(*unit));
+    }
+
+    for (SEGasSubstanceQuantity* subQ : cmpt->GetSubstanceQuantities())
+    {
+      if (subQ->HasPartialPressure())
+      {
+        auto unit = subQ->GetPartialPressure().GetUnit();
+        Probe(cmpt->GetName() + "_" + subQ->GetSubstance().GetName() + "_PartialPressure_" + unit->GetString(), subQ->GetPartialPressure().GetValue(*unit));
+      }
+      if (subQ->HasVolume())
+      {
+        auto unit = subQ->GetVolume().GetUnit();
+        Probe(cmpt->GetName() + "_" + subQ->GetSubstance().GetName() + "_Volume_" + unit->GetString(), subQ->GetVolume().GetValue(*unit));
+      }
+      if (subQ->HasVolumeFraction())
+      {
+        Probe(cmpt->GetName() + "_" + subQ->GetSubstance().GetName() + "_VolumeFraction", subQ->GetVolumeFraction().GetValue());
+      }
+    }
+  }
+  for (SEGasCompartmentLink* link : graph.GetLinks())
+  {
+    if (link->HasFlow())
+    {
+      auto unit = link->GetFlow().GetUnit();
+      Probe(link->GetName() + "_Flow_" + unit->GetString(), link->GetFlow(*unit));
+    }
   }
 }
 

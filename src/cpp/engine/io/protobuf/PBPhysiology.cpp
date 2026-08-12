@@ -58,6 +58,7 @@ namespace pulse
     dst.m_FullyCompressedHeart = src.fullycompressedheart();
     dst.m_StabilizedHeartRateBaseline_Per_min = src.stabilizedheartratebaseline_per_min();
     dst.m_StabilizedMeanArterialPressureBaseline_mmHg = src.stabilizedmeanarterialpressurebaseline_mmhg();
+    dst.m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = src.stabilizedmeanpulmonaryarterialpressurebaseline_mmhg();
 
     dst.m_CurrentDriverCycleTime_s = src.currentdrivercycletime_s();
     dst.m_DriverCyclePeriod_s = src.drivercycleperiod_s();
@@ -130,6 +131,7 @@ namespace pulse
     dst.set_fullycompressedheart(src.m_FullyCompressedHeart);
     dst.set_stabilizedheartratebaseline_per_min(src.m_StabilizedHeartRateBaseline_Per_min);
     dst.set_stabilizedmeanarterialpressurebaseline_mmhg(src.m_StabilizedMeanArterialPressureBaseline_mmHg);
+    dst.set_stabilizedmeanpulmonaryarterialpressurebaseline_mmhg(src.m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg);
     dst.set_currentdrivercycletime_s(src.m_CurrentDriverCycleTime_s);
     dst.set_drivercycleperiod_s(src.m_DriverCyclePeriod_s);
     dst.set_leftheartelastance_mmhg_per_ml(src.m_LeftHeartElastance_mmHg_Per_mL);
@@ -317,16 +319,13 @@ namespace pulse
   {
     ::PBPhysiology::Serialize(src.common(), dst);
     // We assume state have to be after all stabilization
-    dst.m_BaroreceptorFeedbackStatus = src.baroreceptorfeedbackstatus();
-    dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
-    dst.m_ArterialOxygenBaseline_mmHg = src.arterialoxygenbaseline_mmhg();
-    dst.m_ArterialCarbonDioxideBaseline_mmHg = src.arterialcarbondioxidebaseline_mmhg();
-    dst.m_BaroreceptorActiveTime_s = src.baroreceptoractivetime_s();
     dst.m_BaroreceptorEffectivenessParameter = src.baroreceptoreffectivenessparameter();
-    dst.m_BaroreceptorSaturationTime_s = src.baroreceptorsaturationtime_s();
-    dst.m_LastMeanArterialPressure_mmHg = src.lastmeanarterialpressure_mmhg();
+    dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
     dst.m_PreviousBloodVolume_mL = src.previousbloodvolume_ml();
-    dst.m_PreviousHeartRhythm = (eHeartRhythm)src.previousheartrhythm();
+    dst.m_TargetHeartRate_Per_min = src.targetheartrate_per_min();
+    dst.m_TargetMeanArterialCarbonDioxidePressure_mmHg = src.targetmeanarterialcarbondioxidepressure_mmhg();
+    dst.m_TargetMeanArterialOxygenPressure_mmHg = src.targetmeanarterialoxygenpressure_mmhg();
+    dst.m_TargetMeanArterialPressure_mmHg = src.targetmeanarterialpressure_mmhg();
   }
   PULSE_BIND::NervousData* PBPhysiology::Unload(const NervousModel& src)
   {
@@ -337,16 +336,13 @@ namespace pulse
   void PBPhysiology::Serialize(const NervousModel& src, PULSE_BIND::NervousData& dst)
   {
     ::PBPhysiology::Serialize(src, *dst.mutable_common());
-    dst.set_baroreceptorfeedbackstatus(src.m_BaroreceptorFeedbackStatus);
-    dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
-    dst.set_arterialoxygenbaseline_mmhg(src.m_ArterialOxygenBaseline_mmHg);
-    dst.set_arterialcarbondioxidebaseline_mmhg(src.m_ArterialCarbonDioxideBaseline_mmHg);
-    dst.set_baroreceptoractivetime_s(src.m_BaroreceptorActiveTime_s);
     dst.set_baroreceptoreffectivenessparameter(src.m_BaroreceptorEffectivenessParameter);
-    dst.set_baroreceptorsaturationtime_s(src.m_BaroreceptorSaturationTime_s);
-    dst.set_lastmeanarterialpressure_mmhg(src.m_LastMeanArterialPressure_mmHg);
+    dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
     dst.set_previousbloodvolume_ml(src.m_PreviousBloodVolume_mL);
-    dst.set_previousheartrhythm((CDM_BIND::eHeartRhythm)src.m_PreviousHeartRhythm);
+    dst.set_targetheartrate_per_min(src.m_TargetHeartRate_Per_min);
+    dst.set_targetmeanarterialoxygenpressure_mmhg(src.m_TargetMeanArterialOxygenPressure_mmHg);
+    dst.set_targetmeanarterialcarbondioxidepressure_mmhg(src.m_TargetMeanArterialCarbonDioxidePressure_mmHg);
+    dst.set_targetmeanarterialpressure_mmhg(src.m_TargetMeanArterialPressure_mmHg);
   }
 
   void PBPhysiology::Load(const PULSE_BIND::RenalData& src, RenalModel& dst)

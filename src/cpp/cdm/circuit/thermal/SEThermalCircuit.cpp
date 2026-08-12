@@ -38,3 +38,25 @@ void SEThermalCircuit::AddCircuit(SEThermalCircuit& circuit)
   for (SEThermalCircuitPath* path : circuit.GetPaths())
     AddPath(*path);
 }
+
+void SEThermalCircuit::RemoveCircuit(SEThermalCircuit& circuit)
+{
+  for (SEThermalCircuitPath* path : circuit.GetPaths())
+  {
+    auto it = std::find(m_Paths.begin(), m_Paths.end(), path);
+    if (it != m_Paths.end())
+    {
+      RemovePath(*path);
+    }
+  }
+  for (SEThermalCircuitNode* node : circuit.GetNodes())
+  {
+    if (node->IsReferenceNode())
+      continue;
+    auto it = std::find(m_Nodes.begin(), m_Nodes.end(), node);
+    if (it != m_Nodes.end())
+    {
+      RemoveNode(*node);
+    }
+  }
+}

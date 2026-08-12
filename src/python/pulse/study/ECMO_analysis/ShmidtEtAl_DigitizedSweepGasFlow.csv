@@ -1,0 +1,6 @@
+Sweep Gas Flow (L/min),PaO2 Min (mmHg),PaO2 Q1 (mmHg),PaO2 Median (mmHg),PaO2 Q3 (mmHg),PaO2 Max (mmHg),PaCO2 Min (mmHg),PaCO2 Q1 (mmHg),PaCO2 Median (mmHg),PaCO2 Q3 (mmHg),PaCO2 Max (mmHg),SPAP Min (mmHg),SPAP Q1 (mmHg),SPAP Median (mmHg),SPAP Q3 (mmHg),SPAP Max (mmHg)
+10,51,68,78,118,164,27,30,33,37,41,20,25,32,45,53
+8,52,69,90,120,127,27,33,35,37,44,20,24,36,45,52
+6,51,67,88,115,141,29,34,38,40,48,23,27,35,46,59
+4,53,69,80,111,148,33,38,43,47,60,21,29,45,53,60
+2,48,71,82,119,151,39,42,54,62,75,22,38,52,62,65

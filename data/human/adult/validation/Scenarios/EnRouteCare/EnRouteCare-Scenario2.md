@@ -3,13 +3,6 @@ En Route Care Scenario 2 {#EnRouteCareScenario2}
 
 @insert ./validation/scenarios/EnRouteCare/Scenario2-Introduction.md
 
-@htmlonly
-<a href="./Images/EnRouteCare/Placeholder.png"><img src="./Images/EnRouteCare/Placeholder.png" width="400"></a>
-<center>
-<i>@figuredef {Scenario2XRay}. Chest radiograph demonstrates left-lower lobe consolidation, haziness in the right lower lobe, flattened diaphragms and hyperinflation in the upper lung fields.</i>
-</center><br>
-@endhtmlonly
-
 ### Segment Validation
 
 #### Segment 1

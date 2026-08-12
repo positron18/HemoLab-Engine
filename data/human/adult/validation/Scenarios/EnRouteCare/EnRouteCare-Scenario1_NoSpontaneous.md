@@ -3,13 +3,6 @@ En Route Care Scenario 1 - NoSpontaneous {#EnRouteCareScenario1_NoSpontaneous}
 
 @insert ./validation/scenarios/EnRouteCare/Scenario1_NoSpontaneous-Introduction.md
 
-@htmlonly
-<a href="./Images/EnRouteCare/MildARDSXRay.png"><img src="./Images/EnRouteCare/MildARDSXRay.png" width="400"></a>
-<center>
-<i>@figuredef {Scenario1_NoSpontaneousXRay}. Chest radiograph demonstrates bi-basilar early consolidation, presence of the chest tube and pulmonary contusion.</i>
-</center><br>
-@endhtmlonly
-
 ### Segment Validation
 
 #### Segment 1

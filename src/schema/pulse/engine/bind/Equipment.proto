@@ -6,7 +6,7 @@ option optimize_for = SPEED;
 
 import "pulse/cdm/bind/AnesthesiaMachine.proto";
 import "pulse/cdm/bind/BagValveMask.proto";
-import "pulse/cdm/bind/ECMO.proto";
+import "pulse/cdm/bind/ExtracorporealMembraneOxygenationDevice.proto";
 import "pulse/cdm/bind/ElectroCardioGram.proto";
 import "pulse/cdm/bind/Inhaler.proto";
 import "pulse/cdm/bind/MechanicalVentilator.proto";
@@ -14,62 +14,62 @@ import "pulse/cdm/bind/Properties.proto";
 
 message AnesthesiaMachineData
 {
-  pulse.cdm.bind.AnesthesiaMachineData             Common                         = 1;
-  bool                                             Inhaling                       = 2;
-  double                                           CurrentBreathingCycleTime_s    = 3;
-  double                                           InspirationTime_s              = 4;
-  double                                           OxygenInletVolumeFraction      = 5;
-  double                                           TotalBreathingCycleTime_s      = 6;
+  pulse.cdm.bind.AnesthesiaMachineData                       Common                                 = 1;
+  bool                                                       Inhaling                               = 2;
+  double                                                     CurrentBreathingCycleTime_s            = 3;
+  double                                                     InspirationTime_s                      = 4;
+  double                                                     OxygenInletVolumeFraction              = 5;
+  double                                                     TotalBreathingCycleTime_s              = 6;
 }
 
 message BagValveMaskData
 {
-  pulse.cdm.bind.BagValveMaskData                  Common                         = 1;
-  double                                           CurrentPeriodTime_s            = 2;
-  double                                           SqueezeFlow_L_Per_s            = 3;
-  double                                           SqueezePressure_cmH2O          = 4;
+  pulse.cdm.bind.BagValveMaskData                            Common                                 = 1;
+  double                                                     CurrentPeriodTime_s                    = 2;
+  double                                                     SqueezeFlow_L_Per_s                    = 3;
+  double                                                     SqueezePressure_cmH2O                  = 4;
 }
 
-message ECMOData
+message ExtracorporealMembraneOxygenationDeviceData
 {
-  pulse.cdm.bind.ECMOData                          Common                         = 1;
+  pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceData Common                                 = 1;
 }
 
 message ElectroCardioGramData
 {
-  pulse.cdm.bind.ElectroCardioGramData             Common                         = 1;
+  pulse.cdm.bind.ElectroCardioGramData                       Common                                 = 1;
 }
 
 
 message InhalerData
 {
-  pulse.cdm.bind.InhalerData                        Common                         = 1;
+  pulse.cdm.bind.InhalerData                                 Common                                 = 1;
 }
 
 message MechanicalVentilatorData
 {
-  pulse.cdm.bind.MechanicalVentilatorData          Common                                 = 1;
-  double                                           CurrentInspiratoryVolume_L             = 2;
-  double                                           CurrentPeriodTime_s                    = 3;
-  double                                           CurrentRespiratoryVolume_L             = 4;
-  double                                           CurrentVentilatorVolume_L              = 5;
-  double                                           DriverPressure_cmH2O                   = 6;
-  double                                           DriverFlow_L_Per_s                     = 7;
-  double                                           EndTidalCarbonDioxideFraction          = 8;
-  double                                           EndTidalCarbonDioxidePressure_cmH2O    = 9;
-  double                                           EndTidalOxygenFraction                 = 10;
-  double                                           EndTidalOxygenPressure_cmH2O           = 11;
-  bool                                             Initializing                           = 12;
-  double                                           InspirationTime_s                      = 13;
-  double                                           InspiratoryFlow_L_Per_s                = 14;
-  pulse.cdm.bind.RunningAverageData                MeanAirwayPressure_cmH2O               = 15;
-  double                                           PeakExpiratoryFlow_L_Per_s             = 16;
-  double                                           PeakInspiratoryFlow_L_Per_s            = 17;
-  double                                           PreviousDriverFlow_L_Per_s             = 18;
-  double                                           PreviousConnectionPressure_cmH2O       = 19;
-  bool                                             PauseOccurred                          = 20;
-  double                                           PreviousDriverPressure_cmH2O           = 21;
-  double                                           PreviousYPieceToConnectionFlow_L_Per_s = 22;
-  double                                           PositiveEndExpiratoryPressure_cmH2O    = 23;
-  double                                           TimeSincePatientTrigger_s              = 24;
+  pulse.cdm.bind.MechanicalVentilatorData                    Common                                 = 1;
+  double                                                     CurrentInspiratoryVolume_L             = 2;
+  double                                                     CurrentPeriodTime_s                    = 3;
+  double                                                     CurrentRespiratoryVolume_L             = 4;
+  double                                                     CurrentVentilatorVolume_L              = 5;
+  double                                                     DriverPressure_cmH2O                   = 6;
+  double                                                     DriverFlow_L_Per_s                     = 7;
+  double                                                     EndTidalCarbonDioxideFraction          = 8;
+  double                                                     EndTidalCarbonDioxidePressure_cmH2O    = 9;
+  double                                                     EndTidalOxygenFraction                 = 10;
+  double                                                     EndTidalOxygenPressure_cmH2O           = 11;
+  bool                                                       Initializing                           = 12;
+  double                                                     InspirationTime_s                      = 13;
+  double                                                     InspiratoryFlow_L_Per_s                = 14;
+  pulse.cdm.bind.RunningAverageData                          MeanAirwayPressure_cmH2O               = 15;
+  double                                                     PeakExpiratoryFlow_L_Per_s             = 16;
+  double                                                     PeakInspiratoryFlow_L_Per_s            = 17;
+  double                                                     PreviousDriverFlow_L_Per_s             = 18;
+  double                                                     PreviousConnectionPressure_cmH2O       = 19;
+  bool                                                       PauseOccurred                          = 20;
+  double                                                     PreviousDriverPressure_cmH2O           = 21;
+  double                                                     PreviousYPieceToConnectionFlow_L_Per_s = 22;
+  double                                                     PositiveEndExpiratoryPressure_cmH2O    = 23;
+  double                                                     TimeSincePatientTrigger_s              = 24;
 }

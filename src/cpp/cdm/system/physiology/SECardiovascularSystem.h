@@ -21,6 +21,8 @@ enum class eHeartRhythm
 };
 extern CDM_DECL const std::string& eHeartRhythm_Name(eHeartRhythm m);
 
+class SECardiovascularMechanics;
+
 class CDM_DECL SECardiovascularSystem : public SESystem
 {
   friend class PBPhysiology;//friend the serialization class
@@ -107,6 +109,14 @@ public:
   virtual bool HasMeanArterialCarbonDioxidePartialPressureDelta() const;
   virtual SEScalarPressure& GetMeanArterialCarbonDioxidePartialPressureDelta();
   virtual double GetMeanArterialCarbonDioxidePartialPressureDelta(const PressureUnit& unit) const;
+
+  virtual bool HasMeanArterialOxygenPartialPressure() const;
+  virtual SEScalarPressure& GetMeanArterialOxygenPartialPressure();
+  virtual double GetMeanArterialOxygenPartialPressure(const PressureUnit& unit) const;
+
+  virtual bool HasMeanArterialOxygenPartialPressureDelta() const;
+  virtual SEScalarPressure& GetMeanArterialOxygenPartialPressureDelta();
+  virtual double GetMeanArterialOxygenPartialPressureDelta(const PressureUnit& unit) const;
   
   virtual bool HasMeanCentralVenousPressure() const;
   virtual SEScalarPressure& GetMeanCentralVenousPressure();
@@ -192,6 +202,11 @@ public:
   virtual SEScalarVolumePerTime& GetTotalPulmonaryPerfusion();
   virtual double GetTotalPulmonaryPerfusion(const VolumePerTimeUnit& unit) const;
 
+  virtual bool HasActiveMechanics() const;
+  virtual bool HasMechanics() const;
+  virtual SECardiovascularMechanics& GetMechanics();
+  virtual const SECardiovascularMechanics* GetMechanics() const;
+
 protected:
 
   SEScalarPressure*                      m_ArterialPressure;
@@ -213,6 +228,8 @@ protected:
   SEScalarPressure*                      m_MeanArterialPressure;
   SEScalarPressure*                      m_MeanArterialCarbonDioxidePartialPressure;
   SEScalarPressure*                      m_MeanArterialCarbonDioxidePartialPressureDelta;
+  SEScalarPressure*                      m_MeanArterialOxygenPartialPressure;
+  SEScalarPressure*                      m_MeanArterialOxygenPartialPressureDelta;
   SEScalarPressure*                      m_MeanCentralVenousPressure;
   SEScalarVolumePerTime*                 m_MeanSkinFlow;
   SEScalar0To1*                          m_PeripheralPerfusionIndex;
@@ -234,4 +251,6 @@ protected:
   SEScalarVolumePerTime*                 m_TotalHemorrhageRate;
   SEScalarVolume*                        m_TotalHemorrhagedVolume;
   SEScalarVolumePerTime*                 m_TotalPulmonaryPerfusion;
+
+  SECardiovascularMechanics*             m_Mechanics;
 };

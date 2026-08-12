@@ -923,7 +923,8 @@ namespace pulse
       //Update healthy patient volumes
       //Tidal Volume is experimentally determined and is dependent on other patient settings
       //Inspiratory Reserve Volume is calcualted from Tidal Volume
-      m_data.GetCurrentPatient().GetTidalVolumeBaseline().SetValue(tidalVolumeBaseline_L, VolumeUnit::L);
+      m_data.GetCurrentPatient().GetTidalVolumeBaseline().Set(GetTidalVolume());
+      //m_data.GetCurrentPatient().GetRespirationRateBaseline().Set(GetRespirationRate());
       m_data.GetCurrentPatient().GetInspiratoryReserveVolume().SetValue(inspiratoryReserveVolume_L, VolumeUnit::L);
     }
     else if (m_data.GetState() == EngineState::AtSecondaryStableState)
@@ -5234,7 +5235,7 @@ namespace pulse
           severity = m_data.GetConditions().GetPulmonaryShunt().GetSeverity().GetValue();
         }
 
-        double scalingFactor = severity;
+        double scalingFactor = severity * 2.0; // Scale 0 to 2 to directly set the shunt fraction from 0 to 100%
         damageScalingFactor = MAX(damageScalingFactor, scalingFactor);
       }
 
@@ -5259,9 +5260,9 @@ namespace pulse
         veinsFlow_mL_Per_s -= flowChange__mL_Per_s;
         shuntFlow_mL_Per_s += flowChange__mL_Per_s;
 
-        arteriesFlow_mL_Per_s = LIMIT(arteriesFlow_mL_Per_s, 0.0, 2000.0);
-        veinsFlow_mL_Per_s = LIMIT(veinsFlow_mL_Per_s, 0.0, 2000.0);
-        shuntFlow_mL_Per_s = LIMIT(shuntFlow_mL_Per_s, 0.0, 2000.0);
+        arteriesFlow_mL_Per_s = LIMIT(arteriesFlow_mL_Per_s, 0.1, 2000.0);
+        veinsFlow_mL_Per_s = LIMIT(veinsFlow_mL_Per_s, 0.1, 2000.0);
+        shuntFlow_mL_Per_s = LIMIT(shuntFlow_mL_Per_s, 0.1, 2000.0);
 
         shuntLink->GetFlow().SetReadOnly(false);
         arteriesLink->GetFlow().SetReadOnly(false);

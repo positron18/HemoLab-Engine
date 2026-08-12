@@ -5,7 +5,7 @@
 #include "engine/common/system/environment/EnvironmentModel.h"
 #include "engine/common/system/equipment/AnesthesiaMachineModel.h"
 #include "engine/common/system/equipment/BagValveMaskModel.h"
-#include "engine/common/system/equipment/ECMOModel.h"
+#include "engine/common/system/equipment/ExtracorporealMembraneOxygenationDeviceModel.h"
 #include "engine/common/system/equipment/ElectroCardioGramModel.h"
 #include "engine/common/system/equipment/InhalerModel.h"
 #include "engine/common/system/equipment/MechanicalVentilatorModel.h"
@@ -142,8 +142,8 @@ namespace pulse
       m_EngineTracker->SetBagValveMask(*m_BagValveMaskModel);
     if (m_ElectroCardioGramModel)
       m_EngineTracker->SetElectroCardioGram(*m_ElectroCardioGramModel);
-    if (m_ECMOModel)
-      m_EngineTracker->SetECMO(*m_ECMOModel);
+    if (m_ExtracorporealMembraneOxygenationDeviceModel)
+      m_EngineTracker->SetExtracorporealMembraneOxygenationDevice(*m_ExtracorporealMembraneOxygenationDeviceModel);
     if (m_InhalerModel)
       m_EngineTracker->SetInhaler(*m_InhalerModel);
     if (m_MechanicalVentilatorModel)
@@ -198,8 +198,8 @@ namespace pulse
   SEBagValveMask& Data::GetBagValveMask() const { return *m_BagValveMaskModel; }
   bool Data::HasECG() const { return m_ElectroCardioGramModel != nullptr; }
   SEElectroCardioGram& Data::GetECG() const { return *m_ElectroCardioGramModel; }
-  bool Data::HasECMO() const { return m_ECMOModel != nullptr; }
-  SEECMO& Data::GetECMO() const { return *m_ECMOModel; }
+  bool Data::HasExtracorporealMembraneOxygenationDevice() const { return m_ExtracorporealMembraneOxygenationDeviceModel != nullptr; }
+  SEExtracorporealMembraneOxygenationDevice& Data::GetExtracorporealMembraneOxygenationDevice() const { return *m_ExtracorporealMembraneOxygenationDeviceModel; }
   bool Data::HasInhaler() const { return m_InhalerModel != nullptr; }
   SEInhaler& Data::GetInhaler() const { return *m_InhalerModel; }
   bool Data::HasMechanicalVentilator() const { return m_MechanicalVentilatorModel != nullptr; }
@@ -240,6 +240,7 @@ namespace pulse
   Controller::~Controller()
   {
     m_Logger->RemoveForward(m_LogForward);
+    m_Logger->RemoveForward(m_DataRequested);
     SAFE_DELETE(m_LogForward);
 
     SAFE_DELETE(m_Stabilizer);
@@ -272,7 +273,7 @@ namespace pulse
 
     SAFE_DELETE(m_AnesthesiaMachineModel);
     SAFE_DELETE(m_BagValveMaskModel);
-    SAFE_DELETE(m_ECMOModel);
+    SAFE_DELETE(m_ExtracorporealMembraneOxygenationDeviceModel);
     SAFE_DELETE(m_ElectroCardioGramModel);
     SAFE_DELETE(m_InhalerModel);
     SAFE_DELETE(m_MechanicalVentilatorModel);
@@ -620,7 +621,15 @@ namespace pulse
         return false;
     }
     AtSteadyState(EngineState::AtSecondaryStableState);
+
+    Info("Starting Feedback Stabilization");
+    // Now that everything has been set and baselined, run another round of resting
+    if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::Feedback))
+      return false;
+
     m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+    Info("Stabilization Complete");
+
     return true;
   }
 
@@ -767,11 +776,13 @@ namespace pulse
     if (!IsReady())
       return false;
 
+    CheckIntubation();
+    PreProcess();
+
+    // Put after preprocess to ensure probes are captured in the csv
     if (m_Tracking == eSwitch::On)// Create results file if we need to
       m_EngineTracker->OpenResultsFile(m_SimulationTime.GetValue(TimeUnit::s));
 
-    CheckIntubation();
-    PreProcess();
     Process();
     PostProcess();
 

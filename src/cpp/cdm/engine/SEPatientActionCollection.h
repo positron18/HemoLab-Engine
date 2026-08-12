@@ -4,6 +4,7 @@
 #pragma once
 class SEAction;
 class SEPatientAction;
+class SEAcuteAnemia;
 class SEAcuteRespiratoryDistressSyndromeExacerbation;
 class SEAcuteStress;
 class SEAirwayObstruction;
@@ -11,6 +12,7 @@ class SEAsthmaAttack;
 class SEArrhythmia;
 class SEBrainInjury;
 class SEBronchoconstriction;
+class SECardiovascularMechanicsConfiguration;
 class SECardiovascularMechanicsModification;
 class SEChestCompression;
 class SEChestCompressionAutomated;
@@ -57,6 +59,11 @@ protected:
 public:
   ~SEPatientActionCollection();
 
+  bool HasAcuteAnemia() const;
+  SEAcuteAnemia& GetAcuteAnemia();
+  const SEAcuteAnemia* GetAcuteAnemia() const;
+  void RemoveAcuteAnemia();
+
   bool HasAcuteRespiratoryDistressSyndromeExacerbation() const;
   SEAcuteRespiratoryDistressSyndromeExacerbation& GetAcuteRespiratoryDistressSyndromeExacerbation();
   const SEAcuteRespiratoryDistressSyndromeExacerbation* GetAcuteRespiratoryDistressSyndromeExacerbation() const;
@@ -91,6 +98,11 @@ public:
   SEBronchoconstriction& GetBronchoconstriction();
   const SEBronchoconstriction* GetBronchoconstriction() const;
   void RemoveBronchoconstriction();
+
+  bool HasCardiovascularMechanicsConfiguration() const;
+  SECardiovascularMechanicsConfiguration& GetCardiovascularMechanicsConfiguration();
+  const SECardiovascularMechanicsConfiguration* GetCardiovascularMechanicsConfiguration() const;
+  void RemoveCardiovascularMechanicsConfiguration();
 
   bool HasCardiovascularMechanicsModification() const;
   SECardiovascularMechanicsModification& GetCardiovascularMechanicsModification();
@@ -312,6 +324,7 @@ protected:
 
   SESubstanceManager&                               m_SubMgr;
 
+  SEAcuteAnemia*                                    m_AcuteAnemia;
   SEAcuteRespiratoryDistressSyndromeExacerbation*   m_ARDSExacerbation;
   SEAcuteStress*                                    m_AcuteStress;
   SEAirwayObstruction*                              m_AirwayObstruction;
@@ -319,6 +332,7 @@ protected:
   SEAsthmaAttack*                                   m_AsthmaAttack;
   SEBrainInjury*                                    m_BrainInjury;
   SEBronchoconstriction*                            m_Bronchoconstriction;
+  SECardiovascularMechanicsConfiguration*           m_CardiovascularMechanicsConfiguration;
   SECardiovascularMechanicsModification*            m_CardiovascularMechanicsModification;
   SEChestCompression*                               m_ChestCompression;
   SEChestCompressionAutomated*                      m_ChestCompressionAutomated;

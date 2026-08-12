@@ -265,7 +265,7 @@ namespace pulse
     {
       shunt = shuntFlow_mL_Per_min / totalFlow_mL_Per_min;
     }
-    shunt = MIN(shunt, 1.0);
+    shunt = LIMIT(shunt, 0.0, 1.0);
     GetAnatomicShuntFraction().SetValue(shunt);
 
     // Calculate the Clinical Shunt Fraction (Qs/Qt) based on the pulmonary compartments oxygen content

@@ -252,8 +252,8 @@ std::string SEDataRequest::ToString() const
   case eDataRequest_Category::ECG:
     str = "ECG-";
     break;
-  case eDataRequest_Category::ECMO:
-    str = "ECMO-";
+  case eDataRequest_Category::ExtracorporealMembraneOxygenationDevice:
+    str = "ExtracorporealMembraneOxygenationDevice-";
     break;
   case eDataRequest_Category::Inhaler:
     str = "Inhaler-";

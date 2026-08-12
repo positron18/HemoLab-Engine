@@ -228,9 +228,9 @@ namespace pulse
     return &GetController().GetData().GetBagValveMask();
   }
 
-  const SEECMO* Engine::GetECMO() const
+  const SEExtracorporealMembraneOxygenationDevice* Engine::GetExtracorporealMembraneOxygenationDevice() const
   {
-    return &GetController().GetData().GetECMO();
+    return &GetController().GetData().GetExtracorporealMembraneOxygenationDevice();
   }
 
   const SEElectroCardioGram* Engine::GetElectroCardioGram() const

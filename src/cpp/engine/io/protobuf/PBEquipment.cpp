@@ -9,7 +9,7 @@ POP_PROTO_WARNINGS
 
 #include "cdm/io/protobuf/PBAnesthesiaMachine.h"
 #include "cdm/io/protobuf/PBBagValveMask.h"
-#include "cdm/io/protobuf/PBECMO.h"
+#include "cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.h"
 #include "cdm/io/protobuf/PBElectroCardioGram.h"
 #include "cdm/io/protobuf/PBInhaler.h"
 #include "cdm/io/protobuf/PBMechanicalVentilator.h"
@@ -80,28 +80,28 @@ namespace pulse
     dst.set_squeezepressure_cmh2o(src.m_SqueezePressure_cmH2O);
   }
 
-  void PBEquipment::Load(const PULSE_BIND::ECMOData& src, ECMOModel& dst)
+  void PBEquipment::Load(const PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData& src, ExtracorporealMembraneOxygenationDeviceModel& dst)
   {
     dst.Clear();
     dst.SetUp();
     PBEquipment::Serialize(src, dst);
     dst.StateChange();
   }
-  void PBEquipment::Serialize(const PULSE_BIND::ECMOData& src, ECMOModel& dst)
+  void PBEquipment::Serialize(const PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData& src, ExtracorporealMembraneOxygenationDeviceModel& dst)
   {
-    PBECMO::Serialize(src.common(), dst, (SESubstanceManager&)dst.m_data.GetSubstances());
-    dst.m_CurrentInflowLocation = dst.GetSettings().GetInflowLocation();
-    dst.m_CurrentOutflowLocation = dst.GetSettings().GetOutflowLocation();
+    PBExtracorporealMembraneOxygenationDevice::Serialize(src.common(), dst, (SESubstanceManager&)dst.m_data.GetSubstances());
+    dst.m_CurrentInletLocation = dst.GetSettings().GetInletLocation();
+    dst.m_CurrentOutletLocation = dst.GetSettings().GetOutletLocation();
   }
-  PULSE_BIND::ECMOData* PBEquipment::Unload(const ECMOModel& src)
+  PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData* PBEquipment::Unload(const ExtracorporealMembraneOxygenationDeviceModel& src)
   {
-    PULSE_BIND::ECMOData* dst = new PULSE_BIND::ECMOData();
+    PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData* dst = new PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData();
     PBEquipment::Serialize(src, *dst);
     return dst;
   }
-  void PBEquipment::Serialize(const ECMOModel& src, PULSE_BIND::ECMOData& dst)
+  void PBEquipment::Serialize(const ExtracorporealMembraneOxygenationDeviceModel& src, PULSE_BIND::ExtracorporealMembraneOxygenationDeviceData& dst)
   {
-    PBECMO::Serialize(src, *dst.mutable_common());
+    PBExtracorporealMembraneOxygenationDevice::Serialize(src, *dst.mutable_common());
   }
 
   void PBEquipment::Load(const PULSE_BIND::ElectroCardioGramData& src, ElectroCardioGramModel& dst)

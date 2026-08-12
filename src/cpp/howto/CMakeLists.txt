@@ -3,12 +3,14 @@ add_executable_ex(HowToDriver
   EngineHowTo.h
   HowTo-ACLS.cpp
   HowTo-AirwayObstruction.cpp
+  HowTo-Anemia.cpp
   HowTo-AnesthesiaMachine.cpp
   HowTo-Arrhythmia.cpp
   HowTo-Asthma.cpp
   HowTo-BagValveMask.cpp
   HowTo-BolusDrug.cpp
   HowTo-BrainInjury.cpp
+  HowTo-CardiovascularMechanics.cpp
   HowTo-CardiovascularModification.cpp
   HowTo-CombatMultitrauma.cpp
   HowTo-ConsumeNutrients.cpp
@@ -18,7 +20,7 @@ add_executable_ex(HowToDriver
   HowTo-CreateAPatient.cpp
   HowTo-DeathCheck.cpp
   HowTo-Dehydration.cpp
-  HowTo-ECMO.cpp
+  HowTo-ExtracorporealMembraneOxygenationDevice.cpp
   HowTo-EngineUse.cpp
   HowTo-EnvironmentChange.cpp
   HowTo-Exercise.cpp

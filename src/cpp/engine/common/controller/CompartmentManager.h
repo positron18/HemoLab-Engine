@@ -28,6 +28,8 @@ namespace pulse
     virtual SELiquidCompartmentGraph& GetActiveCardiovascularGraph();
     virtual SELiquidCompartmentGraph& GetCardiovascularGraph();
     virtual SELiquidCompartmentGraph& GetRenalGraph();
+    virtual SELiquidCompartmentGraph& GetExtracorporealMembraneOxygenationDeviceGraph();
+    virtual SEGasCompartmentGraph& GetExtracorporealMembraneOxygenationDeviceGasGraph();
 
     virtual SEGasCompartmentGraph& GetActiveRespiratoryGraph();
     virtual SEGasCompartmentGraph& GetRespiratoryGraph();
@@ -134,6 +136,8 @@ namespace pulse
     SELiquidCompartmentGraph* m_CombinedCardiovascularGraph;
     SELiquidCompartmentGraph* m_CardiovascularGraph;
     SELiquidCompartmentGraph* m_RenalGraph;
+    SELiquidCompartmentGraph* m_ExtracorporealMembraneOxygenationDeviceGraph;
+    SEGasCompartmentGraph* m_ExtracorporealMembraneOxygenationDeviceGasGraph;
 
     SEGasCompartmentGraph* m_RespiratoryGraph;
     SEGasCompartmentGraph* m_CombinedRespiratoryAnesthesiaGraph;

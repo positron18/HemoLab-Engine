@@ -35,7 +35,7 @@
 /// \details
 /// Refer to the SEHemorrhage class
 /// Refer to the SESubstanceManager class
-/// Refer to the SESubstanceIVFluids class for applying an IV to the patient
+/// Refer to the SESubstanceCompoundInfusion class for applying an IV to the patient
 //--------------------------------------------------------------------------------------------------
 void HowToHemorrhage()
 {

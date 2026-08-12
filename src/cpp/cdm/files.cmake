@@ -98,7 +98,7 @@ set(CDM_H_FILES
   cdm/io/protobuf/PBCircuit.h
   cdm/io/protobuf/PBCompartment.h
   cdm/io/protobuf/PBConditions.h
-  cdm/io/protobuf/PBECMO.h
+  cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.h
   cdm/io/protobuf/PBElectroCardioGram.h
   cdm/io/protobuf/PBEngine.h
   cdm/io/protobuf/PBEnvironment.h
@@ -124,6 +124,7 @@ set(CDM_H_FILES
   cdm/patient/SEMeal.h
   cdm/patient/SENutrition.h
   cdm/patient/SEPatient.h
+  cdm/patient/actions/SEAcuteAnemia.h
   cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h
   cdm/patient/actions/SEAcuteStress.h
   cdm/patient/actions/SEAirwayObstruction.h
@@ -131,6 +132,7 @@ set(CDM_H_FILES
   cdm/patient/actions/SEAsthmaAttack.h
   cdm/patient/actions/SEBrainInjury.h
   cdm/patient/actions/SEBronchoconstriction.h
+  cdm/patient/actions/SECardiovascularMechanicsConfiguration.h
   cdm/patient/actions/SECardiovascularMechanicsModification.h
   cdm/patient/actions/SEChestCompression.h
   cdm/patient/actions/SEChestCompressionAutomated.h
@@ -320,10 +322,10 @@ set(CDM_H_FILES
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskConfiguration.h
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h
-  cdm/system/equipment/ecmo/SEECMO.h
-  cdm/system/equipment/ecmo/SEECMOSettings.h
-  cdm/system/equipment/ecmo/actions/SEECMOAction.h
-  cdm/system/equipment/ecmo/actions/SEECMOConfiguration.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDeviceSettings.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceAction.h
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h
   cdm/system/equipment/electrocardiogram/SEElectroCardioGram.h
   cdm/system/equipment/electrocardiogram/SEElectroCardioGramWaveform.h
   cdm/system/equipment/inhaler/SEInhaler.h
@@ -342,6 +344,7 @@ set(CDM_H_FILES
   cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorVolumeControl.h
   cdm/system/physiology/SEBloodChemistrySystem.h
   cdm/system/physiology/SECardiovascularSystem.h
+  cdm/system/physiology/SECardiovascularMechanics.h
   cdm/system/physiology/SECardiovascularMechanicsModifiers.h
   cdm/system/physiology/SEDrugSystem.h
   cdm/system/physiology/SEEndocrineSystem.h
@@ -466,7 +469,7 @@ set(CDM_CPP_FILES
   cdm/io/protobuf/PBCompartment.cpp
   cdm/io/protobuf/PBCompartmentEnums.cpp
   cdm/io/protobuf/PBConditions.cpp
-  cdm/io/protobuf/PBECMO.cpp
+  cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.cpp
   cdm/io/protobuf/PBElectroCardioGram.cpp
   cdm/io/protobuf/PBElectroCardioGramEnums.cpp
   cdm/io/protobuf/PBEngine.cpp
@@ -502,6 +505,7 @@ set(CDM_CPP_FILES
   cdm/patient/SEMeal.cpp
   cdm/patient/SENutrition.cpp
   cdm/patient/SEPatient.cpp
+  cdm/patient/actions/SEAcuteAnemia.cpp
   cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.cpp
   cdm/patient/actions/SEAcuteStress.cpp
   cdm/patient/actions/SEAirwayObstruction.cpp
@@ -509,6 +513,7 @@ set(CDM_CPP_FILES
   cdm/patient/actions/SEAsthmaAttack.cpp
   cdm/patient/actions/SEBrainInjury.cpp
   cdm/patient/actions/SEBronchoconstriction.cpp
+  cdm/patient/actions/SECardiovascularMechanicsConfiguration.cpp
   cdm/patient/actions/SECardiovascularMechanicsModification.cpp
   cdm/patient/actions/SEChestCompression.cpp
   cdm/patient/actions/SEChestCompressionAutomated.cpp
@@ -698,10 +703,10 @@ set(CDM_CPP_FILES
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskConfiguration.cpp
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.cpp
   cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.cpp
-  cdm/system/equipment/ecmo/SEECMO.cpp
-  cdm/system/equipment/ecmo/SEECMOSettings.cpp
-  cdm/system/equipment/ecmo/actions/SEECMOAction.cpp
-  cdm/system/equipment/ecmo/actions/SEECMOConfiguration.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDeviceSettings.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceAction.cpp
+  cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.cpp
   cdm/system/equipment/electrocardiogram/SEElectroCardioGram.cpp
   cdm/system/equipment/electrocardiogram/SEElectroCardioGramWaveform.cpp
   cdm/system/equipment/inhaler/SEInhaler.cpp
@@ -719,6 +724,7 @@ set(CDM_CPP_FILES
   cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorPressureControl.cpp
   cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorVolumeControl.cpp
   cdm/system/physiology/SEBloodChemistrySystem.cpp
+  cdm/system/physiology/SECardiovascularMechanics.cpp
   cdm/system/physiology/SECardiovascularMechanicsModifiers.cpp
   cdm/system/physiology/SECardiovascularSystem.cpp
   cdm/system/physiology/SEDrugSystem.cpp

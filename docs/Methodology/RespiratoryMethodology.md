@@ -1667,11 +1667,11 @@ The %Respiratory Model outputs a number of system-level and compartment-level re
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/Respiratory-StandardMaleValidationTable.md
+@insert ./validation/tables/Respiratory-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/Respiratory-StandardFemaleValidationTable.md
+@insert ./validation/tables/Respiratory-StandardFemaleValidationTable.md
 
 <center>
 <i>@tabledef {patient_validation}. Validation table for the resting physiologic states. The table shows comparison of compartment-level outputs from the engine to referenced values. The majority of the variables show good match with the validation data. There are significant deviations in the carina flow and the dead space volumes. Future versions will address these issues.</i>
@@ -1679,11 +1679,11 @@ The %Respiratory Model outputs a number of system-level and compartment-level re
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/RespiratoryCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/RespiratoryCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/RespiratoryCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/RespiratoryCompartments-StandardFemaleValidationTable.md
 
 @anchor respiratory-scenario
 Scenario Validation

@@ -28,7 +28,7 @@ class SETissueSystem;
 class SEEnvironment;
 class SEAnesthesiaMachine;
 class SEBagValveMask;
-class SEECMO;
+class SEExtracorporealMembraneOxygenationDevice;
 class SEElectroCardioGram;
 class SEInhaler;
 class SEMechanicalVentilator;
@@ -385,10 +385,10 @@ public:
 
   //--------------------------------------------------------------------------------------------------
  /// \brief
- /// Returns the current state of the ECMO machine
+ /// Returns the current state of the ECMO device
  ///
  //--------------------------------------------------------------------------------------------------
-  virtual const SEECMO* GetECMO() const = 0;
+  virtual const SEExtracorporealMembraneOxygenationDevice* GetExtracorporealMembraneOxygenationDevice() const = 0;
 
   //--------------------------------------------------------------------------------------------------
   /// \brief

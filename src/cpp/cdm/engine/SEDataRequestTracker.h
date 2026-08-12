@@ -10,7 +10,7 @@ class SEEnvironment;
 class SEAnesthesiaMachine;
 class SEBagValveMask;
 class SEElectroCardioGram;
-class SEECMO;
+class SEExtracorporealMembraneOxygenationDevice;
 class SEInhaler;
 class SEMechanicalVentilator;
 class SEActionManager;
@@ -129,7 +129,7 @@ public:
   void SetAnesthesiaMachine(SEAnesthesiaMachine& am);
   void SetBagValveMask(SEBagValveMask& bvm);
   void SetElectroCardioGram(SEElectroCardioGram& ecg);
-  void SetECMO(SEECMO& ecmo);
+  void SetExtracorporealMembraneOxygenationDevice(SEExtracorporealMembraneOxygenationDevice& ecmo);
   void SetInhaler(SEInhaler& i);
   void SetMechanicalVentilator(SEMechanicalVentilator& mv);
   void SetActionManager(SEActionManager& am);
@@ -163,25 +163,25 @@ protected:
   size_t                       m_CurrentSampleStep;
   size_t                       m_StepsPerSample;
 
-  std::stringstream            m_ss;
-  std::ofstream*               m_ResultsStream;
+  std::stringstream                                    m_ss;
+  std::ofstream*                                       m_ResultsStream;
 
-  SEDataRequestManager*        m_DataRequestMgr;
-  DataTrack*                   m_DataTrack;
+  SEDataRequestManager*                                m_DataRequestMgr;
+  DataTrack*                                           m_DataTrack;
 
-  SEPatient*                   m_Patient;
-  SEActionManager*             m_ActionMgr;
-  SECompartmentManager*        m_CmptMgr;
-  SESubstanceManager*          m_SubMgr;
+  SEPatient*                                           m_Patient;
+  SEActionManager*                                     m_ActionMgr;
+  SECompartmentManager*                                m_CmptMgr;
+  SESubstanceManager*                                  m_SubMgr;
 
-  SEEnvironment*               m_Environment;
-  std::vector<SESystem*>       m_PhysiologySystems;
-  SEAnesthesiaMachine*         m_AnesthesiaMachine;
-  SEBagValveMask*              m_BVM;
-  SEElectroCardioGram*         m_ECG;
-  SEECMO*                      m_ECMO;
-  SEInhaler*                   m_Inhaler;
-  SEMechanicalVentilator*      m_MechanicalVentilator;
+  SEEnvironment*                                       m_Environment;
+  std::vector<SESystem*>                               m_PhysiologySystems;
+  SEAnesthesiaMachine*                                 m_AnesthesiaMachine;
+  SEBagValveMask*                                      m_BVM;
+  SEElectroCardioGram*                                 m_ECG;
+  SEExtracorporealMembraneOxygenationDevice*           m_ECMO;
+  SEInhaler*                                           m_Inhaler;
+  SEMechanicalVentilator*                              m_MechanicalVentilator;
   std::map<const SEDataRequest*, SEDataRequestScalar*> m_Request2Scalar;
-  std::map<std::string, std::ofstream> m_OutputFiles;
+  std::map<std::string, std::ofstream>                 m_OutputFiles;
 };

@@ -12,6 +12,7 @@ class CDM_DECL SEEngineStabilization : public Loggable
 public:
 
   static constexpr char const* Resting = "Resting";
+  static constexpr char const* Feedback = "Feedback";
   static constexpr char const* AdvanceUntilStable = "AdvanceUntilStable";
 
   class Controller

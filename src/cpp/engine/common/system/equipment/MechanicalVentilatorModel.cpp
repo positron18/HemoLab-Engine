@@ -422,6 +422,7 @@ namespace pulse
   /// The substance volumes and the volume fractions are updated for all of the nodes in the mechanical ventilator
   /// circuit during post process. 
   /// The ventilator volumes are updated based on the previously calculated nodal analysis.
+  /// Mechanical ventilator processing is currently done in the Respiratory System with the combined circuit methodology.
   //--------------------------------------------------------------------------------------------------
   void MechanicalVentilatorModel::PostProcess(bool /*solve_and_transport*/)
   {

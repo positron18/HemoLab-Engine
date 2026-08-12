@@ -11,6 +11,9 @@ _log = logging.getLogger("pulse")
 
 
 def read_csv_into_df(csv_filename: Path, replace_slashes: bool = False, **kwargs):
+    # Ensure low_memory=False is set in kwargs
+    kwargs['low_memory'] = False
+
     df = pd.read_csv(csv_filename, **kwargs)
     for column in df.columns[1:]:
         # Convert any strings to NaN

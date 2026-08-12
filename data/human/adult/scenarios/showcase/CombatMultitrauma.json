@@ -137,7 +137,7 @@
         "Side": "Left",
         "Severity": {
           "Scalar0To1": {
-            "Value": 0.75
+            "Value": 0.15
           }
         }
       }
@@ -151,11 +151,19 @@
           }
         },
         "Compartment": "RightLeg",
-        "FlowRate": {
-          "ScalarVolumePerTime": {
-            "Value": 100.0,
-            "Unit": "mL/min"
+        "Severity": {
+          "Scalar0To1": {
+            "Value": 1.0
           }
+        }
+      }
+    }
+  }, {
+    "AdvanceTime": {
+      "Time": {
+        "ScalarTime": {
+          "Value": 5.0,
+          "Unit": "min"
         }
       }
     }
@@ -164,14 +172,13 @@
       "Hemorrhage": {
         "PatientAction": {
           "Action": {
-            "Comment": "Insult: Massive bleeding"
+            "Comment": "Intervention: Bleeding reduced (manual pressure applied)"
           }
         },
-        "Compartment": "VenaCava",
-        "FlowRate": {
-          "ScalarVolumePerTime": {
-            "Value": 250.0,
-            "Unit": "mL/min"
+        "Compartment": "RightLeg",
+        "Severity": {
+          "Scalar0To1": {
+            "Value": 0.1
           }
         }
       }
@@ -190,30 +197,13 @@
       "Hemorrhage": {
         "PatientAction": {
           "Action": {
-            "Comment": "Intervention: Bleeding reduced (manual pressure applied)"
+            "Comment": "Intervention: Bleeding stopped (tourniquet applied)"
           }
         },
         "Compartment": "RightLeg",
-        "FlowRate": {
-          "ScalarVolumePerTime": {
-            "Value": 50.0,
-            "Unit": "mL/min"
-          }
-        }
-      }
-    }
-  }, {
-    "PatientAction": {
-      "Hemorrhage": {
-        "PatientAction": {
-          "Action": {
-            "Comment": "Intervention: Bleeding reduced (manual pressure applied)"
-          }
-        },
-        "Compartment": "VenaCava",
-        "FlowRate": {
-          "ScalarVolumePerTime": {
-            "Unit": "mL/min"
+        "Severity": {
+          "Scalar0To1": {
+            "Value": 0.0
           }
         }
       }
@@ -243,32 +233,7 @@
     "AdvanceTime": {
       "Time": {
         "ScalarTime": {
-          "Value": 4.0,
-          "Unit": "min"
-        }
-      }
-    }
-  }, {
-    "PatientAction": {
-      "Hemorrhage": {
-        "PatientAction": {
-          "Action": {
-            "Comment": "Intervention: Bleeding stopped (tourniquet applied)"
-          }
-        },
-        "Compartment": "RightLeg",
-        "FlowRate": {
-          "ScalarVolumePerTime": {
-            "Unit": "mL/min"
-          }
-        }
-      }
-    }
-  }, {
-    "AdvanceTime": {
-      "Time": {
-        "ScalarTime": {
-          "Value": 0.5,
+          "Value": 1.0,
           "Unit": "min"
         }
       }
@@ -300,7 +265,7 @@
     "AdvanceTime": {
       "Time": {
         "ScalarTime": {
-          "Value": 2.0,
+          "Value": 3.0,
           "Unit": "min"
         }
       }
