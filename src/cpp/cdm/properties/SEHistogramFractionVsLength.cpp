@@ -43,9 +43,6 @@ bool SEHistogramFractionVsLength::IsValid() const
   if (!SEHistogram::IsValid())
     return false;
 
-  if (m_Dependent.size()+1 != m_Independent.size())
-    return false;
-
   double binned = std::accumulate(m_Dependent.begin(), m_Dependent.end(), 0.);
   if (!SEScalar::IsValue(1, binned))
   {

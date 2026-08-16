@@ -277,8 +277,7 @@ class PulseLog:
                             if time not in self._events:
                                 self._events[time] = []
                             self._events[time].append(SEEventChange(event=eEvent.from_str(name),
-                                                                    active=active,
-                                                                    sim_time_s=time))
+                                                                    active=active)) # TODO do we need duration?
                         idx += 1
                         continue
 

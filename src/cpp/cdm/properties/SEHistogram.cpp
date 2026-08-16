@@ -40,6 +40,9 @@ bool SEHistogram::IsValid() const
   if (m_Dependent.size() == 0 && m_Independent.size() == 0)
     return false;
 
+  if (m_Dependent.size() == 1 && m_Independent.size() == 1)
+    return true; // This short form is supported, it means everything is in 1 bin
+
   if (m_Dependent.size() + 1 != m_Independent.size())
   {
     std::cerr << "Histogram: Size mismatch between boundaries and bins." << std::endl;//todo make properties have a logger

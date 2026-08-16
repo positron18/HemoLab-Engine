@@ -1,6 +1,8 @@
 # Distributed under the Apache License, Version 2.0.
 # See accompanying NOTICE file for details.
 
+from pulse.cdm.scalars import LengthUnit
+
 class SEFunction:
     __slots__ = ["_dependent", "_independent", "_dependent_unit", "_independent_unit"]
 
@@ -73,11 +75,11 @@ class SEHistogramFractionVsLength(SEHistogram):
     def get_length(self):
         return self._independent
 
-    def set_values(self, fractions: list, lengths: list, length_unit: str):
+    def set_values(self, fractions: list, lengths: list, length_unit: LengthUnit):
 
         self._dependent = fractions
         self._independent = lengths
-        self._independent_unit = length_unit
+        self._independent_unit = length_unit.get_string()
 
     def set_length_unit(self, unit: str):
         self._independent_unit = unit

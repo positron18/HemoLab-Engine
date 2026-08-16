@@ -183,7 +183,7 @@ def multi_header_series_plotter(plotter: SEMultiHeaderSeriesPlotter, benchmark: 
         _pulse_logger.info(f'Plotter Execution Time: {timedelta(seconds=timer() - start_of_timer)}')
 
 
-def csv_plotter(csv: Path, header: str | None = None, show: bool = False, benchmark: bool = False):
+def csv_plotter(csv: Path, header: str = "", show: bool = False, benchmark: bool = False):
     if benchmark:
         start = timer()
 
@@ -519,7 +519,8 @@ def generate_title(x_header: str, y_header: str):
 
 
 def generate_filename(title: str):
-    return (re.sub("[\(\[].*?[\)\]]", "", title)).replace(" ", "_").replace("/", "_Per_")
+    new_title = (re.sub("[(\\[].*?[)\\]]", "", title)).replace(" ", "_").replace("/", "_Per_")
+    return new_title
 
 
 def percentage_of_baseline(baseline_mode: ePercentageOfBaselineMode,
