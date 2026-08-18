@@ -3167,8 +3167,10 @@ namespace pulse
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
     double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
-    double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite Levitzky2013pulmonary
-    double alveolarDeadSpaceVolume_L = 0.001;  //Should change with certain diseases /// \cite Levitzky2013pulmonary
+    double anatomicDeadSpaceVolume_L = 0.0022 * idealBodyWeight_kg; /// \cite kacmarek2016egan
+    // Alveolar dead space is nominally near-zero in healthy lungs
+    // Use this parameter to tune tidal volume
+    double alveolarDeadSpaceVolume_L = 0.020; /// \cite Levitzky2013pulmonary
 
     // Partition the total anatomic dead space across the conducting-airway segments. The in-series
     // (nasal-route) upper airway and the trachea are resolved as their own compartments; the lower
