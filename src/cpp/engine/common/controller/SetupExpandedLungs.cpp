@@ -53,9 +53,8 @@ namespace pulse
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
     double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
-    double anatomicDeadSpaceVolume_L = 0.002 * m_InitialPatient->GetWeight(MassUnit::kg); /// \cite Levitzky2013pulmonary
+    double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite Levitzky2013pulmonary
     double alveolarDeadSpaceVolume_L = 0.001;  //Should change with certain diseases /// \cite Levitzky2013pulmonary
-    double physiologicDeadSpaceVolume_L = anatomicDeadSpaceVolume_L + alveolarDeadSpaceVolume_L;
 
     // Partition the total anatomic dead space: the (nasal-route) upper airway is resolved as its own
     // compartments and the trachea + branch tree hold the remainder, so upper airway + trachea +
@@ -65,10 +64,13 @@ namespace pulse
     double nasalCavityVolume_L = 0.0003  * idealBodyWeight_kg; // nasal cavity, ~20 mL adult
     double pharynxVolume_L     = 0.0004  * idealBodyWeight_kg; // pharynx, ~30 mL adult
     double larynxVolume_L      = 0.00007 * idealBodyWeight_kg; // larynx, ~5 mL adult
+    double tracheaVolume_L     = 0.0004  * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
     double conductingAirwaysVolume_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L); // trachea + branch tree budget
+    double branchesBudget_L = conductingAirwaysVolume_L - tracheaVolume_L;
+    double inLungDeadSpaceVolume_L = branchesBudget_L + alveolarDeadSpaceVolume_L;
     //double pleuralVolume_L = 20.0 / 1000.0; //this is a liquid volume  /// \cite Levitzky2013pulmonary
     double pleuralVolume_L = functionalResidualCapacity_L; //Make this a gas volume to mimic the liquid volume
-    double alveoliVolume_L = functionalResidualCapacity_L - physiologicDeadSpaceVolume_L;
+    double alveoliVolume_L = functionalResidualCapacity_L - inLungDeadSpaceVolume_L;
 
     double openResistance_cmH2O_s_Per_L = m_Config->GetDefaultOpenFlowResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
@@ -280,8 +282,7 @@ namespace pulse
     // Trachea takes its share of the (upper-airway-adjusted) conducting volume; the branch tree holds
     // the rest, so trachea + branches == conductingAirwaysVolume_L and the whole conducting tree
     // (upper airway + trachea + branches) sums to the anatomic dead space.
-    double tracheaVolume_L = 0.0004 * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
-    double branchesBudget_L = conductingAirwaysVolume_L - tracheaVolume_L;
+    // tracheaVolume_L and branchesBudget_L are defined with the other airway volumes above.
     RightMainBronchus.GetVolumeBaseline().SetValue(RightMainBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
     LeftMainBronchus.GetVolumeBaseline().SetValue(LeftMainBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
     RightIntermediateBronchus.GetVolumeBaseline().SetValue(RightIntermediateBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
@@ -919,10 +920,12 @@ namespace pulse
 
     // Set up hierarchy
     SEGasCompartment& pLeftLung = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::LeftLung);
-    pLeftLung.AddChild(pLeftBranches);
+    pLeftLung.AddChild(pLeftConductingAirways);
+    pLeftLung.AddChild(pLeftAlveolarDeadSpace);
     pLeftLung.AddChild(pLeftAlveoli);
     SEGasCompartment& pRightLung = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::RightLung);
-    pRightLung.AddChild(pRightBranches);
+    pRightLung.AddChild(pRightConductingAirways);
+    pRightLung.AddChild(pRightAlveolarDeadSpace);
     pRightLung.AddChild(pRightAlveoli);
     SEGasCompartment& pLungs = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Lungs);
     pLungs.AddChild(pLeftLung);

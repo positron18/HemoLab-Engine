@@ -3169,7 +3169,6 @@ namespace pulse
     double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
     double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite Levitzky2013pulmonary
     double alveolarDeadSpaceVolume_L = 0.001;  //Should change with certain diseases /// \cite Levitzky2013pulmonary
-    double physiologicDeadSpaceVolume_L = anatomicDeadSpaceVolume_L + alveolarDeadSpaceVolume_L;
 
     // Partition the total anatomic dead space across the conducting-airway segments. The in-series
     // (nasal-route) upper airway and the trachea are resolved as their own compartments; the lower
@@ -3182,6 +3181,7 @@ namespace pulse
     double larynxVolume_L      = 0.00007 * idealBodyWeight_kg; // larynx, ~5 mL adult
     double tracheaVolume_L     = 0.0004 * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
     double conductingAirwaysVolume_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L + tracheaVolume_L);
+    double inLungDeadSpaceVolume_L = conductingAirwaysVolume_L + alveolarDeadSpaceVolume_L;
     //double pleuralVolume_L = 20.0 / 1000.0; //this is a liquid volume  /// \cite Levitzky2013pulmonary
     double pleuralVolume_L = functionalResidualCapacity_L; //Make this a gas volume to mimic the liquid volume
 
@@ -3229,11 +3229,11 @@ namespace pulse
     // Right Alveoli
     SEFluidCircuitNode& RightAlveoli = cRespiratory.CreateNode(pulse::RespiratoryNode::RightAlveoli);
     RightAlveoli.GetPressure().Set(Ambient.GetNextPressure());
-    RightAlveoli.GetVolumeBaseline().SetValue(RightLungRatio * functionalResidualCapacity_L - RightLungRatio * physiologicDeadSpaceVolume_L, VolumeUnit::L);
+    RightAlveoli.GetVolumeBaseline().SetValue(RightLungRatio * functionalResidualCapacity_L - RightLungRatio * inLungDeadSpaceVolume_L, VolumeUnit::L);
     // Left Alveoli
     SEFluidCircuitNode& LeftAlveoli = cRespiratory.CreateNode(pulse::RespiratoryNode::LeftAlveoli);
     LeftAlveoli.GetPressure().Set(Ambient.GetNextPressure());
-    LeftAlveoli.GetVolumeBaseline().SetValue(LeftLungRatio * functionalResidualCapacity_L - LeftLungRatio * physiologicDeadSpaceVolume_L, VolumeUnit::L);
+    LeftAlveoli.GetVolumeBaseline().SetValue(LeftLungRatio * functionalResidualCapacity_L - LeftLungRatio * inLungDeadSpaceVolume_L, VolumeUnit::L);
     // Node for right alveoli leak
     SEFluidCircuitNode& RightAlveoliLeak = cRespiratory.CreateNode(pulse::RespiratoryNode::RightAlveoliLeak);
     RightAlveoliLeak.GetPressure().Set(Ambient.GetNextPressure());
