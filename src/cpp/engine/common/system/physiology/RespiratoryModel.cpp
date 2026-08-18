@@ -319,8 +319,7 @@ namespace pulse
     GetAlveolarDeadSpace().SetValue(AlveolarDeadSpace_L, VolumeUnit::L);
     GetPhysiologicDeadSpace().SetValue(AnatomicDeadSpace_L + AlveolarDeadSpace_L, VolumeUnit::L);
 
-
-    GetTotalAlveolarVentilation().SetValue(RespirationRate_Per_min * TidalVolume_L, VolumePerTimeUnit::L_Per_min);
+    GetTotalAlveolarVentilation().SetValue(RespirationRate_Per_min * MAX(0.0, TidalVolume_L - (AnatomicDeadSpace_L + AlveolarDeadSpace_L)), VolumePerTimeUnit::L_Per_min);
     GetTotalPulmonaryVentilation().SetValue(RespirationRate_Per_min * TidalVolume_L, VolumePerTimeUnit::L_Per_min);
     GetTotalDeadSpaceVentilation().SetValue(AnatomicDeadSpace_L * RespirationRate_Per_min, VolumePerTimeUnit::L_Per_min);
     GetSpecificVentilation().SetValue(0.21);
@@ -2987,6 +2986,10 @@ namespace pulse
         GetTotalDeadSpaceVentilation().SetValue((AnatomicDeadSpace_L + AlveolarDeadSpace_L) * RespirationRate_Per_min, VolumePerTimeUnit::L_Per_min);
 
         // Calculate Compartment Ventilations
+        double freshGasFraction = 0.0;
+        if (TidalVolume_L > ZERO_APPROX)
+          freshGasFraction = MAX(0.0, 1.0 - (AnatomicDeadSpace_L + AlveolarDeadSpace_L) / TidalVolume_L);
+
         double totalAlveolarVentilation_L_Per_min = 0.0;
         unsigned int iter = 0;
         for (auto& itr : m_LungComponents)
@@ -2995,7 +2998,7 @@ namespace pulse
           SEGasCompartment* acinarCompartment = cpt.AlveoliCompartment;
           SELiquidCompartment* acinarCapillaryCompartment = cpt.CapillaryCompartment;
 
-          double ventilation_L_Per_min = (m_TopBreathAcinarZoneVolumes_L.at(iter) - m_BottomBreathAcinarZoneVolumes_L.at(iter)) * RespirationRate_Per_min;
+          double ventilation_L_Per_min = (m_TopBreathAcinarZoneVolumes_L.at(iter) - m_BottomBreathAcinarZoneVolumes_L.at(iter)) * RespirationRate_Per_min * freshGasFraction;
           totalAlveolarVentilation_L_Per_min += ventilation_L_Per_min;
           acinarCompartment->GetVentilation().SetValue(ventilation_L_Per_min, VolumePerTimeUnit::L_Per_min);
 
@@ -3031,7 +3034,8 @@ namespace pulse
         {
           if (m_data.GetCardiovascular().GetTotalPulmonaryPerfusion(VolumePerTimeUnit::L_Per_min) > ZERO_APPROX)
           {
-            GetVentilationPerfusionRatio().SetValue(GetTotalPulmonaryVentilation(VolumePerTimeUnit::L_Per_min) / m_data.GetCardiovascular().GetTotalPulmonaryPerfusion(VolumePerTimeUnit::L_Per_min));
+            // V/Q is defined on alveolar ventilation, not minute ventilation
+            GetVentilationPerfusionRatio().SetValue(GetTotalAlveolarVentilation(VolumePerTimeUnit::L_Per_min) / m_data.GetCardiovascular().GetTotalPulmonaryPerfusion(VolumePerTimeUnit::L_Per_min));
           }
           else
           {
