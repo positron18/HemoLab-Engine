@@ -1,4 +1,4 @@
-Version 4.3.0 {#version}
+Version 4.4.0 {#version}
 =============
 
 Our versioning follows the <a href="http://semver.org">Semantic Versioning 2.0.0</a> format.
@@ -12,6 +12,11 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
 ---
 
 ## Pulse Integration (Current new feature set)
+
+
+---
+
+## Pulse v4.4.0 (August 2026)
 
 - Software Architecture Improvements
   - Update Eigen to 5.0.1
@@ -33,7 +38,6 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Create html validation tables that compare and easily show the baseline validation data to the validatoin of the current build
     - Updated the validation proto definition to support all this
     - Add support to validate a single patient via run script
-
   - Improved Batch Study Support
     - Threaded execution of a set of scenarios supported in all API languages, check out a HowTo-RunScenarios file
     - Created Python based HowTo for running/analyzing large amounts of patients and insult/intervention combinations
@@ -65,6 +69,10 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
       - Is applied when you change the rhythm. (You can change it to the same rhythm)
       - The defib waveform is shown then back to cycling the chosen rhythm
     - Improvements to temperature regulation, especially due to sweat
+    - Refactored respiratory compartments and volume distribution
+    - Added an optional bronchopulmonary segment cardiopulmonary model that resolves the conducting airways from the trachea through the lobar and segmental bronchi into the 18 anatomically named bronchopulmonary segments, each with its own bronchiole, alveolar dead space, and alveoli
+      - Heterogenous gas exchange taking into account regional effects
+      - New PrimaryBlastLungInjury patient action taking a severity per bronchopulmonary segment, so damage can be localized to the segments facing the blast
 
 ---
 
