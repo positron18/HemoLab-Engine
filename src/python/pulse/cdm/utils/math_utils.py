@@ -27,6 +27,24 @@ def format_float(f: float, fmt: str = "") -> str:
     return s
 
 
+def format_percent(p: float) -> str:
+    """
+    Format a percentage for a validation table: fixed to the hundredths place.
+
+    Unlike format_float's 3-significant-figure default, this keeps a negligible error
+    readable as "0.00" rather than "-3.02e-06", and keeps a large one as "1234.50"
+    rather than "1.23e+03". NaN/Infinity are passed through so a failed comparison
+    stays visibly distinct from a passing one.
+    """
+    if p is None:
+        return ""
+    if np.isnan(p) or np.isinf(p):
+        return f"{p}"
+    s = f"{p:.2f}"
+    # A tiny negative error rounds to "-0.00"; there is no negative zero percent.
+    return "0.00" if s == "-0.00" else s
+
+
 def percent_tolerance(expected: float, calculated: float, epsilon: float, verbose: bool = True):
     # Check for 'invalid' numbers
     if np.isnan(expected) or np.isnan(calculated) or np.isinf(expected) or np.isinf(calculated):

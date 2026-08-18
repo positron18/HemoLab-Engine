@@ -11,7 +11,7 @@ import PyPulse
 from pulse.cdm.patient import SEPatient
 from pulse.cdm.plots import SEPlotter
 from pulse.cdm.utils.file_utils import get_scenario_dir
-from pulse.cdm.utils.math_utils import percent_difference, format_float
+from pulse.cdm.utils.math_utils import percent_difference, format_float, format_percent
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.io.engine import serialize_data_request_list_from_file, serialize_data_requested_result_from_file
 
@@ -46,7 +46,7 @@ def grade_percentage(percentage: float, success: float, warning: float) -> eVali
 
 
 def generate_percentage_span(percentage: float, success: float = 10, warning: float = 30):
-    return f"<span class={span_class(percentage, success, warning)}>{format_float(percentage)}%</span>"
+    return f"<span class={span_class(percentage, success, warning)}>{format_percent(percentage)}%</span>"
 
 
 def generate_percent_difference_span(expected: float, calculated: float, epsilon: float,

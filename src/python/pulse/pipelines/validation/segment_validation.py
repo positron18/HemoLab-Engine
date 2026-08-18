@@ -15,7 +15,7 @@ from pulse.cdm.engine import SEDataRequested, eEvent
 from pulse.cdm.validation import SESegmentValidationTarget, generate_percentage_span, format_float, eValidationGrade, \
     grade_percentage, SESegmentValidationTargetEvaluation, format_value
 from pulse.cdm.utils.markdown import table
-from pulse.cdm.utils.math_utils import percent_change, percent_tolerance
+from pulse.cdm.utils.math_utils import percent_change, percent_tolerance, format_percent
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
 from pulse.cdm.io.validation import serialize_segment_validation_segment_list_from_file, \
     serialize_segment_validation_segment_list_to_file
@@ -45,7 +45,7 @@ def _format_percent(p: float | None, tgt: SESegmentValidationTarget):
         return "&nbsp;"
     cv = tgt.get_computed_value()
     if type(cv) is int or type(cv) is float:
-        return f"{format_float(p)}%"
+        return f"{format_percent(p)}%"
     if p == 0:
         return "Pass"
     return "Fail"
@@ -529,7 +529,7 @@ def evaluate(seg_id: int,
                         expression_error_str, expression_expected_str = _evaluate_equal_to()
             if not used_equal_to:
                 # > / < succeeded: show Percent Change
-                expression_change_str = f'<span class={c}>{format_float(evaluation.change)}%</span>'
+                expression_change_str = f'<span class={c}>{format_percent(evaluation.change)}%</span>'
                 expression_expected_str = f"{format_float(expected_val)}"
 
         elif '=' in expression:
