@@ -44,15 +44,17 @@ def percent_tolerance(expected: float, calculated: float, epsilon: float, verbos
     elif expected == 0.0 or calculated == 0.0:
         if abs(expected + calculated) < epsilon:
             return 0.0
-        else:
-            if expected == 0.0:
-                return float('inf')
-            elif expected < 0.0:
-                return -100.0
-            else:
-                return 100
+        if expected == 0.0:
+            # No finite percentage of zero reaches a non-zero value; keep the direction.
+            return float('inf') if calculated > 0.0 else float('-inf')
+        # calculated == 0.0: the engine collapsed to zero, so it is 100% away from expected,
+        # BELOW a positive target and ABOVE a negative one. Same convention as percent_change.
+        return -100.0 if expected > 0.0 else 100.0
     else:
-        return abs(calculated - expected) / expected * 100.0
+        # Signed: negative when the calculated value is BELOW expected, positive when above.
+        # The denominator is abs(expected) so the sign reflects the direction of the error and
+        # not the sign of the expected value (e.g. pressures with negative targets).
+        return (calculated - expected) / abs(expected) * 100.0
 
 
 def percent_difference(expected: float, calculated: float, epsilon: float = 1e-10, verbose: bool = True):

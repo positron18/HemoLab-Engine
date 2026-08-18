@@ -49,9 +49,10 @@ def generate_percentage_span(percentage: float, success: float = 10, warning: fl
     return f"<span class={span_class(percentage, success, warning)}>{format_float(percentage)}%</span>"
 
 
-def generate_percent_difference_span(expected: float, calculated: float, epsilon: float, precision: int = 1):
+def generate_percent_difference_span(expected: float, calculated: float, epsilon: float,
+                                     success: float = 10, warning: float = 30):
     percent = percent_difference(expected, calculated, epsilon)
-    return generate_percentage_span(percent, precision)
+    return generate_percentage_span(percent, success, warning)
 
 
 class SEValidationTarget:
@@ -152,9 +153,10 @@ class SEValidationTarget:
     def grade(self, error: float) -> eValidationGrade:
         good_percent = 10 if not self.has_good_percent_error() else self.get_good_percent_error()
         fair_percent = 30 if not self.has_fair_percent_error() else self.get_fair_percent_error()
-        if error < good_percent:
+        abs_error = abs(error)
+        if abs_error <= good_percent:
             return eValidationGrade.Good
-        elif error < fair_percent:
+        elif abs_error <= fair_percent:
             return eValidationGrade.Fair
         else:
             return eValidationGrade.Bad

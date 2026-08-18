@@ -59,7 +59,7 @@ def write_validation_table(validation_map):
             data.append([header + " (" + value[1] + ")",
                          value[0],
                          f"Mean of {means[i]:.3f}",
-                         generate_percent_difference_span(value[0], means[i], epsilon=1e-10, precision=1)])
+                         generate_percent_difference_span(value[0], means[i], epsilon=1e-10)])
 
         fields = [0, 1, 2, 3]
 

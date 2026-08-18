@@ -15,7 +15,7 @@ from pulse.cdm.engine import SEDataRequested, eEvent
 from pulse.cdm.validation import SESegmentValidationTarget, generate_percentage_span, format_float, eValidationGrade, \
     grade_percentage, SESegmentValidationTargetEvaluation, format_value
 from pulse.cdm.utils.markdown import table
-from pulse.cdm.utils.math_utils import percent_change, percent_difference
+from pulse.cdm.utils.math_utils import percent_change, percent_tolerance
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
 from pulse.cdm.io.validation import serialize_segment_validation_segment_list_from_file, \
     serialize_segment_validation_segment_list_to_file
@@ -436,8 +436,18 @@ def evaluate(seg_id: int,
         def _evaluate_equal_to() -> (str, str):
             # Grade engine_val against expected_val as an equality comparison.
             # Mutates evaluation.error/grade and returns (error_str, expected_str).
+            if isinstance(expected_val, float) and np.isnan(expected_val):
+                # No target was supplied. percent_tolerance returns 0.0 when expected AND
+                # calculated are both NaN, which would publish a missing target against a
+                # missing engine value as a green 0.00% pass. Leave it ungraded instead.
+                evaluation.error = None
+                evaluation.grade = None
+                return "not validated", "not validated"
             if type(engine_val) is float or type(engine_val) is int:
-                evaluation.error = percent_difference(expected_val, engine_val, epsilon)
+                # percent_tolerance (not percent_difference) so the error is signed relative to the
+                # expected value - negative when the engine is below it - matching the patient
+                # validation tables and the already-signed percent_change used just above.
+                evaluation.error = percent_tolerance(expected_val, engine_val, epsilon)
                 # Close enough
                 if abs(evaluation.error) < epsilon:
                     evaluation.error = 0.
@@ -464,9 +474,12 @@ def evaluate(seg_id: int,
                 evaluation.grade = eValidationGrade.Good
                 return "<span class=\"success\">Pass</span>", f"{expected}"
             else:
-                evaluation.error = np.inf
+                # Nothing we can compare - leave it ungraded ("not validated", white) rather than
+                # emitting a blank cell that reads as a silently passing row.
+                evaluation.error = None
+                evaluation.grade = None
                 _pulse_logger.error(f"Unsupported data type for property {header}")
-                return "", ""
+                return "not validated", "not validated"
 
         if '>' in expression or '<' in expression:
             # TODO: Implement gradient?
@@ -489,6 +502,11 @@ def evaluate(seg_id: int,
                     if not np.isnan(evaluation.change) and evaluation.change > 0.0:
                         c = '"success"'
                         evaluation.grade = eValidationGrade.Good
+                    else:
+                        # Didn't meet >, fall back to an equality comparison so the row reports
+                        # HOW FAR off it was instead of rendering a blank error cell.
+                        used_equal_to = True
+                        expression_error_str, expression_expected_str = _evaluate_equal_to()
             else:
                 if '=' in expression:
                     compare_type = compare_type.replace("<=", "LessThanEqualTo")
@@ -504,6 +522,11 @@ def evaluate(seg_id: int,
                     if not np.isnan(evaluation.change) and evaluation.change < 0.0:
                         c = '"success"'
                         evaluation.grade = eValidationGrade.Good
+                    else:
+                        # Didn't meet <, fall back to an equality comparison so the row reports
+                        # HOW FAR off it was instead of rendering a blank error cell.
+                        used_equal_to = True
+                        expression_error_str, expression_expected_str = _evaluate_equal_to()
             if not used_equal_to:
                 # > / < succeeded: show Percent Change
                 expression_change_str = f'<span class={c}>{format_float(evaluation.change)}%</span>'
@@ -518,8 +541,9 @@ def evaluate(seg_id: int,
             values = expression.replace('[', '').replace(']', '').split(',')
             tgt_min = float(values[0].strip())
             tgt_max = float(values[1].strip())
-            min_err = percent_difference(tgt_min, engine_val, epsilon)
-            max_err = percent_difference(tgt_max, engine_val, epsilon)
+            # Signed: below the range gives a negative error, above gives a positive one.
+            min_err = percent_tolerance(tgt_min, engine_val, epsilon)
+            max_err = percent_tolerance(tgt_max, engine_val, epsilon)
 
             evaluation.error = np.inf
             # No error if we are in range
@@ -534,8 +558,8 @@ def evaluate(seg_id: int,
             if abs(evaluation.error) < epsilon:
                 evaluation.error = 0.
 
-            success = 0 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
-            warning = 10 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
+            success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
+            warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
             expression_error_str = generate_percentage_span(evaluation.error, success, warning)
             expression_expected_str = f"[{format_float(tgt_min)},{format_float(tgt_max)}]"
             evaluation.grade = grade_percentage(evaluation.error, success, warning)
@@ -642,14 +666,16 @@ def evaluate(seg_id: int,
                         _warning += 1
                     elif "danger" in e:
                         _danger += 1
-                # Change class tags with the worst class, so the cell is colored appropriately
+                # Change class tags with the worst class, so the cell is colored appropriately.
+                # str.replace returns a new string - the results MUST be assigned back, otherwise
+                # an "and" row keeps a green sub-cell inside a target graded Bad.
                 if _danger > 0:
                     tgt.set_grade(eValidationGrade.Bad)
-                    logical_expression.replace("warning", "danger")
-                    logical_expression.replace("success", "danger")
+                    logical_expression = logical_expression.replace("warning", "danger")
+                    logical_expression = logical_expression.replace("success", "danger")
                 elif _warning > 0:
                     tgt.set_grade(eValidationGrade.Fair)
-                    logical_expression.replace("success", "warning")
+                    logical_expression = logical_expression.replace("success", "warning")
                 else:
                     tgt.set_grade(eValidationGrade.Good)
                 return logical_expression
