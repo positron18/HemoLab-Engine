@@ -13,7 +13,7 @@ public:
   SEPrimaryBlastLungInjury(Logger* logger=nullptr);
   virtual ~SEPrimaryBlastLungInjury();
 
-  static constexpr char const* Name = "ARDS Exacerbation";
+  static constexpr char const* Name = "Primary Blast Lung Injury";
   std::string GetName() const override { return Name; }
 
   void Clear() override;

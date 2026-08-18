@@ -98,7 +98,7 @@ public class SEPrimaryBlastLungInjury extends SEPatientAction
   @Override
   public String toString()
   {
-    String out = "Primary BlastLung Injury";
+    String out = "Primary Blast Lung Injury";
     for (Map.Entry<eLungCompartment, SEScalar0To1> entry : severities.entrySet())
       out += "\n\t"+ entry.getKey().toString()+" Severity: " + getSeverity(entry.getKey());
     return out;
