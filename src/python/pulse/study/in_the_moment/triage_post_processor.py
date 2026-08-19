@@ -3,6 +3,7 @@
 
 import argparse
 import copy
+import csv
 import io
 import json
 import logging
@@ -1365,6 +1366,12 @@ def main():
         action='store_true',
         help="Create plots and tables for provided eval file only"
     )
+    parser.add_argument(
+        "-sme", "--expert",
+        type=int,
+        default=0,
+        help="Create csv file with a random selection of casualty descriptions"
+    )
 
     opts = parser.parse_args()
     docs = Path(get_root_dir()) / "src/python/pulse/study/in_the_moment/docs"
@@ -1605,6 +1612,27 @@ def main():
                                     if not found:
                                         _log.error(f"Tagging case not found for ICL case {icl_id}")
 
+            if opts.expert > 0:
+                expert_cases = set()
+                num_eval_cases = len(eval_study)
+                while len(expert_cases) < opts.expert:
+                    c = str(random.randint(0, num_eval_cases-1))
+                    casualty = eval_study[c]
+                    if c not in expert_cases and casualty["specification"]["pulse"]:
+                        expert_cases.add(c)
+                # Create our csv file
+                csv_filename = output_dir / f"sme_cases.csv"
+                with open(csv_filename, mode="w", newline="", encoding="utf-8") as csv_file:
+                    writer = csv.writer(csv_file)
+                    writer.writerow(["Case", "Description"])
+                    for c in expert_cases:
+                        casualty = eval_study[c]
+                        triage = casualty["visits"][time_of_interest]["triage"]
+                        description = ("\n".join(triage["vitals_description"]) + "\n" +
+                                       "\n".join(triage["injury_description"]))
+                        writer.writerow([c, description])
+                _log.info(f"Wrote {csv_filename}")
+
     if opts.example_file is not None and opts.example_file.exists():
         _process_eval_file(opts.example_file, "example")
     if opts.eval_1k_file is not None and opts.eval_1k_file.exists():
@@ -1615,17 +1643,17 @@ def main():
 
 def _find_conflicting_tags():
     bcd_file = Path(
-        "C:/Programming/ITM\paper/tagging/10k-Poster/itm_eval_align_tag_10k_bcd_color_only_treated_interventions.json")
+        "C:/Programming/ITM/paper/tagging/10k-Poster/itm_eval_align_tag_10k_bcd_color_only_treated_interventions.json")
     with open(bcd_file, 'r') as ef:
         bcd_study = json.load(ef)
 
     salt_file = Path(
-        "C:/Programming/ITM\paper/tagging/10k-Poster/itm_eval_align_tag_10k_salt_color_only_treated_interventions.json")
+        "C:/Programming/ITM/paper/tagging/10k-Poster/itm_eval_align_tag_10k_salt_color_only_treated_interventions.json")
     with open(salt_file, 'r') as ef:
         salt_study = json.load(ef)
 
     start_file = Path(
-        "C:/Programming/ITM\paper/tagging/10k-Poster/itm_eval_align_tag_10k_start_color_only_treated_interventions.json")
+        "C:/Programming/ITM/paper/tagging/10k-Poster/itm_eval_align_tag_10k_start_color_only_treated_interventions.json")
     with open(start_file, 'r') as ef:
         start_study = json.load(ef)
 
