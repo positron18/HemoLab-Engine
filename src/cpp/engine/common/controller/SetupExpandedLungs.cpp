@@ -53,20 +53,20 @@ namespace pulse
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
     double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
-    double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite Levitzky2013pulmonary
-    double alveolarDeadSpaceVolume_L = 0.001;  //Should change with certain diseases /// \cite Levitzky2013pulmonary
+    double anatomicDeadSpaceVolume_L = 0.0022 * idealBodyWeight_kg; /// \cite kacmarek2016egan
+    double alveolarDeadSpaceVolume_L = 0.001; // Alveolar dead space is nominally near-zero in healthy lungs /// \cite Levitzky2013pulmonary
 
-    // Partition the total anatomic dead space: the (nasal-route) upper airway is resolved as its own
-    // compartments and the trachea + branch tree hold the remainder, so upper airway + trachea +
-    // branches == the anatomic dead space. Upper-airway volumes are anatomic reference values scaled
-    // by ideal body weight. \cite Levitzky2013pulmonary \cite kacmarek2016egan
+    // Partition the total anatomic dead space across the conducting-airway segments. The in-series
+    // (nasal-route) upper airway and the trachea are resolved as their own compartments; the branch
+    // tree (main bronchus through conducting bronchioles) holds the remainder, so
+    // nasal cavity + pharynx + larynx + trachea + branches == the anatomic dead space.
+    // Segment volumes are anatomic reference values scaled by ideal body weight. \cite Levitzky2013pulmonary \cite kacmarek2016egan
     double mouthVolume_L       = 0.0004  * idealBodyWeight_kg; // oral cavity, ~30 mL adult (parallel to the nasal route, sealed during nasal breathing)
     double nasalCavityVolume_L = 0.0003  * idealBodyWeight_kg; // nasal cavity, ~20 mL adult
     double pharynxVolume_L     = 0.0004  * idealBodyWeight_kg; // pharynx, ~30 mL adult
     double larynxVolume_L      = 0.00007 * idealBodyWeight_kg; // larynx, ~5 mL adult
     double tracheaVolume_L     = 0.0004  * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
-    double conductingAirwaysVolume_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L); // trachea + branch tree budget
-    double branchesBudget_L = conductingAirwaysVolume_L - tracheaVolume_L;
+    double branchesBudget_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L + tracheaVolume_L);
     double inLungDeadSpaceVolume_L = branchesBudget_L + alveolarDeadSpaceVolume_L;
     //double pleuralVolume_L = 20.0 / 1000.0; //this is a liquid volume  /// \cite Levitzky2013pulmonary
     double pleuralVolume_L = functionalResidualCapacity_L; //Make this a gas volume to mimic the liquid volume
@@ -279,9 +279,8 @@ namespace pulse
     double LeftSuperiorLobeApicoposteriorAlveoliVolume_Percent = 8.1;
 
     double remainingVolume_Percent = 100.0 - TracheaVolume_Percent;
-    // Trachea takes its share of the (upper-airway-adjusted) conducting volume; the branch tree holds
-    // the rest, so trachea + branches == conductingAirwaysVolume_L and the whole conducting tree
-    // (upper airway + trachea + branches) sums to the anatomic dead space.
+    // The branch tree holds the anatomic dead space left after the upper airway and trachea, so the
+    // whole conducting tree (upper airway + trachea + branches) sums to the anatomic dead space.
     // tracheaVolume_L and branchesBudget_L are defined with the other airway volumes above.
     RightMainBronchus.GetVolumeBaseline().SetValue(RightMainBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);
     LeftMainBronchus.GetVolumeBaseline().SetValue(LeftMainBronchusVolume_Percent / remainingVolume_Percent * branchesBudget_L, VolumeUnit::L);

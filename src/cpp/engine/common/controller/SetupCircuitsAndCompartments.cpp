@@ -3284,8 +3284,6 @@ namespace pulse
     SEFluidCircuitPath& MouthToPharynx = cRespiratory.CreatePath(Mouth, Pharynx, pulse::RespiratoryPath::MouthToPharynx);
     MouthToPharynx.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& PharynxToLarynx = cRespiratory.CreatePath(Pharynx, Larynx, pulse::RespiratoryPath::PharynxToLarynx);
-    // The trachea resistance is carried by the Larynx->Trachea segment; the total series resistance
-    // from the environment to the trachea is unchanged from the prior single-airway model.
     SEFluidCircuitPath& LarynxToTrachea = cRespiratory.CreatePath(Larynx, Trachea, pulse::RespiratoryPath::LarynxToTrachea);
     LarynxToTrachea.GetResistanceBaseline().SetValue(TracheaResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& PharynxToEnvironment = cRespiratory.CreatePath(Pharynx, Ambient, pulse::RespiratoryPath::PharynxToEnvironment);
