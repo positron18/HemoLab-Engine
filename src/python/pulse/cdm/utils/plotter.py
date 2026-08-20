@@ -20,6 +20,8 @@ from pulse.cdm.utils.generate_monitors import generate_monitors
 
 
 _pulse_logger = logging.getLogger('pulse')
+# Target the Matplotlib logger explicitly
+logging.getLogger("matplotlib").setLevel(logging.WARNING)
 
 
 def process_plot_file(plots_file: Path, benchmark: bool = False):

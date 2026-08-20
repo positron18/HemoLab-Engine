@@ -2,10 +2,12 @@
 # See accompanying NOTICE file for details.
 
 import json
+import numpy as np
 import re
 import sys
 import logging
-import numpy as np
+
+from enum import Enum
 from pathlib import Path
 from typing import List
 
@@ -22,6 +24,11 @@ from pulse.cdm.io.validation import serialize_segment_validation_segment_list_fr
 from pulse.engine.PulseEngineResults import PulseLog
 
 _pulse_logger = logging.getLogger('pulse')
+
+class eTestOpt(Enum):
+    Off = 0
+    NoTables = 1
+    GenTables = 2
 
 _center = "align=\"center\""
 
@@ -58,11 +65,9 @@ def _remove_parens(s: str) -> str:
     return s
 
 
-def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str = "") -> None:
+def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str = "", test_opt = eTestOpt.Off) -> None:
     target_files = sorted([item.name for item in scenario_dir.glob("*")
                           if not item.is_dir() and "-ValidationTargets.json" in item.name])
-
-    use_test_results = "test_results" in str(results_dir)
 
     def find_results_files() -> (Path, Path, list[Path]):
         segments_filename = Path(results_dir / f"{target_name}Results-Segments.json")
@@ -81,7 +86,7 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
         return segments_filename, log_filename, assessment_files
 
     # Create a directory to put our html
-    if use_test_results:
+    if test_opt != eTestOpt.Off:
         html_dir = Path(f"./validation/html/test_results")
     else:
         html_dir = Path(f"./validation/html/baseline")
@@ -200,7 +205,7 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
             table_name = table_dir.as_posix()
             table_name = table_name[table_name.rindex('/') + 1:]
             # Write our table for docs (but not for test results)
-            if not use_test_results:
+            if test_opt == eTestOpt.GenTables:
                 md_filename = table_dir / f"Segment{seg_id}ValidationTable.md"
                 with open(md_filename, "w") as md_file:
                     _pulse_logger.info(f"Writing {md_filename}")
@@ -300,7 +305,7 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
             html_tables.append(html_table)
 
             # Write the segments out with evaluations
-            if use_test_results:
+            if test_opt != eTestOpt.Off:
                 validated_targets_filename = str(results_dir / f"{target_name}Results-Validation.json")
                 serialize_segment_validation_segment_list_to_file(targets, validated_targets_filename)
 
