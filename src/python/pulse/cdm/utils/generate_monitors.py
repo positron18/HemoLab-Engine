@@ -15,9 +15,7 @@ from timeit import default_timer as timer
 from pulse.cdm.engine import eEvent
 from pulse.cdm.enums import eSwitch
 from pulse.cdm.patient_actions import SEThermalBurn, eThermalBurn_Compartment
-from matplotlib.patches import Polygon, Circle, Ellipse, Rectangle, FancyBboxPatch
-from matplotlib.collections import PatchCollection
-import matplotlib.colors as mcolors
+from matplotlib.patches import Polygon,  Ellipse
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
 from pulse.cdm.plots import SEPlotConfig, SEPlotSource, SEMonitorPlotter
 from pulse.cdm.utils.file_utils import adjust_filepath
@@ -124,7 +122,7 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
     # Generate burn chart if requested
     if monitor_plotter.get_plot_burn_chart():
         # Derive log file from CSV path (same base name, .log extension)
-        csv_path = Path(csv_file)
+        csv_path = adjust_filepath(Path(csv_file))
         log_file = csv_path.with_suffix(".log")
 
         if log_file.is_file():
@@ -1154,18 +1152,12 @@ def create_lund_browder_chart_image(burn: SEThermalBurn, fig_name: str = "lund_b
             f'{row_total:.2f}' if row_total > 0 else '0'
         ])
 
-    # If the action already computed TBSA, prefer that for the totals row
-    if burn.has_total_body_surface_area():
-        tbsa_value = burn.get_total_body_surface_area().get_value() * 100.0
-    else:
-        tbsa_value = total_tbsa
-
     table_data.append([
         'Total',
         '100',
         f'{total_second:.2f}',
         f'{total_third:.2f}',
-        f'{tbsa_value:.2f}'
+        f'{total_tbsa:.2f}'
     ])
 
     # Create table

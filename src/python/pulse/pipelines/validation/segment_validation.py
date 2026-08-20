@@ -205,7 +205,7 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
             table_name = table_dir.as_posix()
             table_name = table_name[table_name.rindex('/') + 1:]
             # Write our table for docs (but not for test results)
-            if test_opt == eTestOpt.GenTables:
+            if "baseline" in str(html_dir) or test_opt == eTestOpt.GenTables:
                 md_filename = table_dir / f"Segment{seg_id}ValidationTable.md"
                 with open(md_filename, "w") as md_file:
                     _pulse_logger.info(f"Writing {md_filename}")

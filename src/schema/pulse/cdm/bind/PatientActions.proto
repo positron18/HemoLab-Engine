@@ -43,7 +43,7 @@ message AnyPatientActionData
     MechanicalVentilationData                          MechanicalVentilation                          = 25;
     NeedleDecompressionData                            NeedleDecompression                            = 26;
     PericardialEffusionData                            PericardialEffusion                            = 27;
-PrimaryBlastLungInjuryData                             PrimaryBlastLungInjury                         = 28;
+    PrimaryBlastLungInjuryData                         PrimaryBlastLungInjury                         = 28;
     PneumoniaExacerbationData                          PneumoniaExacerbation                          = 29;
     PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 30;
     RespiratoryFatigueData                             RespiratoryFatigue                             = 31;
