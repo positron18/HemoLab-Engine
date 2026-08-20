@@ -119,6 +119,16 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
             temp_alarms_file.unlink(missing_ok=True)
             temp_loops_file.unlink(missing_ok=True)
 
+        if landing:
+            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
+            start_time_s = end_time_s - landing_monitor_timeframe_s
+            if start_time_s < 0:
+                _pulse_logger.warning(f"Full landing monitor timeframe ({landing_monitor_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
+                start_time_s = 0.
+            create_landing_monitor_image(csv_file, start_time_s, end_time_s, out_file)
+
     # Generate burn chart if requested
     if monitor_plotter.get_plot_burn_chart():
         # Derive log file from CSV path (same base name, .log extension)
@@ -184,15 +194,6 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
         else:
             _pulse_logger.warning(f"Log file does not exist: {log_file}. Unable to generate burn chart.")
 
-        if landing:
-            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
-            start_time_s = end_time_s - landing_monitor_timeframe_s
-            if start_time_s < 0:
-                _pulse_logger.warning(f"Full landing monitor timeframe ({landing_monitor_timeframe_s}s)"
-                                      f" not possible for {out_file}. Setting time to 0 "
-                                      f"and will display {end_time_s}s of data to monitor")
-                start_time_s = 0.
-            create_landing_monitor_image(csv_file, start_time_s, end_time_s, out_file)
 
     if benchmark:
         end = timer()
