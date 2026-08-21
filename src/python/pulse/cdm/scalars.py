@@ -159,6 +159,8 @@ class AmountPerVolumeUnit(SEScalarUnit):
     def from_string(string: str):
         if string == AmountPerVolumeUnit.mEq_Per_L.get_string():
             return AmountPerVolumeUnit.mEq_Per_L
+        if string == AmountPerVolumeUnit.mEq_Per_mL.get_string():
+            return AmountPerVolumeUnit.mEq_Per_mL
         if string == AmountPerVolumeUnit.mol_Per_L.get_string():
             return AmountPerVolumeUnit.mol_Per_L
         if string == AmountPerVolumeUnit.mol_Per_mL.get_string():
@@ -167,24 +169,38 @@ class AmountPerVolumeUnit(SEScalarUnit):
             return AmountPerVolumeUnit.mmol_Per_L
         if string == AmountPerVolumeUnit.mmol_Per_mL.get_string():
             return AmountPerVolumeUnit.mmol_Per_mL
+        if string == AmountPerVolumeUnit.umol_Per_L.get_string():
+            return AmountPerVolumeUnit.umol_Per_L
+        if string == AmountPerVolumeUnit.umol_Per_mL.get_string():
+            return AmountPerVolumeUnit.umol_Per_mL
         if string == AmountPerVolumeUnit.pmol_Per_L.get_string():
             return AmountPerVolumeUnit.pmol_Per_L
+        if string == AmountPerVolumeUnit.pmol_Per_mL.get_string():
+            return AmountPerVolumeUnit.pmol_Per_mL
         if string == AmountPerVolumeUnit.ct_Per_L.get_string():
             return AmountPerVolumeUnit.ct_Per_L
         if string == AmountPerVolumeUnit.ct_Per_uL.get_string():
             return AmountPerVolumeUnit.ct_Per_uL
         raise ScalarException(f"No AmountPerVolumeUnit defined for {string}")
 
-    __slots__ = ["mEq_Per_L", "mol_Per_L", "mol_Per_mL", "mmol_Per_L",
-                 "mmol_Per_mL", "pmol_Per_L", "ct_Per_L", "ct_Per_uL"]
+    __slots__ = ["mEq_Per_L", "mEq_Per_mL",
+                 "mol_Per_L", "mol_Per_mL",
+                 "mmol_Per_L", "mmol_Per_mL",
+                 "umol_Per_L", "umol_Per_mL",
+                 "pmol_Per_L", "pmol_Per_mL",
+                 "ct_Per_L", "ct_Per_uL"]
 
  
 AmountPerVolumeUnit.mEq_Per_L = AmountPerVolumeUnit("mEq/L")
+AmountPerVolumeUnit.mEq_Per_mL = AmountPerVolumeUnit("mEq/mL")
 AmountPerVolumeUnit.mol_Per_L = AmountPerVolumeUnit("mol/L")
 AmountPerVolumeUnit.mol_Per_mL = AmountPerVolumeUnit("mol/mL")
 AmountPerVolumeUnit.mmol_Per_L = AmountPerVolumeUnit("mmol/L")
 AmountPerVolumeUnit.mmol_Per_mL = AmountPerVolumeUnit("mmol/mL")
+AmountPerVolumeUnit.umol_Per_L = AmountPerVolumeUnit("umol/L")
+AmountPerVolumeUnit.umol_Per_mL = AmountPerVolumeUnit("umol/mL")
 AmountPerVolumeUnit.pmol_Per_L = AmountPerVolumeUnit("pmol/L")
+AmountPerVolumeUnit.pmol_Per_mL = AmountPerVolumeUnit("pmol/mL")
 AmountPerVolumeUnit.ct_Per_L = AmountPerVolumeUnit("ct/L")
 AmountPerVolumeUnit.ct_Per_uL = AmountPerVolumeUnit("ct/uL")
 
