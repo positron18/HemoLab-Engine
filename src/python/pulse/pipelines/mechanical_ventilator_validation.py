@@ -2,6 +2,7 @@
 # See accompanying NOTICE file for details.
 
 import logging
+import os
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.utils.csv_utils import compute_means
 from pulse.cdm.validation import generate_percent_difference_span
@@ -206,6 +207,7 @@ def baseline():
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
+    os.makedirs("./test_results/tables", exist_ok=True)
     b = baseline()
     write_patient_table(b["patientSettings"])
     write_ventilator_settings_table(b["ventilatorSettings"])

@@ -345,11 +345,11 @@ The tissue system volumes are validated using data from @cite valentin2002icrp.
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/Tissue-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/Tissue-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/Tissue-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/Tissue-StandardFemaleValidationTable.md
 
 <br><center>
 *@tabledef {TissueCompartmentValidation} Validation of the resting physiologic state comparison of compartment-level outputs from the engine to referenced values. The compartments are currently validated on a flow/volume basis. Flows and most of the volumes show good agreement with validation values.*
@@ -357,11 +357,11 @@ The tissue system volumes are validated using data from @cite valentin2002icrp.
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/TissueCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/TissueCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/TissueCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/TissueCompartments-StandardFemaleValidationTable.md
 
 More validation of this system can be found in the system outputs of all other systems, e.g., the oxygen and carbon dioxide saturation, the blood pH, and the bicarbonate concentration values are found in the @ref BloodChemistryMethodology and the alveoli oxygen and carbon dioxide partial pressures are found in the @ref RespiratoryMethodology.
 
