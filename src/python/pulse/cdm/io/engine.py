@@ -42,7 +42,7 @@ def serialize_event_change_list_from_string(string: str, fmt: eSerializationForm
 def serialize_event_change_list_from_bind(src: EventChangeListData):
     event_changes = []
     for ecd in src.Change:
-        ec = SEEventChange()
+        ec = SEEventChange(ecd.Event, ecd.Active, ecd.SimTime)
         ec.event = eEvent(ecd.Event)
         ec.active = ecd.Active
         event_changes.append(ec)
