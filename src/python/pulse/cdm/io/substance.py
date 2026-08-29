@@ -13,26 +13,17 @@ from pulse.cdm.substance import (SESubstanceAerosol, SESubstanceAerosolization,
                                  SESubstanceConcentration, SESubstanceFraction)
 
 
-def serialize_substance_fraction_to_bind(src: SESubstanceFraction) -> SubstanceFractionData:
-    dst = SubstanceFractionData()
-    serialize_substance_fraction_to_bind(src, dst)
-    return dst
-
-
-def serialize_substance_fraction_to_bind(src: SESubstanceFraction, dst: SubstanceFractionData):
+def serialize_substance_fraction_to_bind(src: SESubstanceFraction, dst: SubstanceFractionData | None = None) -> SubstanceFractionData:
+    if dst is None:
+        dst = SubstanceFractionData()
     dst.Name = src.get_substance()
     serialize_scalar_0to1_to_bind(src.get_fraction_amount(), dst.Amount)
+    return dst
 
 
 def serialize_substance_fraction_from_bind(src: SubstanceFractionData, dst: SESubstanceFraction):
     if src.HasField("Amount"):
         serialize_scalar_0to1_from_bind(src.Amount, dst.get_fraction_amount())
-
-
-def serialize_substance_aerosol_to_bind(src: SESubstanceAerosol) -> SubstanceAerosolData:
-    dst = SubstanceAerosolData()
-    serialize_substance_aerosol_to_bind(src, dst)
-    return dst
 
 
 def serialize_substance_concentration_to_bind(src: SESubstanceConcentration, dst: SubstanceConcentrationData | None = None) -> SubstanceConcentrationData:
@@ -52,7 +43,7 @@ def serialize_substance_aerosol_to_bind(src: SESubstanceAerosol, dst: SubstanceA
     if dst is None:
         dst = SubstanceAerosolData()
     dst.Name = src.get_substance()
-    serialize_substance_aerosolization_to_bind(src._aerosolization, dst.Aerosolization)
+    serialize_substance_aerosolization_to_bind(src, dst.Aerosolization)
     if src.has_concentration():
         serialize_scalar_mass_per_volume_to_bind(src.get_concentration(), dst.Concentration)
     return dst
@@ -61,7 +52,7 @@ def serialize_substance_aerosol_to_bind(src: SESubstanceAerosol, dst: SubstanceA
 def serialize_substance_aerosol_from_bind(src: SubstanceAerosolData, dst: SESubstanceAerosol):
     dst.set_substance(src.Name)
     if src.HasField("Aerosolization"):
-        serialize_substance_aerosolization_from_bind(src.Aerosolization, dst._aerosolization)
+        serialize_substance_aerosolization_from_bind(src.Aerosolization, dst)
     if src.HasField("Concentration"):
         serialize_scalar_mass_per_volume_from_bind(src.Concentration, dst.get_concentration())
 
