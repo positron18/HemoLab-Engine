@@ -99,45 +99,29 @@ class SESubstanceAerosolization:
         return self._particulate_size_distribution
 
 
-class SESubstanceAerosol:
-    __slots__ = ["_aerosolization", "_concentration"]
+class SESubstanceAerosol(SESubstanceAerosolization):
+    __slots__ = ["_substance", "_concentration"]
 
     def __init__(self):
-        self._aerosolization = SESubstanceAerosolization()
-        self._concentration = SESubstanceConcentration()
+        super().__init__()
+        self._substance = None
+        self._concentration = None
 
     def clear(self):
-        self._aerosolization.clear()
+        super().clear()
+        self._substance = None
         self._concentration.clear()
 
-    # Multiple inheritance by encapsulation/composition
-
     def get_substance(self):
-        return self._concentration.get_substance()
+        return self._substance
 
     def set_substance(self, s: str):
-        self._concentration.set_substance(s)
+        self._substance = s
 
     def has_concentration(self):
-        return self._concentration.has_concentration()
+        return False if self._concentration is None else self._concentration.is_valid()
 
     def get_concentration(self):
-        return self._concentration.get_concentration()
-
-    def has_bronchiole_modifier(self):
-        return self._aerosolization.has_bronchiole_modifier()
-
-    def get_bronchiole_modifier(self):
-        return self._aerosolization.get_bronchiole_modifier()
-
-    def has_inflammation_coefficient(self):
-        return self._aerosolization.has_inflammation_coefficient()
-
-    def get_inflammation_coefficient(self):
-        return self._aerosolization.get_inflammation_coefficient()
-
-    def has_particulate_size_distribution(self):
-        return self._aerosolization.has_particulate_size_distribution()
-
-    def get_particulate_size_distribution(self):
-        return self._aerosolization.get_particulate_size_distribution()
+        if self._concentration is None:
+            self._concentration = SEScalarMassPerVolume()
+        return self._concentration

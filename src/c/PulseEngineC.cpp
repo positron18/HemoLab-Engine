@@ -162,7 +162,7 @@ PULSEC_EXPORT bool C_CALL PullLogMessages(PhysiologyEngineThunk* thunk, int form
 }
 
 extern "C"
-PULSEC_EXPORT bool C_CALL PullEventChnges(PhysiologyEngineThunk* thunk, int format, char** str_addr)
+PULSEC_EXPORT bool C_CALL PullEventChanges(PhysiologyEngineThunk* thunk, int format, char** str_addr)
 {
   std::string event_changes = thunk->PullEventChanges((eSerializationFormat)format);
   if (event_changes.empty())

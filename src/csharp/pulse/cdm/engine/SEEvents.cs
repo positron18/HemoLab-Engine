@@ -90,45 +90,27 @@ namespace Pulse.CDM
 
   public interface IEventHandler
   {
-    void HandleEvent(SEEventChange change);
+    void HandleEvent(SEEventChange change, double simTime_s);
   }
 
-  public class SEActiveEvent
-  {
-    public eEvent Event { get; }
-    public SEScalarTime Duration { get; }
-
-    public SEActiveEvent(eEvent e, SEScalarTime duration)
-    {
-      Event = e;
-      Duration = new SEScalarTime(duration);
-    }
-
-    public new string ToString()
-    {
-      return Event + " has been active for " + Duration.ToString();
-    }
-  }
 
   public class SEEventChange
   {
     public eEvent Event { get; }
     public bool Active { get; }
-    public SEScalarTime SimTime { get; }
+    public double Duration_s { get; }
 
-    public SEEventChange(eEvent e, bool active, SEScalarTime simTime)
+    public SEEventChange(eEvent e, bool active, double duration_s=0)
     {
       Event = e;
       Active = active;
-      SimTime = new SEScalarTime(simTime);
+      Duration_s = duration_s;
     }
 
     public new string ToString()
     {
       string str;
-      str = Event + " was " + Active;
-      if (SimTime.IsValid())
-        str += " @ " + SimTime.ToString();
+      str = Event + " was " + Active + " @" + Duration_s + "s";
       return str;
     }
   }

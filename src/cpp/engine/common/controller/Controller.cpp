@@ -628,7 +628,7 @@ namespace pulse
     if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::Feedback))
       return false;
 
-    m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+    m_EventManager->SetEvent(eEvent::Stabilizing, false);
     Info("Stabilization Complete");
 
     return true;

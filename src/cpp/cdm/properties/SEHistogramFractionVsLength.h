@@ -16,7 +16,6 @@ public:
   bool                               Set(const SEHistogramFractionVsLength& s); // Returns false if is not invalid (does not copy)
 
   void                               Invalidate() override;
-  bool                               IsValid() const override;
 
   virtual double                     GetFractionValue(size_t index) const;
   virtual std::vector<double>&       GetFraction();

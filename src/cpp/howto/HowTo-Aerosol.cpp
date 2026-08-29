@@ -113,7 +113,6 @@ void HowToAerosol()
       pe->GetLogger()->Error("Could not load state, check the error");
       return;
     }
-    std::cout << "Functional Residual Capacity(mL) " << pe->GetPatient().GetFunctionalResidualCapacity(VolumeUnit::mL) << std::endl;
 
     std::cout << "Airway Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Airway)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Pharynx Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Pharynx)->GetVolume(VolumeUnit::mL) << std::endl;
@@ -238,7 +237,7 @@ void HowToAerosol()
 
   // Do a run using the deposition masses from the environment where we deposit mass at the start of each inhale
   {
-    drMgr.SetResultsFilename("./test_results/howto/HowToAerosol.cpp/HowToAerosol.dep.pb.csv");
+    drMgr.SetResultsFilename("./test_results/howto/HowToAerosol.cpp/HowToAerosol.dep.eob.csv");
     if (!pe->SerializeFromFile("./states/StandardMale@0s.json", &drMgr))
     {
       pe->GetLogger()->Error("Could not load state, check the error");

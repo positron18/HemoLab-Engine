@@ -11,7 +11,7 @@ namespace HowTo_UseEngine
 {
   public class MyEventHandler : IEventHandler
   {
-    public void HandleEvent(SEEventChange change)
+    public void HandleEvent(SEEventChange change, double simTime_s)
     {
       if (change.Event == eEvent.HypovolemicShock && change.Active)
         Console.WriteLine(change.ToString());
@@ -51,7 +51,7 @@ namespace HowTo_UseEngine
       // Here is an array to store Event Changes
       List<SEEventChange> event_changes = new List<SEEventChange>();
       // Here is an array to store Active Events
-      List<SEActiveEvent> active_events = new List<SEActiveEvent>();
+      List<SEEventChange> active_events = new List<SEEventChange>();
       // Create a list of Data Requests to specify all the data we want from Pulse
       List<SEDataRequest> data_requests = new List<SEDataRequest>
       {

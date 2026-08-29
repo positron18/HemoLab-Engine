@@ -262,7 +262,8 @@ public class SEMechanicalVentilation extends SEPatientAction
         return sc;
       }
     }    
-    SESubstanceConcentration sc = new SESubstanceConcentration(substance);
+    SESubstanceConcentration sc = new SESubstanceConcentration();
+    sc.setSubstance(substance);
     this.aerosols.add(sc);
     return sc;
   }

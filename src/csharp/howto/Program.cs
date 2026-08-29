@@ -7,7 +7,7 @@ namespace HowToDriver
   {
     static void Main(string[] args)
     {
-      HowTo_UseEngine.Example.Run();
+      //HowTo_UseEngine.Example.Run();
       //HowTo_CreateState.Example.Run();
       //HowTo_PatientStates.Example.Run();
 
@@ -17,7 +17,7 @@ namespace HowToDriver
       //HowTo_DeathState.Example.Run();
       //HowTo_Dehydration.Example.Run();
       //HowTo_ECMO.Example.Run();
-      //HowTo_Environment.Example.Run();
+      HowTo_Environment.Example.Run();
       //HowTo_Hemorrhage.Example.Run();
       //HowTo_ExtracorporealMembraneOxygenationDevice.Example.Run();
       //HowTo_Hemothorax.Example.Run();

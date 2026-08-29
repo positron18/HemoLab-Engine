@@ -9,17 +9,16 @@ import com.kitware.pulse.cdm.properties.SEScalarMassPerVolume;
 public class SESubstanceConcentration
 {
   protected SEScalarMassPerVolume  concentration;
-  protected String                 substance;
+  protected String                 substance = "";
   
-  public SESubstanceConcentration(String s)
+  public SESubstanceConcentration()
   {
-    if(s==null)
-      throw new RuntimeException("Must provide a valid substance");
-    this.substance=s;
+
   }
   
   public void clear()
   {
+    this.substance = "";
     if(this.concentration!=null)
       this.concentration.invalidate();
   }
@@ -27,6 +26,7 @@ public class SESubstanceConcentration
   public static void load(SubstanceConcentrationData src, SESubstanceConcentration dst)
   {
     dst.clear();
+    dst.substance = src.getName();
     if(src.hasConcentration())
       SEScalarMassPerVolume.load(src.getConcentration(), dst.getConcentration());
   }
@@ -52,10 +52,8 @@ public class SESubstanceConcentration
   public boolean hasConcentration() {return this.concentration==null?false:this.concentration.isValid();}
   
   public boolean hasSubstance() { return substance != null; }
-  public String getSubstance() 
-  { 
-    return this.substance;
-  }
+  public String getSubstance() { return this.substance; }
+  public void setSubstance(String s) { this.substance = s; }
   
   @Override
   public String toString()

@@ -182,4 +182,11 @@ public class SEHistogramFractionVsLength extends SEHistogram
   {
     setIndependent(data, unit.toString());
   }
+  
+  public boolean setValues(double[] fractions, double[] lengths, LengthUnit unit)
+  {
+    setFraction(fractions);
+    setLength(lengths, unit);
+    return isValid();
+  }
 }

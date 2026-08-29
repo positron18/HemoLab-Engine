@@ -13,7 +13,7 @@ namespace HowTo_PatientStates
     public static void Run()
     {
       // Here is an array to store Active Events
-      List<SEActiveEvent> active_events = new List<SEActiveEvent>();
+      List<SEEventChange> active_events = new List<SEEventChange>();
       // Create a list of Data Requests to specify all the data we want from Pulse
       List<SEDataRequest> data_requests = new List<SEDataRequest>
       {

@@ -27,7 +27,7 @@ namespace Pulse.CDM
     protected SEScalarTemperature            respiration_ambient_temperature;
 
     protected List<SESubstanceFraction>      ambient_gases;
-    protected List<SESubstanceConcentration> ambient_aerosols;
+    protected List<SESubstanceAerosol>       ambient_aerosols;
 
     public SEEnvironmentalConditions()
     {
@@ -45,7 +45,7 @@ namespace Pulse.CDM
       this.respiration_ambient_temperature = null;
 
       this.ambient_gases = new List<SESubstanceFraction>();
-      this.ambient_aerosols = new List<SESubstanceConcentration>();
+      this.ambient_aerosols = new List<SESubstanceAerosol>();
     }
 
     public void Clear()
@@ -113,12 +113,11 @@ namespace Pulse.CDM
 
       if (from.ambient_aerosols != null)
       {
-        SESubstanceConcentration mine;
-        foreach (SESubstanceConcentration sc in from.ambient_aerosols)
+        SESubstanceAerosol mine;
+        foreach (SESubstanceAerosol sc in from.ambient_aerosols)
         {
           mine = this.CreateAmbientAerosol(sc.GetSubstance());
-          if (sc.HasConcentration())
-            mine.GetConcentration().Set(sc.GetConcentration());
+          mine.Copy(sc);
         }
       }
     }
@@ -337,20 +336,23 @@ namespace Pulse.CDM
       ambient_gases.Clear();
     }
 
-    public SESubstanceConcentration CreateAmbientAerosol(string substance)
+    public SESubstanceAerosol CreateAmbientAerosol(string substance)
     {
       return GetAmbientAerosol(substance);
     }
-    public SESubstanceConcentration GetAmbientAerosol(string substance)
+    public SESubstanceAerosol GetAmbientAerosol(string substance)
     {
-      foreach (SESubstanceConcentration sc in ambient_aerosols)
+      foreach (SESubstanceAerosol sc in ambient_aerosols)
       {
         if (sc.GetSubstance() == substance)
         {
           return sc;
         }
       }
-      SESubstanceConcentration nsc = new SESubstanceConcentration(substance);
+      SESubstanceAerosol nsc = new SESubstanceAerosol();
+      nsc.SetSubstance(substance);
+      nsc.GetBronchioleModifier().SetValue(0);
+      nsc.GetInflammationCoefficient().SetValue(0);
       ambient_aerosols.Add(nsc);
       return nsc;
     }
@@ -360,7 +362,7 @@ namespace Pulse.CDM
     }
     public bool HasAmbientAerosol(string substance)
     {
-      foreach (SESubstanceConcentration sc in ambient_aerosols)
+      foreach (SESubstanceAerosol sc in ambient_aerosols)
       {
         if (sc.GetSubstance() == substance)
         {
@@ -369,13 +371,13 @@ namespace Pulse.CDM
       }
       return false;
     }
-    public List<SESubstanceConcentration> GetAmbientAerosols()
+    public List<SESubstanceAerosol> GetAmbientAerosols()
     {
       return ambient_aerosols;
     }
     public void RemoveAmbientAerosol(string substance)
     {
-      foreach (SESubstanceConcentration sc in ambient_aerosols)
+      foreach (SESubstanceAerosol sc in ambient_aerosols)
       {
         if (sc.GetSubstance() == substance)
         {
@@ -404,7 +406,7 @@ namespace Pulse.CDM
           + "\n\tRespirationAmbientTemperature: " + (HasRespirationAmbientTemperature() ? GetRespirationAmbientTemperature().ToString() : "None");
       foreach (SESubstanceFraction sf in this.ambient_gases)
         str += "\n\t" + sf.GetSubstance();
-      foreach (SESubstanceConcentration sc in this.ambient_aerosols)
+      foreach (SESubstanceAerosol sc in this.ambient_aerosols)
         str += "\n\t" + sc.GetSubstance();
 
       return str;

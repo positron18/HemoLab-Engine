@@ -108,7 +108,8 @@ public class SESubstanceCompound
       if(c.getSubstance()==s)
         return c;
     }
-    SESubstanceConcentration c=new SESubstanceConcentration(s);
+    SESubstanceConcentration c=new SESubstanceConcentration();
+    c.setSubstance(s);
     this.getComponents().add(c);
     return c;
   }

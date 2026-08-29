@@ -13,102 +13,55 @@ import com.kitware.pulse.cdm.properties.SEScalar0To1;
 import com.kitware.pulse.cdm.properties.SEScalarMassPerVolume;
 import com.kitware.pulse.cdm.properties.SEScalarNegative1To1;
 
-public class SESubstanceAerosol extends SESubstanceConcentration
+public class SESubstanceAerosol extends SESubstanceAerosolization
 {
-  protected SEScalarNegative1To1         bronchioleModifier;
-  protected SEScalar0To1                 inflammationCoefficient;
-  protected SEHistogramFractionVsLength  particulateSizeDistribution;
+  protected SEScalarMassPerVolume  concentration;
+  protected String                 substance = "";
   
-  public SESubstanceAerosol(String s)
+  public SESubstanceAerosol()
   {
-    super(s);
-    if(s==null)
-      throw new RuntimeException("Must provide a valid substance");
-    this.substance=s;
+    
   }
   
   public void clear()
   {
-    if(this.bronchioleModifier!=null)
-      this.bronchioleModifier.invalidate();
-    if(this.inflammationCoefficient!=null)
-      this.inflammationCoefficient.invalidate();
-    if(this.particulateSizeDistribution!=null)
-      this.particulateSizeDistribution.invalidate();
-  }
-  
-  public boolean isValid()
-  {
-    // You don't have to have these, users can set them in simulation via actions
-    if(!hasConcentration())// || !hasInflammationCoefficient() || !hasBronchioleModifier() || !hasParticulateSizeDistribution())
-      return false;
-    return true;
+    super.clear();
+    this.substance = "";
+    if(this.concentration!=null)
+      this.concentration.invalidate();
   }
   
   public static void load(SubstanceAerosolData src, SESubstanceAerosol dst)
   {
     dst.clear();
+    SESubstanceAerosolization.load(src.getAerosolization(), dst);
+    dst.substance = src.getName();
     if(src.hasConcentration())
       SEScalarMassPerVolume.load(src.getConcentration(), dst.getConcentration());
-    
-    if(src.hasAerosolization())
-    {
-      SubstanceAerosolizationData aerosolizaton = src.getAerosolization();
-      if(aerosolizaton.hasBronchioleModifier())
-        SEScalarNegative1To1.load(aerosolizaton.getBronchioleModifier(),dst.getBronchioleModifier());
-      if(aerosolizaton.hasInflammationCoefficient())
-        SEScalar0To1.load(aerosolizaton.getInflammationCoefficient(),dst.getInflammationCoefficient());
-      if(aerosolizaton.hasParticulateSizeDistribution())
-        SEHistogramFractionVsLength.load(aerosolizaton.getParticulateSizeDistribution(),dst.getParticulateSizeDistribution());
-    }
   }
   public static SubstanceAerosolData unload(SESubstanceAerosol src)
   {
-    if(!src.isValid())
-      return null;
-    
     SubstanceAerosolData.Builder dst = SubstanceAerosolData.newBuilder();
     unload(src,dst);
     return dst.build();
   }
   protected static void unload(SESubstanceAerosol src, SubstanceAerosolData.Builder dst)
   {
+    dst.setAerosolization(SESubstanceAerosolization.unload(src));
     dst.setName(src.substance);
     if(src.hasConcentration())
       dst.setConcentration(SEScalarMassPerVolume.unload(src.concentration)); 
-    
-    SubstanceAerosolizationData.Builder aerosolizationData = SubstanceAerosolizationData.newBuilder();
-    if(src.hasBronchioleModifier())
-      aerosolizationData.setBronchioleModifier(SEScalarNegative1To1.unload(src.getBronchioleModifier()));
-    if(src.hasInflammationCoefficient())
-      aerosolizationData.setInflammationCoefficient(SEScalar0To1.unload(src.getInflammationCoefficient()));
-    if(src.hasParticulateSizeDistribution())
-      aerosolizationData.setParticulateSizeDistribution(SEHistogramFractionVsLength.unload(src.getParticulateSizeDistribution()));
   }
   
-  public SEScalarNegative1To1 getBronchioleModifier() 
+  public SEScalarMassPerVolume getConcentration() 
   { 
-    if(this.bronchioleModifier==null)
-      this.bronchioleModifier=new SEScalarNegative1To1();
-    return this.bronchioleModifier;
+    if(this.concentration==null)
+      this.concentration=new SEScalarMassPerVolume();
+    return this.concentration;
   }
-  public boolean hasBronchioleModifier() {return this.bronchioleModifier==null?false:this.bronchioleModifier.isValid();}
-
-  public SEScalar0To1 getInflammationCoefficient() 
-  { 
-    if(this.inflammationCoefficient==null)
-      this.inflammationCoefficient=new SEScalar0To1();
-    return this.inflammationCoefficient;
-  }
-  public boolean hasInflammationCoefficient() {return this.inflammationCoefficient==null?false:this.inflammationCoefficient.isValid();}
-
+  public boolean hasConcentration() {return this.concentration==null?false:this.concentration.isValid();}
   
-  public SEHistogramFractionVsLength getParticulateSizeDistribution() 
-  { 
-    if(this.particulateSizeDistribution==null)
-      this.particulateSizeDistribution=new SEHistogramFractionVsLength();
-    return this.particulateSizeDistribution;
-  }
-  public boolean hasParticulateSizeDistribution() {return this.particulateSizeDistribution==null?false:this.particulateSizeDistribution.isValid();}
-
+  public boolean hasSubstance() { return substance != null; }
+  public String getSubstance() { return this.substance; }
+  public void setSubstance(String s) { this.substance = s; }
 }

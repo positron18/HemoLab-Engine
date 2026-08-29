@@ -178,7 +178,6 @@ void PBSubstance::Serialize(const CDM_BIND::SubstanceAerosolData& src, SESubstan
   Serialize(src.aerosolization(), dst);
   if (src.has_concentration())
     PBProperty::Load(src.concentration(), dst.GetConcentration());
-  PBSubstance::Serialize(src.aerosolization(), dst);
 }
 
 CDM_BIND::SubstanceAerosolData* PBSubstance::Unload(const SESubstanceAerosol& src)
@@ -193,7 +192,6 @@ void PBSubstance::Serialize(const SESubstanceAerosol& src, CDM_BIND::SubstanceAe
   Serialize(src, *dst.mutable_aerosolization());
   if (src.HasConcentration())
     dst.set_allocated_concentration(PBProperty::Unload(*src.m_Concentration));
-  PBSubstance::Serialize(src, *dst.mutable_aerosolization());
 }
 
 

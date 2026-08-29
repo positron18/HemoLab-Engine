@@ -29,14 +29,6 @@ public class SESubstanceAerosolization
       this.particulateSizeDistribution.invalidate();
   }
   
-  public boolean isValid()
-  {
-    // You don't have to have these, users can set them in simulation via actions
-    //if(!hasInflammationCoefficient() || !hasBronchioleModifier())
-    //  return false;
-    return true;
-  }
-  
   public static void load(SubstanceAerosolizationData src, SESubstanceAerosolization dst)
   {
     dst.clear();
@@ -50,8 +42,6 @@ public class SESubstanceAerosolization
   }
   public static SubstanceAerosolizationData unload(SESubstanceAerosolization src)
   {
-    if(!src.isValid())
-      return null;
     SubstanceAerosolizationData.Builder dst = SubstanceAerosolizationData.newBuilder();
     unload(src,dst);
     return dst.build();

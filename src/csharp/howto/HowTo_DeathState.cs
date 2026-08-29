@@ -33,13 +33,13 @@ namespace HowTo_DeathState
       pulse.GetInitialPatient(initial_patient);
       max_hr_bpm = initial_patient.GetHeartRateMaximum().GetValue(FrequencyUnit.Per_min);
     }
-    public void HandleEvent(SEEventChange change)
+    public void HandleEvent(SEEventChange change, double simTime_s)
     {
       if(change.Event != eEvent.StartOfCardiacCycle && change.Event != eEvent.StartOfExhale && change.Event != eEvent.StartOfInhale)
       {
         if (log != null)
         {
-          log.WriteLine(change.Event + " is " + change.Active + " at time " + change.SimTime.GetValue(TimeUnit.s) + "s\n");
+          log.WriteLine(change.Event + " is " + change.Active + " at time " + change.Duration_s + "s\n");
         }
       }
       
@@ -60,7 +60,7 @@ namespace HowTo_DeathState
           if (!brain_o2_deficit)
           {
             brain_o2_deficit = true;
-            start_brain_o2_deficit_s = change.SimTime.GetValue(TimeUnit.s);
+            start_brain_o2_deficit_s = simTime_s;
           }
         }
         else
@@ -77,7 +77,7 @@ namespace HowTo_DeathState
           if (!myocardium_o2_deficit)
           {
             myocardium_o2_deficit = true;
-            start_myocardium_o2_deficit_s = change.SimTime.GetValue(TimeUnit.s);
+            start_myocardium_o2_deficit_s = simTime_s;
           }
         }
         else
@@ -203,12 +203,13 @@ namespace HowTo_DeathState
       // The rest of the data values are in order of the data_requests list provided
 
       // NOTE: No data requests are being provided, so Pulse will return the default vitals data
-      if (!pulse.SerializeFromFile("./states/Soldier@0s.json", data_mgr))
+      if (!pulse.SerializeFromFile("./states/StandardMale@0s.json", data_mgr))
       {
         Console.WriteLine("Error Initializing Pulse!");
         return;
       }
-      DeathCheck death_check = new DeathCheck(pulse);
+      Logger log = new Logger("./test_results/howto/HowTo_DeathCheck.cs.log");
+      DeathCheck death_check = new DeathCheck(pulse, log);
       pulse.SetEventHandler(death_check);
 
       // Get the values of the data you requested at this time
