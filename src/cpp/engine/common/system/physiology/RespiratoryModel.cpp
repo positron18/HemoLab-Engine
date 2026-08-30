@@ -56,6 +56,7 @@
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceAerosolization.h"
+#include "cdm/substance/SESubstanceBioavailability.h"
 #include "cdm/substance/SESubstanceConcentration.h"
 #include "cdm/substance/SESubstanceFraction.h"
 #include "cdm/substance/SESubstanceTransport.h"
@@ -1272,6 +1273,12 @@ namespace pulse
       // This is all just tuned to Albuterol - it'll work for other substances, and can be tuned using the other parameters (especially BronchioleModifier)
       if (subQ->GetSubstance().GetState() == eSubstance_State::Liquid)
       {
+        if (subQ->GetSubstance().HasBioavailability() && subQ->GetSubstance().GetBioavailability().HasInhaled())
+        {
+          double bioavailability = subQ->GetSubstance().GetBioavailability().GetInhaled().GetValue();
+          leftSideDepositied_ug *= bioavailability;
+          rightSideDepositied_ug *= bioavailability;
+        }
         // Sum the Bronchiole Effects
         // Must be positive
         double bronchioleModifier = subQ->GetSubstance().GetAerosolization().GetBronchioleModifier().GetValue();

@@ -48,6 +48,7 @@ public class SESubstance
   protected SEScalar                         relativeDiffusionCoefficient;
   protected SEScalarInversePressure          solubilityCoefficient;
   
+  protected SESubstanceBioavailability       bioavailability;
   protected SESubstanceClearance             clearance;
   protected SESubstancePharmacokinetics      pk;
   protected SESubstancePharmacodynamics      pd;
@@ -103,6 +104,8 @@ public class SESubstance
     if(this.solubilityCoefficient!=null)
       this.solubilityCoefficient.invalidate();
     
+    if(this.bioavailability!=null)
+      this.bioavailability.clear();
     if(this.clearance!=null)
       this.clearance.clear();
     if(this.pk!=null)
@@ -171,6 +174,8 @@ public class SESubstance
     if(src.hasSolubilityCoefficient())
       SEScalarInversePressure.load(src.getSolubilityCoefficient(),dst.getSolubilityCoefficient());
 
+    if(src.hasBioavailability())
+      SESubstanceBioavailability.load(src.getBioavailability(),dst.getBioavailability());
     if(src.hasClearance())
       SESubstanceClearance.load(src.getClearance(),dst.getClearance());
     if(src.hasPharmacokinetics())
@@ -233,6 +238,8 @@ public class SESubstance
     if(src.hasSolubilityCoefficient())
       dst.setSolubilityCoefficient(SEScalarInversePressure.unload(src.solubilityCoefficient));
     
+    if(src.hasBioavailability())
+      dst.setBioavailability(SESubstanceBioavailability.unload(src.bioavailability));
     if(src.hasClearance())
       dst.setClearance(SESubstanceClearance.unload(src.clearance));
     if(src.hasPK())
@@ -414,6 +421,19 @@ public class SESubstance
     return this.relativeDiffusionCoefficient;
   }
   public boolean hasRelativeDiffusionCoefficient() {return this.relativeDiffusionCoefficient==null?false:this.relativeDiffusionCoefficient.isValid();}
+  
+  /////////////////////
+  // Bioavailability //
+  /////////////////////
+  
+  public SESubstanceBioavailability getBioavailability()
+  {
+    if(this.bioavailability==null)
+    this.bioavailability = new SESubstanceBioavailability();
+    return this.bioavailability;
+  }
+  public boolean hasBioavailability() { return this.bioavailability!=null; }
+  public void removeBioavailability() { this.bioavailability = null; }
   
   ///////////////
   // Clearance //

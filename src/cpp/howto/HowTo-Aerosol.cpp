@@ -8,6 +8,7 @@
 #include "cdm/compartment/SECompartmentManager.h"
 #include "cdm/compartment/fluid/SEGasCompartment.h"
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
+#include "cdm/compartment/tissue/SETissueCompartment.h"
 #include "cdm/engine/SEDataRequestManager.h"
 #include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEventManager.h"
@@ -181,6 +182,11 @@ void HowToAerosol()
 
     leftDepositedPerBreathMasses_ug = handler.LeftMassPerBreath_ug;
     rightDepositedPerBreathMasses_ug = handler.RightMassPerBreath_ug;
+
+    pe->GetLogger()->Info(std::stringstream() << "Brain Concentration : " << pe->GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Brain)->GetSubstanceQuantity(*substance)->GetConcentration(MassPerVolumeUnit::ug_Per_mL) << "ug/mL");
+    pe->GetLogger()->Info(std::stringstream() << "Brain Intracellular Concentration : " << pe->GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Brain)->GetIntracellular().GetSubstanceQuantity(*substance)->GetConcentration(MassPerVolumeUnit::ug_Per_mL) << "ug/mL");
+    pe->GetLogger()->Info(std::stringstream() << "Brain Extracellular Concentration : " << pe->GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Brain)->GetExtracellular().GetSubstanceQuantity(*substance)->GetConcentration(MassPerVolumeUnit::ug_Per_mL) << "ug/mL");
+
   }
 
   // Do a run using the deposition masses from the environment per time step

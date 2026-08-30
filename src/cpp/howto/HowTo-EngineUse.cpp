@@ -79,7 +79,7 @@ public:
   void HandleEvent(eEvent type, bool active) override
   {
     if (type != eEvent::StartOfCardiacCycle && type != eEvent::StartOfExhale && type != eEvent::StartOfInhale)
-      GetLogger()->Info(std::stringstream() << "Recieved Event : " << eEvent_Name(type));
+      GetLogger()->Info(std::stringstream() << "Recieved Event : " << eEvent_Name(type) << " " << active);
   }
 };
 

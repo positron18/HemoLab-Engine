@@ -20,6 +20,7 @@
 // CDM
 #include "patient/SEPatient.h"
 #include "substance/SESubstance.h"
+#include "substance/SESubstanceBioavailability.h"
 #include "substance/SESubstanceCompound.h"
 #include "substance/SESubstanceConcentration.h"
 #include "substance/SESubstanceClearance.h"
@@ -216,17 +217,24 @@ namespace pulse
         continue;
       }
 
+      double bioavailability = 1.0;
       sub = &bolus->GetSubstance();
       switch (bolus->GetAdminRoute())
       {
       case eSubstanceAdministration_Route::Intraarterial:
         subQ = m_aortaVascular->GetSubstanceQuantity(*sub);
+        if (sub->HasBioavailability() && sub->GetBioavailability()->HasIntraarterial())
+          bioavailability = sub->GetBioavailability()->GetIntraarterial();
         break;
       case eSubstanceAdministration_Route::Intravenous:
         subQ = m_venaCavaVascular->GetSubstanceQuantity(*sub);
+        if (sub->HasBioavailability() && sub->GetBioavailability()->HasIntravenous())
+          bioavailability = sub->GetBioavailability()->GetIntravenous();
         break;
       case eSubstanceAdministration_Route::Intramuscular:
         subQ = m_muscleIntracellular->GetSubstanceQuantity(*sub);
+        if (sub->HasBioavailability() && sub->GetBioavailability()->HasIntramuscular())
+          bioavailability = sub->GetBioavailability()->GetIntramuscular();
         break;
       default:
         Error("Unavailable Bolus Administration Route for substance " + sub->GetName());
@@ -241,7 +249,7 @@ namespace pulse
       }
       administrationTime_s = bolus->GetAdminDuration(TimeUnit::s);
       concentration_ugPermL = bolus->GetConcentration(MassPerVolumeUnit::ug_Per_mL);
-      massIncrement_ug = dose_mL * concentration_ugPermL * m_data.GetTimeStep_s() / administrationTime_s;
+      massIncrement_ug = bioavailability * dose_mL * concentration_ugPermL * m_data.GetTimeStep_s() / administrationTime_s;
       subQ->GetMass().Increment(massIncrement_ug, MassUnit::ug);
       subQ->Balance(BalanceLiquidBy::Mass);
       bolus->GetTotalInfusedDose().Increment(massIncrement_ug / concentration_ugPermL, VolumeUnit::mL);

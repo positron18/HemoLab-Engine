@@ -12,6 +12,7 @@ POP_PROTO_WARNINGS
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/substance/SESubstanceAerosolization.h"
+#include "cdm/substance/SESubstanceBioavailability.h"
 #include "cdm/substance/SESubstanceClearance.h"
 #include "cdm/substance/SESubstanceCompound.h"
 #include "cdm/substance/SESubstanceConcentration.h"
@@ -67,8 +68,6 @@ void PBSubstance::Serialize(const CDM_BIND::SubstanceData& src, SESubstance& dst
   if (src.has_michaeliscoefficient())
     PBProperty::Load(src.michaeliscoefficient(), dst.GetMichaelisCoefficient());
 
-  if (src.has_aerosolization())
-    PBSubstance::Load(src.aerosolization(), dst.GetAerosolization());
   if (src.has_bloodconcentration())
     PBProperty::Load(src.bloodconcentration(), dst.GetBloodConcentration());
   if (src.has_massinbody())
@@ -97,6 +96,10 @@ void PBSubstance::Serialize(const CDM_BIND::SubstanceData& src, SESubstance& dst
   if (src.has_solubilitycoefficient())
     PBProperty::Load(src.solubilitycoefficient(), dst.GetSolubilityCoefficient());
 
+  if (src.has_aerosolization())
+    PBSubstance::Load(src.aerosolization(), dst.GetAerosolization());
+  if (src.has_bioavailability())
+    PBSubstance::Load(src.bioavailability(), dst.GetBioavailability());
   if (src.has_clearance())
     PBSubstance::Load(src.clearance(), dst.GetClearance());
   if (src.has_pharmacokinetics())
@@ -128,8 +131,6 @@ void PBSubstance::Serialize(const SESubstance& src, CDM_BIND::SubstanceData& dst
   if (src.HasMichaelisCoefficient())
     dst.set_allocated_michaeliscoefficient(PBProperty::Unload(*src.m_MichaelisCoefficient));
 
-  if (src.HasAerosolization())
-    dst.set_allocated_aerosolization(PBSubstance::Unload(*src.m_Aerosolization));
   if (src.HasBloodConcentration())
     dst.set_allocated_bloodconcentration(PBProperty::Unload(*src.m_BloodConcentration));
   if (src.HasMassInBody())
@@ -158,6 +159,10 @@ void PBSubstance::Serialize(const SESubstance& src, CDM_BIND::SubstanceData& dst
   if (src.HasSolubilityCoefficient())
     dst.set_allocated_solubilitycoefficient(PBProperty::Unload(*src.m_SolubilityCoefficient));
 
+  if (src.HasAerosolization())
+    dst.set_allocated_aerosolization(PBSubstance::Unload(*src.m_Aerosolization));
+  if (src.HasBioavailability())
+    dst.set_allocated_bioavailability(PBSubstance::Unload(*src.m_Bioavailability));
   if (src.HasClearance())
     dst.set_allocated_clearance(PBSubstance::Unload(*src.m_Clearance));
   if (src.HasPK())
@@ -224,6 +229,41 @@ void PBSubstance::Serialize(const SESubstanceAerosolization& src, CDM_BIND::Subs
     dst.set_allocated_inflammationcoefficient(PBProperty::Unload(*src.m_InflammationCoefficient));
   if (src.HasParticulateSizeDistribution())
     dst.set_allocated_particulatesizedistribution(PBProperty::Unload(*src.m_ParticulateSizeDistribution));
+}
+
+void PBSubstance::Load(const CDM_BIND::SubstanceBioavailabilityData& src, SESubstanceBioavailability& dst)
+{
+  dst.Clear();
+  PBSubstance::Serialize(src, dst);
+}
+void PBSubstance::Serialize(const CDM_BIND::SubstanceBioavailabilityData& src, SESubstanceBioavailability& dst)
+{
+  if (src.has_inhaled())
+    PBProperty::Load(src.inhaled(), dst.GetInhaled());
+  if (src.has_intraarterial())
+    PBProperty::Load(src.intraarterial(), dst.GetIntraarterial());
+  if (src.has_intramuscular())
+    PBProperty::Load(src.intramuscular(), dst.GetIntramuscular());
+  if (src.has_intravenous())
+    PBProperty::Load(src.intravenous(), dst.GetIntravenous());
+}
+
+CDM_BIND::SubstanceBioavailabilityData* PBSubstance::Unload(const SESubstanceBioavailability& src)
+{
+  CDM_BIND::SubstanceBioavailabilityData* dst = new CDM_BIND::SubstanceBioavailabilityData();
+  PBSubstance::Serialize(src, *dst);
+  return dst;
+}
+void PBSubstance::Serialize(const SESubstanceBioavailability& src, CDM_BIND::SubstanceBioavailabilityData& dst)
+{
+  if (src.HasInhaled())
+    dst.set_allocated_inhaled(PBProperty::Unload(*src.m_Inhaled));
+  if (src.HasIntraarterial())
+    dst.set_allocated_intraarterial(PBProperty::Unload(*src.m_Intraarterial));
+  if (src.HasIntramuscular())
+    dst.set_allocated_intramuscular(PBProperty::Unload(*src.m_Intramuscular));
+  if (src.HasIntravenous())
+    dst.set_allocated_intravenous(PBProperty::Unload(*src.m_Intravenous));
 }
 
 

@@ -695,6 +695,28 @@ public class DataSetReader
       return true;
     }
     
+    // Bioavailability
+    if(property.equals("Inhaled"))
+    {
+      substance.getBioavailability().getInhaled().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    if(property.equals("Intraarterial"))
+    {
+      substance.getBioavailability().getIntraarterial().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    if(property.equals("Intramuscular"))
+    {
+      substance.getBioavailability().getIntramuscular().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    if(property.equals("Intravenous"))
+    {
+      substance.getBioavailability().getIntravenous().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    
     // Clearance
     if(property.equals("FractionExcretedInFeces"))
     {

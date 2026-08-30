@@ -279,6 +279,7 @@ set(CDM_H_FILES
   cdm/substance/SESubstance.h
   cdm/substance/SESubstanceAerosol.h
   cdm/substance/SESubstanceAerosolization.h
+  cdm/substance/SESubstanceBioavailability.h
   cdm/substance/SESubstanceClearance.h
   cdm/substance/SESubstanceCompound.h
   cdm/substance/SESubstanceConcentration.h
@@ -662,6 +663,7 @@ set(CDM_CPP_FILES
   cdm/substance/SESubstance.cpp
   cdm/substance/SESubstanceAerosol.cpp
   cdm/substance/SESubstanceAerosolization.cpp
+  cdm/substance/SESubstanceBioavailability.cpp
   cdm/substance/SESubstanceClearance.cpp
   cdm/substance/SESubstanceCompound.cpp
   cdm/substance/SESubstanceConcentration.cpp
