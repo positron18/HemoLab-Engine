@@ -11,7 +11,7 @@ _pulse_logger = logging.getLogger('pulse')
 if __name__ == "__main__":
 
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     reports = list()
     reports.append(Path("./test_results/CDMUnitTests.html"))

@@ -59,7 +59,7 @@ def gen_patient_targets(
     if not p.has_name() or not p.get_name():
         p.set_name(log_file.stem)
     elif config == EngineConfig.ExpandedLungs:
-        p.set_name(f"{p.get_name()}-{EngineConfig.ExpandedLungs.name}")
+        p.set_name(f"{EngineConfig.ExpandedLungs.name}-{p.get_name()}")
 
     table_name = "Patient"
     if table_name not in patient_validation.get_targets():
@@ -217,8 +217,8 @@ def generate_validation_targets(
         return False
 
     # Temp file to preserve original state through patient updates.
-    # We're saving a temporary file so that pycel can get openpyxl's
-    # changes. It may be possible to use pycel exclusively to avoid
+    # We're saving a temporary file so that formulas can get openpyxl's
+    # changes. It may be possible to use formulas exclusively to avoid
     # the need for a temporary file.
     tmp_xls = tempfile.NamedTemporaryFile(suffix=".xlsx")
     tmp_xls_path = Path('./tmp.xlsx')
@@ -577,7 +577,7 @@ def generate_sheet_targets(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     xls_file = None
 

@@ -9,7 +9,7 @@ from pulse.cdm.io.engine import serialize_data_request_list_to_file
 if __name__ == "__main__":
 
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     # Generate Data Requests
     xls_file = Path(get_validation_dir()) / "SystemValidationData.xlsx"

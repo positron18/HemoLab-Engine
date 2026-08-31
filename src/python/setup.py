@@ -24,6 +24,6 @@ setup(
         'matplotlib',
         'pandas',
         'openpyxl',
-        'pycel'
+        'formulas'
     ],
 )

@@ -170,7 +170,7 @@ def _get_target_color(tgt: SETimeSeriesValidationTarget) -> str:
 
 def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     # Option to validate/generate tables for either the baseline/verification csv or the test_results
     parser = argparse.ArgumentParser(description="Process the full pipeline for timeseries validation")
@@ -304,8 +304,8 @@ def main():
         if "test_results" == opts.input:
             names = [tgt.get_patient().get_name() for tgt in all_validation]
             # Push Standard patients to the front
-            standards = ["StandardFemale-ExpandedLungs", "StandardFemale",
-                         "StandardMale-ExpandedLungs", "StandardMale"]
+            standards = ["ExpandedLungs-StandardFemale", "StandardFemale",
+                         "ExpandedLungs-StandardMale", "StandardMale"]
             for standard in standards:
                 if standard in names:
                     all_validation.insert(0, all_validation.pop(
