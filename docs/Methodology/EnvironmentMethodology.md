@@ -401,6 +401,8 @@ The Lewis Relationship is the ratio of mass transfer coefficient to heat transfe
 <i>@equationdef {beta}</i>
 </center><br>
 
+Note that @equationref {beta} is a mass transfer quantity.  Evaporation in the engine is driven by a vapor pressure difference rather than a vapor density difference, so converting it into an evaporative heat transfer coefficient requires both the vapor density per unit of vapor pressure and the latent heat of vaporization, as applied in @equationref {lewis}.
+
 ### Radiation
 
 The radiation heat transfer coefficient is used to determine the radiation resistance element value in the %Environment thermal circuit.  @equationref {hR} is implemented to determine this coefficient each time step.  The mean radiant temperature is a known value set by the user, and the clothing temperature is solved directly by the circuit and used as a feedback mechanism.  The ratio of the effective area to the surface area (Ar/Ad) is set constant to 0.73, which is typical for a standing person.  In contrast, 0.70 is typical for a sitting person @cite handbook2013fundamentals .  
@@ -426,6 +428,8 @@ The equation chosen to account for convective effects comes from a study that us
 <i>@equationdef {conv_heat_tx}</i>
 </center><br>
 
+The convective and radiative coefficients are surface quantities, so the resistance of each path is the inverse of the coefficient times the skin surface area.  In air, both are damped by the clothing factor of @equationref {F_pc1}, the same reduction applied to the evaporative potential, so a clothing ensemble insulates every skin to environment pathway rather than only the evaporative one.  When submerged, the convective path keeps the surface area over coefficient form the empirical water correlation was fit against, and the clothing factor is not applied; immersion cooling rates are validated on that form.
+
 @figureref {EnvironmentConvectionElements} highlights which elements are modified by the convection method and by which parameters.
 
 <center>
@@ -438,7 +442,7 @@ The equation chosen to account for convective effects comes from a study that us
 Evaporative heat loss is directly solved and implemented in the circuit as a heat sink on the skin.  It depends on the amount of moisture on the skin and the difference between the water vapor pressure at the skin and the ambient environment.  The evaporative heat transfer coefficient for the outer air layer of a nude or clothed person can be estimated from the convective heat transfer coefficient using the Lewis Relationship (@equationref {lewis}) @cite handbook2013fundamentals.  
 
 <center>
-\f[{\mathrm{h}}_e\mathrm{=}\beta {\mathrm{h}}_c\f]
+\f[{\mathrm{h}}_e\mathrm{=}\beta {\mathrm{h}}_c\frac{M_v}{Ut_a}{\mathrm{h}}_{fg}\f]
 <i>@equationdef {lewis}</i>
 </center><br>
 
@@ -457,7 +461,7 @@ Clothing can then be taken into account to determine the maximum evaporative pot
 Skin wettedness is an important factor to determine evaporative heat loss @cite handbook2013fundamentals :
 
 <center>
-\f[w_{rsw}\mathrm{=}\frac{E_{rsw}}{E_{max}}\f]
+\f[w_{rsw}\mathrm{=}\min \left( \frac{E_{rsw}}{E_{max}} \mathrm{,1} \right)\f]
 <i>@equationdef {w_rsw}</i>
 </center><br>
 
@@ -468,13 +472,15 @@ Skin wettedness is an important factor to determine evaporative heat loss @cite 
 
 Evaporative heat loss by sweating is directly proportional to the rate of sweat generation through @equationref {E_rsw} @cite handbook2013fundamentals .  The sweat rate is set by the %Energy system.
 
+The environment sets a ceiling on evaporation.  Sweat is only evaporated up to the maximum evaporative potential of @equationref {E_max}. Evaporation is therefore limited by the skin to air vapor pressure difference and by clothing, not by the skin to air temperature difference.
+
 <center>
 \f[E_{rsw}\mathrm{=}{\dot{m}}_{rsw}{\mathrm{h}}_{fg}\f]
 <i>@equationdef {E_rsw}</i>
 </center><br>
 
 <center>
-\f[E_{sk}\mathrm{=}E_{rsw}\mathrm{+}E_{dif}\f]
+\f[E_{sk}\mathrm{=}\min \left( E_{rsw}\mathrm{,}E_{max} \right)\mathrm{+}E_{dif}\f]
 <i>@equationdef {E_sk}</i>
 </center><br>
 
