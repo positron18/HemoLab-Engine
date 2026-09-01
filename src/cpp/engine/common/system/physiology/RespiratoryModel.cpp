@@ -442,7 +442,7 @@ namespace pulse
     m_VentilationTidalVolumeIntercept = m_data.GetConfiguration().GetVentilationTidalVolumeIntercept(VolumeUnit::L);
     m_VentilatoryOcclusionPressure_cmH2O = m_data.GetConfiguration().GetVentilatoryOcclusionPressure(PressureUnit::cmH2O); //This increases the absolute max driver pressure
     m_MinimumAllowableTidalVolume_L = m_data.GetConfiguration().GetMinimumAllowableTidalVolume(VolumeUnit::L);
-    m_MinimumAllowableInpiratoryAndExpiratoryPeriod_s = m_data.GetConfiguration().GetMinimumAllowableInpiratoryAndExpiratoryPeriod(TimeUnit::s);
+    m_MinimumAllowableInspiratoryAndExpiratoryPeriod_s = m_data.GetConfiguration().GetMinimumAllowableInspiratoryAndExpiratoryPeriod(TimeUnit::s);
     //Circuits
     m_RespiratoryCircuit = &m_data.GetCircuits().GetRespiratoryCircuit();
     // Nodes
@@ -2872,7 +2872,7 @@ namespace pulse
       }
 
       if (totalLungVolume_L - m_BottomBreathTotalVolume_L > m_MinimumAllowableTidalVolume_L //Volume has transitioned sufficiently
-        && m_BottomBreathElapsedTime_min > m_MinimumAllowableInpiratoryAndExpiratoryPeriod_s / 60.0 / 10.0) //We've waited a sufficient amount of time to transition
+        && m_BottomBreathElapsedTime_min > m_MinimumAllowableInspiratoryAndExpiratoryPeriod_s / 60.0 / 10.0) //We've waited a sufficient amount of time to transition
       {
         //Transition to inhale
 
@@ -2997,7 +2997,7 @@ namespace pulse
       m_MaximalAlveolarPressure_cmH2O = MIN(m_MaximalAlveolarPressure_cmH2O, alveolarPressure_cmH2O);
 
       if (m_TopBreathTotalVolume_L - totalLungVolume_L > m_MinimumAllowableTidalVolume_L //Volume has transitioned sufficiently
-        && m_TopBreathElapsedTime_min > m_MinimumAllowableInpiratoryAndExpiratoryPeriod_s / 60.0 / 2.0) //We've waited a sufficient amount of time to transition
+        && m_TopBreathElapsedTime_min > m_MinimumAllowableInspiratoryAndExpiratoryPeriod_s / 60.0 / 2.0) //We've waited a sufficient amount of time to transition
       {
         //Transition to exhaling
         m_BreathingCycle = true;

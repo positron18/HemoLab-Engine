@@ -131,8 +131,6 @@ namespace pulse
     if (src.has_constantsconfiguration())
     {
       const PULSE_BIND::ConfigurationData_ConstantsConfigurationData& config = src.constantsconfiguration();
-      if (config.has_oxygenmetabolicconstant())
-        PBProperty::Load(config.oxygenmetabolicconstant(), dst.GetOxygenMetabolicConstant());
       if (config.has_stefanboltzmann())
         PBProperty::Load(config.stefanboltzmann(), dst.GetStefanBoltzmann());
       if (config.has_universalgasconstant())
@@ -153,12 +151,10 @@ namespace pulse
       const PULSE_BIND::ConfigurationData_EnergyConfigurationData& config = src.energyconfiguration();
       if (config.has_bodyspecificheat())
         PBProperty::Load(config.bodyspecificheat(), dst.GetBodySpecificHeat());
-      if (config.has_carbondioxideproductionfromoxygenconsumptionconstant())
-        PBProperty::Load(config.carbondioxideproductionfromoxygenconsumptionconstant(), dst.GetCarbonDioxideProductionFromOxygenConsumptionConstant());
-      if (config.has_coretemperaturelow())
-        PBProperty::Load(config.coretemperaturelow(), dst.GetCoreTemperatureLow());
-      if (config.has_coretemperaturehigh())
-        PBProperty::Load(config.coretemperaturehigh(), dst.GetCoreTemperatureHigh());
+      if (config.has_thermoneutralcoretemperaturelow())
+        PBProperty::Load(config.thermoneutralcoretemperaturelow(), dst.GetThermoneutralCoreTemperatureLow());
+      if (config.has_thermoneutralcoretemperaturehigh())
+        PBProperty::Load(config.thermoneutralcoretemperaturehigh(), dst.GetThermoneutralCoreTemperatureHigh());
       if (config.has_deltacoretemperaturelow())
         PBProperty::Load(config.deltacoretemperaturelow(), dst.GetDeltaCoreTemperatureLow());
       if (config.has_energyperatp())
@@ -167,16 +163,14 @@ namespace pulse
         PBProperty::Load(config.sweatheattransfer(), dst.GetSweatHeatTransfer());
       if (config.has_vaporizationenergy())
         PBProperty::Load(config.vaporizationenergy(), dst.GetVaporizationEnergy());
-      if (config.has_vaporspecificheat())
-        PBProperty::Load(config.vaporspecificheat(), dst.GetVaporSpecificHeat());
+      if (config.has_maximumsweatrate())
+        PBProperty::Load(config.maximumsweatrate(), dst.GetMaximumSweatRate());
     }
 
     // Environment
     if (src.has_environmentconfiguration())
     {
       const PULSE_BIND::ConfigurationData_EnvironmentConfigurationData& config = src.environmentconfiguration();
-      if (config.has_airdensity())
-        PBProperty::Load(config.airdensity(), dst.GetAirDensity());
       if (config.has_airspecificheat())
         PBProperty::Load(config.airspecificheat(), dst.GetAirSpecificHeat());
       if (config.has_molarmassofdryair())
@@ -277,8 +271,6 @@ namespace pulse
         PBProperty::Load(config.normalizedcomplianceparasympatheticslope(), dst.GetNormalizedComplianceParasympatheticSlope());
       if (config.has_responseslope())
         PBProperty::Load(config.responseslope(), dst.GetResponseSlope());
-      if (config.has_pupildiameterbaseline())
-        PBProperty::Load(config.pupildiameterbaseline(), dst.GetPupilDiameterBaseline());
       if (config.has_systemicresistancedistributedtimedelay())
         PBProperty::Load(config.systemicresistancedistributedtimedelay(), dst.GetSystemicResistanceDistributedTimeDelay());
       if (config.has_venouscompliancedistributedtimedelay())
@@ -321,8 +313,6 @@ namespace pulse
       if (config.has_righttubularreabsorptionfilteringsurfaceareabaseline())
         PBProperty::Load(config.righttubularreabsorptionfilteringsurfaceareabaseline(), dst.GetRightTubularReabsorptionFilteringSurfaceAreaBaseline());
 
-      if (config.has_targetsodiumdelivery())
-        PBProperty::Load(config.targetsodiumdelivery(), dst.GetTargetSodiumDelivery());
     }
 
     // Respiratory
@@ -336,7 +326,7 @@ namespace pulse
       if (config.has_centralventilatorycontrollergain())
         PBProperty::Load(config.centralventilatorycontrollergain(), dst.GetCentralVentilatoryControllerGain());
       if (config.has_minimumallowableinspiratoryandexpiratoryperiod())
-        PBProperty::Load(config.minimumallowableinspiratoryandexpiratoryperiod(), dst.GetMinimumAllowableInpiratoryAndExpiratoryPeriod());
+        PBProperty::Load(config.minimumallowableinspiratoryandexpiratoryperiod(), dst.GetMinimumAllowableInspiratoryAndExpiratoryPeriod());
       if (config.has_minimumallowabletidalvolume())
         PBProperty::Load(config.minimumallowabletidalvolume(), dst.GetMinimumAllowableTidalVolume());
       if (config.has_peripheralcontrollerco2pressuresetpoint())
@@ -450,8 +440,6 @@ namespace pulse
 
     // Constants
     PULSE_BIND::ConfigurationData_ConstantsConfigurationData* consts = dst.mutable_constantsconfiguration();
-    if (src.HasOxygenMetabolicConstant())
-      consts->set_allocated_oxygenmetabolicconstant(PBProperty::Unload(*src.m_OxygenMetabolicConstant));
     if (src.HasStefanBoltzmann())
       consts->set_allocated_stefanboltzmann(PBProperty::Unload(*src.m_StefanBoltzmann));
     if (src.HasUniversalGasConstant())
@@ -465,27 +453,23 @@ namespace pulse
     PULSE_BIND::ConfigurationData_EnergyConfigurationData* energy = dst.mutable_energyconfiguration();
     if (src.HasBodySpecificHeat())
       energy->set_allocated_bodyspecificheat(PBProperty::Unload(*src.m_BodySpecificHeat));
-    if (src.HasCarbonDioxideProductionFromOxygenConsumptionConstant())
-      energy->set_allocated_carbondioxideproductionfromoxygenconsumptionconstant(PBProperty::Unload(*src.m_CarbonDioxideProductionFromOxygenConsumptionConstant));
-    if (src.HasCoreTemperatureLow())
-      energy->set_allocated_coretemperaturelow(PBProperty::Unload(*src.m_CoreTemperatureLow));
-    if (src.HasCoreTemperatureHigh())
-      energy->set_allocated_coretemperaturehigh(PBProperty::Unload(*src.m_CoreTemperatureHigh));
+    if (src.HasThermoneutralCoreTemperatureLow())
+      energy->set_allocated_thermoneutralcoretemperaturelow(PBProperty::Unload(*src.m_ThermoneutralCoreTemperatureLow));
+    if (src.HasThermoneutralCoreTemperatureHigh())
+      energy->set_allocated_thermoneutralcoretemperaturehigh(PBProperty::Unload(*src.m_ThermoneutralCoreTemperatureHigh));
     if (src.HasDeltaCoreTemperatureLow())
       energy->set_allocated_deltacoretemperaturelow(PBProperty::Unload(*src.m_DeltaCoreTemperatureLow));
     if (src.HasEnergyPerATP())
       energy->set_allocated_energyperatp(PBProperty::Unload(*src.m_EnergyPerATP));
     if (src.HasSweatHeatTransfer())
       energy->set_allocated_sweatheattransfer(PBProperty::Unload(*src.m_SweatHeatTransfer));
-    if (src.HasVaporSpecificHeat())
-      energy->set_allocated_vaporspecificheat(PBProperty::Unload(*src.m_VaporSpecificHeat));
+    if (src.HasMaximumSweatRate())
+      energy->set_allocated_maximumsweatrate(PBProperty::Unload(*src.m_MaximumSweatRate));
     if (src.HasVaporizationEnergy())
       energy->set_allocated_vaporizationenergy(PBProperty::Unload(*src.m_VaporizationEnergy));
 
     // Environment
     PULSE_BIND::ConfigurationData_EnvironmentConfigurationData* env = dst.mutable_environmentconfiguration();
-    if (src.HasAirDensity())
-      env->set_allocated_airdensity(PBProperty::Unload(*src.m_AirDensity));
     if (src.HasAirSpecificHeat())
       env->set_allocated_airspecificheat(PBProperty::Unload(*src.m_AirSpecificHeat));
     if (src.HasMolarMassOfDryAir())
@@ -549,8 +533,6 @@ namespace pulse
       n->set_allocated_normalizedcomplianceparasympatheticslope(PBProperty::Unload(*src.m_NormalizedComplianceParasympatheticSlope));
     if (src.HasResponseSlope())
       n->set_allocated_responseslope(PBProperty::Unload(*src.m_ResponseSlope));
-    if (src.HasPupilDiameterBaseline())
-      n->set_allocated_pupildiameterbaseline(PBProperty::Unload(*src.m_PupilDiameterBaseline));
     if (src.HasSystemicResistanceDistributedTimeDelay())
       n->set_allocated_systemicresistancedistributedtimedelay(PBProperty::Unload(*src.m_SystemicResistanceDistributedTimeDelay));
     if (src.HasVenousComplianceDistributedTimeDelay())
@@ -594,8 +576,8 @@ namespace pulse
       resp->set_allocated_centralcontrollerco2pressuresetpoint(PBProperty::Unload(*src.m_CentralControllerCO2PressureSetPoint));
     if (src.HasCentralVentilatoryControllerGain())
       resp->set_allocated_centralventilatorycontrollergain(PBProperty::Unload(*src.m_CentralVentilatoryControllerGain));
-    if (src.HasMinimumAllowableInpiratoryAndExpiratoryPeriod())
-      resp->set_allocated_minimumallowableinspiratoryandexpiratoryperiod(PBProperty::Unload(*src.m_MinimumAllowableInpiratoryAndExpiratoryPeriod));
+    if (src.HasMinimumAllowableInspiratoryAndExpiratoryPeriod())
+      resp->set_allocated_minimumallowableinspiratoryandexpiratoryperiod(PBProperty::Unload(*src.m_MinimumAllowableInspiratoryAndExpiratoryPeriod));
     if (src.HasMinimumAllowableTidalVolume())
       resp->set_allocated_minimumallowabletidalvolume(PBProperty::Unload(*src.m_MinimumAllowableTidalVolume));
     if (src.HasPeripheralControllerCO2PressureSetPoint())

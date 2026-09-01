@@ -2990,8 +2990,8 @@ namespace pulse
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
     //Between the shivering and sweating thresholds, so vasomotion is the only response in play here
-    double setPoint_degC = 0.5 * (config.GetCoreTemperatureLow(TemperatureUnit::C) +
-                                  config.GetCoreTemperatureHigh(TemperatureUnit::C));
+    double setPoint_degC = 0.5 * (config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C) +
+                                  config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C));
     double coreTemperatureDelta_degC = MAX(coreTemperature_degC - setPoint_degC, 0.0);
 
     //Fraction of skin path resistance removed per degree of core temperature rise

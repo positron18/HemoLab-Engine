@@ -531,22 +531,30 @@ namespace pulse
     GetSkinTemperature().SetValue(skinTemperature_degC, TemperatureUnit::C);
     std::stringstream ss;
 
-    //Hypothermia check
+    //Event limits. These are the actual clinical thresholds, as opposed to the thermoneutral band
+    //edges in the configuration, which are the set points the thermoregulatory responses ramp from.
+    /// \cite mallet2001hypothermia
     // \cite Stocks2004HumanPhysiologicalResponseCold coreTempIrreversible_degC = 20.0
-    if (coreTemperature_degC < 35.0) /// \cite mallet2001hypothermia
+    double hypothermiaOnset_degC = 35.0;
+    double hypothermiaRecovery_degC = 35.2;
+    double hyperthermiaOnset_degC = 38.8;
+    double hyperthermiaRecovery_degC = 38.0;
+
+    //Hypothermia check
+    if (coreTemperature_degC < hypothermiaOnset_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hypothermia, true, m_data.GetSimulationTime());
     }
-    else if (m_data.GetEvents().IsEventActive(eEvent::Hypothermia) && coreTemperature_degC > 35.2)
+    else if (m_data.GetEvents().IsEventActive(eEvent::Hypothermia) && coreTemperature_degC > hypothermiaRecovery_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hypothermia, false, m_data.GetSimulationTime());
     }
     //Hyperthermia check
-    if (coreTemperature_degC > 38.8) /// \cite mallet2001hypothermia
+    if (coreTemperature_degC > hyperthermiaOnset_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hyperthermia, true, m_data.GetSimulationTime());
     }
-    else if (m_data.GetEvents().IsEventActive(eEvent::Hyperthermia) && coreTemperature_degC < 38.0)
+    else if (m_data.GetEvents().IsEventActive(eEvent::Hyperthermia) && coreTemperature_degC < hyperthermiaRecovery_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hyperthermia, false, m_data.GetSimulationTime());
     }
@@ -606,9 +614,12 @@ namespace pulse
   {
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_coreNode->GetTemperature(TemperatureUnit::C);
-    double coreTemperatureLow_degC = config.GetCoreTemperatureLow(TemperatureUnit::C);
+    double coreTemperatureLow_degC = config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C);
     double coreTemperatureLowDelta_degC = config.GetDeltaCoreTemperatureLow(TemperatureUnit::C);
-    double coreTemperatureHigh_degC = 40.0; //This is for a different equation than the config parameter
+    //Limits of the metabolic response to temperature, which are model behavior rather than tuning knobs
+    double metabolicDepressionTemperature_degC = 34.0; /// \cite mallet2002hypothermia
+    double hyperthermicMetabolismTemperature_degC = 40.0; /// \cite pate2001thermal
+    double survivableCoreTemperature_degC = 42.5;
     double totalMetabolicRateNew_Kcal_Per_day = 0.0;
     double totalMetabolicRateNew_W = 0.0;
     //The summit metabolism is the maximum amount of power the human body can generate due to shivering/response to the cold.
@@ -616,12 +627,12 @@ namespace pulse
     double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate(PowerUnit::kcal_Per_day) - m_BurnMetabolicContributionIncrement;
     double basalMetabolicRate_kcal_Per_day = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::kcal_Per_day);
 
-    if (coreTemperature_degC < 34.0) //Hypothermic state inducing metabolic depression (decline of metabolic heat generation)
+    if (coreTemperature_degC < metabolicDepressionTemperature_degC) //Hypothermic state inducing metabolic depression (decline of metabolic heat generation)
     {
-      totalMetabolicRateNew_W = summitMetabolism_W * pow(0.94, 34.0 - coreTemperature_degC); //The metabolic heat generated will drop by 6% for every degree below 34 C
+      totalMetabolicRateNew_W = summitMetabolism_W * pow(0.94, metabolicDepressionTemperature_degC - coreTemperature_degC); //The metabolic heat generated will drop by 6% for every degree below 34 C
       GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement, PowerUnit::W);     /// \cite mallet2002hypothermia
     }
-    else if (coreTemperature_degC >= 34.0 && coreTemperature_degC < 36.8) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
+    else if (coreTemperature_degC < coreTemperatureLow_degC) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
     {
       //Add an event for shivering
       double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::W);
@@ -629,17 +640,18 @@ namespace pulse
       totalMetabolicRateNew_W = MIN(totalMetabolicRateNew_W, summitMetabolism_W); //Bounded at the summit metabolism so further heat generation doesn't continue for continue drops below 34 C.
       GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement, PowerUnit::W);
     }
-    else if (coreTemperature_degC >= 36.8 && coreTemperature_degC < 42.5 && !m_data.GetActions().GetPatientActions().HasExercise()) //Basic Metabolic rate
+    else if (coreTemperature_degC > hyperthermicMetabolismTemperature_degC && coreTemperature_degC < survivableCoreTemperature_degC && !m_data.GetActions().GetPatientActions().HasExercise())
+    {
+      //Hyperthermia drives the rate of chemical reactions up
+      totalMetabolicRateNew_Kcal_Per_day = basalMetabolicRate_kcal_Per_day * pow(1.11, coreTemperature_degC - hyperthermicMetabolismTemperature_degC);  //The metabolic heat generated will increase by 11% for every degree above 40.0 C
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_Kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);                  /// \cite pate2001thermal
+    }
+    else if (coreTemperature_degC < survivableCoreTemperature_degC && !m_data.GetActions().GetPatientActions().HasExercise()) //Basic Metabolic rate
     {
       double TotalMetabolicRateSetPoint_kcal_Per_day = basalMetabolicRate_kcal_Per_day;
       double MetabolicRateGain = 0.0001;  //Used to ramp the metabolic rate from its current value to the basal value if the patient meet's the basal criteria
       double TotalMetabolicRateProduced_kcal_Per_day = currentMetabolicRate_kcal_Per_day + MetabolicRateGain * (TotalMetabolicRateSetPoint_kcal_Per_day - currentMetabolicRate_kcal_Per_day);
       GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);
-    }
-    else if (coreTemperature_degC > 40.0 && !m_data.GetActions().GetPatientActions().HasExercise()) //Core temperature greater than 40.0. If not exercising, then the hyperthermia leads to increased metabolism
-    {
-      totalMetabolicRateNew_Kcal_Per_day = basalMetabolicRate_kcal_Per_day * pow(1.11, coreTemperature_degC - coreTemperatureHigh_degC);  //The metabolic heat generated will increase by 11% for every degree above 40.0 C
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_Kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);                  /// \cite pate2001thermal                  
     }
 
     if (m_groundToCorePath->GetNextHeatSource(PowerUnit::W) == m_groundToCorePath->GetHeatSourceBaseline(PowerUnit::W))
@@ -662,7 +674,7 @@ namespace pulse
   {
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_coreNode->GetTemperature(TemperatureUnit::C);
-    double coreTemperatureHigh_degC = config.GetCoreTemperatureHigh(TemperatureUnit::C);
+    double coreTemperatureHigh_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
     double sweatHeatTranferCoefficient_W_Per_K = config.GetSweatHeatTransfer(HeatConductanceUnit::W_Per_K);
     double vaporizationEnergy_J_Per_kg = config.GetVaporizationEnergy(EnergyPerMassUnit::J_Per_kg);
 
@@ -674,7 +686,7 @@ namespace pulse
     /// \cite marriott1993water
     double baselineSweatRate_mg_Per_min = 347.0;
 
-    double sweatRate_kg_Per_s = (0.25 * sweatHeatTranferCoefficient_W_Per_K / vaporizationEnergy_J_Per_kg) * (coreTemperature_degC - coreTemperatureHigh_degC);
+    double sweatRate_kg_Per_s = (sweatHeatTranferCoefficient_W_Per_K / vaporizationEnergy_J_Per_kg) * (coreTemperature_degC - coreTemperatureHigh_degC);
     double sweatRate_mg_Per_min = Convert(sweatRate_kg_Per_s, MassPerTimeUnit::kg_Per_s, MassPerTimeUnit::mg_Per_min);
     sweatRate_mg_Per_min = baselineSweatRate_mg_Per_min + MAX(sweatRate_mg_Per_min, 0.0);
 
@@ -685,13 +697,12 @@ namespace pulse
     double bloodVolumeFraction = currentBloodVolume_L / initialBloodVolume_L;
     sweatRate_mg_Per_min *= GeneralMath::ExponentialGrowthFunction(10.0, 0.0001, 1.0, LIMIT(bloodVolumeFraction, 0.0, 1.0));
 
-    //Sweat glands saturate; the maximum sustained whole body sweat rate is on the order of 2 L/hr
-    double maxSweatRate_mg_Per_min = 33000.0;
-    BLIM(sweatRate_mg_Per_min, 0.0, maxSweatRate_mg_Per_min);
+    //Sweat glands saturate at a maximum whole body sweat rate
+    BLIM(sweatRate_mg_Per_min, 0.0, config.GetMaximumSweatRate(MassPerTimeUnit::mg_Per_min));
 
     GetSweatRate().SetValue(sweatRate_mg_Per_min, MassPerTimeUnit::mg_Per_min);
-    double sweatDensity_mg_Per_m3 = config.GetWaterDensity(MassPerVolumeUnit::mg_Per_m3); /// \todo Convert to sweat density once specific gravity calculation is in
-    double sweatRate_mL_Per_s = sweatRate_mg_Per_min / sweatDensity_mg_Per_m3 * 16666.7; //Conversion
+    double sweatDensity_mg_Per_mL = config.GetWaterDensity(MassPerVolumeUnit::mg_Per_mL); /// \todo Convert to sweat density once specific gravity calculation is in
+    double sweatRate_mL_Per_s = Convert(sweatRate_mg_Per_min / sweatDensity_mg_Per_mL, VolumePerTimeUnit::mL_Per_min, VolumePerTimeUnit::mL_Per_s);
     m_skinExtravascularToSweatingGroundPath->GetNextFlowSource().SetValue(sweatRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
 
     //Note body mass lost is handled in the Tissue system by body liquid accounting
@@ -791,7 +802,10 @@ namespace pulse
     double severity = m_data.GetConditions().GetDehydration().GetSeverity().GetValue();
 
     //Set temperature changes and update compliance heat accordingly
-    double coreTemperature_C = GeneralMath::LinearInterpolator(0.0, 1.0, GetCoreTemperature(TemperatureUnit::C), 40.0, severity);
+    //Core temperature the patient is driven to at full severity. This sits well above the sweating
+    //threshold, so it commands heavy sweating through the thermoregulatory loop.
+    double maximumDehydrationCoreTemperature_degC = 40.0;
+    double coreTemperature_C = GeneralMath::LinearInterpolator(0.0, 1.0, GetCoreTemperature(TemperatureUnit::C), maximumDehydrationCoreTemperature_degC, severity);
     double coreTemperatureChange_K = coreTemperature_C - m_coreNode->GetNextTemperature(TemperatureUnit::C); //Delta K is same as Delta C
 
     double capacitance_J_Per_K = m_coreToGroundPath->GetNextCapacitance(HeatCapacitanceUnit::J_Per_K);

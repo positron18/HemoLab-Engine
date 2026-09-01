@@ -52,9 +52,8 @@ message ConfigurationData
   
   message ConstantsConfigurationData
   {
-    pulse.cdm.bind.ScalarData                                   OxygenMetabolicConstant                     = 1;
-    pulse.cdm.bind.ScalarPowerPerAreaTemperatureToTheFourthData StefanBoltzmann                             = 2;
-    pulse.cdm.bind.ScalarHeatCapacitancePerAmountData           UniversalGasConstant                        = 3;
+    pulse.cdm.bind.ScalarPowerPerAreaTemperatureToTheFourthData StefanBoltzmann                             = 1;
+    pulse.cdm.bind.ScalarHeatCapacitancePerAmountData           UniversalGasConstant                        = 2;
   }
   
   message DrugsConfigurationData
@@ -73,15 +72,14 @@ message ConfigurationData
   
   message EnergyConfigurationData
   {
-    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    BodySpecificHeat                                     = 1;
-    pulse.cdm.bind.ScalarData                          CarbonDioxideProductionFromOxygenConsumptionConstant = 2;
-    pulse.cdm.bind.ScalarTemperatureData               CoreTemperatureLow                                   = 3;
-    pulse.cdm.bind.ScalarTemperatureData               CoreTemperatureHigh                                  = 4;
-    pulse.cdm.bind.ScalarTemperatureData               DeltaCoreTemperatureLow                              = 5;
-    pulse.cdm.bind.ScalarEnergyPerAmountData           EnergyPerATP                                         = 6;
-    pulse.cdm.bind.ScalarHeatConductanceData           SweatHeatTransfer                                    = 7;
-    pulse.cdm.bind.ScalarEnergyPerMassData             VaporizationEnergy                                   = 8;
-    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    VaporSpecificHeat                                    = 9;
+    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    BodySpecificHeat                                     = 1; /**<< @brief Specific heat of body tissue, used for the core and skin thermal capacitances. */
+    pulse.cdm.bind.ScalarTemperatureData               ThermoneutralCoreTemperatureLow                      = 2; /**<< @brief Lower edge of the thermoneutral band. Shivering ramps up below it; it is a set point, not a hypothermia limit. */
+    pulse.cdm.bind.ScalarTemperatureData               ThermoneutralCoreTemperatureHigh                     = 3; /**<< @brief Upper edge of the thermoneutral band. Sweating ramps up above it; it is a set point, not a hyperthermia limit. */
+    pulse.cdm.bind.ScalarTemperatureData               DeltaCoreTemperatureLow                              = 4; /**<< @brief Width of the shivering proportional band: the drop below ThermoneutralCoreTemperatureLow over which metabolic rate ramps from basal to the summit metabolism. */
+    pulse.cdm.bind.ScalarEnergyPerAmountData           EnergyPerATP                                         = 5; /**<< @brief Energy released per mole of ATP consumed. */
+    pulse.cdm.bind.ScalarHeatConductanceData           SweatHeatTransfer                                    = 6; /**<< @brief Gain of the sweating controller: evaporative power commanded per degree of core temperature above ThermoneutralCoreTemperatureHigh. Divided by VaporizationEnergy to give a sweat rate. */
+    pulse.cdm.bind.ScalarEnergyPerMassData             VaporizationEnergy                                   = 7; /**<< @brief Latent heat of vaporization of water at skin temperature. Converts sweat mass to evaporative cooling in both the energy and environment models. */
+    pulse.cdm.bind.ScalarMassPerTimeData               MaximumSweatRate                                     = 8;/**<< @brief Ceiling on the whole body sweat rate, where the sweat glands saturate. */
   }
   
   message EnvironmentConfigurationData
@@ -91,11 +89,10 @@ message ConfigurationData
       pulse.cdm.bind.EnvironmentalConditionsData       InitialConditions                                    = 1;/**<< @brief An environment conditions object with properties to set in the system environmental conditions. */
       string                                           InitialConditionsFile                                = 2;/**<< @brief File containing an environment conditions objet with properties to set in the environmental conditions. */
     }
-    pulse.cdm.bind.ScalarMassPerVolumeData             AirDensity                                           = 3;
-    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    AirSpecificHeat                                      = 4;
-    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfDryAir                                    = 5;
-    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfWaterVapor                                = 6;
-    pulse.cdm.bind.ScalarMassPerVolumeData             WaterDensity                                         = 7;
+    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    AirSpecificHeat                                      = 3;
+    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfDryAir                                    = 4;
+    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfWaterVapor                                = 5;
+    pulse.cdm.bind.ScalarMassPerVolumeData             WaterDensity                                         = 6;
   }
   
   message GastrointestinalConfigurationData
@@ -132,10 +129,9 @@ message ConfigurationData
     pulse.cdm.bind.ScalarData                          NormalizedResistanceSympatheticSlope                 = 12;
     pulse.cdm.bind.ScalarData                          NormalizedComplianceIntercept                        = 13;
     pulse.cdm.bind.ScalarData                          NormalizedComplianceParasympatheticSlope             = 14;
-    pulse.cdm.bind.ScalarLengthData                    PupilDiameterBaseline                                = 15;
-    pulse.cdm.bind.ScalarData                          ResponseSlope                                        = 16;
-    pulse.cdm.bind.ScalarTimeData                      SystemicResistanceDistributedTimeDelay               = 17;
-    pulse.cdm.bind.ScalarTimeData                      VenousComplianceDistributedTimeDelay                 = 18;
+    pulse.cdm.bind.ScalarData                          ResponseSlope                                        = 15;
+    pulse.cdm.bind.ScalarTimeData                      SystemicResistanceDistributedTimeDelay               = 16;
+    pulse.cdm.bind.ScalarTimeData                      VenousComplianceDistributedTimeDelay                 = 17;
   }
   
   message RenalConfigurationData
@@ -157,8 +153,6 @@ message ConfigurationData
     pulse.cdm.bind.ScalarVolumePerTimePressureAreaData RightGlomerularFluidPermeabilityBaseline             = 11;
     pulse.cdm.bind.ScalarAreaData                      RightTubularReabsorptionFilteringSurfaceAreaBaseline = 12;
     pulse.cdm.bind.ScalarVolumePerTimePressureAreaData RightTubularReabsorptionFluidPermeabilityBaseline    = 13;
-                                                       
-    pulse.cdm.bind.ScalarMassPerTimeData               TargetSodiumDelivery                                 = 14;
   }
   
   message RespiratoryConfigurationData
