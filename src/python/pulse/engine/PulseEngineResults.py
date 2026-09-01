@@ -169,7 +169,7 @@ class PulseLog:
                                 if se.event == eEvent.Stabilizing:
                                     continue
                                 if se.active:
-                                    se.sim_time.set_value(zero, TimeUnit.s)
+                                    se.duration_s = zero
                                     if zero not in self._events:
                                         self._events[zero] = []
                                     self._events[zero].append(se)
