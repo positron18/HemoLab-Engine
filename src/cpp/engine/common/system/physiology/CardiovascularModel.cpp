@@ -2746,15 +2746,6 @@ namespace pulse
     if (metabolicFraction == 1.0)
       return;
 
-    double coreTemp_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C); //Resting: 37.0 degC
-    double coreTempSet_degC = m_data.GetConfiguration().GetCoreTemperatureHigh(TemperatureUnit::C); //37.1 degC
-    double coreTempDelta_degC = MAX(coreTemp_degC - coreTempSet_degC, 0.0);
-    coreTempDelta_degC = MIN(coreTempDelta_degC, 1.0); //A 1 degree increase in core temperature is the where the cardiovascular response on resistances is capped
-    //The skin multiplier is used to increase the skin blood flow resistance, effectively reducing the skin blood flow leading to less heat transfered from core to skin.
-    //double skinMultiplier = 1.0 / MAX((coreTemp_degC - 35.0), 0.001);
-    //double coreTempLow_degC = m_data.GetConfiguration().GetCoreTemperatureLow(TemperatureUnit::C); //36.8 degC
-    /// \cite talebipour2006sauna
-    // double tempMultiplier = 1.0 - 0.4*MIN(coreTempDelta_degC, 1.0); //Approximate 40% reduction in peripheral resistance due to core temperature rise of 1 degree.
     double metabolicModifier = 1.0;
     //The metabolic multiplier is used as a tuned response to represent cardiovascular resistance effects during exercise
     double sp0 = 1.5;
@@ -2975,7 +2966,50 @@ namespace pulse
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
+    CutaneousVasomotorResponse();
     MetabolicToneResponse();
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Dilates the cutaneous vasculature as the core temperature rises
+  ///
+  /// \details
+  /// Moving blood to the skin is the body's first response to a thermal load, and it comes before
+  /// sweating. Dropping the resistance of the skin paths raises the skin blood flow the energy system
+  /// uses for its core to skin heat transfer, so the thermal effect follows from the perfusion rather
+  /// than being imposed on the temperature circuit directly.
+  /// Dilation only - cold defense is handled by shivering and by the baroreceptor/metabolic tone
+  /// response, which are calibrated against the immersion data.
+  //--------------------------------------------------------------------------------------------------
+  void CardiovascularModel::CutaneousVasomotorResponse()
+  {
+    if (!m_data.GetEnergy().HasCoreTemperature())
+      return;
+
+    const PulseConfiguration& config = m_data.GetConfiguration();
+    double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
+    //Between the shivering and sweating thresholds, so vasomotion is the only response in play here
+    double setPoint_degC = 0.5 * (config.GetCoreTemperatureLow(TemperatureUnit::C) +
+                                  config.GetCoreTemperatureHigh(TemperatureUnit::C));
+    double coreTemperatureDelta_degC = MAX(coreTemperature_degC - setPoint_degC, 0.0);
+
+    //Fraction of skin path resistance removed per degree of core temperature rise
+    double vasodilationGain_Per_degC = 3.0;
+    //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
+    double minimumResistanceFraction = 0.4;
+    double resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * coreTemperatureDelta_degC, minimumResistanceFraction);
+    if (resistanceScale == 1.0)
+      return;
+
+    for (SEFluidCircuitPath* Path : m_SkinPaths)
+    {
+      if (!Path->HasNextResistance())
+        continue;
+      double resistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL) * resistanceScale;
+      resistance_mmHg_s_Per_mL = MAX(resistance_mmHg_s_Per_mL, m_MinIndividialSystemicResistance_mmHg_s_Per_mL);
+      Path->GetNextResistance().SetValue(resistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------

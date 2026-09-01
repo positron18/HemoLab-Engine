@@ -685,6 +685,10 @@ namespace pulse
     double bloodVolumeFraction = currentBloodVolume_L / initialBloodVolume_L;
     sweatRate_mg_Per_min *= GeneralMath::ExponentialGrowthFunction(10.0, 0.0001, 1.0, LIMIT(bloodVolumeFraction, 0.0, 1.0));
 
+    //Sweat glands saturate; the maximum sustained whole body sweat rate is on the order of 2 L/hr
+    double maxSweatRate_mg_Per_min = 33000.0;
+    BLIM(sweatRate_mg_Per_min, 0.0, maxSweatRate_mg_Per_min);
+
     GetSweatRate().SetValue(sweatRate_mg_Per_min, MassPerTimeUnit::mg_Per_min);
     double sweatDensity_mg_Per_m3 = config.GetWaterDensity(MassPerVolumeUnit::mg_Per_m3); /// \todo Convert to sweat density once specific gravity calculation is in
     double sweatRate_mL_Per_s = sweatRate_mg_Per_min / sweatDensity_mg_Per_m3 * 16666.7; //Conversion
@@ -725,6 +729,9 @@ namespace pulse
     //When skin blood flow increases, then heat transfer resistance decreases leading to more heat transfer from core to skin. 
     //The opposite occurs for skin blood flow decrease.
     double coreToSkinResistance_K_Per_W = 1.0 / (alphaScale * bloodDensity_kg_Per_m3 * bloodSpecificHeat_J_Per_K_kg * skinBloodFlow_m3_Per_s);
+
+    //The cutaneous vasomotor response to core temperature is applied to the skin vascular resistance
+    //in the cardiovascular model, so it reaches this path through the skin blood flow above.
 
     //Thermoregulatory consequences due to decreased blood volume:
     //Reduced peripheral circulation due to vasoconstricted skin from compensatory concentrated perfusion in core organs (increased core temperature)

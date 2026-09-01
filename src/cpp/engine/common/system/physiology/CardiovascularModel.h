@@ -78,6 +78,7 @@ namespace pulse
     void HeartDriver();
     /**/void AdjustVascularTone();
     /****/void MetabolicToneResponse();
+    /****/void CutaneousVasomotorResponse();
     /**/void BeginDriverCycle();
     /****/void RecordAndResetCardiacCycle();//Could be called out of order by arrythma
     /**/void CalculateHeartElastance();
