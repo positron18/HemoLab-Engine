@@ -2989,13 +2989,14 @@ namespace pulse
 
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
-    //Between the shivering and sweating thresholds, so vasomotion is the only response in play here
-    double setPoint_degC = 0.5 * (config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C) +
-                                  config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C));
+    //Dilation begins at the top of the thermoneutral band, which is also the sweating threshold, so
+    //a patient sitting at a normal resting core temperature gets no vasodilation at all.
+    double setPoint_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
     double coreTemperatureDelta_degC = MAX(coreTemperature_degC - setPoint_degC, 0.0);
 
-    //Fraction of skin path resistance removed per degree of core temperature rise
-    double vasodilationGain_Per_degC = 3.0;
+    //Fraction of skin path resistance removed per degree of core temperature rise. Full cutaneous
+    //dilation takes roughly a degree of core temperature rise.
+    double vasodilationGain_Per_degC = 0.6;
     //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
     double minimumResistanceFraction = 0.4;
     double resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * coreTemperatureDelta_degC, minimumResistanceFraction);

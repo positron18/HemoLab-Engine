@@ -428,7 +428,7 @@ The equation chosen to account for convective effects comes from a study that us
 <i>@equationdef {conv_heat_tx}</i>
 </center><br>
 
-The convective and radiative coefficients are surface quantities, so the resistance of each path is the inverse of the coefficient times the skin surface area.  In air, both are damped by the clothing factor of @equationref {F_pc1}, the same reduction applied to the evaporative potential, so a clothing ensemble insulates every skin to environment pathway rather than only the evaporative one.  When submerged, the convective path keeps the surface area over coefficient form the empirical water correlation was fit against, and the clothing factor is not applied; immersion cooling rates are validated on that form.
+The convective and radiative coefficients are surface quantities, so the resistance of each path is the inverse of the coefficient times the skin surface area.  Both of these paths run from the clothing node outward, so the clothing ensemble already sits in series with them as the skin to clothing resistance, and the clothing factor of @equationref {F_pc1} is not applied a second time here.  That factor is reserved for the evaporative potential, whose heat sink is drawn straight off the skin node and would otherwise ignore clothing entirely.  When submerged, the convective path keeps the surface area over coefficient form the empirical water correlation was fit against; immersion cooling rates are validated on that form.
 
 @figureref {EnvironmentConvectionElements} highlights which elements are modified by the convection method and by which parameters.
 

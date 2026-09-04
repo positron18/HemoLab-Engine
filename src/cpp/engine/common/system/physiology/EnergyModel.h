@@ -70,7 +70,7 @@ namespace pulse
     SERunningAverage* m_BicarbonateMolarity_mmol_Per_L;
 
     // Stateless member variable (Set in SetUp())
-    double m_BurnMetabolicContributionIncrement; // Assumes Burn() called first in PreProcess, as this parameter is used in subsequent methods in PreProcess
+    double m_BurnMetabolicContributionIncrement_W; // Assumes Burn() called first in PreProcess, as this parameter is used in subsequent methods in PreProcess
     // Cmpts,Substance, and nodes
     SELiquidCompartment*        m_SkinExtracellular;
     SELiquidSubstanceQuantity*  m_AortaHCO3;

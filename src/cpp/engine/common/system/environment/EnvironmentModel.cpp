@@ -552,8 +552,8 @@ namespace pulse
       }
       else
       {
-        //Clothing reduces the effective surface conductance by the same factor used for evaporation.
-        dResistance_K_Per_W = 1.0 / (dRadiativeHeatTransferCoefficient_WPerM2_K * ClothingFactorOfReduction() * dSurfaceArea_m2);
+        //Clothing insulation is already in series here as the skin to clothing resistance, so don't double count
+        dResistance_K_Per_W = 1.0 / (dRadiativeHeatTransferCoefficient_WPerM2_K * dSurfaceArea_m2);
       }
 
       dResistance_K_Per_W = MAX(dResistance_K_Per_W, m_data.GetConfiguration().GetDefaultClosedHeatResistance(HeatResistanceUnit::K_Per_W));
@@ -625,8 +625,8 @@ namespace pulse
     }
     else
     {
-      //Clothing reduces the effective surface conductance by the same factor used for evaporation.
-      dResistance_K_Per_W = 1.0 / (dConvectiveHeatTransferCoefficient_WPerM2_K * ClothingFactorOfReduction() * dSurfaceArea_m2);
+      //Clothing insulation is already in series here as the skin to clothing resistance, so don't double count
+      dResistance_K_Per_W = 1.0 / (dConvectiveHeatTransferCoefficient_WPerM2_K * dSurfaceArea_m2);
     }
 
     dResistance_K_Per_W = MAX(dResistance_K_Per_W, m_data.GetConfiguration().GetDefaultClosedHeatResistance(HeatResistanceUnit::K_Per_W));
@@ -773,11 +773,12 @@ namespace pulse
 
   //--------------------------------------------------------------------------------------------------
   /// \brief
-  /// The fraction of bare skin heat transfer that survives the clothing layer.
+  /// The fraction of bare skin evaporative transfer that survives the clothing layer.
   ///
   /// \details
-  /// Applied to the convective, radiative and evaporative transfer coefficients alike, so that a
-  /// clothing ensemble damps every skin to environment pathway by the same amount.
+  /// Only the evaporative pathway needs this. Convection and radiation leave the clothing node and
+  /// already see the clothing ensemble as a series resistance, whereas the evaporative heat source
+  /// is drawn straight off the skin node and would otherwise ignore clothing entirely.
   //--------------------------------------------------------------------------------------------------
   double EnvironmentModel::ClothingFactorOfReduction()
   {
