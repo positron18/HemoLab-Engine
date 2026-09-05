@@ -59,7 +59,7 @@ For severe increases in core temperature (hyperthermia), the rate of chemical re
 <i>@equationdef {mr_2_ct}</i>
 </center><br>
 
-For low core temperatures, the maximum metabolic rate achievable through shivering is defined from the summit metabolism. This value is given by Herman as:
+For low core temperatures, the first response is cutaneous vasoconstriction, applied to the skin vascular resistance in the @ref CardiovascularMethodology, which defends the core temperature on its own for roughly the first degree below the thermoneutral band. Shivering begins about a degree below the vasoconstriction threshold @cite sessler2008temperature, and the metabolic rate then rises linearly with the drop in core temperature over the configured ramp width until it reaches the summit metabolism at the temperature where metabolic depression takes over. Cold skin raises the core temperature at which shivering begins, by about a quarter of a degree of core for every degree the skin falls below the coldest it reaches at rest in a room temperature environment @cite sessler2008temperature, capped at one degree so that cold water immersion moves the onset up to the bottom of the thermoneutral band and shivering begins within minutes of entering the water. The maximum metabolic rate achievable through shivering is defined from the summit metabolism. This value is given by Herman as:
 
 <center>
 \f[ \dot{Q}_{metabolic} = 21.0m^{0.75}_{b} \f]

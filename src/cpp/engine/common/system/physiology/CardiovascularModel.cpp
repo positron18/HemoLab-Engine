@@ -2972,15 +2972,12 @@ namespace pulse
 
   //--------------------------------------------------------------------------------------------------
   /// \brief
-  /// Dilates the cutaneous vasculature as the core temperature rises
+  /// Dilates the cutaneous vasculature as the core temperature rises and constricts it as the core cools
   ///
   /// \details
-  /// Moving blood to the skin is the body's first response to a thermal load, and it comes before
-  /// sweating. Dropping the resistance of the skin paths raises the skin blood flow the energy system
-  /// uses for its core to skin heat transfer, so the thermal effect follows from the perfusion rather
-  /// than being imposed on the temperature circuit directly.
-  /// Dilation only - cold defense is handled by shivering and by the baroreceptor/metabolic tone
-  /// response, which are calibrated against the immersion data.
+  /// The skin path resistances are scaled with core temperature outside the thermoneutral band.
+  /// Vasoconstriction is the first cold defense and shivering only begins below it \cite sessler2008temperature.
+  /// The resulting skin blood flow drives the core to skin heat transfer in the energy system.
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::CutaneousVasomotorResponse()
   {
@@ -2989,17 +2986,27 @@ namespace pulse
 
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
-    //Dilation begins at the top of the thermoneutral band, which is also the sweating threshold, so
-    //a patient sitting at a normal resting core temperature gets no vasodilation at all.
-    double setPoint_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
-    double coreTemperatureDelta_degC = MAX(coreTemperature_degC - setPoint_degC, 0.0);
+    //No vasomotor response inside the thermoneutral band
+    double dilationSetPoint_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
+    double constrictionSetPoint_degC = config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C);
 
-    //Fraction of skin path resistance removed per degree of core temperature rise. Full cutaneous
-    //dilation takes roughly a degree of core temperature rise.
-    double vasodilationGain_Per_degC = 0.6;
-    //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
-    double minimumResistanceFraction = 0.4;
-    double resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * coreTemperatureDelta_degC, minimumResistanceFraction);
+    double resistanceScale = 1.0;
+    if (coreTemperature_degC > dilationSetPoint_degC)
+    {
+      //Fraction of skin path resistance removed per degC of core temperature rise
+      double vasodilationGain_Per_degC = 0.6;
+      //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
+      double minimumResistanceFraction = 0.4;
+      resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * (coreTemperature_degC - dilationSetPoint_degC), minimumResistanceFraction);
+    }
+    else if (coreTemperature_degC < constrictionSetPoint_degC)
+    {
+      //Multiple of skin path resistance added per degC of core temperature drop
+      double vasoconstrictionGain_Per_degC = 4.0;
+      //Capped at a third of the resting cutaneous perfusion \cite charkoudian2003skin
+      double maximumResistanceMultiple = 3.0;
+      resistanceScale = MIN(1.0 + vasoconstrictionGain_Per_degC * (constrictionSetPoint_degC - coreTemperature_degC), maximumResistanceMultiple);
+    }
     if (resistanceScale == 1.0)
       return;
 

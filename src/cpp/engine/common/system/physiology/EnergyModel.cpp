@@ -615,12 +615,19 @@ namespace pulse
   {
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_coreNode->GetTemperature(TemperatureUnit::C);
-    double coreTemperatureLow_degC = config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C);
     double coreTemperatureLowDelta_degC = config.GetDeltaCoreTemperatureLow(TemperatureUnit::C);
     //Limits of the metabolic response to temperature, which are model behavior rather than tuning knobs
     double metabolicDepressionTemperature_degC = 34.0; /// \cite mallet2002hypothermia
     double hyperthermicMetabolismTemperature_degC = 40.0; /// \cite pate2001thermal
     double survivableCoreTemperature_degC = 42.5;
+    //Shivering starts about a degree below the vasoconstriction threshold and ramps to summit metabolism at the metabolic depression temperature
+    double shiveringOnsetTemperature_degC = metabolicDepressionTemperature_degC + coreTemperatureLowDelta_degC; /// \cite sessler2008temperature
+    //Cold skin raises the shivering onset by about 0.25 degC per degC of skin below the resting range, capped so immersion brings the onset up to the thermoneutral band
+    double skinTemperature_degC = m_skinNode->GetTemperature(TemperatureUnit::C);
+    double shiveringSkinTemperatureSetPoint_degC = 28.0;
+    double skinShiveringGain_degC_Per_degC = 0.25; /// \cite sessler2008temperature
+    double maximumSkinShiveringShift_degC = 1.0;
+    shiveringOnsetTemperature_degC += MIN(skinShiveringGain_degC_Per_degC * MAX(shiveringSkinTemperatureSetPoint_degC - skinTemperature_degC, 0.0), maximumSkinShiveringShift_degC);
     double totalMetabolicRateNew_Kcal_Per_day = 0.0;
     double totalMetabolicRateNew_W = 0.0;
     //The summit metabolism is the maximum amount of power the human body can generate due to shivering/response to the cold.
@@ -635,12 +642,11 @@ namespace pulse
       totalMetabolicRateNew_W = summitMetabolism_W * pow(0.94, metabolicDepressionTemperature_degC - coreTemperature_degC); //The metabolic heat generated will drop by 6% for every degree below 34 C
       GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement_W, PowerUnit::W);     /// \cite mallet2002hypothermia
     }
-    else if (coreTemperature_degC < coreTemperatureLow_degC) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
+    else if (coreTemperature_degC < shiveringOnsetTemperature_degC) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
     {
-      //Add an event for shivering
       double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::W);
-      totalMetabolicRateNew_W = basalMetabolicRate_W + (summitMetabolism_W - basalMetabolicRate_W) * (coreTemperatureLow_degC - coreTemperature_degC) / coreTemperatureLowDelta_degC;
-      totalMetabolicRateNew_W = MIN(totalMetabolicRateNew_W, summitMetabolism_W); //Bounded at the summit metabolism so further heat generation doesn't continue for continue drops below 34 C.
+      totalMetabolicRateNew_W = basalMetabolicRate_W + (summitMetabolism_W - basalMetabolicRate_W) * (shiveringOnsetTemperature_degC - coreTemperature_degC) / coreTemperatureLowDelta_degC;
+      totalMetabolicRateNew_W = MIN(totalMetabolicRateNew_W, summitMetabolism_W); //Bounded at the summit metabolism, which the ramp reaches at the metabolic depression temperature
       GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement_W, PowerUnit::W);
     }
     else if (coreTemperature_degC > hyperthermicMetabolismTemperature_degC && coreTemperature_degC < survivableCoreTemperature_degC && !m_data.GetActions().GetPatientActions().HasExercise())
