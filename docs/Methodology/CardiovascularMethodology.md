@@ -70,6 +70,18 @@ Cardiac cycle calculations include methodology for updating the driving force (h
 #### Calculate Heart Elastance
 This method tracks the progress of the current cardiac cycle and modifies the compliance of the left and right heart to drive the cardiovascular circuit. The reduced compliance at the beginning of the cycle acts to increase the pressure, driving flow out of the heart. The compliance is then reduced, allowing flow into the heart. The reduction and increase in compliance represents the systolic and diastolic portions of the cardiac cycle, respectively. The compliance is driven by a Hill-type elastance equation @cite stergiopulos1996elastance.
 
+#### Adjust Vascular Tone
+Vascular tone is adjusted for the baroreceptor reflex, drug effects, and mechanics modifiers, each of which scales the resistance and compliance of the systemic paths. Two further responses are applied here.
+
+The metabolic tone response reduces systemic resistances as the metabolic rate rises above basal, with the largest reduction in the muscle beds and none in the brain or myocardium, so that cardiac output can increase during exercise.
+
+The cutaneous vasomotor response moves blood toward the skin as the core runs warm and away from it as the core cools. The resistance of the skin paths is scaled by @equationref {cutaneous_vasomotor} using the core temperature reported by the @ref EnergyMethodology. Above the top of the thermoneutral band the scale falls, floored to cap dilation at two and a half times the resting cutaneous perfusion, with the gain set so that a rise of about one degree reaches that floor and keeps the response proportional across the febrile range. Below the bottom of the band the scale rises, capped at three times the resting resistance so that a third of the resting perfusion remains for the skin's own needs, with a steeper gain so that constriction is essentially complete half a degree below the band. A patient resting inside the band receives no vasomotor response at all. Vasoconstriction is the first line of cold defense and holds the core on its own for roughly the first degree of cooling; shivering, described in the @ref EnergyMethodology, only begins below that @cite sessler2008temperature. Because the skin blood flow this produces is what the %Energy system uses for its core to skin heat transfer, the thermal effect follows from the perfusion rather than being imposed on the temperature circuit directly.
+
+<center>
+\f[ f_{skin} = \begin{cases} \max \left( 1 - g_{vasodilation} \left(T_{core} - T_{core,high} \right), f_{skin,min} \right) & T_{core} > T_{core,high} \\ \min \left( 1 + g_{vasoconstriction} \left(T_{core,low} - T_{core} \right), f_{skin,max} \right) & T_{core} < T_{core,low} \\ 1 & \text{otherwise} \end{cases} \f]
+<i>@equationdef {cutaneous_vasomotor}</i>
+</center><br>
+
 #### Process Actions
 Process Actions modifies the CV parameters and circuit properties due to actions (insults or interventions) specified by the user. The @ref cardiovascular-actions "actions" found in the action process are: CPR, hemorrhage, pericardial effusion, and cardiac arrest.
 

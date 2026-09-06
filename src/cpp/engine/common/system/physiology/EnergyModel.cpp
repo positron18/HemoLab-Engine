@@ -164,7 +164,7 @@ namespace pulse
     //Substances
     m_Sweat = m_data.GetSubstances().GetCompound("Sweat");
 
-    m_BurnMetabolicContributionIncrement = 0.0;
+    m_BurnMetabolicContributionIncrement_W = 0.0;
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -305,7 +305,8 @@ namespace pulse
       return;
 
     double exerciseIntensity = 0.0;
-    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate().GetValue(PowerUnit::kcal_Per_day) - m_BurnMetabolicContributionIncrement;
+    double burnIncrement_kcal_Per_day = Convert(m_BurnMetabolicContributionIncrement_W, PowerUnit::W, PowerUnit::kcal_Per_day);
+    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate().GetValue(PowerUnit::kcal_Per_day) - burnIncrement_kcal_Per_day;
     double basalMetabolicRate_kcal_Per_day = m_data.GetCurrentPatient().GetBasalMetabolicRate().GetValue(PowerUnit::kcal_Per_day);
 
     // Only try to get intensity if the exercise action is active. Otherwise, we are just refilling energy buckets post-exercise.
@@ -472,7 +473,7 @@ namespace pulse
     if (m_data.GetActions().GetPatientActions().HasExercise())
     {
       double TotalMetabolicRateProduced_kcal_Per_day = currentMetabolicRate_kcal_Per_day + MetabolicRateGain * (TotalMetabolicRateSetPoint_kcal_Per_day - currentMetabolicRate_kcal_Per_day) * m_data.GetTimeStep_s();
-      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);
+      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + burnIncrement_kcal_Per_day, PowerUnit::kcal_Per_day);
     }
   }
 
@@ -531,22 +532,30 @@ namespace pulse
     GetSkinTemperature().SetValue(skinTemperature_degC, TemperatureUnit::C);
     std::stringstream ss;
 
-    //Hypothermia check
+    //Event limits. These are the actual clinical thresholds, as opposed to the thermoneutral band
+    //edges in the configuration, which are the set points the thermoregulatory responses ramp from.
+    /// \cite mallet2001hypothermia
     // \cite Stocks2004HumanPhysiologicalResponseCold coreTempIrreversible_degC = 20.0
-    if (coreTemperature_degC < 35.0) /// \cite mallet2001hypothermia
+    double hypothermiaOnset_degC = 35.0;
+    double hypothermiaRecovery_degC = 35.2;
+    double hyperthermiaOnset_degC = 38.8;
+    double hyperthermiaRecovery_degC = 38.0;
+
+    //Hypothermia check
+    if (coreTemperature_degC < hypothermiaOnset_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hypothermia, true, m_data.GetSimulationTime());
     }
-    else if (m_data.GetEvents().IsEventActive(eEvent::Hypothermia) && coreTemperature_degC > 35.2)
+    else if (m_data.GetEvents().IsEventActive(eEvent::Hypothermia) && coreTemperature_degC > hypothermiaRecovery_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hypothermia, false, m_data.GetSimulationTime());
     }
     //Hyperthermia check
-    if (coreTemperature_degC > 38.8) /// \cite mallet2001hypothermia
+    if (coreTemperature_degC > hyperthermiaOnset_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hyperthermia, true, m_data.GetSimulationTime());
     }
-    else if (m_data.GetEvents().IsEventActive(eEvent::Hyperthermia) && coreTemperature_degC < 38.0)
+    else if (m_data.GetEvents().IsEventActive(eEvent::Hyperthermia) && coreTemperature_degC < hyperthermiaRecovery_degC)
     {
       m_data.GetEvents().SetEvent(eEvent::Hyperthermia, false, m_data.GetSimulationTime());
     }
@@ -606,40 +615,52 @@ namespace pulse
   {
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_coreNode->GetTemperature(TemperatureUnit::C);
-    double coreTemperatureLow_degC = config.GetCoreTemperatureLow(TemperatureUnit::C);
     double coreTemperatureLowDelta_degC = config.GetDeltaCoreTemperatureLow(TemperatureUnit::C);
-    double coreTemperatureHigh_degC = 40.0; //This is for a different equation than the config parameter
+    //Limits of the metabolic response to temperature, which are model behavior rather than tuning knobs
+    double metabolicDepressionTemperature_degC = 34.0; /// \cite mallet2002hypothermia
+    double hyperthermicMetabolismTemperature_degC = 40.0; /// \cite pate2001thermal
+    double survivableCoreTemperature_degC = 42.5;
+    //Shivering starts about a degree below the vasoconstriction threshold and ramps to summit metabolism at the metabolic depression temperature
+    double shiveringOnsetTemperature_degC = metabolicDepressionTemperature_degC + coreTemperatureLowDelta_degC; /// \cite sessler2008temperature
+    //Cold skin raises the shivering onset by about 0.25 degC per degC of skin below the resting range, capped so immersion brings the onset up to the thermoneutral band
+    double skinTemperature_degC = m_skinNode->GetTemperature(TemperatureUnit::C);
+    double shiveringSkinTemperatureSetPoint_degC = 28.0;
+    double skinShiveringGain_degC_Per_degC = 0.25; /// \cite sessler2008temperature
+    double maximumSkinShiveringShift_degC = 1.0;
+    shiveringOnsetTemperature_degC += MIN(skinShiveringGain_degC_Per_degC * MAX(shiveringSkinTemperatureSetPoint_degC - skinTemperature_degC, 0.0), maximumSkinShiveringShift_degC);
     double totalMetabolicRateNew_Kcal_Per_day = 0.0;
     double totalMetabolicRateNew_W = 0.0;
     //The summit metabolism is the maximum amount of power the human body can generate due to shivering/response to the cold.
     double summitMetabolism_W = 21.0 * pow(SEScalar::Truncate(m_data.GetCurrentPatient().GetWeight(MassUnit::kg), 4), 0.75); /// \cite herman2008physics
-    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate(PowerUnit::kcal_Per_day) - m_BurnMetabolicContributionIncrement;
+    //The burn increment is computed in watts, so convert it wherever this method works in kcal/day.
+    double burnIncrement_kcal_Per_day = Convert(m_BurnMetabolicContributionIncrement_W, PowerUnit::W, PowerUnit::kcal_Per_day);
+    double currentMetabolicRate_kcal_Per_day = GetTotalMetabolicRate(PowerUnit::kcal_Per_day) - burnIncrement_kcal_Per_day;
     double basalMetabolicRate_kcal_Per_day = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::kcal_Per_day);
 
-    if (coreTemperature_degC < 34.0) //Hypothermic state inducing metabolic depression (decline of metabolic heat generation)
+    if (coreTemperature_degC < metabolicDepressionTemperature_degC) //Hypothermic state inducing metabolic depression (decline of metabolic heat generation)
     {
-      totalMetabolicRateNew_W = summitMetabolism_W * pow(0.94, 34.0 - coreTemperature_degC); //The metabolic heat generated will drop by 6% for every degree below 34 C
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement, PowerUnit::W);     /// \cite mallet2002hypothermia
+      totalMetabolicRateNew_W = summitMetabolism_W * pow(0.94, metabolicDepressionTemperature_degC - coreTemperature_degC); //The metabolic heat generated will drop by 6% for every degree below 34 C
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement_W, PowerUnit::W);     /// \cite mallet2002hypothermia
     }
-    else if (coreTemperature_degC >= 34.0 && coreTemperature_degC < 36.8) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
+    else if (coreTemperature_degC < shiveringOnsetTemperature_degC) //Patient is increasing heat generation via shivering. This caps out at the summit metabolism
     {
-      //Add an event for shivering
       double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate(PowerUnit::W);
-      totalMetabolicRateNew_W = basalMetabolicRate_W + (summitMetabolism_W - basalMetabolicRate_W) * (coreTemperatureLow_degC - coreTemperature_degC) / coreTemperatureLowDelta_degC;
-      totalMetabolicRateNew_W = MIN(totalMetabolicRateNew_W, summitMetabolism_W); //Bounded at the summit metabolism so further heat generation doesn't continue for continue drops below 34 C.
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement, PowerUnit::W);
+      totalMetabolicRateNew_W = basalMetabolicRate_W + (summitMetabolism_W - basalMetabolicRate_W) * (shiveringOnsetTemperature_degC - coreTemperature_degC) / coreTemperatureLowDelta_degC;
+      totalMetabolicRateNew_W = MIN(totalMetabolicRateNew_W, summitMetabolism_W); //Bounded at the summit metabolism, which the ramp reaches at the metabolic depression temperature
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_W + m_BurnMetabolicContributionIncrement_W, PowerUnit::W);
     }
-    else if (coreTemperature_degC >= 36.8 && coreTemperature_degC < 42.5 && !m_data.GetActions().GetPatientActions().HasExercise()) //Basic Metabolic rate
+    else if (coreTemperature_degC > hyperthermicMetabolismTemperature_degC && coreTemperature_degC < survivableCoreTemperature_degC && !m_data.GetActions().GetPatientActions().HasExercise())
+    {
+      //Hyperthermia drives the rate of chemical reactions up
+      totalMetabolicRateNew_Kcal_Per_day = basalMetabolicRate_kcal_Per_day * pow(1.11, coreTemperature_degC - hyperthermicMetabolismTemperature_degC);  //The metabolic heat generated will increase by 11% for every degree above 40.0 C
+      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_Kcal_Per_day + burnIncrement_kcal_Per_day, PowerUnit::kcal_Per_day);                  /// \cite pate2001thermal
+    }
+    else if (coreTemperature_degC < survivableCoreTemperature_degC && !m_data.GetActions().GetPatientActions().HasExercise()) //Basic Metabolic rate
     {
       double TotalMetabolicRateSetPoint_kcal_Per_day = basalMetabolicRate_kcal_Per_day;
       double MetabolicRateGain = 0.0001;  //Used to ramp the metabolic rate from its current value to the basal value if the patient meet's the basal criteria
       double TotalMetabolicRateProduced_kcal_Per_day = currentMetabolicRate_kcal_Per_day + MetabolicRateGain * (TotalMetabolicRateSetPoint_kcal_Per_day - currentMetabolicRate_kcal_Per_day);
-      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);
-    }
-    else if (coreTemperature_degC > 40.0 && !m_data.GetActions().GetPatientActions().HasExercise()) //Core temperature greater than 40.0. If not exercising, then the hyperthermia leads to increased metabolism
-    {
-      totalMetabolicRateNew_Kcal_Per_day = basalMetabolicRate_kcal_Per_day * pow(1.11, coreTemperature_degC - coreTemperatureHigh_degC);  //The metabolic heat generated will increase by 11% for every degree above 40.0 C
-      GetTotalMetabolicRate().SetValue(totalMetabolicRateNew_Kcal_Per_day + m_BurnMetabolicContributionIncrement, PowerUnit::kcal_Per_day);                  /// \cite pate2001thermal                  
+      GetTotalMetabolicRate().SetValue(TotalMetabolicRateProduced_kcal_Per_day + burnIncrement_kcal_Per_day, PowerUnit::kcal_Per_day);
     }
 
     if (m_groundToCorePath->GetNextHeatSource(PowerUnit::W) == m_groundToCorePath->GetHeatSourceBaseline(PowerUnit::W))
@@ -662,7 +683,7 @@ namespace pulse
   {
     const PulseConfiguration& config = m_data.GetConfiguration();
     double coreTemperature_degC = m_coreNode->GetTemperature(TemperatureUnit::C);
-    double coreTemperatureHigh_degC = config.GetCoreTemperatureHigh(TemperatureUnit::C);
+    double coreTemperatureHigh_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
     double sweatHeatTranferCoefficient_W_Per_K = config.GetSweatHeatTransfer(HeatConductanceUnit::W_Per_K);
     double vaporizationEnergy_J_Per_kg = config.GetVaporizationEnergy(EnergyPerMassUnit::J_Per_kg);
 
@@ -674,7 +695,7 @@ namespace pulse
     /// \cite marriott1993water
     double baselineSweatRate_mg_Per_min = 347.0;
 
-    double sweatRate_kg_Per_s = (0.25 * sweatHeatTranferCoefficient_W_Per_K / vaporizationEnergy_J_Per_kg) * (coreTemperature_degC - coreTemperatureHigh_degC);
+    double sweatRate_kg_Per_s = (sweatHeatTranferCoefficient_W_Per_K / vaporizationEnergy_J_Per_kg) * (coreTemperature_degC - coreTemperatureHigh_degC);
     double sweatRate_mg_Per_min = Convert(sweatRate_kg_Per_s, MassPerTimeUnit::kg_Per_s, MassPerTimeUnit::mg_Per_min);
     sweatRate_mg_Per_min = baselineSweatRate_mg_Per_min + MAX(sweatRate_mg_Per_min, 0.0);
 
@@ -685,9 +706,12 @@ namespace pulse
     double bloodVolumeFraction = currentBloodVolume_L / initialBloodVolume_L;
     sweatRate_mg_Per_min *= GeneralMath::ExponentialGrowthFunction(10.0, 0.0001, 1.0, LIMIT(bloodVolumeFraction, 0.0, 1.0));
 
+    //Sweat glands saturate at a maximum whole body sweat rate
+    BLIM(sweatRate_mg_Per_min, 0.0, config.GetMaximumSweatRate(MassPerTimeUnit::mg_Per_min));
+
     GetSweatRate().SetValue(sweatRate_mg_Per_min, MassPerTimeUnit::mg_Per_min);
-    double sweatDensity_mg_Per_m3 = config.GetWaterDensity(MassPerVolumeUnit::mg_Per_m3); /// \todo Convert to sweat density once specific gravity calculation is in
-    double sweatRate_mL_Per_s = sweatRate_mg_Per_min / sweatDensity_mg_Per_m3 * 16666.7; //Conversion
+    double sweatDensity_mg_Per_mL = config.GetWaterDensity(MassPerVolumeUnit::mg_Per_mL); /// \todo Convert to sweat density once specific gravity calculation is in
+    double sweatRate_mL_Per_s = Convert(sweatRate_mg_Per_min / sweatDensity_mg_Per_mL, VolumePerTimeUnit::mL_Per_min, VolumePerTimeUnit::mL_Per_s);
     m_skinExtravascularToSweatingGroundPath->GetNextFlowSource().SetValue(sweatRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
 
     //Note body mass lost is handled in the Tissue system by body liquid accounting
@@ -719,12 +743,16 @@ namespace pulse
     double bloodDensity_kg_Per_m3 = m_data.GetBloodChemistry().GetBloodDensity().GetValue(MassPerVolumeUnit::kg_Per_m3);
     double bloodSpecificHeat_J_Per_K_kg = m_data.GetBloodChemistry().GetBloodSpecificHeat().GetValue(HeatCapacitancePerMassUnit::J_Per_K_kg);
 
-    double alphaScale = 0.5; //Scaling factor for convective heat transfer from core to skin
+    //Scaling factor for convective heat transfer from core to skin.
+    double alphaScale = 0.6;
 
     //The heat transfer resistance from the core to the skin is inversely proportional to the skin blood flow.
     //When skin blood flow increases, then heat transfer resistance decreases leading to more heat transfer from core to skin. 
     //The opposite occurs for skin blood flow decrease.
     double coreToSkinResistance_K_Per_W = 1.0 / (alphaScale * bloodDensity_kg_Per_m3 * bloodSpecificHeat_J_Per_K_kg * skinBloodFlow_m3_Per_s);
+
+    //The cutaneous vasomotor response to core temperature is applied to the skin vascular resistance
+    //in the cardiovascular model, so it reaches this path through the skin blood flow above.
 
     //Thermoregulatory consequences due to decreased blood volume:
     //Reduced peripheral circulation due to vasoconstricted skin from compensatory concentrated perfusion in core organs (increased core temperature)
@@ -784,7 +812,10 @@ namespace pulse
     double severity = m_data.GetConditions().GetDehydration().GetSeverity().GetValue();
 
     //Set temperature changes and update compliance heat accordingly
-    double coreTemperature_C = GeneralMath::LinearInterpolator(0.0, 1.0, GetCoreTemperature(TemperatureUnit::C), 40.0, severity);
+    //Core temperature the patient is driven to at full severity. This sits well above the sweating
+    //threshold, so it commands heavy sweating through the thermoregulatory loop.
+    double maximumDehydrationCoreTemperature_degC = 40.0;
+    double coreTemperature_C = GeneralMath::LinearInterpolator(0.0, 1.0, GetCoreTemperature(TemperatureUnit::C), maximumDehydrationCoreTemperature_degC, severity);
     double coreTemperatureChange_K = coreTemperature_C - m_coreNode->GetNextTemperature(TemperatureUnit::C); //Delta K is same as Delta C
 
     double capacitance_J_Per_K = m_coreToGroundPath->GetNextCapacitance(HeatCapacitanceUnit::J_Per_K);
@@ -845,7 +876,7 @@ namespace pulse
     // This uses the basal rate as reference to allow stacking with other effects (Exercise, etc.)
     double basalMetabolicRate_W = m_data.GetCurrentPatient().GetBasalMetabolicRate().GetValue(PowerUnit::W);
     // Increment relative to basal so it composes with other contributions
-    m_BurnMetabolicContributionIncrement = basalMetabolicRate_W * (metabolicMultiplier - 1.0);
+    m_BurnMetabolicContributionIncrement_W = basalMetabolicRate_W * (metabolicMultiplier - 1.0);
 
     //--------------------------------------------------------------------------------------------------
     // 2. Reduced Skin Thermal Capacitance

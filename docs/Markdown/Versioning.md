@@ -64,6 +64,7 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
     - Defibrillation waveform added
       - Is applied when you change the rhythm. (You can change it to the same rhythm)
       - The defib waveform is shown then back to cycling the chosen rhythm
+    - Improvements to temperature regulation, especially due to sweat
 
 ---
 

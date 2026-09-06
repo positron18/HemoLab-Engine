@@ -48,6 +48,7 @@ namespace pulse
     void ProcessActions();
     void CalculateSupplementalValues();
     /**/double AntoineEquation(double dTemperature_C);
+    /**/double ClothingFactorOfReduction();
     void CalculateRadiation();
     void CalculateConvection();
     void CalculateEvaporation();

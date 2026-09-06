@@ -194,7 +194,7 @@ namespace pulse
     double m_VentilationTidalVolumeIntercept;
     double m_VentilatoryOcclusionPressure_cmH2O;
     double m_MinimumAllowableTidalVolume_L;
-    double m_MinimumAllowableInpiratoryAndExpiratoryPeriod_s;
+    double m_MinimumAllowableInspiratoryAndExpiratoryPeriod_s;
     // State between functions (i.e. shared between methods in preprocess, set to a default value at the start of preprocess)
     double m_AverageLocalTissueBronchodilationEffects;
 

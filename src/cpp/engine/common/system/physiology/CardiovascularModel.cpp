@@ -2746,15 +2746,6 @@ namespace pulse
     if (metabolicFraction == 1.0)
       return;
 
-    double coreTemp_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C); //Resting: 37.0 degC
-    double coreTempSet_degC = m_data.GetConfiguration().GetCoreTemperatureHigh(TemperatureUnit::C); //37.1 degC
-    double coreTempDelta_degC = MAX(coreTemp_degC - coreTempSet_degC, 0.0);
-    coreTempDelta_degC = MIN(coreTempDelta_degC, 1.0); //A 1 degree increase in core temperature is the where the cardiovascular response on resistances is capped
-    //The skin multiplier is used to increase the skin blood flow resistance, effectively reducing the skin blood flow leading to less heat transfered from core to skin.
-    //double skinMultiplier = 1.0 / MAX((coreTemp_degC - 35.0), 0.001);
-    //double coreTempLow_degC = m_data.GetConfiguration().GetCoreTemperatureLow(TemperatureUnit::C); //36.8 degC
-    /// \cite talebipour2006sauna
-    // double tempMultiplier = 1.0 - 0.4*MIN(coreTempDelta_degC, 1.0); //Approximate 40% reduction in peripheral resistance due to core temperature rise of 1 degree.
     double metabolicModifier = 1.0;
     //The metabolic multiplier is used as a tuned response to represent cardiovascular resistance effects during exercise
     double sp0 = 1.5;
@@ -2975,7 +2966,58 @@ namespace pulse
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
+    CutaneousVasomotorResponse();
     MetabolicToneResponse();
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Dilates the cutaneous vasculature as the core temperature rises and constricts it as the core cools
+  ///
+  /// \details
+  /// The skin path resistances are scaled with core temperature outside the thermoneutral band.
+  /// Vasoconstriction is the first cold defense and shivering only begins below it \cite sessler2008temperature.
+  /// The resulting skin blood flow drives the core to skin heat transfer in the energy system.
+  //--------------------------------------------------------------------------------------------------
+  void CardiovascularModel::CutaneousVasomotorResponse()
+  {
+    if (!m_data.GetEnergy().HasCoreTemperature())
+      return;
+
+    const PulseConfiguration& config = m_data.GetConfiguration();
+    double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
+    //No vasomotor response inside the thermoneutral band
+    double dilationSetPoint_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
+    double constrictionSetPoint_degC = config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C);
+
+    double resistanceScale = 1.0;
+    if (coreTemperature_degC > dilationSetPoint_degC)
+    {
+      //Fraction of skin path resistance removed per degC of core temperature rise
+      double vasodilationGain_Per_degC = 0.6;
+      //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
+      double minimumResistanceFraction = 0.4;
+      resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * (coreTemperature_degC - dilationSetPoint_degC), minimumResistanceFraction);
+    }
+    else if (coreTemperature_degC < constrictionSetPoint_degC)
+    {
+      //Multiple of skin path resistance added per degC of core temperature drop
+      double vasoconstrictionGain_Per_degC = 4.0;
+      //Capped at a third of the resting cutaneous perfusion \cite charkoudian2003skin
+      double maximumResistanceMultiple = 3.0;
+      resistanceScale = MIN(1.0 + vasoconstrictionGain_Per_degC * (constrictionSetPoint_degC - coreTemperature_degC), maximumResistanceMultiple);
+    }
+    if (resistanceScale == 1.0)
+      return;
+
+    for (SEFluidCircuitPath* Path : m_SkinPaths)
+    {
+      if (!Path->HasNextResistance())
+        continue;
+      double resistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL) * resistanceScale;
+      resistance_mmHg_s_Per_mL = MAX(resistance_mmHg_s_Per_mL, m_MinIndividialSystemicResistance_mmHg_s_Per_mL);
+      Path->GetNextResistance().SetValue(resistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------
