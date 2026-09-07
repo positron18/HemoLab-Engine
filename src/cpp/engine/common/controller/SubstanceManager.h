@@ -20,13 +20,13 @@ namespace pulse
     ~SizeIndependentDepositionEfficencyCoefficient() {}
 
     double GetAirway() const { return m_airway; }
-    double GetCarina() const { return m_carina; }
+    double GetCarina() const { return m_trachea; }
     double GetDeadSpace() const { return m_deadSpace; }
     double GetAlveoli() const { return m_alveoli; }
 
   protected:
     double m_airway = 0;
-    double m_carina = 0;
+    double m_trachea = 0;
     double m_deadSpace = 0;
     double m_alveoli = 0;
   };

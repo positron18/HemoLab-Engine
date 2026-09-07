@@ -1277,12 +1277,12 @@ namespace pulse
 
     // First we need compartment-specific deposition fractions for each size
     SEHistogramFractionVsLength depositionsAirway;
-    SEHistogramFractionVsLength depositionsCarina;
+    SEHistogramFractionVsLength depositionsTrachea;
     SEHistogramFractionVsLength depositionsAnatomicalDeadspace;
     SEHistogramFractionVsLength depositionsAlveoli;
     // Copy sizes
     depositionsAirway.GetLength() = concentrations->GetLength();
-    depositionsCarina.GetLength() = concentrations->GetLength();
+    depositionsTrachea.GetLength() = concentrations->GetLength();
     depositionsAnatomicalDeadspace.GetLength() = concentrations->GetLength();
     depositionsAlveoli.GetLength() = concentrations->GetLength();
 
@@ -1320,10 +1320,10 @@ namespace pulse
         depositionsAnatomicalDeadspace.GetFraction()[i] = depositionsAnatomicalDeadspace.GetFraction()[i] * (1. + delta / mag);
         depositionsAlveoli.GetFraction()[i] = depositionsAlveoli.GetFraction()[i] * (1. + delta / mag);
       }
-      // Head airways are split between Airway and carina
-      double carinaFraction = 0.5;
-      depositionsCarina.GetFraction().push_back(depositionsAirway.GetFraction()[i] * carinaFraction);
-      depositionsAirway.GetFraction()[i] *= (1 - carinaFraction);
+      // Head airways are split between Airway and Trachea
+      double tracheaFraction = 0.5;
+      depositionsTrachea.GetFraction().push_back(depositionsAirway.GetFraction()[i] * tracheaFraction);
+      depositionsAirway.GetFraction()[i] *= (1 - tracheaFraction);
     }
 
     // Now we can compute the size-independent deposition efficiencies for each compartment
@@ -1334,8 +1334,8 @@ namespace pulse
     // divided by the sum of (1-deposition fraction)*concentration fraction for the leeward compartment.
     double sumAirwayProducts = 0.;
     double sumAirwayOneMinusProducts = 0.;
-    double sumCarinaProducts = 0.;
-    double sumCarinaOneMinusProducts = 0.;
+    double sumTracheaProducts = 0.;
+    double sumTracheaOneMinusProducts = 0.;
     double sumDeadspaceProducts = 0.;
     double sumDeadspaceOneMinusProducts = 0.;
     double sumAlveoliProducts = 0.;
@@ -1344,16 +1344,16 @@ namespace pulse
     {
       sumAirwayProducts += concentrations->GetFraction()[i] * depositionsAirway.GetFraction()[i];
       sumAirwayOneMinusProducts += concentrations->GetFraction()[i] * (1 - depositionsAirway.GetFraction()[i]);
-      sumCarinaProducts += concentrations->GetFraction()[i] * depositionsCarina.GetFraction()[i];
-      sumCarinaOneMinusProducts += concentrations->GetFraction()[i] * (1 - depositionsCarina.GetFraction()[i]);
+      sumTracheaProducts += concentrations->GetFraction()[i] * depositionsTrachea.GetFraction()[i];
+      sumTracheaOneMinusProducts += concentrations->GetFraction()[i] * (1 - depositionsTrachea.GetFraction()[i]);
       sumDeadspaceProducts += concentrations->GetFraction()[i] * depositionsAnatomicalDeadspace.GetFraction()[i];
       sumDeadspaceOneMinusProducts += concentrations->GetFraction()[i] * (1 - depositionsAnatomicalDeadspace.GetFraction()[i]);
       sumAlveoliProducts += concentrations->GetFraction()[i] * depositionsAlveoli.GetFraction()[i];
     }
 
     m_SIDECoefficients[&substance].m_airway = sumAirwayProducts;
-    m_SIDECoefficients[&substance].m_carina = (sumAirwayOneMinusProducts < 1.0e-12) ? 0 : sumCarinaProducts / sumAirwayOneMinusProducts;
-    m_SIDECoefficients[&substance].m_deadSpace = (sumCarinaOneMinusProducts < 1.0e-12) ? 0 : sumDeadspaceProducts / sumCarinaOneMinusProducts;
+    m_SIDECoefficients[&substance].m_trachea = (sumAirwayOneMinusProducts < 1.0e-12) ? 0 : sumTracheaProducts / sumAirwayOneMinusProducts;
+    m_SIDECoefficients[&substance].m_deadSpace = (sumTracheaOneMinusProducts < 1.0e-12) ? 0 : sumDeadspaceProducts / sumTracheaOneMinusProducts;
     m_SIDECoefficients[&substance].m_alveoli = (sumDeadspaceOneMinusProducts < 1.0e-12) ? 0 : sumAlveoliProducts / sumDeadspaceOneMinusProducts;
     // Now we do not need to track size distributions, only mass (via concentration).
 

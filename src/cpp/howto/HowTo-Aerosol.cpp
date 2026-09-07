@@ -115,13 +115,15 @@ void HowToAerosol()
       return;
     }
 
-    std::cout << "Airway Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Airway)->GetVolume(VolumeUnit::mL) << std::endl;
+    std::cout << "Mouth Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Mouth)->GetVolume(VolumeUnit::mL) << std::endl;
+    std::cout << "NasalCavity Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Pharynx Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Pharynx)->GetVolume(VolumeUnit::mL) << std::endl;
-    std::cout << "Carina Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Carina)->GetVolume(VolumeUnit::mL) << std::endl;
-    std::cout << "Left Anatomic Deadspace Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::LeftAnatomicDeadSpace)->GetVolume(VolumeUnit::mL) << std::endl;
+    std::cout << "Larynx Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Larynx)->GetVolume(VolumeUnit::mL) << std::endl;
+    std::cout << "Trachea Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Trachea)->GetVolume(VolumeUnit::mL) << std::endl;
+    std::cout << "Left Anatomic Deadspace Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::LeftConductingAirways)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Left Alveolar Deadspace Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Left Alveolar Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::LeftAlveoli)->GetVolume(VolumeUnit::mL) << std::endl;
-    std::cout << "Right Anatomic Deadspace Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightAnatomicDeadSpace)->GetVolume(VolumeUnit::mL) << std::endl;
+    std::cout << "Right Anatomic Deadspace Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightConductingAirways)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Right Alveolar Deadspace Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightAlveolarDeadSpace)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Right Alveolar Volume(mL) " << pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::RightAlveoli)->GetVolume(VolumeUnit::mL) << std::endl;
     std::cout << "Tidal Volume(mL) " << pe->GetRespiratorySystem()->GetTidalVolume(VolumeUnit::mL) << std::endl;
