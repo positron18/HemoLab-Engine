@@ -90,7 +90,13 @@ void HowToAerosol()
   drMgr.CreatePhysiologyDataRequest("TotalLungVolume", VolumeUnit::mL);
   drMgr.CreatePhysiologyDataRequest("OxygenSaturation");
 
-  drMgr.CreateLiquidCompartmentDataRequest("Airway", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("Mouth", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("NasalCavity", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("Pharynx", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("Larynx", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("Trachea", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("LeftLungPulmonary", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("RightLungPulmonary", subName, "MassDeposited", MassUnit::ug);
 
   drMgr.CreateSubstanceDataRequest(subName, "PlasmaConcentration", MassPerVolumeUnit::ug_Per_L);
   drMgr.CreateLiquidCompartmentDataRequest("LeftLungTissueIntracellular", subName, "Mass", MassUnit::ug);
