@@ -161,6 +161,9 @@ namespace pulse
     // Aerosol
     m_AerosolMouth = nullptr;
     m_AerosolTrachea = nullptr;
+    m_AerosolNasalCavity = nullptr;
+    m_AerosolPharynx = nullptr;
+    m_AerosolLarynx = nullptr;
     m_AerosolLeftConductingAirways = nullptr;
     m_AerosolLeftAlveolarDeadSpace = nullptr;
     m_AerosolLeftAlveoli = nullptr;
@@ -576,20 +579,27 @@ namespace pulse
       // Grab compartments for aerosol effects
       m_AerosolMouth = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Mouth);
       m_AerosolTrachea = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Trachea);
+      m_AerosolNasalCavity = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
+      m_AerosolPharynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Pharynx);
+      m_AerosolLarynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Larynx);
       m_AerosolLeftConductingAirways = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftConductingAirways);
       m_AerosolLeftAlveolarDeadSpace = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace);
       m_AerosolLeftAlveoli = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveoli);
       m_AerosolRightConductingAirways = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::RightConductingAirways);
       m_AerosolRightAlveolarDeadSpace = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::RightAlveolarDeadSpace);
       m_AerosolRightAlveoli = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::RightAlveoli);
+      m_LungComponents[eLungCompartment::LeftLung].AerosolDeadSpace = m_AerosolLeftConductingAirways;
+      m_LungComponents[eLungCompartment::LeftLung].AerosolAlveoli = m_AerosolLeftAlveoli;
+      m_LungComponents[eLungCompartment::RightLung].AerosolDeadSpace = m_AerosolRightConductingAirways;
+      m_LungComponents[eLungCompartment::RightLung].AerosolAlveoli = m_AerosolRightAlveoli;
       m_AerosolEffects.clear();
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Trachea));
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveoli));
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftConductingAirways));
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace));
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::RightAlveoli));
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::RightConductingAirways));
-      m_AerosolEffects.push_back(m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::RightAlveolarDeadSpace));
+      m_AerosolEffects.push_back(m_AerosolTrachea);
+      m_AerosolEffects.push_back(m_AerosolLeftAlveoli);
+      m_AerosolEffects.push_back(m_AerosolLeftConductingAirways);
+      m_AerosolEffects.push_back(m_AerosolLeftAlveolarDeadSpace);
+      m_AerosolEffects.push_back(m_AerosolRightAlveoli);
+      m_AerosolEffects.push_back(m_AerosolRightConductingAirways);
+      m_AerosolEffects.push_back(m_AerosolRightAlveolarDeadSpace);
       m_LeftLungExtravascular = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtravascularCompartment::LeftLungIntracellular);
       m_RightLungExtravascular = m_data.GetCompartments().GetLiquidCompartment(pulse::ExtravascularCompartment::RightLungIntracellular);
     }
@@ -608,6 +618,9 @@ namespace pulse
       // Grab compartments for aerosol effects
       m_AerosolMouth = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Mouth);
       m_AerosolTrachea = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Trachea);
+      m_AerosolNasalCavity = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
+      m_AerosolPharynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Pharynx);
+      m_AerosolLarynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Larynx);
       m_AerosolEffects.clear();
       m_AerosolEffects.push_back(m_AerosolTrachea);
 
@@ -1140,6 +1153,25 @@ namespace pulse
 
   //--------------------------------------------------------------------------------------------------
   /// \brief
+  /// Deposit aerosol substance in a compartment at the given efficiency, returns the total deposited
+  //--------------------------------------------------------------------------------------------------
+  double RespiratoryModel::DepositAerosol(SELiquidCompartment& cmpt, size_t i, double efficiency)
+  {
+    SELiquidSubstanceQuantity* subQ = cmpt.GetSubstanceQuantities()[i];
+    double deposited_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * cmpt.GetInflow(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s() * efficiency;
+    if (deposited_ug > subQ->GetMass(MassUnit::ug))
+    {
+      deposited_ug = subQ->GetMass(MassUnit::ug);
+      subQ->GetMass().SetValue(0, MassUnit::ug);
+    }
+    else
+      subQ->GetMass().Increment(-deposited_ug, MassUnit::ug);
+    subQ->Balance(BalanceLiquidBy::Mass);
+    return subQ->GetMassDeposited().Increment(deposited_ug, MassUnit::ug);
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
   /// Compute deposited mass, update localized PD effects 
   ///
   /// \details
@@ -1158,7 +1190,6 @@ namespace pulse
     double inflammationCoefficient;
 
     // For this time step
-    double airwayDepositied_ug = 0;
     double carinaDepositied_ug = 0;
 
     // Total amount deposited (including this time step)
@@ -1186,30 +1217,32 @@ namespace pulse
     double combinedLeftBronchodilationEffects = 0.0;
     for (size_t i = 0; i < numAerosols; i++)
     {
-      //initialize substance
+      //initialize substance - check the whole upper airway, the Mouth is sealed unless an oral device is in use
       subQ = m_AerosolMouth->GetSubstanceQuantities()[i];
-      if (subQ->GetMass().IsZero() && subQ->GetConcentration().IsZero())
+      auto hasAerosol = [i](SELiquidCompartment* c)
+      {
+        SELiquidSubstanceQuantity* q = c->GetSubstanceQuantities()[i];
+        return !q->GetMass().IsZero() || !q->GetConcentration().IsZero() || !q->GetMassDeposited().IsZero();
+      };
+      bool inUpperAirway = hasAerosol(m_AerosolMouth) || hasAerosol(m_AerosolNasalCavity) ||
+                           hasAerosol(m_AerosolPharynx) || hasAerosol(m_AerosolLarynx);
+      // Keep going for anything already deposited, so its obstruction persists
+      if (!inUpperAirway && !m_AerosolTrachea->GetSubstanceQuantities()[i]->GetMassDeposited().IsZero())
+        inUpperAirway = true;
+      if (!inUpperAirway)
         continue;
       activeAerosol = true;
       //Adjust inflammation coefficient (scaled down):
       inflammationCoefficient = subQ->GetSubstance().GetAerosolization().GetInflammationCoefficient().GetValue();// Once for each subQ
       inflammationCoefficient *= 0.01;
 
-      //Airway
+      //Upper Airway - GetAirway() is the total head efficiency, spread over 3 stages in series
       SIDECoeff = &m_data.GetSubstances().GetSizeIndependentDepositionEfficencyCoefficient(subQ->GetSubstance());// Once for each subQ
-      airwayDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * m_AerosolMouth->GetInflow(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s() * SIDECoeff->GetAirway();
-      if (airwayDepositied_ug > subQ->GetMass(MassUnit::ug))
-      {
-        airwayDepositied_ug = subQ->GetMass(MassUnit::ug);
-        subQ->GetMass().SetValue(0, MassUnit::ug);
-      }
-      else
-        subQ->GetMass().Increment(-airwayDepositied_ug, MassUnit::ug);
-      subQ->Balance(BalanceLiquidBy::Mass);
-      subQ->GetMassDeposited().Increment(airwayDepositied_ug, MassUnit::ug);
-
-      // JBW Should we break up the SIDECoeff->GetAirway() into the nasal/mouth/pharynx/larynx?
-      // Should we discritize the SizeIndependentDepositionEfficencyCoefficient calulation?
+      const double stageEfficiency = 1.0 - std::pow(1.0 - SIDECoeff->GetAirway(), 1.0 / 3.0);
+      DepositAerosol(*m_AerosolMouth, i, stageEfficiency);
+      DepositAerosol(*m_AerosolNasalCavity, i, stageEfficiency);
+      DepositAerosol(*m_AerosolPharynx, i, stageEfficiency);
+      DepositAerosol(*m_AerosolLarynx, i, stageEfficiency);
 
       // Trachea
       subQ = m_AerosolTrachea->GetSubstanceQuantities()[i];
@@ -1318,21 +1351,21 @@ namespace pulse
 
     if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::Off)
     {
-      // Standard model: exact original behavior using the existing path pointers
-      double leftAlveoliResistance = m_LeftAlveolarDeadSpaceToLeftAlveoli->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L) * alveoliResistanceModifier[eLungCompartment::LeftLung];
-      double rightAlveoliResistance = m_RightAlveolarDeadSpaceToRightAlveoli->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L) * alveoliResistanceModifier[eLungCompartment::RightLung];
+      // AlveolarDeadSpace->Alveoli has no resistance element, do not use it here
+      double leftAlveoliResistance = m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L) * alveoliResistanceModifier[eLungCompartment::LeftLung];
+      double rightAlveoliResistance = m_RightConductingAirwaysToRightAlveolarDeadSpace->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L) * alveoliResistanceModifier[eLungCompartment::RightLung];
 
-      double leftBronchiResistance = m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      double rightBronchiResistance = m_RightConductingAirwaysToRightAlveolarDeadSpace->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+      double leftBronchiResistance = m_TracheaToLeftConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+      double rightBronchiResistance = m_TracheaToRightConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
       leftBronchiResistance *= deadSpaceResistanceModifier[eLungCompartment::LeftLung] * combinedLeftBronchodilationEffects;
       rightBronchiResistance *= deadSpaceResistanceModifier[eLungCompartment::RightLung] * combinedRightBronchodilationEffects;
       leftBronchiResistance = LIMIT(leftBronchiResistance, m_RespClosedResistance_cmH2O_s_Per_L, m_RespOpenResistance_cmH2O_s_Per_L);
       rightBronchiResistance = LIMIT(rightBronchiResistance, m_RespClosedResistance_cmH2O_s_Per_L, m_RespOpenResistance_cmH2O_s_Per_L);
 
-      m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance().SetValue(leftBronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      m_RightConductingAirwaysToRightAlveolarDeadSpace->GetNextResistance().SetValue(rightBronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      m_LeftAlveolarDeadSpaceToLeftAlveoli->GetNextResistance().SetValue(leftAlveoliResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      m_RightAlveolarDeadSpaceToRightAlveoli->GetNextResistance().SetValue(rightAlveoliResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+      m_TracheaToLeftConductingAirways->GetNextResistance().SetValue(leftBronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+      m_TracheaToRightConductingAirways->GetNextResistance().SetValue(rightBronchiResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+      m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance().SetValue(leftAlveoliResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+      m_RightConductingAirwaysToRightAlveolarDeadSpace->GetNextResistance().SetValue(rightAlveoliResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     }
     else
     {
@@ -3870,25 +3903,17 @@ namespace pulse
     double leftAlveoliResistance_cmH2O_s_Per_L = 0.0;
     double esophagusResistance_cmH2O_s_Per_L = 0.0;
 
-    // JBW CHECK
     tracheaResistance_cmH2O_s_Per_L = m_LarynxToTrachea->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     esophagusResistance_cmH2O_s_Per_L = m_PharynxToStomach->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
+    rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightLung->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftLung->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+
     if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::Off)
     {
-      rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
       rightAlveoliResistance_cmH2O_s_Per_L = m_RightConductingAirwaysToRightAlveolarDeadSpace->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
       leftAlveoliResistance_cmH2O_s_Per_L = m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     }
-    else
-    {
-      // Expanded model: bronchi use main left/right paths
-      // Per-lobe alveoli resistances are handled separately via m_LungComponents in the restrictive section
-      rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    }
-    // JBW END CHECK
 
     bool inhaling = false;
     if (m_LarynxToTrachea->GetNextFlow(VolumePerTimeUnit::L_Per_s) > 0.0)
@@ -4347,24 +4372,17 @@ namespace pulse
     BLIM(rightAlveoliResistance_cmH2O_s_Per_L, m_DefaultClosedResistance_cmH2O_s_Per_L, m_DefaultOpenResistance_cmH2O_s_Per_L);
     BLIM(leftAlveoliResistance_cmH2O_s_Per_L, m_DefaultClosedResistance_cmH2O_s_Per_L, m_DefaultOpenResistance_cmH2O_s_Per_L);
 
-    // JBW CHECK
     m_LarynxToTrachea->GetNextResistance().SetValue(tracheaResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     m_PharynxToStomach->GetNextResistance().SetValue(esophagusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
+    m_TracheaToRightLung->GetNextResistance().SetValue(rightBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    m_TracheaToLeftLung->GetNextResistance().SetValue(leftBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+
     if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::Off)
     {
-      m_TracheaToRightConductingAirways->GetNextResistance().SetValue(rightBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      m_TracheaToLeftConductingAirways->GetNextResistance().SetValue(leftBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
       m_RightConductingAirwaysToRightAlveolarDeadSpace->GetNextResistance().SetValue(rightAlveoliResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance().SetValue(leftAlveoliResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L); 
+      m_LeftConductingAirwaysToLeftAlveolarDeadSpace->GetNextResistance().SetValue(leftAlveoliResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     }
-    else
-    {
-      // Per-lobe alveoli resistances are handled in the restrictive/deposition sections via m_LungComponents
-      m_TracheaToRightLung->GetNextResistance().SetValue(rightBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-      m_TracheaToLeftLung->GetNextResistance().SetValue(leftBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    }
-    // JBW END CHECK
 
     //------------------------------------------------------------------------------------------------------
     //Restrictive
@@ -5781,6 +5799,13 @@ namespace pulse
       return;
     }
 
+    if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::On)
+    {
+      // TODO Support the expanded lungs branch tree
+      Error("Respiratory resistance override is not supported with the expanded lungs, ignoring it.");
+      return;
+    }
+
     //Set the Airway resistance to get achieve this given value
     double leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     double rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -5980,8 +6005,8 @@ namespace pulse
     double airwayResistance_cmH2O_s_Per_L = m_LarynxToTrachea->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     m_data.GetDataTrack().Probe("airwayResistance_cmH2O_s_Per_L", airwayResistance_cmH2O_s_Per_L);
 
-    double rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    double leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftConductingAirways->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    double rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightLung->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    double leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftLung->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     double averageBronchiResistance_cmH2O_s_Per_L = (rightBronchiResistance_cmH2O_s_Per_L + leftBronchiResistance_cmH2O_s_Per_L) / 2.0;
     m_data.GetDataTrack().Probe("averageBronchiResistance_cmH2O_s_Per_L", averageBronchiResistance_cmH2O_s_Per_L);
 

@@ -80,6 +80,7 @@ namespace pulse
     /**/void UpdatePulmonaryShunt();
     // Aerosol Deposition and various Effects
     void ProcessAerosolSubstances();
+    double DepositAerosol(SELiquidCompartment& cmpt, size_t i, double efficiency);
     //Actions
     void Pneumothorax();
     void Hemothorax();
@@ -287,6 +288,9 @@ namespace pulse
     // Aerosol
     SELiquidCompartment* m_AerosolMouth;
     SELiquidCompartment* m_AerosolTrachea;
+    SELiquidCompartment* m_AerosolNasalCavity;
+    SELiquidCompartment* m_AerosolPharynx;
+    SELiquidCompartment* m_AerosolLarynx;
     SELiquidCompartment* m_AerosolLeftConductingAirways;
     SELiquidCompartment* m_AerosolLeftAlveolarDeadSpace;
     SELiquidCompartment* m_AerosolLeftAlveoli;
