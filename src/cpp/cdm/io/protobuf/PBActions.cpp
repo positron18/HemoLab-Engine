@@ -150,7 +150,9 @@ SEAction* PBAction::Copy(const SEAction& a, const SESubstanceManager& subMgr)
 bool PBAction::SerializeToString(const SEAction& a, std::string& dst, eSerializationFormat fmt)
 {
   auto* bind = Unload(a);
-  return PBUtils::SerializeToString(*bind, dst, fmt, nullptr);
+  bool ret = PBUtils::SerializeToString(*bind, dst, fmt, nullptr);
+  delete bind;
+  return ret;
 }
 SEAction* PBAction::SerializeFromString(const std::string& src, eSerializationFormat fmt, const SESubstanceManager& subMgr)
 {
