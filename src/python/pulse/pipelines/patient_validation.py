@@ -336,7 +336,15 @@ def main():
             f.write(f"<summary>{validation.get_patient().get_name()}</summary><p>\n")
             f.write("<br>\n")
             # Try to find the baseline associated with this patient
-            baseline_validation_file = baseline_dir / f"Patient-Validation-{patient_name}-Validation.json"
+            # Baselines are named scenario-first (Patient-Validation-ExpandedLungs-<patient>),
+            # but the patient displays as <patient>-ExpandedLungs, so the suffix has to move.
+            expanded_suffix = f"-{EngineConfig.ExpandedLungs.name}"
+            if patient_name.endswith(expanded_suffix):
+                baseline_stem = f"Patient-Validation-{EngineConfig.ExpandedLungs.name}-" \
+                                f"{patient_name[:-len(expanded_suffix)]}"
+            else:
+                baseline_stem = f"Patient-Validation-{patient_name}"
+            baseline_validation_file = baseline_dir / f"{baseline_stem}-Validation.json"
             if baseline_validation_file.exists():
                 baseline = SEPatientTimeSeriesValidation()
                 serialize_patient_time_series_validation_from_file(str(baseline_validation_file), baseline)
