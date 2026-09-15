@@ -916,7 +916,7 @@ def main():
         triage_study.keep_triage = opts.keep_triage
         triage_study.injury_opts.force_valid_distributions = opts.force_injury_severity_distributions
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
-        triage_study.triage(num_casualties=-1,   # Number of casualties to generate
+        triage_study.triage(num_casualties=0,   # Number of casualties to generate
                             intervention_visit_times_min=[15.0],  # list(range(5, 60, 5)),
                             final_injury_state_min=final_injury_state_min,
                             final_intervention_state_min=final_intervention_state_min,
