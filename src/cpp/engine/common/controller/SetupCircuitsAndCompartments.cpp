@@ -3167,7 +3167,7 @@ namespace pulse
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
     double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
-    double anatomicDeadSpaceVolume_L = 0.0022 * idealBodyWeight_kg; /// \cite kacmarek2016egan
+    double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite kacmarek2016egan
     double alveolarDeadSpaceVolume_L = 0.001; // Alveolar dead space is nominally near-zero in healthy lungs /// \cite Levitzky2013pulmonary
 
     // Partition the total anatomic dead space across the conducting-airway segments. The in-series

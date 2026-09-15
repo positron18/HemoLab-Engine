@@ -53,12 +53,8 @@ namespace pulse
 
     double functionalResidualCapacity_L = m_InitialPatient->GetFunctionalResidualCapacity(VolumeUnit::L);
     double idealBodyWeight_kg = m_InitialPatient->GetIdealBodyWeight(MassUnit::kg);
-    double anatomicDeadSpaceVolume_L = 0.0022 * idealBodyWeight_kg; /// \cite kacmarek2016egan
+    double anatomicDeadSpaceVolume_L = 0.002 * idealBodyWeight_kg; /// \cite kacmarek2016egan
     double alveolarDeadSpaceVolume_L = 0.001; // Alveolar dead space is nominally near-zero in healthy lungs /// \cite Levitzky2013pulmonary
-
-    // The expanded lungs use a different source for the volumes
-    double upperAirwayVolume_Percent = 13.40;
-    double targetUpperAirwayVolume_L = upperAirwayVolume_Percent / 100.0 * anatomicDeadSpaceVolume_L;
 
     // Partition the total anatomic dead space across the conducting-airway segments. The in-series
     // (nasal-route) upper airway and the trachea are resolved as their own compartments; the branch
@@ -70,14 +66,6 @@ namespace pulse
     double pharynxVolume_L     = 0.0004  * idealBodyWeight_kg; // pharynx, ~30 mL adult
     double larynxVolume_L      = 0.00007 * idealBodyWeight_kg; // larynx, ~5 mL adult
     double tracheaVolume_L     = 0.0004  * idealBodyWeight_kg; // trachea, ~30 mL adult \cite kacmarek2016egan
-
-    // Make the distribution match the lower fidelity model
-    double totalUpperAirwayVolume_L = mouthVolume_L + nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L + tracheaVolume_L;
-    mouthVolume_L = targetUpperAirwayVolume_L * mouthVolume_L / totalUpperAirwayVolume_L;
-    nasalCavityVolume_L = targetUpperAirwayVolume_L * nasalCavityVolume_L / totalUpperAirwayVolume_L;
-    pharynxVolume_L = targetUpperAirwayVolume_L * pharynxVolume_L / totalUpperAirwayVolume_L;
-    larynxVolume_L = targetUpperAirwayVolume_L * larynxVolume_L / totalUpperAirwayVolume_L;
-    tracheaVolume_L = targetUpperAirwayVolume_L * tracheaVolume_L / totalUpperAirwayVolume_L;
 
     double branchesBudget_L = anatomicDeadSpaceVolume_L - (nasalCavityVolume_L + pharynxVolume_L + larynxVolume_L + tracheaVolume_L);
     double inLungDeadSpaceVolume_L = branchesBudget_L + alveolarDeadSpaceVolume_L;
@@ -236,7 +224,7 @@ namespace pulse
     LeftSuperiorLobeApicoposteriorAlveoli.GetPressure().Set(Ambient.GetNextPressure());
 
     //This group sums to 100% ----------------------------------
-    //double TracheaVolume_Percent = 13.40; //see upperAirwayVolume_Percent above
+    double TracheaVolume_Percent = 13.40;
     double RightMainBronchusVolume_Percent = 1.42;
     double LeftMainBronchusVolume_Percent = 3.77;
     double RightIntermediateBronchusVolume_Percent = 1.08;
@@ -295,7 +283,7 @@ namespace pulse
     double LeftSuperiorLobeApicoposteriorAlveoliVolume_Percent = 8.1;
     //-----------------------------------------------------------
 
-    double remainingVolume_Percent = 100.0 - upperAirwayVolume_Percent;
+    double remainingVolume_Percent = 100.0 - TracheaVolume_Percent;
     // The branch tree holds the anatomic dead space left after the upper airway and trachea, so the
     // whole conducting tree (upper airway + trachea + branches) sums to the anatomic dead space.
     // tracheaVolume_L and branchesBudget_L are defined with the other airway volumes above.
