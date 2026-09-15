@@ -79,18 +79,16 @@
       { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftKidneyTissueIntracellular", "SubstanceName": "Albuterol", "PropertyName": "MassCleared", "Unit": "ug" },
       { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightKidneyTissueIntracellular", "SubstanceName": "Albuterol", "PropertyName": "MassCleared", "Unit": "ug" },
       { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LiverTissueIntracellular", "SubstanceName": "Albuterol", "PropertyName": "MassExcreted", "Unit": "ug" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Airway", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Carina", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "LeftAlveoli", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "LeftAnatomicDeadSpace", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "RightAlveoli", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "RightAnatomicDeadSpace", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Airway", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Carina", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "LeftAlveoli", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "LeftAnatomicDeadSpace", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "RightAlveoli", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
-      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "RightAnatomicDeadSpace", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" }
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Mouth", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "NasalCavity", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Pharynx", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Larynx", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Trachea", "SubstanceName": "Albuterol", "PropertyName": "Concentration", "Unit": "ug/L" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Mouth", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "NasalCavity", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Pharynx", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Larynx", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "Trachea", "SubstanceName": "Albuterol", "PropertyName": "MassDeposited", "Unit": "ug" }
     ]
   },
   "AnyAction": [{

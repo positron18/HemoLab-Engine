@@ -95,8 +95,11 @@ void HowToAerosol()
   drMgr.CreateLiquidCompartmentDataRequest("Pharynx", subName, "MassDeposited", MassUnit::ug);
   drMgr.CreateLiquidCompartmentDataRequest("Larynx", subName, "MassDeposited", MassUnit::ug);
   drMgr.CreateLiquidCompartmentDataRequest("Trachea", subName, "MassDeposited", MassUnit::ug);
-  drMgr.CreateLiquidCompartmentDataRequest("LeftLungPulmonary", subName, "MassDeposited", MassUnit::ug);
-  drMgr.CreateLiquidCompartmentDataRequest("RightLungPulmonary", subName, "MassDeposited", MassUnit::ug);
+  // Only leaf compartments have an aerosol counterpart
+  drMgr.CreateLiquidCompartmentDataRequest("LeftConductingAirways", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("RightConductingAirways", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("LeftAlveoli", subName, "MassDeposited", MassUnit::ug);
+  drMgr.CreateLiquidCompartmentDataRequest("RightAlveoli", subName, "MassDeposited", MassUnit::ug);
 
   drMgr.CreateSubstanceDataRequest(subName, "PlasmaConcentration", MassPerVolumeUnit::ug_Per_L);
   drMgr.CreateLiquidCompartmentDataRequest("LeftLungTissueIntracellular", subName, "Mass", MassUnit::ug);
