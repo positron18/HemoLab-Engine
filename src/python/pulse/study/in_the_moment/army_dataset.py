@@ -4,6 +4,7 @@
 import copy
 import logging
 import math
+import random
 
 import numpy as np
 import re
@@ -71,7 +72,6 @@ injury_distributions = {  # Location -> Type -> Severity mean/std or explicit va
     }}
 }
 
-
 def _camel_case_split(s: str):
     matches = re.finditer('.+?(?:(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|$)', s)
     return [m.group(0) for m in matches]
@@ -93,12 +93,66 @@ def injury_list_to_dict(injuries: list):
         locations[i["type"]]["cmpts"].append(i["cmpt"])
     return injury_dict
 
+def reduce_casualties(casualties: dict, percent: float) -> list:
+    if percent >= 100:
+        return list(casualties.keys())
+
+    sorted_injuries = {}
+    for cid, case in casualties.items():
+        for injury in case["specification"]["injuries"]:
+            loc = injury["location"]
+            typ = injury["type"]
+            sev = injury["severity"]
+            if loc not in sorted_injuries:
+                sorted_injuries[loc] = {}
+            if typ not in sorted_injuries[loc]:
+                sorted_injuries[loc][typ] = []
+            #if sev not in sorted_injuries[loc][typ]:
+            #    sorted_injuries[loc][typ][sev] = []
+            if case["specification"]["pulse"]:
+                sorted_injuries[loc][typ].append(cid)
+
+    reduced_casualties = []
+    total_casualties = round(len(casualties) * percent/100)
+    _log.info(f"Looking for {total_casualties} casualties for expert analysis")
+    for loc, loc_dist in injury_distributions.items():
+        loc_percent = loc_dist["percent"]
+        loc_casualties = round(total_casualties * loc_percent/100)
+        _log.info(f"\tDrawing from {loc} {loc_casualties} casualties")
+        for typ, typ_dist in loc_dist["types"].items():
+            typ_percentage = typ_dist["percent"]
+            num_cases = round(loc_casualties * typ_percentage/100)
+            if len(sorted_injuries[loc][typ]) < num_cases:
+                _log.error("Not enough cases to sample from...")
+            reduced_casualties.extend(random.sample(sorted_injuries[loc][typ], num_cases))
+            _log.info(f"\t\tRandomly choosing {num_cases} of {loc} {typ}")
+    _log.info(f"Ended up with  for {len(reduced_casualties)} casualties for expert analysis")
+    return reduced_casualties
+
 
 class ArmyDataset(TriageDataset):
 
-    def generate_dataset(self, population_size: int, injury_opts: InjurySeverityOpts = None):
+    def generate_dataset(self, population_size: int, injury_opts: InjurySeverityOpts | None = None):
 
-        if population_size <= 0:
+        if population_size < 0:
+            return {0: { "specification": {
+                            "sex": "male",
+                            "age_yr": 19,
+                            "height_cm": 175,
+                            "bmi": 35,
+                            "heart_rate_bpm": 83,
+                            "injuries": [
+                                {
+                                    "location": "extremity",
+                                    "severity": 1.0,
+                                    "type": "hemorrhage",
+                                    "sub_type": None,
+                                    "cmpt": "right_leg",
+                                    "can_intervene": True
+                                }
+                            ],
+                            "pulse": True}}}
+        elif population_size == 0:
             # This is our example dataset: Standard Male, with all possible severities for each injury
             _log.info("Creating example dataset")
             casualty_injuries = []
@@ -269,18 +323,17 @@ class ArmyDataset(TriageDataset):
 
         # Check to see if the casualty can walk
         if vitals["ambulatory"]:
-            description.append("The casualty is able to walk.")
+            description.append("The casualty is ambulatory.")
         else:
-            description.append("The casualty is unable to walk.")
+            description.append("The casualty is not ambulatory.")
 
             if vitals["avpu"] == AVPU.Alert:
-                description.append("The casualty is alert with good mental status.")
+                description.append("The casualty is alert.")
             elif vitals["avpu"] == AVPU.Voice:
-                description.append("The casualty is not alert.\n"
-                                   "They do move in response to your voice.")
+                description.append("The casualty is not alert, but reacts to your voice.")
             elif vitals["avpu"] == AVPU.Pain:
-                description.append("The casualty is not alert.\n"
-                                   "They are not responding to your voice, but they are responding to pain stimuli.")
+                description.append("The casualty responds only to pain.\n"
+                                   "The casualty is not alert or responding to your voice.")
             else:  # AVPU.Unresponsive
                 description.append("The casualty is unresponsive to any stimuli.")
 
@@ -300,7 +353,7 @@ class ArmyDataset(TriageDataset):
 
         hr = vitals["heart_rate_bpm"]
         if not vitals["peripheral_pulse"]:
-            description.append("The casualty does not have a peripheral pulse.")
+            description.append("The casualty pulse is absent.")
         else:
             rhythm = vitals["heart_rhythm"]
             # TODO Support all other abnormal heart rhythms
@@ -311,9 +364,9 @@ class ArmyDataset(TriageDataset):
             else:
                 description.append("The casualty has a normal heart rate.")
         if vitals["healthy_capillary_refill_time"]:
-            description.append("The casualty has a healthy capillary refill time.")
+            description.append("The casualty has healthy capillary refill.")
         else:
-            description.append("The casualty has a poor capillary refill time.")
+            description.append("The casualty has inadequate perfusion.")
 
         return description
 
@@ -587,7 +640,7 @@ class ArmyDataset(TriageDataset):
             healthy_capillary_refill_time = False
         peripheral_pulse = healthy_capillary_refill_time
 
-        return {"age_yr": synthetic_patient["age_yr"],
+        return {"age_yr": synthetic_patient["age_yr"], # For TRISS score
                 "avpu": avpu,
                 "ambulatory": ambulatory,
                 "blunt_trauma": blunt_trauma,

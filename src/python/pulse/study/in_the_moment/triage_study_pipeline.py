@@ -82,7 +82,7 @@ class DeathCheckModule(PulseResultsProcessor):
     def time_of_death_s(self): return self._time_of_death_s
 
     def process_time_step(self,
-                          data_slice: NamedTuple,
+                          data_slice: list,
                           header_idx: Dict[str, int],
                           event_changes: List[SEEventChange],
                           action_changes: List[PulseLogAction]) -> None:
@@ -177,19 +177,17 @@ class DeathCheckModule(PulseResultsProcessor):
         dead_vitals = copy.deepcopy(vitals)
         dead_vitals["avpu"] = AVPU.Unresponsive
         dead_vitals["ambulatory"] = False
-        dead_vitals["brain_o2_pp"] = 0.0
+        dead_vitals["brain_o2_pp_mmHg"] = 0.0
         dead_vitals["breathing"] = False
         dead_vitals["breathing_distressed"] = None
         dead_vitals["healthy_capillary_refill_time"] = False
-        dead_vitals["heart_rate"] = 0.0
+        dead_vitals["heart_rate_bpm"] = 0.0
         dead_vitals["heart_rhythm"] = eHeartRhythm.Asystole.name
         dead_vitals["peripheral_pulse"] = False
-        dead_vitals["respiratory_rate"] = 0.0
+        dead_vitals["respiratory_rate_bpm"] = 0.0
         dead_vitals["spO2"] = 0.0
-        dead_vitals["systolic_pressure"] = 0
-        dead_vitals["diastolic_pressure"] = 0
-        dead_vitals["major_injuries"] = True
-        dead_vitals["survivable_injuries"] = False
+        dead_vitals["systolic_pressure_mmHg"] = 0
+        dead_vitals["diastolic_pressure_mmHg"] = 0
 
         return dead_vitals
 
@@ -258,7 +256,7 @@ class TriageStudy:
 
     def triage(self, num_casualties: int, intervention_visit_times_min: List[float],
                final_injury_state_min: float, final_intervention_state_min: float,
-               tgt_id: int = None, skip_visited: bool = False):
+               tgt_id: int = None, skip_visited: bool = False, enforce_patient_bounds: bool = True):
         """
         :param num_casualties: Number of casualties to generate.
         :param intervention_visit_times_min: Times to visit a casualty and apply any protocol treatments
@@ -269,6 +267,7 @@ class TriageStudy:
             Vitals will be recorded at this time
         :param tgt_id: A specific casualty number to triage, no other casualties will be triaged
         :param skip_visited: To triage a casualty if it already has triage information or not
+        :param enforce_patient_bounds: Enforce methodology testing patient parameters limits (i.e. Don't run Obese)
         """
         start_time = timer()
         if num_casualties == 0:
@@ -317,7 +316,7 @@ class TriageStudy:
                 p.get_body_mass_index().set_value(spec["bmi"])
                 # HR range is too wide, not using it for now
                 # p.get_heart_rate_baseline().set_value(spec["heart_rate_bpm"], FrequencyUnit.Per_min)
-                if not pulse.is_valid_patient(p):
+                if enforce_patient_bounds and not pulse.is_valid_patient(p):
                     spec["pulse"] = False
                     _log.warning(f"Pulse cannot simulate casualty {i}\n{spec}")
                 else:
@@ -331,7 +330,7 @@ class TriageStudy:
                      intervention_visit_times_min=intervention_visit_times_min,
                      final_injury_state_min=final_injury_state_min,
                      final_intervention_state_min=final_intervention_state_min,
-                     tgt_id=tgt_id, skip_visited=skip_visited)
+                     tgt_id=tgt_id, skip_visited=skip_visited, enforce_patient_bounds=enforce_patient_bounds)
         elapsed_time = timer() - start_time
         _log.info(f"Execution took {elapsed_time/60:.1f} min")
 
@@ -339,7 +338,7 @@ class TriageStudy:
                 intervention_visit_times_min: List[float],
                 final_injury_state_min: float,
                 final_intervention_state_min: float,
-                tgt_id: int = None, skip_visited: bool = False):
+                tgt_id: int | None = None, skip_visited: bool = False, enforce_patient_bounds: bool = True):
         """
         :param out_file: File to write all casualty information to.
         :param intervention_visit_times_min: Times to visit a casualty and apply any protocol treatments
@@ -359,7 +358,8 @@ class TriageStudy:
         # Simulate the injuries and create states
         start_time_s = timer()
         self._generate_initial_injury_states(intervention_visit_times_min=intervention_visit_times_min,
-                                             final_injury_state_min=final_injury_state_min)
+                                             final_injury_state_min=final_injury_state_min,
+                                             enforce_patient_bounds=enforce_patient_bounds)
         elapsed_time_s = timer() - start_time_s
         _log.info(f"It took {elapsed_time_s / 60:.1f} min to simulate injuries")
 
@@ -393,7 +393,8 @@ class TriageStudy:
 
     def _generate_initial_injury_states(self,
                                         intervention_visit_times_min: List[float],
-                                        final_injury_state_min: float):
+                                        final_injury_state_min: float,
+                                        enforce_patient_bounds: bool = True):
         """
         :param intervention_visit_times_min: Times to visit a casualty and apply any protocol treatments
             This will result in a new simulation to see how casualty fairs from the intervention.
@@ -435,6 +436,8 @@ class TriageStudy:
                     p.get_body_mass_index().set_value(spec["bmi"])
                     # HR demographic range causing invalid patients
                     # p.get_heart_rate_baseline().set_value(sp["heart_rate_bpm"], FrequencyUnit.Per_min)
+                    if not enforce_patient_bounds:
+                        s.get_patient_configuration().disable_bounds(True)
                     _log.info(f"Creating casualty {i}: "
                               f"{spec['sex']}-"
                               f"{spec['age_yr']}yr-"
@@ -448,7 +451,7 @@ class TriageStudy:
                                                                   f"casualty_{i}/initial_injury.csv")
 
                 injury_duration_min = 0.0
-                # Add the injuries
+                # Add injuries
                 _log.info(f"Translating injuries to Pulse: {spec['injuries']}")
                 for action in self._dataset.injury_actions(spec["injuries"]):
                     s.get_actions().append(action)
@@ -530,7 +533,7 @@ class TriageStudy:
             if not spec["pulse"]:
                 continue
 
-            # if i == 93:
+            #if i == 25:
             #    print("here")
             if self._tgt_id:
                 if i != self._tgt_id:
@@ -869,6 +872,12 @@ def main():
         action='store_true',
         help="Keep the triage data preserved and only triage casualties who have not been visited.\n"
     )
+    parser.add_argument(
+        "-pb", "--patient_bounds",
+        type=bool,
+        default=False,
+        help="Enforce patient bounds or not.\n"
+    )
 
     # Special arguments
     parser.add_argument(
@@ -907,11 +916,11 @@ def main():
         triage_study.keep_triage = opts.keep_triage
         triage_study.injury_opts.force_valid_distributions = opts.force_injury_severity_distributions
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
-        triage_study.triage(num_casualties=0,   # Number of casualties to generate
+        triage_study.triage(num_casualties=-1,   # Number of casualties to generate
                             intervention_visit_times_min=[15.0],  # list(range(5, 60, 5)),
                             final_injury_state_min=final_injury_state_min,
                             final_intervention_state_min=final_intervention_state_min,
-                            tgt_id=opts.id, skip_visited=opts.skip_visited)
+                            tgt_id=opts.id, skip_visited=opts.skip_visited, enforce_patient_bounds=opts.patient_bounds)
     elif opts.num_casualties:
         file_handler = logging.FileHandler(output_dir/f"triage_study_pipeline_{opts.num_casualties}-{now}.log", mode='w')
         file_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
@@ -925,7 +934,7 @@ def main():
                             intervention_visit_times_min=[15.0],
                             final_injury_state_min=final_injury_state_min,
                             final_intervention_state_min=final_intervention_state_min,
-                            tgt_id=opts.id, skip_visited=opts.skip_visited)
+                            tgt_id=opts.id, skip_visited=opts.skip_visited, enforce_patient_bounds=opts.patient_bounds)
 
 
 if __name__ == "__main__":

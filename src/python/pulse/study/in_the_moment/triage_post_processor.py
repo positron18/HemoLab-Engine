@@ -27,7 +27,8 @@ from pulse.study.in_the_moment.triage_study_pipeline import Dataset
 from casualty_generation import (calculate_population_error, calculate_injury_error,
                                  plot_population_error, plot_injury_error, to_specification_lists, plot_population)
 
-from army_dataset import population_distributions as army_population_distributions, injury_list_to_dict
+from army_dataset import population_distributions as army_population_distributions, injury_list_to_dict, \
+    reduce_casualties
 from army_dataset import injury_distributions as army_injury_distributions
 
 
@@ -1336,7 +1337,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=None,  # Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(
@@ -1348,7 +1349,7 @@ def main():
     parser.add_argument(
         "-ev10k", "--eval_10k_file",
         type=Path,
-        default=Path("./test_results/itm/springer_2026_synthetic/10000_casualties.json"),
+        default=None, # Path("./test_results/itm/springer_2026_synthetic/10000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
@@ -1370,7 +1371,7 @@ def main():
         "-sme", "--expert",
         type=int,
         default=0,
-        help="Create csv file with a random selection of casualty descriptions"
+        help="Create csv file with a percentage selection of casualty descriptions reflects the army injury distributions"
     )
 
     opts = parser.parse_args()
@@ -1613,24 +1614,53 @@ def main():
                                         _log.error(f"Tagging case not found for ICL case {icl_id}")
 
             if opts.expert > 0:
-                expert_cases = set()
-                num_eval_cases = len(eval_study)
-                while len(expert_cases) < opts.expert:
-                    c = str(random.randint(0, num_eval_cases-1))
-                    casualty = eval_study[c]
-                    if c not in expert_cases and casualty["specification"]["pulse"]:
-                        expert_cases.add(c)
+                expert_cases = reduce_casualties(eval_study, opts.expert)
                 # Create our csv file
                 csv_filename = output_dir / f"sme_cases.csv"
                 with open(csv_filename, mode="w", newline="", encoding="utf-8") as csv_file:
                     writer = csv.writer(csv_file)
-                    writer.writerow(["Case", "Description"])
+                    writer.writerow(["Case", "Demographic", "Injuries", "Vitals (15m post injury)", "Description (15min post injury)"])
                     for c in expert_cases:
                         casualty = eval_study[c]
+                        spec = casualty["specification"]
+                        if "state" in spec:
+                            if "StandardMale@" in spec["state"]:
+                                demographic = (f"male \n"
+                                               f"44yr\n"
+                                               f"180cm\n"
+                                               f"23.7bmi")
+                            else:
+                                raise Exception("Unknown state")
+                        else:
+                            demographic = (f"{spec['sex']} \n"
+                                           f"{spec['age_yr']}yr\n"
+                                           f"{round(spec['height_cm'])}cm\n"
+                                           f"{spec['bmi']:.1f}bmi")
+                        injuries = ""
+                        for i in spec["injuries"]:
+                            injuries += f"{i['location']} {i['type']} of AIS={i['severity']}\n"
                         triage = casualty["visits"][time_of_interest]["triage"]
-                        description = ("\n".join(triage["vitals_description"]) + "\n" +
-                                       "\n".join(triage["injury_description"]))
-                        writer.writerow([c, description])
+                        vitals = ""
+                        for key, value in triage["vitals"].items():
+                            if key == "spO2":
+                                vitals += f"{key}: {round(value*100)}%\n"
+                            elif isinstance(value, float):
+                                vitals += f"{key}: {round(value)}\n"
+                            else:
+                                vitals += f"{key}: {value}\n"
+                        descriptions = set()
+                        descriptions.update(triage["vitals_description"])
+                        descriptions.update(triage["injury_description"])
+
+                        tags = triage["tags"]
+                        for tag in tags.values():
+                            descriptions.update(tag["observations"])
+                            for i in tag["interventions"]["injuries"]:
+                                if i["treated"]:
+                                    descriptions.update(i["description"])
+
+                        description = ("\n".join(descriptions))
+                        writer.writerow([c, demographic, injuries, vitals, description])
                 _log.info(f"Wrote {csv_filename}")
 
     if opts.example_file is not None and opts.example_file.exists():

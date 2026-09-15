@@ -86,10 +86,10 @@ def intervention_description(interventions: dict):
             description = []
             if i["treated"] and i["controlled"]:
                 description.append("Repositioning their airway resulted in spontaneous breathing.")
-                description.append("Casualty is now breathing.")
+                description.append("The casualty is now breathing.")
             else:
                 description.append("Repositioning their airway did not help breathing.")
-                description.append("Casualty is still not breathing.")
+                description.append("The casualty is still not breathing.")
             i["description"] = description
 
 
@@ -207,38 +207,38 @@ class StartProtocol(TriageProtocol):
                                               treat_hemorrhage=False, treat_pneumothorax=False)
 
         if vitals["ambulatory"]:
-            tag.apply(TriageColor.Green, "Casualty is ambulatory.")
+            tag.apply(TriageColor.Green, "The casualty is ambulatory.")
             return tag, interventions
-        tag.observation("Casualty is not ambulatory.")
+        tag.observation("The casualty is not ambulatory.")
 
         if not vitals["breathing"]:
-            tag.observation("Casualty found not breathing.")
+            tag.observation("The casualty found not breathing.")
             if any("airway obstruction" in i["name"] and i["controlled"] for i in interventions["injuries"]):
                 tag.apply(TriageColor.Red, "Repositioning their airway resulted in spontaneous breathing.")
             else:
                 tag.apply(TriageColor.Black, "Repositioning their airway did not help breathing.")
         else:
-            tag.observation("Casualty is breathing.")
+            tag.observation("The casualty is breathing.")
 
         if vitals["respiratory_rate_bpm"] > 30.0:
-            tag.apply(TriageColor.Red, "Casualty respiratory rate is greater than 30 breaths per minute.")
+            tag.apply(TriageColor.Red, "The casualty respiratory rate is greater than 30 breaths per minute.")
         else:
-            tag.observation("Casualty respiratory rate is under than 30 breaths per minute.")
+            tag.observation("The casualty respiratory rate is under than 30 breaths per minute.")
 
         if not vitals["healthy_capillary_refill_time"] or not vitals["peripheral_pulse"]:
-            tag.apply(TriageColor.Red, "Casualty does not have a healthy capillary refill time.")
+            tag.apply(TriageColor.Red, "The casualty does not have a healthy capillary refill time.")
         else:
-            tag.observation("Casualty has healthy capillary refill time.")
+            tag.observation("The casualty has healthy capillary refill time.")
 
         if not vitals["peripheral_pulse"]:
-            tag.apply(TriageColor.Red, "Casualty does not have a peripheral pulse.")
+            tag.apply(TriageColor.Red, "The casualty does not have a peripheral pulse.")
         else:
-            tag.observation("Casualty has a peripheral pulse.")
+            tag.observation("The casualty has a peripheral pulse.")
 
         if vitals["avpu"] == AVPU.Alert:
-            tag.apply(TriageColor.Yellow, "Casualty is unable to walk, but can follow commands.")
+            tag.apply(TriageColor.Yellow, "The casualty can follow commands.")
         else:
-            tag.apply(TriageColor.Red, "Casualty is unable to follow commands.")
+            tag.apply(TriageColor.Red, "The casualty cannot follow commands.")
 
         return tag, interventions
 
@@ -260,7 +260,7 @@ class SaltProtocol(TriageProtocol):
 
         # Is the casualty not breathing?
         if not vitals["breathing"]:
-            tag.observation("Casualty found not breathing.")
+            tag.observation("The casualty found not breathing.")
             # Check to see if we opened the airway
             if any("airway obstruction" in i["name"] and i["controlled"] for i in interventions["injuries"]):
                 tag.observation("Repositioning their airway resulted in spontaneous breathing.")
@@ -268,57 +268,55 @@ class SaltProtocol(TriageProtocol):
                 tag.apply(TriageColor.Black, "Repositioning their airway did not result in spontaneous breathing.")
 
         # Does the casualty obey commands or make purposeful movements?
-        if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
+        if vitals["avpu"] != AVPU.Alert:
             if interventions["survivable_injuries"]:
-                tag.apply(TriageColor.Red, "Casualty does not obey commands or make purposeful movements.\n"
-                                           "Casualty is likely to survive these injuries.")
+                tag.apply(TriageColor.Red, "The casualty does not make purposeful movements.\n"
+                                           "The casualty is likely to survive these injuries.")
             else:
-                tag.apply(TriageColor.Black, "Casualty does not obey commands or make purposeful movements.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
-        elif vitals["avpu"] == AVPU.Voice:
-            tag.observation("Casualty does respond to your voice.")
+                tag.apply(TriageColor.Black, "The casualty does not make purposeful movements.\n"
+                                             "The casualty is NOT likely to survive these injuries.")
         else:
-            tag.observation("Casualty is responsive to your commands.")
+            tag.observation("The casualty is responsive to your commands.")
 
         # Does the casualty have a peripheral pulse?
         if not vitals["peripheral_pulse"]:
             if interventions["survivable_injuries"]:
-                tag.apply(TriageColor.Red, "Casualty does not have a peripheral pulse.\n"
-                                           "Casualty is likely to survive these injuries.")
+                tag.apply(TriageColor.Red, "The casualty does not have a peripheral pulse.\n"
+                                           "The casualty is likely to survive these injuries.")
             else:
-                tag.apply(TriageColor.Black, "Casualty does not have a peripheral pulse.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
+                tag.apply(TriageColor.Black, "The casualty does not have a peripheral pulse.\n"
+                                             "The casualty is NOT likely to survive these injuries.")
         else:
-            tag.observation("Casualty has a peripheral pulse.")
+            tag.observation("The casualty has a peripheral pulse.")
 
         # Is the casualty in respiratory distress?
         if vitals["breathing_distressed"]:
             if interventions["survivable_injuries"]:
-                tag.apply(TriageColor.Red, "Casualty is in respiratory distress.\n"
-                                           "Casualty is likely to survive these injuries.")
+                tag.apply(TriageColor.Red, "The casualty is in respiratory distress.\n"
+                                           "The casualty is likely to survive these injuries.")
             else:
-                tag.apply(TriageColor.Black, "Casualty is in respiratory distress.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
+                tag.apply(TriageColor.Black, "The casualty is in respiratory distress.\n"
+                                             "The casualty is NOT likely to survive these injuries.")
         else:
-            tag.observation("Casualty breathing is not distressed.")
+            tag.observation("The casualty breathing is not distressed.")
 
         # Does the casualty have an uncontrolled hemorrhage?
         if any("hemorrhage" in h["name"] and not h["controlled"] for h in interventions["injuries"]):
             if interventions["survivable_injuries"]:
-                tag.apply(TriageColor.Red, "Casualty has an uncontrolled major hemorrhage.\n"
-                                           "Casualty is likely to survive these injuries.")
+                tag.apply(TriageColor.Red, "The casualty has an uncontrolled major hemorrhage.\n"
+                                           "The casualty is likely to survive these injuries.")
             else:
-                tag.apply(TriageColor.Black, "Casualty has a uncontrolled major hemorrhage.\n"
-                                             "Casualty is NOT likely to survive these injuries.")
+                tag.apply(TriageColor.Black, "The casualty has a uncontrolled major hemorrhage.\n"
+                                             "The casualty is NOT likely to survive these injuries.")
         else:
-            tag.observation("Casualty does not have a major uncontrolled hemorrhage.")
+            tag.observation("The casualty does not have a major uncontrolled hemorrhage.")
 
         # Nothing too crazy...
         if tag.color is None:
             if interventions["major_injuries"]:
-                tag.apply(TriageColor.Yellow, "Casualty injuries are major.")
+                tag.apply(TriageColor.Yellow, "The casualty injuries are major.")
             else:
-                tag.apply(TriageColor.Green, "Casualty injuries are minor.")
+                tag.apply(TriageColor.Green, "The casualty injuries are minor.")
 
         return tag, interventions
 
@@ -336,41 +334,39 @@ class BCDSieveProtocol(TriageProtocol):
                                               treat_hemorrhage=True, treat_pneumothorax=True)
 
         if any("hemorrhage" in i["name"] and i["ais"] > 3 for i in interventions["injuries"]):
-            tag.apply(TriageColor.Red, "Casualty has catastrophic hemorrhage.")
+            tag.apply(TriageColor.Red, "The casualty has catastrophic hemorrhage.")
         else:
-            tag.observation("Casualty dos not have a catastrophic hemorrhage")
+            tag.observation("The casualty dos not have a catastrophic hemorrhage")
 
         if vitals["ambulatory"]:
-            tag.apply(TriageColor.Green, "Casualty is ambulatory.")
+            tag.apply(TriageColor.Green, "The casualty is ambulatory.")
             return tag, interventions
         else:
-            tag.observation("Casualty is not ambulatory.")
+            tag.observation("The casualty is not ambulatory.")
 
         if not vitals["breathing"]:
-            tag.observation("Casualty found not breathing.")
+            tag.observation("The casualty found not breathing.")
             # Check to see if we opened the airway
             if any("airway obstruction" in i["name"] and i["controlled"] for i in interventions["injuries"]):
                 tag.observation("Repositioning their airway resulted in spontaneous breathing.")
             else:
                 tag.apply(TriageColor.Black, "Repositioning their airway did not result in spontaneous breathing.")
         else:
-            tag.observation("Casualty is breathing.")
+            tag.observation("The casualty is breathing.")
 
         if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
-            tag.apply(TriageColor.Red, "Casualty is not responding to voice.")
+            tag.apply(TriageColor.Red, "The casualty is not responding to voice.")
         else:
-            tag.observation("Casualty does respond to your voice.")
-
-        # TODO Should we put in specific values instead of general descriptions?
+            tag.observation("The casualty does respond to your voice.")
 
         if vitals["respiratory_rate_bpm"] > 23.0 or vitals["respiratory_rate_bpm"] < 12.0:
-            tag.apply(TriageColor.Red, "Casualty has abnormal breathing rate.")
-        else:
-            tag.observation("Casualty has a normal breathing rate.")
+            tag.apply(TriageColor.Red, "The casualty has abnormal breathing rate.")
+        tag.observation(f"The casualty has a respiration rate of {round(vitals['respiratory_rate_bpm'])} breaths per minute.")
 
         if vitals["peripheral_pulse"] and vitals["heart_rate_bpm"] > 100:
-            tag.apply(TriageColor.Red, "Casualty has elevated heart rate.")
+            tag.apply(TriageColor.Red, "The casualty has elevated heart rate.")
         else:
-            tag.apply(TriageColor.Yellow, "Casualty does not have an elevated heart rate.")
+            tag.apply(TriageColor.Yellow, "The casualty does not have an elevated heart rate.")
+        tag.observation(f"The casualty has a heart rate of {round(vitals['heart_rate_bpm'])} beats per minute.")
 
         return tag, interventions

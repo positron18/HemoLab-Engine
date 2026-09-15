@@ -351,7 +351,7 @@ class PulseResultsProcessor(metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def process_time_step(self,
-                          data_slice: NamedTuple,
+                          data_slice: list,
                           header_idx: Dict[str, int],
                           event_changes: List[SEEventChange],
                           action_changes: List[PulseLogAction]) -> None:
@@ -488,7 +488,7 @@ class PulseEngineReprocessor(PulseLog):
         action_changes = []
         actions = self._actions.copy()
 
-        idx = {name: i for i, name in enumerate(list(self._df), start=0)}  # for faster named tuple look-up
+        idx = {name: i for i, name in enumerate(list(self._df), start=0)}
         for data_slice in self._df.itertuples(index=False, name="DataSlice"):  # itertuples is faster than iterrows
             time_s = data_slice[idx[self._time_header]]
 
@@ -525,3 +525,17 @@ class PulseEngineReprocessor(PulseLog):
 
             action_times.clear()
             action_changes.clear()
+
+        # Let's check for irreversible states that did not stop our replay
+        # Data could be tracked at a more coarse step, and the event could
+        if not stop:
+            for et, event_changes in events.items():
+                for ec in event_changes:
+                    if ec.event == eEvent.IrreversibleState:
+                        for module in modules:
+                            try:
+                                module.process_time_step(data_slice=[et], header_idx=idx,
+                                                         event_changes=event_changes, action_changes=action_changes)
+                            except StopIteration:
+                                return
+
