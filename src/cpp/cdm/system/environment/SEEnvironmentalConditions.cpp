@@ -6,6 +6,7 @@
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceManager.h"
 #include "cdm/substance/SESubstanceAerosol.h"
+#include "cdm/substance/SESubstanceAerosolization.h"
 #include "cdm/substance/SESubstanceFraction.h"
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarNegative1To1.h"
@@ -165,11 +166,6 @@ void SEEnvironmentalConditions::Merge(const SEEnvironmentalConditions& from, SES
   {
     for (SESubstanceAerosol* sa : from.m_AmbientAerosols)
     {
-      if (!sa->IsValid())
-      {
-        subMgr.Error("Ignoring invalid provided ambient aerosol: " + sa->GetSubstanceName());
-        continue;
-      }
       SESubstanceAerosol& mine = GetAmbientAerosol(sa->GetSubstanceName());
       if (sa->HasConcentration())
         mine.GetConcentration().Set(sa->GetConcentration());
@@ -179,6 +175,21 @@ void SEEnvironmentalConditions::Merge(const SEEnvironmentalConditions& from, SES
         mine.GetInflammationCoefficient().Set(sa->GetInflammationCoefficient());
       if (sa->HasParticulateSizeDistribution())
         mine.GetParticulateSizeDistribution().Set(sa->GetParticulateSizeDistribution());
+
+      // Callers only provide what they are changing, fill the rest in from the substance
+      const SESubstance* sub = subMgr.GetSubstance(sa->GetSubstanceName());
+      if (sub != nullptr && sub->HasAerosolization())
+      {
+        const SESubstanceAerosolization* az = sub->GetAerosolization();
+        if (!mine.HasBronchioleModifier() && az->HasBronchioleModifier())
+          mine.GetBronchioleModifier().SetValue(az->GetBronchioleModifier());
+        if (!mine.HasInflammationCoefficient() && az->HasInflammationCoefficient())
+          mine.GetInflammationCoefficient().SetValue(az->GetInflammationCoefficient());
+        if (!mine.HasParticulateSizeDistribution() && az->HasParticulateSizeDistribution())
+          mine.GetParticulateSizeDistribution().Set(*az->GetParticulateSizeDistribution());
+      }
+      if (!mine.IsValid())
+        subMgr.Error("Ignoring incomplete ambient aerosol: " + sa->GetSubstanceName());
     }
   }
 }
