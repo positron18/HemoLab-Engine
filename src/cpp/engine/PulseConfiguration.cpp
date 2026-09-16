@@ -600,11 +600,11 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
 
   // Respiratory
   m_UseExpandedLungs = eSwitch::Off;
-  GetCentralControllerCO2PressureSetPoint().SetValue(35.5, PressureUnit::mmHg);
+  GetCentralControllerCO2PressureSetPoint().SetValue(34.0, PressureUnit::mmHg);
   GetCentralVentilatoryControllerGain().SetValue(1.44); //How much to add to the amplitude when the CO2 is off
   GetMinimumAllowableInspiratoryAndExpiratoryPeriod().SetValue(0.25, TimeUnit::s);
   GetMinimumAllowableTidalVolume().SetValue(0.1, VolumeUnit::L);
-  GetPeripheralControllerCO2PressureSetPoint().SetValue(35.5, PressureUnit::mmHg);
+  GetPeripheralControllerCO2PressureSetPoint().SetValue(34.0, PressureUnit::mmHg);
   GetPeripheralVentilatoryControllerGain().SetValue(30.24); //How much to add to the amplitude when the CO2 is off
   GetPulmonaryVentilationRateMaximum().SetValue(150.0, VolumePerTimeUnit::L_Per_min);
   GetVentilationTidalVolumeIntercept().SetValue(0.3, VolumeUnit::L);

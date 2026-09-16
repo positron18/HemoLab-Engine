@@ -959,7 +959,8 @@ namespace pulse
         + (1.0 - FractionCarbConsumed) * FractionOfCO2ToLipid * LocalATPUseRate_mol_Per_s;
       massConverted_g = co2Production_mol_Per_s * (m_CO2->GetMolarMass(MassPerAmountUnit::g_Per_mol)) * time_s;
 
-      double CO2TuningParameter = 0.36 + m_data.GetEnergy().GetTotalWorkRateLevel().GetValue() * exerciseTuningFactor;
+      // Keep this equal to the resting O2 tuning parameter, so RER comes from the substrate mix
+      double CO2TuningParameter = 0.38 + m_data.GetEnergy().GetTotalWorkRateLevel().GetValue() * exerciseTuningFactor;
       TissueCO2->GetMass().Increment(CO2TuningParameter * massConverted_g, MassUnit::g);
       if (std::abs(TissueCO2->GetMass(MassUnit::ug)) < ZERO_APPROX)
       {
