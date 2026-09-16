@@ -106,7 +106,7 @@ def perform_interventions(vitals: dict, injuries: dict,
     for injury in injuries:
         ais = injury["severity"]
 
-        if ais > 3:
+        if ais > 2:
             interventions["major_injuries"] = True
 
         if ais == 6:

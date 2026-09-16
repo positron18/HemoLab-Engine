@@ -404,6 +404,8 @@ class ArmyDataset(TriageDataset):
                             elif sev == 2.0:
                                 description.append(f"The casualty says they have a headache and feel nauseous.")
                             elif sev == 3.0:
+                                description.append(f"The casualty is complaining of a headache and some confusion.")
+                            elif sev == 4.0:
                                 description.append(f"The casualty is complaining of a headache and slurring words.")
                             else:
                                 _log.error("We shouldn't be here and alert....")
@@ -614,7 +616,7 @@ class ArmyDataset(TriageDataset):
             avpu = AVPU.Unresponsive
         elif 15 <= brain_o2_pp <= 25:
             avpu = AVPU.Pain
-        elif 25 < brain_o2_pp < 35 or max_severity >= 4.0:
+        elif 25 < brain_o2_pp < 35 or max_severity > 4.0:
             avpu = AVPU.Voice
 
         # Ambulatory
