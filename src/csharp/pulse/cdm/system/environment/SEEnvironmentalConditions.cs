@@ -351,8 +351,6 @@ namespace Pulse.CDM
       }
       SESubstanceAerosol nsc = new SESubstanceAerosol();
       nsc.SetSubstance(substance);
-      nsc.GetBronchioleModifier().SetValue(0);
-      nsc.GetInflammationCoefficient().SetValue(0);
       ambient_aerosols.Add(nsc);
       return nsc;
     }

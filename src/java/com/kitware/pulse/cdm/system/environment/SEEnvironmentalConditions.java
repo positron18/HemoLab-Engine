@@ -420,9 +420,7 @@ public class SEEnvironmentalConditions
     }    
     SESubstanceAerosol sc = new SESubstanceAerosol();
     sc.setSubstance(substance);
-    sc.getBronchioleModifier().setValue(0);
     sc.getConcentration().setValue(0, MassPerVolumeUnit.g_Per_m3);
-    sc.getInflammationCoefficient().setValue(0);
     this.ambientAerosols.add(sc);
     return sc;
   }

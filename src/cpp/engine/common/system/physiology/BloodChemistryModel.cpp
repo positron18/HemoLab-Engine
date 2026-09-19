@@ -206,6 +206,13 @@ namespace pulse
     //Push the compartment values of O2 and CO2 partial pressures on the corresponding system data.
     GetOxygenSaturation().Set(m_AortaO2->GetSaturation());
     GetCarbonDioxideSaturation().Set(m_AortaCO2->GetSaturation());
+    // Carbon monoxide is only in the system once it has been introduced, report its aortic saturation when it is
+    if (m_data.GetSubstances().IsActive(m_data.GetSubstances().GetCO()))
+    {
+      SELiquidSubstanceQuantity* aortaCO = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetCO());
+      if (aortaCO != nullptr && aortaCO->HasSaturation())
+        GetCarbonMonoxideSaturation().Set(aortaCO->GetSaturation());
+    }
     
     if (m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
     {
@@ -391,8 +398,8 @@ namespace pulse
       GetPlasmaOsmolarity());
 
 
-    // Molar volume of an ideal gas at NTP is 24.04 L_Per_mol
-    double mmol_To_mL = 24.04; // mL O2 per mmol O2
+    // mL O2 (STPD) per mmol O2 from the O2 density, keeping these outputs on the same volume basis as OxygenConsumptionRate
+    double mmol_To_mL = m_data.GetSubstances().GetO2().GetMolarMass(MassPerAmountUnit::g_Per_mmol) / m_data.GetSubstances().GetO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
 
     double aortaO2_mmol_Per_L = m_AortaO2->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
     double aortaHbO2_mmol_Per_L = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);

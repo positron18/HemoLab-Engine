@@ -466,7 +466,7 @@ SESubstanceAerosol& SEEnvironmentalConditions::GetAmbientAerosol(const std::stri
   }
   SESubstanceAerosol* sc = new SESubstanceAerosol(GetLogger());
   sc->SetSubstanceName(name);
-  sc->Zero();
+  sc->GetConcentration().SetValue(0, MassPerVolumeUnit::g_Per_cm3);
   m_AmbientAerosols.push_back(sc);
   return *sc;
 }
