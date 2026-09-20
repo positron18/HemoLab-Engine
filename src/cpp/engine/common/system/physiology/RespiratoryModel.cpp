@@ -198,9 +198,10 @@ namespace pulse
     m_RightPleuralToRespiratoryMuscle = nullptr;
     m_DriverPressurePath = nullptr;
     m_NasalCavityToPharynx = nullptr;
+    m_MouthToPharynx = nullptr;
     m_PharynxToEnvironment = nullptr;
     m_LarynxToTrachea = nullptr;
-    m_PharynxToStomach = nullptr;
+    m_MouthToStomach = nullptr;
     m_EnvironmentToLeftChestLeak = nullptr;
     m_EnvironmentToRightChestLeak = nullptr;
     m_LeftAlveoliLeakToLeftPleural = nullptr;
@@ -480,9 +481,10 @@ namespace pulse
     m_LeftPleuralToRespiratoryMuscle = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::LeftPleuralToRespiratoryMuscle);
     m_DriverPressurePath = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::EnvironmentToRespiratoryMuscle);
     m_NasalCavityToPharynx = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::NasalCavityToPharynx);
+    m_MouthToPharynx = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::MouthToPharynx);
     m_LarynxToTrachea = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::LarynxToTrachea);
     m_PharynxToEnvironment = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::PharynxToEnvironment);
-    m_PharynxToStomach = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::PharynxToStomach);
+    m_MouthToStomach = m_RespiratoryCircuit->GetPath(pulse::RespiratoryPath::MouthToStomach);
 
     //Mechanical Ventilation elements
     m_MechanicalVentilationConnection = m_data.GetCompartments().GetGasCompartment(pulse::MechanicalVentilationCompartment::Connection);
@@ -3904,7 +3906,7 @@ namespace pulse
     double esophagusResistance_cmH2O_s_Per_L = 0.0;
 
     tracheaResistance_cmH2O_s_Per_L = m_LarynxToTrachea->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    esophagusResistance_cmH2O_s_Per_L = m_PharynxToStomach->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    esophagusResistance_cmH2O_s_Per_L = m_MouthToStomach->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
     rightBronchiResistance_cmH2O_s_Per_L = m_TracheaToRightLung->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     leftBronchiResistance_cmH2O_s_Per_L = m_TracheaToLeftLung->GetNextResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -4012,7 +4014,8 @@ namespace pulse
         }
         case eIntubation_Type::Esophageal:
         {
-          // Allow air flow between Pharynx and Stomach
+          // The tube runs from the mouth into the esophagus: open Mouth->Stomach, seal the nasal route so the
+          // ventilator can only reach the stomach, and let air reach the larynx only through the leak around the tube
           esophagusResistance_cmH2O_s_Per_L = 1.2;
           pharynxResistance_cmH2O_s_Per_L = m_DefaultOpenResistance_cmH2O_s_Per_L;
 
@@ -4373,7 +4376,7 @@ namespace pulse
     BLIM(leftAlveoliResistance_cmH2O_s_Per_L, m_DefaultClosedResistance_cmH2O_s_Per_L, m_DefaultOpenResistance_cmH2O_s_Per_L);
 
     m_LarynxToTrachea->GetNextResistance().SetValue(tracheaResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    m_PharynxToStomach->GetNextResistance().SetValue(esophagusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    m_MouthToStomach->GetNextResistance().SetValue(esophagusResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
     m_TracheaToRightLung->GetNextResistance().SetValue(rightBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     m_TracheaToLeftLung->GetNextResistance().SetValue(leftBronchiResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -4483,6 +4486,17 @@ namespace pulse
       m_NasalCavityToPharynx->RemoveResistance();
       stateChange = true;
     }
+
+    // Oral route: the mouth is sealed from the pharynx unless an oral device is in use. The inhaler mouthpiece
+    // connects to the Mouth node, so open the route while the inhaler is the active airway mode.
+    // Note: an esophageal tube also enters through the mouth, but that route is MouthToStomach; the mouth stays
+    // sealed from the pharynx so the ventilator cannot bypass the tube.
+    double mouthResistance_cmH2O_s_Per_L = m_DefaultOpenResistance_cmH2O_s_Per_L;
+    if (m_data.GetAirwayMode() == eAirwayMode::Inhaler)
+    {
+      mouthResistance_cmH2O_s_Per_L = 0.01; // Matches the mouthpiece resistance in the inhaler circuit setup
+    }
+    m_MouthToPharynx->GetNextResistance().SetValue(mouthResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
     if (stateChange)
     {

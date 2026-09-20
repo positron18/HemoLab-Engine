@@ -3341,9 +3341,10 @@ namespace pulse
     // Paths for the Driver
     SEFluidCircuitPath& EnvironmentToRespiratoryMuscle = cRespiratory.CreatePath(Ambient, RespiratoryMuscle, pulse::RespiratoryPath::EnvironmentToRespiratoryMuscle);
     EnvironmentToRespiratoryMuscle.GetPressureSourceBaseline().SetValue(RespiratoryMuscle.GetPressure(PressureUnit::cmH2O) - Ambient.GetNextPressure(PressureUnit::cmH2O), PressureUnit::cmH2O);
-    // Esophageal (Stomach) path - the esophagus opens at the laryngopharynx
-    SEFluidCircuitPath& PharynxToStomach = cRespiratory.CreatePath(Pharynx, Stomach, pulse::RespiratoryPath::PharynxToStomach);
-    PharynxToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    // Esophageal (Stomach) path - models an esophageally placed tube running from the oral cavity to the stomach,
+    // bypassing the pharynx and larynx. Sealed unless an esophageal intubation opens it.
+    SEFluidCircuitPath& MouthToStomach = cRespiratory.CreatePath(Mouth, Stomach, pulse::RespiratoryPath::MouthToStomach);
+    MouthToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& StomachToEnvironment = cRespiratory.CreatePath(Stomach, Ambient, pulse::RespiratoryPath::StomachToEnvironment);
     StomachToEnvironment.GetComplianceBaseline().SetValue(0.05, VolumePerPressureUnit::L_Per_cmH2O);
     StomachToEnvironment.SetNextPolarizedState(eGate::Closed);
@@ -3450,8 +3451,8 @@ namespace pulse
     pLarynxToTrachea.MapPath(LarynxToTrachea);
     SEGasCompartmentLink& pPharynxToEnvironment = m_Compartments->CreateGasLink(pPharynx, *gEnvironment, pulse::PulmonaryLink::PharynxToEnvironment);
     pPharynxToEnvironment.MapPath(PharynxToEnvironment);
-    SEGasCompartmentLink& pPharynxToStomach = m_Compartments->CreateGasLink(pPharynx, pStomach, pulse::PulmonaryLink::PharynxToStomach);
-    pPharynxToStomach.MapPath(PharynxToStomach);
+    SEGasCompartmentLink& pMouthToStomach = m_Compartments->CreateGasLink(pMouth, pStomach, pulse::PulmonaryLink::MouthToStomach);
+    pMouthToStomach.MapPath(MouthToStomach);
     SEGasCompartmentLink& pTracheaToLeftConductingAirways = m_Compartments->CreateGasLink(pTrachea, pLeftConductingAirways, pulse::PulmonaryLink::TracheaToLeftConductingAirways);
     pTracheaToLeftConductingAirways.MapPath(TracheaToLeftConductingAirways);
     SEGasCompartmentLink& pLeftConductingAirwaysToLeftAlveolarDeadSpace = m_Compartments->CreateGasLink(pLeftConductingAirways, pLeftAlveolarDeadSpace, pulse::PulmonaryLink::LeftConductingAirwaysToLeftAlveolarDeadSpace);
@@ -3519,7 +3520,7 @@ namespace pulse
     gRespiratory.AddLink(pPharynxToLarynx);
     gRespiratory.AddLink(pLarynxToTrachea);
     gRespiratory.AddLink(pPharynxToEnvironment);
-    gRespiratory.AddLink(pPharynxToStomach);
+    gRespiratory.AddLink(pMouthToStomach);
     gRespiratory.AddLink(pTracheaToLeftConductingAirways);
     gRespiratory.AddLink(pLeftConductingAirwaysToLeftAlveolarDeadSpace);
     gRespiratory.AddLink(pLeftAlveolarDeadSpaceToLeftAlveoli);
@@ -4089,8 +4090,6 @@ namespace pulse
     // Connect Path
     SEFluidCircuitPath& MouthpieceToMouth = m_CombinedInhaler.CreatePath(Mouthpiece, Mouth, pulse::InhalerPath::MouthpieceToMouth);
     MouthpieceToMouth.GetResistanceBaseline().SetValue(dLowResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
-    // The mouth's internal route is closed by default; open it so the patient inhales through the mouthpiece
-    m_CombinedInhaler.GetPath(pulse::RespiratoryPath::MouthToPharynx)->GetResistanceBaseline().SetValue(dLowResistance, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     m_CombinedInhaler.RemovePath(pulse::RespiratoryPath::EnvironmentToMouth);
     m_CombinedInhaler.RemovePath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
     m_CombinedInhaler.SetNextAndCurrentFromBaselines();

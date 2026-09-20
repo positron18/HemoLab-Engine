@@ -219,9 +219,10 @@ namespace pulse
     SEFluidCircuitPath* m_RightPleuralToRespiratoryMuscle;
     SEFluidCircuitPath* m_DriverPressurePath;
     SEFluidCircuitPath* m_NasalCavityToPharynx;
+    SEFluidCircuitPath* m_MouthToPharynx;
     SEFluidCircuitPath* m_PharynxToEnvironment;
     SEFluidCircuitPath* m_LarynxToTrachea;
-    SEFluidCircuitPath* m_PharynxToStomach;
+    SEFluidCircuitPath* m_MouthToStomach;
     // Compartments
     SEGasCompartment* m_Environment;
     SEGasCompartment* m_Trachea;

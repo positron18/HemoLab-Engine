@@ -276,7 +276,7 @@ namespace pulse
     DEFINE_STATIC_STRING(EnvironmentToMouth);
     DEFINE_STATIC_STRING(NasalCavityToPharynx);
     DEFINE_STATIC_STRING(MouthToPharynx);
-    DEFINE_STATIC_STRING(PharynxToStomach);
+    DEFINE_STATIC_STRING(MouthToStomach);
     DEFINE_STATIC_STRING(PharynxToLarynx);
     DEFINE_STATIC_STRING(LarynxToTrachea);
     DEFINE_STATIC_STRING(PharynxToEnvironment);
@@ -308,7 +308,7 @@ namespace pulse
         _values.push_back(EnvironmentToMouth);
         _values.push_back(NasalCavityToPharynx);
         _values.push_back(MouthToPharynx);
-        _values.push_back(PharynxToStomach);
+        _values.push_back(MouthToStomach);
         _values.push_back(PharynxToLarynx);
         _values.push_back(LarynxToTrachea);
         _values.push_back(PharynxToEnvironment);

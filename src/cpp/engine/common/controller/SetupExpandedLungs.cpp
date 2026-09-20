@@ -642,9 +642,9 @@ namespace pulse
     // Paths for the Driver
     SEFluidCircuitPath& EnvironmentToRespiratoryMuscle = cRespiratory.CreatePath(Ambient, RespiratoryMuscle, pulse::RespiratoryPath::EnvironmentToRespiratoryMuscle);
     EnvironmentToRespiratoryMuscle.GetPressureSourceBaseline().SetValue(RespiratoryMuscle.GetPressure(PressureUnit::cmH2O) - Ambient.GetNextPressure(PressureUnit::cmH2O), PressureUnit::cmH2O);
-    // Esophageal (Stomach) path
-    SEFluidCircuitPath& PharynxToStomach = cRespiratory.CreatePath(Pharynx, Stomach, pulse::RespiratoryPath::PharynxToStomach);
-    PharynxToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    // Esophageal (Stomach) path - tube lumen from the oral cavity to the stomach, bypassing the pharynx (sealed unless esophageally intubated)
+    SEFluidCircuitPath& MouthToStomach = cRespiratory.CreatePath(Mouth, Stomach, pulse::RespiratoryPath::MouthToStomach);
+    MouthToStomach.GetResistanceBaseline().SetValue(openResistance_cmH2O_s_Per_L, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
     SEFluidCircuitPath& StomachToEnvironment = cRespiratory.CreatePath(Stomach, Ambient, pulse::RespiratoryPath::StomachToEnvironment);
     StomachToEnvironment.GetComplianceBaseline().SetValue(0.05, VolumePerPressureUnit::L_Per_cmH2O);
     StomachToEnvironment.SetNextPolarizedState(eGate::Closed);
@@ -972,8 +972,8 @@ namespace pulse
     pLarynxToTrachea.MapPath(LarynxToTrachea);
     SEGasCompartmentLink& pPharynxToEnvironment = m_Compartments->CreateGasLink(pPharynx, *gEnvironment, pulse::PulmonaryLink::PharynxToEnvironment);
     pPharynxToEnvironment.MapPath(PharynxToEnvironment);
-    SEGasCompartmentLink& pPharynxToStomach = m_Compartments->CreateGasLink(pPharynx, pStomach, pulse::PulmonaryLink::PharynxToStomach);
-    pPharynxToStomach.MapPath(PharynxToStomach);
+    SEGasCompartmentLink& pMouthToStomach = m_Compartments->CreateGasLink(pMouth, pStomach, pulse::PulmonaryLink::MouthToStomach);
+    pMouthToStomach.MapPath(MouthToStomach);
 
     SEGasCompartmentLink& pTracheaToRightMainBronchus = m_Compartments->CreateGasLink(pTrachea, pRightMainBronchus, pulse::ExpandedLungsPulmonaryLink::TracheaToRightMainBronchus);
     SEGasCompartmentLink& pRightMainBronchusToRightIntermediateBronchus = m_Compartments->CreateGasLink(pRightMainBronchus, pRightIntermediateBronchus, pulse::ExpandedLungsPulmonaryLink::RightMainBronchusToRightIntermediateBronchus);
@@ -1227,7 +1227,7 @@ namespace pulse
     gRespiratory.AddLink(pMouthToPharynx);
     gRespiratory.AddLink(pPharynxToLarynx);
     gRespiratory.AddLink(pLarynxToTrachea);
-    gRespiratory.AddLink(pPharynxToStomach);
+    gRespiratory.AddLink(pMouthToStomach);
     gRespiratory.AddLink(pPharynxToEnvironment);
 
     gRespiratory.AddLink(pTracheaToRightMainBronchus);

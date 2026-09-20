@@ -208,7 +208,7 @@ namespace pulse
 
     DEFINE_STATIC_STRING(NasalCavityToPharynx);
     DEFINE_STATIC_STRING(MouthToPharynx);
-    DEFINE_STATIC_STRING(PharynxToStomach);
+    DEFINE_STATIC_STRING(MouthToStomach);
     DEFINE_STATIC_STRING(PharynxToLarynx);
     DEFINE_STATIC_STRING(LarynxToTrachea);
     DEFINE_STATIC_STRING(PharynxToEnvironment);
