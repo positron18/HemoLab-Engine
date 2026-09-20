@@ -1349,7 +1349,7 @@ def main():
     parser.add_argument(
         "-ev10k", "--eval_10k_file",
         type=Path,
-        default=None, # Path("./test_results/itm/springer_2026_synthetic/10000_casualties.json"),
+        default=None, #Path("./test_results/itm/triage_study/10000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
@@ -1368,7 +1368,7 @@ def main():
         help="Create plots and tables for provided eval file only"
     )
     parser.add_argument(
-        "-sme", "--expert",
+        "-csv", "--export",
         type=int,
         default=0,
         help="Create csv file with a percentage selection of casualty descriptions reflects the army injury distributions"
@@ -1613,13 +1613,15 @@ def main():
                                     if not found:
                                         _log.error(f"Tagging case not found for ICL case {icl_id}")
 
-            if opts.expert > 0:
-                expert_cases = reduce_casualties(eval_study, opts.expert)
+            if opts.export > 0:
+                expert_cases = reduce_casualties(eval_study, opts.export)
                 # Create our csv file
-                csv_filename = output_dir / f"sme_cases.csv"
+                csv_filename = output_dir / f"{set_name}_cases.csv"
                 with open(csv_filename, mode="w", newline="", encoding="utf-8") as csv_file:
                     writer = csv.writer(csv_file)
-                    writer.writerow(["Case", "Demographic", "Injuries", "Vitals (15m post injury)", "Description (15min post injury)"])
+                    writer.writerow(["Case", "Demographic", "Injuries",
+                                     "Vitals (15m post injury)", "Description (15min post injury)",
+                                     "START", "SALT", "BCD Sieve"])
                     for c in expert_cases:
                         casualty = eval_study[c]
                         spec = casualty["specification"]
@@ -1653,14 +1655,44 @@ def main():
                         descriptions.update(triage["injury_description"])
 
                         tags = triage["tags"]
-                        for tag in tags.values():
-                            descriptions.update(tag["observations"])
-                            for i in tag["interventions"]["injuries"]:
-                                if i["treated"]:
-                                    descriptions.update(i["description"])
+                        descriptions.update(tags["start"]["observations"])
+                        descriptions.update(tags["salt"]["observations"])
+                        descriptions.update(tags["bcd_sieve"]["observations"])
 
-                        description = ("\n".join(descriptions))
-                        writer.writerow([c, demographic, injuries, vitals, description])
+                        interventions = []
+                        start = []
+                        for i in tags["start"]["interventions"]["injuries"]:
+                            if i["treated"]:
+                                start.extend(i["description"])
+                        if len(start)>0:
+                            interventions.append(f"\nSTART Interventions Performed:")
+                            interventions.extend(start)
+                        else:
+                            interventions.append(f"\nNo START Interventions Performed")
+
+                        salt = []
+                        for i in tags["salt"]["interventions"]["injuries"]:
+                            if i["treated"]:
+                                salt.extend(i["description"])
+                        if len(salt)>0:
+                            interventions.append(f"\nSALT Interventions Performed:")
+                            interventions.extend(salt)
+                        else:
+                            interventions.append(f"\nNo SALT Interventions Performed")
+
+                        bcd = []
+                        for i in tags["bcd_sieve"]["interventions"]["injuries"]:
+                            if i["treated"]:
+                                bcd.extend(i["description"])
+                        if len(bcd)>0:
+                            interventions.append(f"\nBCD SIEVE Interventions Performed:")
+                            interventions.extend(bcd)
+                        else:
+                            interventions.append(f"\nNo BCD SIEVE Interventions Performed")
+
+                        description = "\n".join(descriptions) + "\n" + "\n".join(interventions)
+                        writer.writerow([c, demographic, injuries, vitals, description,
+                                         tags["start"]["color"], tags["salt"]["color"], tags["bcd_sieve"]["color"]])
                 _log.info(f"Wrote {csv_filename}")
 
     if opts.example_file is not None and opts.example_file.exists():

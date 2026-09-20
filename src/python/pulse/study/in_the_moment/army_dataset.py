@@ -324,13 +324,18 @@ class ArmyDataset(TriageDataset):
         # Check to see if the casualty can walk
         if vitals["ambulatory"]:
             description.append("The casualty is ambulatory.")
+            if vitals["avpu"] == AVPU.Alert:
+                description.append("The casualty is alert and follows commands.")
+            else:
+                _log.error("We shouldn't be here and alert....")
+                exit(1)
         else:
             description.append("The casualty is not ambulatory.")
 
             if vitals["avpu"] == AVPU.Alert:
-                description.append("The casualty is alert.")
+                description.append("The casualty is alert and can follow commands.")
             elif vitals["avpu"] == AVPU.Voice:
-                description.append("The casualty is not alert, but reacts to your voice.")
+                description.append("The casualty does not follow commands, but reacts to your voice.")
             elif vitals["avpu"] == AVPU.Pain:
                 description.append("The casualty responds only to pain.\n"
                                    "The casualty is not alert or responding to your voice.")
@@ -353,8 +358,9 @@ class ArmyDataset(TriageDataset):
 
         hr = vitals["heart_rate_bpm"]
         if not vitals["peripheral_pulse"]:
-            description.append("The casualty pulse is absent.")
+            description.append("The casualty peripheral pulse is absent.")
         else:
+            description.append("The casualty has a peripheral pulse.")
             rhythm = vitals["heart_rhythm"]
             # TODO Support all other abnormal heart rhythms
             if rhythm == eHeartRhythm.SinusBradycardia.name:
@@ -363,6 +369,7 @@ class ArmyDataset(TriageDataset):
                 description.append("The casualty is experiencing tachycardia.")
             else:
                 description.append("The casualty has a normal heart rate.")
+
         if vitals["healthy_capillary_refill_time"]:
             description.append("The casualty has healthy capillary refill.")
         else:
@@ -411,13 +418,24 @@ class ArmyDataset(TriageDataset):
                                 _log.error("We shouldn't be here and alert....")
                                 exit(1)
                         else:
-                            if sev < 2:
+                            if sev == 1:
                                 _log.error("We shouldn't be here and NOT alert....")
                                 exit(1)
+                            elif sev == 2:
+                                description.append(f"The casualty has some trauma to their head.")
+                            elif sev == 3:
+                                description.append(f"The casualty has serious trauma to their head.")
+                            elif sev == 4:
+                                description.append(f"The casualty has severe trauma to their head.")
+                            elif sev == 5:
+                                description.append(f"The casualty has critical trauma to their head.")
+                            elif sev == 6:
+                                description.append(f"The casualty has fatal trauma to their head.")
                         continue
 
                     if typ == "airway_obstruction":
-                        # Should be covered above in vitals description
+                        if sev >= 3.0:
+                            description.append(f"The casualty has some trauma to their head and neck area.")
                         continue
 
                     if typ == "superficial":
@@ -432,6 +450,8 @@ class ArmyDataset(TriageDataset):
                     if typ == "fracture":
                         if vitals["avpu"] == AVPU.Alert:
                             description.append("The casualty is complaining about chest pain.")
+                        else:
+                            description.append("The casualty has trauma about their chest.")
                         continue
 
                     if typ == "hemorrhage":
@@ -448,7 +468,10 @@ class ArmyDataset(TriageDataset):
                         continue
 
                     if typ == "hemothorax":
-                        # Vitals info is good
+                        if vitals["avpu"] == AVPU.Alert:
+                            description.append("The casualty is complaining about chest pain.")
+                        else:
+                            description.append("The casualty has trauma about their chest.")
                         continue
 
                     if typ == "pneumothorax":
@@ -461,9 +484,15 @@ class ArmyDataset(TriageDataset):
                     if typ == "pulmonary_contusion":
                         if vitals["avpu"] == AVPU.Alert:
                             description.append("The casualty is complaining about chest pain.")
+                        else:
+                            description.append("The casualty has trauma about their chest.")
                         continue
 
                     if typ == "spinal":
+                        if vitals["avpu"] == AVPU.Alert:
+                            description.append("The casualty is complaining about back pain.")
+                        else:
+                            description.append("The casualty has trauma about their back.")
                         continue
 
                 if loc == "abdomen":
@@ -498,7 +527,7 @@ class ArmyDataset(TriageDataset):
                             sev_mod = "critical"
                         styp = items["sub_types"][0]
                         if styp == "laceration":
-                            description.append(f"The casualty has a {sev_mod} skin {styp} to their {loc}.")
+                            description.append(f"The casualty has a {sev_mod} {styp} to their {loc}.")
                         else:
                             description.append(f"The casualty has {sev_mod} abdominal bruising.")
                         continue
@@ -640,7 +669,16 @@ class ArmyDataset(TriageDataset):
         healthy_capillary_refill_time = True
         if pulse_data.get_ppi() < 0.003:
             healthy_capillary_refill_time = False
-        peripheral_pulse = healthy_capillary_refill_time
+
+        peripheral_pulse = True
+        if pulse_data.get_systolic_pressure(PressureUnit.mmHg) <= 85:
+            # https://academic.oup.com/milmed/article/185/11-12/e1903/5880630
+            peripheral_pulse = False
+
+        central_pulse = True
+        if pulse_data.get_systolic_pressure(PressureUnit.mmHg) < 60:
+            # https://pmc.ncbi.nlm.nih.gov/articles/PMC27481/
+            peripheral_pulse = False
 
         return {"age_yr": synthetic_patient["age_yr"], # For TRISS score
                 "avpu": avpu,
@@ -649,6 +687,7 @@ class ArmyDataset(TriageDataset):
                 "brain_o2_pp_mmHg": brain_o2_pp,
                 "breathing": breathing,
                 "breathing_distressed": breathing_distressed,
+                "central_pulse": central_pulse,
                 "healthy_capillary_refill_time": healthy_capillary_refill_time,
                 "heart_rate_bpm": pulse_data.get_hr(FrequencyUnit.Per_min),
                 "heart_rhythm": pulse_data.get_heart_rhythm().name,
