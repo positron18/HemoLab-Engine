@@ -289,34 +289,25 @@ namespace pulse
     GetAnatomicShuntFraction().SetValue(shunt);
 
     // Calculate the Clinical Shunt Fraction (Qs/Qt) based on the pulmonary compartments oxygen content
-    // CcO2 is computed as a perfusion-weighted average of each gas-exchange compartment's end-capillary
-    // O2 content. Iterating over leaf capillaries works for both the simple lung model (one capillary
-    // per side) and the expanded lungs model (one capillary per sub-lobe). Weighting by capillary inflow
-    // naturally handles heterogenous insults: blocked compartments contribute proportionally less,
-    // which preserves the original MAX-of-sides intent for cases like mainstem intubation or pneumothorax.
+    // CcO2 in the shunt equation is the IDEAL end-capillary O2 content: blood equilibrated with well
+    // ventilated alveoli. Any blood that leaves the lungs with less O2 than that (true shunt, collapsed
+    // or poorly ventilated units) shows up as shunt. We approximate the ideal content with the best
+    // oxygenated gas-exchange compartment, which generalizes the original MAX-of-sides rule to the
+    // expanded lungs model (one capillary per sub-lobe).
     SESubstance& O2 = m_data.GetSubstances().GetO2();
     SESubstance& HbO2 = m_data.GetSubstances().GetHbO2();
     SESubstance& HbO2CO2 = m_data.GetSubstances().GetHbO2CO2();
 
-    // Compute CcO2 - Pulmonary Capillary O2 Content (perfusion-weighted across leaf capillaries)
-    double sumQc_mL_Per_s = 0.0;
-    double sumQcCc_mL_Per_s_x_mmol_Per_L = 0.0;
+    // Compute CcO2 - Ideal Pulmonary Capillary O2 Content (best oxygenated leaf capillary)
+    double capillaryO2Content_mmol_Per_L = 0.0;
     for (SELiquidCompartment* leaf : m_PulmonaryCapillariesLeaves)
     {
       double o2_mmol_Per_L = leaf->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
       double hbO2_mmol_Per_L = leaf->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
       double hbO2CO2_mmol_Per_L = leaf->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
       double leafCcO2_mmol_Per_L = o2_mmol_Per_L + 4.0 * hbO2_mmol_Per_L + 4.0 * hbO2CO2_mmol_Per_L;
-      double leafInflow_mL_Per_s = leaf->HasInflow() ? leaf->GetInflow(VolumePerTimeUnit::mL_Per_s) : 0.0;
-      if (leafInflow_mL_Per_s > 0.0)
-      {
-        sumQc_mL_Per_s += leafInflow_mL_Per_s;
-        sumQcCc_mL_Per_s_x_mmol_Per_L += leafInflow_mL_Per_s * leafCcO2_mmol_Per_L;
-      }
+      capillaryO2Content_mmol_Per_L = MAX(capillaryO2Content_mmol_Per_L, leafCcO2_mmol_Per_L);
     }
-    double capillaryO2Content_mmol_Per_L = (sumQc_mL_Per_s > 0.0)
-      ? sumQcCc_mL_Per_s_x_mmol_Per_L / sumQc_mL_Per_s
-      : 0.0;
 
     // Get pulmonary arteries O2 quantities
     double pulmonaryArteriesO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
