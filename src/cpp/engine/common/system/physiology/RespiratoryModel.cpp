@@ -5310,9 +5310,10 @@ namespace pulse
       std::vector<std::pair<double, double>> interpolatorPoints =
       {
         {0.0, 0.0}, //None
-        {0.3, 0.35}, //Mild
-        {0.6, 0.35}, //Moderate
-        {0.9, 0.5}, //Severe
+        {0.3, 0.4}, //Mild
+        {0.5, 0.4}, //Non-recruitable floor stays flat through moderate
+        {0.6, 0.5}, //Moderate
+        {0.9, 0.6}, //Severe
         {1.0, 1.0}  //Max
       };
       damageScalingFactor = GeneralMath::PiecewiseLinearInterpolator(interpolatorPoints, combinedSeverity) * PBLIMultiplier;
@@ -5321,15 +5322,15 @@ namespace pulse
       {
         {0.0, 0.0}, //None
         {0.1, 0.2},
-        {0.2, 0.2},
-        {0.3, 0.3},
-        {0.4, 0.4},
-        {0.5, 0.5},
-        {0.6, 0.6},
-        {0.7, 0.6},
-        {0.8, 0.6},
-        {0.9, 0.7},
-        {1.0, 0.8} //Max
+        {0.2, 0.3},
+        {0.3, 0.35},
+        {0.4, 0.45},
+        {0.5, 0.55},
+        {0.6, 0.65},
+        {0.7, 0.7},
+        {0.8, 0.75},
+        {0.9, 0.8},
+        {1.0, 0.85} //Max
       };
       recruitmentScalingFactor = GeneralMath::PiecewiseLinearInterpolator(interpolatorPoints, 1.0 - recruitedFraction);
       //Dampen the change to prevent potential craziness
