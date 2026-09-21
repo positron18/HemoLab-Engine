@@ -53,9 +53,9 @@ def HowTo_ExtracorporealMembraneOxygenationDevice():
                                                                                 unit=VolumePerTimeUnit.mL_Per_min),
         # ECMO Compartments
         SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid",
-                                                        "InFlow", unit=VolumePerTimeUnit.mL_Per_s),
+                                                        "Inflow", unit=VolumePerTimeUnit.mL_Per_s),
         SEDataRequest.create_liquid_compartment_request("ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid",
-                                                        "OutFlow", unit=VolumePerTimeUnit.mL_Per_s),
+                                                        "Outflow", unit=VolumePerTimeUnit.mL_Per_s),
         SEDataRequest.create_liquid_compartment_substance_request(
             "ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "Sodium", "Concentration",
             unit=MassPerVolumeUnit.g_Per_dL),
