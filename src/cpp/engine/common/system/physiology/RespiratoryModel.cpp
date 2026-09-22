@@ -164,6 +164,7 @@ namespace pulse
     m_AerosolNasalCavity = nullptr;
     m_AerosolPharynx = nullptr;
     m_AerosolLarynx = nullptr;
+    m_AerosolUpperAirwayInlets.clear();
     m_AerosolLeftConductingAirways = nullptr;
     m_AerosolLeftAlveolarDeadSpace = nullptr;
     m_AerosolLeftAlveoli = nullptr;
@@ -584,6 +585,8 @@ namespace pulse
       m_AerosolNasalCavity = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
       m_AerosolPharynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Pharynx);
       m_AerosolLarynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Larynx);
+      // Where flow enters the head. Parallel, so only one carries flow at a time.
+      m_AerosolUpperAirwayInlets = { m_AerosolMouth, m_AerosolNasalCavity };
       m_AerosolLeftConductingAirways = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftConductingAirways);
       m_AerosolLeftAlveolarDeadSpace = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveolarDeadSpace);
       m_AerosolLeftAlveoli = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::LeftAlveoli);
@@ -623,6 +626,8 @@ namespace pulse
       m_AerosolNasalCavity = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::NasalCavity);
       m_AerosolPharynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Pharynx);
       m_AerosolLarynx = m_data.GetCompartments().GetLiquidCompartment(pulse::PulmonaryCompartment::Larynx);
+      // Where flow enters the head. Parallel, so only one carries flow at a time.
+      m_AerosolUpperAirwayInlets = { m_AerosolMouth, m_AerosolNasalCavity };
       m_AerosolEffects.clear();
       m_AerosolEffects.push_back(m_AerosolTrachea);
 
@@ -1155,25 +1160,6 @@ namespace pulse
 
   //--------------------------------------------------------------------------------------------------
   /// \brief
-  /// Deposit aerosol substance in a compartment at the given efficiency, returns the total deposited
-  //--------------------------------------------------------------------------------------------------
-  double RespiratoryModel::DepositAerosol(SELiquidCompartment& cmpt, size_t i, double efficiency)
-  {
-    SELiquidSubstanceQuantity* subQ = cmpt.GetSubstanceQuantities()[i];
-    double deposited_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * cmpt.GetInflow(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s() * efficiency;
-    if (deposited_ug > subQ->GetMass(MassUnit::ug))
-    {
-      deposited_ug = subQ->GetMass(MassUnit::ug);
-      subQ->GetMass().SetValue(0, MassUnit::ug);
-    }
-    else
-      subQ->GetMass().Increment(-deposited_ug, MassUnit::ug);
-    subQ->Balance(BalanceLiquidBy::Mass);
-    return subQ->GetMassDeposited().Increment(deposited_ug, MassUnit::ug);
-  }
-
-  //--------------------------------------------------------------------------------------------------
-  /// \brief
   /// Compute deposited mass, update localized PD effects 
   ///
   /// \details
@@ -1190,9 +1176,6 @@ namespace pulse
       return;
 
     double inflammationCoefficient;
-
-    // For this time step
-    double carinaDepositied_ug = 0;
 
     // Total amount deposited (including this time step)
     double carinaTotalDepositied_ug = 0;
@@ -1238,26 +1221,18 @@ namespace pulse
       inflammationCoefficient = subQ->GetSubstance().GetAerosolization().GetInflammationCoefficient().GetValue();// Once for each subQ
       inflammationCoefficient *= 0.01;
 
-      //Upper Airway - GetAirway() is the total head efficiency, spread over 3 stages in series
+      // Upper Airway
+      // The SIDE airway coefficient is the fraction of the particulate entering the head that
+      // deposits there, fit against the ICRP head-airways region @cite Rostami2009computational.
+      // It is one number for the whole region, so it is applied once, where flow enters the head:
       SIDECoeff = &m_data.GetSubstances().GetSizeIndependentDepositionEfficencyCoefficient(subQ->GetSubstance());// Once for each subQ
-      const double stageEfficiency = 1.0 - std::pow(1.0 - SIDECoeff->GetAirway(), 1.0 / 3.0);
-      DepositAerosol(*m_AerosolMouth, i, stageEfficiency);
-      DepositAerosol(*m_AerosolNasalCavity, i, stageEfficiency);
-      DepositAerosol(*m_AerosolPharynx, i, stageEfficiency);
-      DepositAerosol(*m_AerosolLarynx, i, stageEfficiency);
+      for (SELiquidCompartment* inlet : m_AerosolUpperAirwayInlets)
+        inlet->DepositAerosol(i, SIDECoeff->GetAirway(), m_data.GetTimeStep_s());
 
       // Trachea
       subQ = m_AerosolTrachea->GetSubstanceQuantities()[i];
-      carinaDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * m_AerosolTrachea->GetInflow(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s() * SIDECoeff->GetCarina();
-      if (carinaDepositied_ug > subQ->GetMass(MassUnit::ug))
-      {
-        carinaDepositied_ug = subQ->GetMass(MassUnit::ug);
-        subQ->GetMass().SetValue(0, MassUnit::ug);
-      }
-      else
-        subQ->GetMass().Increment(-carinaDepositied_ug, MassUnit::ug);
-      subQ->Balance(BalanceLiquidBy::Mass);
-      carinaTotalDepositied_ug = subQ->GetMassDeposited().Increment(carinaDepositied_ug, MassUnit::ug);
+      m_AerosolTrachea->DepositAerosol(i, SIDECoeff->GetTrachea(), m_data.GetTimeStep_s());
+      carinaTotalDepositied_ug = subQ->GetMassDeposited(MassUnit::ug);
       carinaResistanceModifier += carinaTotalDepositied_ug * inflammationCoefficient;
 
       // Per-lung component deposition
@@ -1270,31 +1245,13 @@ namespace pulse
 
         // Dead Space
         subQ = lc.AerosolDeadSpace->GetSubstanceQuantities()[i];
-        double dsDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * lc.AerosolDeadSpace->GetInflow(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s() * SIDECoeff->GetDeadSpace();
-        if (dsDepositied_ug > subQ->GetMass(MassUnit::ug))
-        {
-          dsDepositied_ug = subQ->GetMass(MassUnit::ug);
-          subQ->GetMass().SetValue(0, MassUnit::ug);
-        }
-        else
-          subQ->GetMass().Increment(-dsDepositied_ug, MassUnit::ug);
-        subQ->Balance(BalanceLiquidBy::Mass);
-        double dsTotalDepositied_ug = subQ->GetMassDeposited().Increment(dsDepositied_ug, MassUnit::ug);
-        deadSpaceResistanceModifier[key] += dsTotalDepositied_ug * inflammationCoefficient;
+        double dsDepositied_ug = lc.AerosolDeadSpace->DepositAerosol(i, SIDECoeff->GetDeadSpace(), m_data.GetTimeStep_s());
+        deadSpaceResistanceModifier[key] += subQ->GetMassDeposited(MassUnit::ug) * inflammationCoefficient;
 
         // Alveoli
         subQ = lc.AerosolAlveoli->GetSubstanceQuantities()[i];
-        double alvDepositied_ug = subQ->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * lc.AerosolAlveoli->GetInflow(VolumePerTimeUnit::mL_Per_s) * m_data.GetTimeStep_s() * SIDECoeff->GetAlveoli();
-        if (alvDepositied_ug > subQ->GetMass(MassUnit::ug))
-        {
-          alvDepositied_ug = subQ->GetMass(MassUnit::ug);
-          subQ->GetMass().SetValue(0, MassUnit::ug);
-        }
-        else
-          subQ->GetMass().Increment(-alvDepositied_ug, MassUnit::ug);
-        subQ->Balance(BalanceLiquidBy::Mass);
-        double alvTotalDepositied_ug = subQ->GetMassDeposited().Increment(alvDepositied_ug, MassUnit::ug);
-        alveoliResistanceModifier[key] += alvTotalDepositied_ug * inflammationCoefficient;
+        double alvDepositied_ug = lc.AerosolAlveoli->DepositAerosol(i, SIDECoeff->GetAlveoli(), m_data.GetTimeStep_s());
+        alveoliResistanceModifier[key] += subQ->GetMassDeposited(MassUnit::ug) * inflammationCoefficient;
 
         // Accumulate per-side deposited mass for bronchodilation
         if (lc.Side == eSide::Left)

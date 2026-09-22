@@ -13,9 +13,9 @@ from pulse.cdm.enums import eSwitch
 from pulse.cdm.patient import SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SERespiratoryMechanicsConfiguration
 from pulse.cdm.environment_actions import SEChangeEnvironmentalConditions
-from pulse.cdm.scalars import FrequencyUnit, MassUnit, MassPerVolumeUnit, \
-                              PressureUnit, \
-                              TimeUnit, VolumeUnit
+from pulse.cdm.scalars import FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, \
+    PressureUnit, \
+    TimeUnit, VolumeUnit, LengthUnit
 
 _log = logging.getLogger("pulse")
 
@@ -25,15 +25,20 @@ PARTICULATES = [  # Name, Concentration (g_Per_cm3), Size (um)
     ("GenericParticulate", 1, 10.0)
 ]
 
-# Standard (whole-side) compartments to track deposition. These work in both the
-# simple lung model and the expanded lungs model -- in expanded mode they are
-# parent compartments that aggregate the sub-lobe leaves.
-STANDARD_COMPARTMENTS = [
-    ("Airway",                 "Airway"),
-    ("Carina",                 "Carina"),
-    ("LeftAnatomicDeadSpace",  "LeftDeadSpace"),
+# The head (Mouth/NasalCavity/Pharynx/Larynx) plus the Trachea
+SHARED_AIRWAY_COMPARTMENTS = [
+    ("Mouth",       "Mouth"),
+    ("NasalCavity", "NasalCavity"),
+    ("Pharynx",     "Pharynx"),
+    ("Larynx",      "Larynx"),
+    ("Trachea",     "Trachea"),
+]
+
+# Per-side lung compartments. These exist in the simple model ONLY.
+STANDARD_LUNG_COMPARTMENTS = [
+    ("LeftConductingAirways",  "LeftDeadSpace"),
     ("LeftAlveoli",            "LeftAlveoli"),
-    ("RightAnatomicDeadSpace", "RightDeadSpace"),
+    ("RightConductingAirways", "RightDeadSpace"),
     ("RightAlveoli",           "RightAlveoli"),
 ]
 
@@ -203,34 +208,40 @@ def configure_respiratory_mechanics(pulse):
 def build_deposition_data_requests(substance_name, expanded_lungs):
     """
     Returns (data_requests, layout) where layout describes how to interpret
-    indices in results: layout['standard'] -> list of indices for the six
-    standard compartments, layout['segments'] -> list of (alveoli_idx,
-    bronchiole_idx) for the 18 segments (expanded only).
+    indices in results: layout['tracked'] -> the (compartment, label) pairs that
+    were requested, layout['standard'] -> their indices, layout['segments'] ->
+    list of (alveoli_idx, bronchiole_idx) for the 18 segments (expanded only).
     """
     data_requests = [
         SEDataRequest.create_physiology_request("RespirationRate", unit=FrequencyUnit.Per_min),
         SEDataRequest.create_physiology_request("TidalVolume", unit=VolumeUnit.mL),
         SEDataRequest.create_physiology_request("TotalLungVolume", unit=VolumeUnit.mL),
     ]
-    # The first MassDeposited request lands at index 3.
-    layout = {"standard": [], "segments": []}
+    # pull_data() puts SimulationTime at index 0, so a request appended at
+    # data_requests[n] is read back at results[n + 1]. Store the RESULTS index.
+    layout = {"standard": [], "segments": [], "tracked": []}
 
-    for cmpt_name, _ in STANDARD_COMPARTMENTS:
+    tracked = list(SHARED_AIRWAY_COMPARTMENTS)
+    if not expanded_lungs:
+        tracked += STANDARD_LUNG_COMPARTMENTS
+    layout["tracked"] = tracked
+
+    for cmpt_name, _ in tracked:
         data_requests.append(
             SEDataRequest.create_liquid_compartment_substance_request(
                 cmpt_name, substance_name, "MassDeposited", unit=MassUnit.ug))
-        layout["standard"].append(len(data_requests) - 1)
+        layout["standard"].append(len(data_requests))
 
     if expanded_lungs:
         for alv, bronch, _, _ in EXPANDED_SEGMENTS:
             data_requests.append(
                 SEDataRequest.create_liquid_compartment_substance_request(
                     alv, substance_name, "MassDeposited", unit=MassUnit.ug))
-            alv_idx = len(data_requests) - 1
+            alv_idx = len(data_requests)
             data_requests.append(
                 SEDataRequest.create_liquid_compartment_substance_request(
                     bronch, substance_name, "MassDeposited", unit=MassUnit.ug))
-            bronch_idx = len(data_requests) - 1
+            bronch_idx = len(data_requests)
             layout["segments"].append((alv_idx, bronch_idx))
 
     return data_requests, layout
@@ -270,7 +281,7 @@ def run_deposition(substance_name: str,
     aerosol.get_concentration().set_value(concentration_g_Per_cm3, MassPerVolumeUnit.g_Per_cm3)
     aerosol.get_particulate_size_distribution().set_values(fractions=[1.0],
                                                            lengths=[particle_size_um, particle_size_um],
-                                                           length_unit="um")
+                                                           length_unit=LengthUnit.um)
     eng.process_action(env_change)
 
     breath_time_s = 60.0 / TARGET_RR_BPM
@@ -285,9 +296,10 @@ def run_deposition(substance_name: str,
 
     results = eng.pull_data()
 
-    # Standard six-compartment totals (parent aggregates work in both modes).
+    # Deposition by tracked compartment. The head and trachea are present in both
+    # modes, the per-side lung compartments only in the simple model.
     standard_deposited = {label: results[idx]
-                          for (_, label), idx in zip(STANDARD_COMPARTMENTS, layout["standard"])}
+                          for (_, label), idx in zip(layout["tracked"], layout["standard"])}
 
     # Per-segment totals (alveoli + bronchiole) and lobe rollups (expanded only).
     segment_totals = []
@@ -298,19 +310,28 @@ def run_deposition(substance_name: str,
             segment_totals.append((label, lobe_key, seg_total))
             lobe_totals[lobe_key] += seg_total
 
-    # Two-lung totals (alveoli + dead space per side).
-    lung_totals = {
-        "LeftLung":  standard_deposited["LeftAlveoli"] + standard_deposited["LeftDeadSpace"],
-        "RightLung": standard_deposited["RightAlveoli"] + standard_deposited["RightDeadSpace"],
-    }
+    # Two-lung totals. The expanded model has no per-side aerosol aggregate, so
+    # sum its segments. The simple model reads its per-side leaves directly.
+    if expanded_lungs:
+        lung_totals = {
+            "LeftLung":  sum(t for _, key, t in segment_totals if key.startswith("Left")),
+            "RightLung": sum(t for _, key, t in segment_totals if key.startswith("Right")),
+        }
+    else:
+        lung_totals = {
+            "LeftLung":  standard_deposited["LeftAlveoli"] + standard_deposited["LeftDeadSpace"],
+            "RightLung": standard_deposited["RightAlveoli"] + standard_deposited["RightDeadSpace"],
+        }
 
     # Estimate total inhaled mass: concentration * VT * numBreaths.
     final_vt_mL = results[2]
-    ambient_conc_ug_per_mL = 1.0e6  # 1.0 g/cm^3 = 1.0e6 ug/mL
+    ambient_conc_ug_per_mL = concentration_g_Per_cm3 * 1.0e6  # 1 g/cm^3 = 1e6 ug/mL
     num_breaths = 2.0
     total_inhaled_ug = ambient_conc_ug_per_mL * final_vt_mL * num_breaths
 
     total_deposited_ug = sum(standard_deposited.values())
+    if expanded_lungs:
+        total_deposited_ug += sum(t for _, _, t in segment_totals)
 
     eng.clear()
 
@@ -350,8 +371,8 @@ def print_summary(result):
     _log.info(f"  Total Deposited: {result['total_deposited_ug']:.2f} ug "
               f"({(result['total_deposited_ug'] / result['total_inhaled_ug'] * 100 if result['total_inhaled_ug'] else 0):.2f}%)")
     _log.info(f"  Per compartment (ug):")
-    for _, label in STANDARD_COMPARTMENTS:
-        _log.info(f"    {label:18s} {result['compartment_deposited_ug'][label]:12.2f}")
+    for label, value in result['compartment_deposited_ug'].items():
+        _log.info(f"    {label:18s} {value:12.2f}")
 
     if result['mode'] == "Expanded":
         _log.info(f"  Two lungs (ug):")
@@ -434,7 +455,7 @@ def print_expanded_breakdown(expanded_results):
 
 def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s -  %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
-    output_dir = Path("./test_results/study/CBRNE/LungDeposition")
+    output_dir = Path("./test_results/study/deposition/LungDeposition")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     file_handler = logging.FileHandler(output_dir / f"LungDeposition.log", mode='w')

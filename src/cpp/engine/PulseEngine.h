@@ -189,10 +189,11 @@ namespace pulse
   class PulmonaryCompartment
   {
   public:
-    DEFINE_STATIC_STRING(Mouth);
-    DEFINE_STATIC_STRING(NasalCavity);
-    DEFINE_STATIC_STRING(Pharynx);
-    DEFINE_STATIC_STRING(Larynx);
+    DEFINE_STATIC_STRING(Airway);
+    /**/DEFINE_STATIC_STRING(Mouth);
+    /**/DEFINE_STATIC_STRING(NasalCavity);
+    /**/DEFINE_STATIC_STRING(Pharynx);
+    /**/DEFINE_STATIC_STRING(Larynx);
     DEFINE_STATIC_STRING(Trachea);
     DEFINE_STATIC_STRING(Stomach);
     DEFINE_STATIC_STRING_EX(Lungs, PulmonaryLungs);
@@ -223,6 +224,7 @@ namespace pulse
       ScopedMutex lock;
       if (_values.empty())
       {
+        _values.push_back(Airway);
         _values.push_back(Mouth);
         _values.push_back(NasalCavity);
         _values.push_back(Stomach);

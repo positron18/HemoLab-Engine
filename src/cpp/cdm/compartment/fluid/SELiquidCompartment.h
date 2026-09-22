@@ -26,6 +26,10 @@ public:
 
   virtual void Balance(BalanceLiquidBy e);// Balance all substances based on a specific property
 
+  // Aerosol deposition.
+  virtual double DepositAerosol(size_t substanceIdx, double efficiency, double timeStep_s);
+  virtual double DepositAerosol(const SESubstance& substance, double efficiency, double timeStep_s);
+
   virtual bool HasPerfusion() const;
   virtual SEScalarVolumePerTime& GetPerfusion();
   virtual double GetPerfusion(const VolumePerTimeUnit& unit) const;
@@ -44,6 +48,7 @@ public:
 
 protected:
   virtual SELiquidSubstanceQuantity& CreateSubstanceQuantity(SESubstance& substance, bool zeroOut=true);
+  virtual double DepositAerosol(SELiquidSubstanceQuantity& sq, double efficiency, double timeStep_s);
 
   SEScalarVolumePerTime* m_Perfusion;
   SEScalar*              m_pH;

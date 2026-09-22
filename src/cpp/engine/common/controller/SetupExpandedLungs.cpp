@@ -945,6 +945,11 @@ namespace pulse
     SEGasCompartment& pAlveolarDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::AlveolarDeadSpace);
     pAlveolarDeadSpace.AddChild(pLeftAlveolarDeadSpace);
     pAlveolarDeadSpace.AddChild(pRightAlveolarDeadSpace);
+    SEGasCompartment& pAirway = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::Airway);
+    pAirway.AddChild(pMouth);
+    pAirway.AddChild(pNasalCavity);
+    pAirway.AddChild(pPharynx);
+    pAirway.AddChild(pLarynx);
     SEGasCompartment& pAnatomicDeadSpace = m_Compartments->CreateGasCompartment(pulse::PulmonaryCompartment::AnatomicDeadSpace);
     // The anatomic dead space is the full conducting-airway volume: the (nasal-route) upper airway,
     // trachea, and branch tree together sum to the anatomic dead space budget. The Mouth is the

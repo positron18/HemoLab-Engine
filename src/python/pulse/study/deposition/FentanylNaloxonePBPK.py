@@ -425,7 +425,7 @@ def plot_dose_sweep(substance, run_records, output_path):
 # Entry point
 # --------------------------------------------------------------------------
 def FentanylNaloxonePBPK():
-    output_dir = "./test_results/study/CBRNE/FentanylNaloxonePBPK"
+    output_dir = "./test_results/study/deposition/FentanylNaloxonePBPK"
     scenarios_dir = os.path.join(output_dir, "scenarios")
     csv_dir       = os.path.join(output_dir, "csv")
     os.makedirs(scenarios_dir, exist_ok=True)

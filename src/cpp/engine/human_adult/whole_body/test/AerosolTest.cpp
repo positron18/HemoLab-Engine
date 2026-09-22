@@ -85,7 +85,7 @@ namespace pulse { namespace human_adult_whole_body
                                                    // Bin n contains 
 
     SizeIndependentDepositionEfficencyCoefficientsTest(normalDistributionSuite, normalDistributedSubstance, 0.043737, 0.045737, 0.090432, 0.3115);
-    DepositionFractionTest(normalDistributionSuite, normalDistributedSubstance, 0.074548, 0.0774748, 0.0750439, 0.144502, 0.0754057, 0.145212);
+    DepositionFractionTest(normalDistributionSuite, normalDistributedSubstance, 0.074598, 0.0772356, 0.0744538, 0.144284, 0.0747663, 0.144978);
 
     // Create another suite...
     // Create a suite
@@ -114,7 +114,7 @@ namespace pulse { namespace human_adult_whole_body
     monoConcentrations.GetFraction().push_back(0);     // Bin 5 (Bounded by Boundary 5 and Boundary 6)
 
     SizeIndependentDepositionEfficencyCoefficientsTest(monodispersedSuite, monodispersedSubstance, 0.024864, 0.025498, 0.083839, 0.32856);
-    DepositionFractionTest(monodispersedSuite, monodispersedSubstance, 0.0438201, 0.0447655, 0.0714445, 0.15274, 0.0717642, 0.153452);
+    DepositionFractionTest(monodispersedSuite, monodispersedSubstance, 0.0437982, 0.0445849, 0.0709413, 0.15261, 0.0712181, 0.153308);
 
     // Create a suite
     SETestSuite& mono2Suite = testReport.CreateTestSuite();
@@ -142,7 +142,7 @@ namespace pulse { namespace human_adult_whole_body
     mono2Concentrations.GetFraction().push_back(1.0);     // Bin 5 (Bounded by Boundary 5 and Boundary 6)
 
     SizeIndependentDepositionEfficencyCoefficientsTest(mono2Suite, mono2Substance, 0.26841, 0.36689, 0.0012658, 0.0014995);
-    DepositionFractionTest(mono2Suite, mono2Substance, 0.344719, 0.443596, 0.000941221, 0.000709455, 0.000946139, 0.000712776);
+    DepositionFractionTest(mono2Suite, mono2Substance, 0.348804, 0.4488, 0.000932151, 0.000703909, 0.000936618, 0.000707101);
 
     // Create a suite
     SETestSuite& mono3Suite = testReport.CreateTestSuite();
@@ -170,7 +170,7 @@ namespace pulse { namespace human_adult_whole_body
     mono3Concentrations.GetFraction().push_back(0);     // Bin 5 (Bounded by Boundary 5 and Boundary 6)
 
     SizeIndependentDepositionEfficencyCoefficientsTest(mono3Suite, mono3Substance, 0.43617, 0.77358, 0.21788, 0.005489);
-    DepositionFractionTest(mono3Suite, mono3Substance, 0.417621, 0.592992, 0.112428, 0.00248646, 0.113745, 0.00250667);
+    DepositionFractionTest(mono3Suite, mono3Substance, 0.423756, 0.599918, 0.109651, 0.00245956, 0.110762, 0.00247893);
 
     // Create a suite
     SETestSuite& zhangDispersion = testReport.CreateTestSuite();
@@ -206,13 +206,13 @@ namespace pulse { namespace human_adult_whole_body
     zhangConcentrations.GetFraction().push_back(0.016661235);     // Bin 9 (Bounded by Boundary 9 and Boundary 10)
 
     SizeIndependentDepositionEfficencyCoefficientsTest(zhangDispersion, zhangSubstance, 0.25368, 0.3399, 0.00013825, 0.00022882);
-    DepositionFractionTest(zhangDispersion, zhangSubstance, 0.333249, 0.423409, 0.000104459, 0.000108576, 0.000105008, 0.000109058);
+    DepositionFractionTest(zhangDispersion, zhangSubstance, 0.337043, 0.428145, 0.000103559, 0.000107767, 0.000104023, 0.000108229);
 
     testReport.SerializeToFile(sOutputDirectory + "/AerosolTestReport.json");
   }
 
   void EngineTest::SizeIndependentDepositionEfficencyCoefficientsTest(SETestSuite& suite, SESubstance& substance,
-    double expectedAirwayCoeff, double expectedCarinaCoeff, double expectedDeadSpaceCoeff, double expectedAlveoliCoeff)
+    double expectedAirwayCoeff, double expectedTracheaCoeff, double expectedDeadSpaceCoeff, double expectedAlveoliCoeff)
   {
     double PercentTolerance = 0.1;
     // Set up our test report
@@ -228,21 +228,21 @@ namespace pulse { namespace human_adult_whole_body
     Info(m_ss);
     if (GeneralMath::PercentTolerance(SIDECoeff.GetAirway(), expectedAirwayCoeff) > PercentTolerance)
     {
-      m_ss << " Carina SIDE Coefficient is not correct : " << SIDECoeff.GetAirway() << " expected " << expectedAirwayCoeff;
+      m_ss << " Airway SIDE Coefficient is not correct : " << SIDECoeff.GetAirway() << " expected " << expectedAirwayCoeff;
       tc1.AddFailure(m_ss);
     }
-    m_ss << "Carina: " << SIDECoeff.GetCarina();
+    m_ss << "Trachea: " << SIDECoeff.GetTrachea();
     Info(m_ss);
-    if (GeneralMath::PercentTolerance(SIDECoeff.GetCarina(), expectedCarinaCoeff) > PercentTolerance)
+    if (GeneralMath::PercentTolerance(SIDECoeff.GetTrachea(), expectedTracheaCoeff) > PercentTolerance)
     {
-      m_ss << " Deadspace SIDE Coefficient is not correct : " << SIDECoeff.GetCarina() << " expected " << expectedCarinaCoeff;
+      m_ss << " Trachea SIDE Coefficient is not correct : " << SIDECoeff.GetTrachea() << " expected " << expectedTracheaCoeff;
       tc1.AddFailure(m_ss);
     }
     m_ss << "Deadspace: " << SIDECoeff.GetDeadSpace();
     Info(m_ss);
     if (GeneralMath::PercentTolerance(SIDECoeff.GetDeadSpace(), expectedDeadSpaceCoeff) > PercentTolerance)
     {
-      m_ss << " Airway SIDE Coefficient is not correct : " << SIDECoeff.GetDeadSpace() << " expected " << expectedDeadSpaceCoeff;
+      m_ss << " Deadspace SIDE Coefficient is not correct : " << SIDECoeff.GetDeadSpace() << " expected " << expectedDeadSpaceCoeff;
       tc1.AddFailure(m_ss);
     }
     m_ss << "Alveoli: " << SIDECoeff.GetAlveoli();
@@ -255,7 +255,7 @@ namespace pulse { namespace human_adult_whole_body
     tc1.GetDuration().SetValue(pTimer.GetElapsedTime_s("Test"), TimeUnit::s);
   }
 
-  void EngineTest::DepositionFractionTest(SETestSuite& suite, SESubstance& substance, double expectedAirwayDepFrac, double expectedCarinaDepFrac,
+  void EngineTest::DepositionFractionTest(SETestSuite& suite, SESubstance& substance, double expectedAirwayDepFrac, double expectedTracheaDepFrac,
     double expectedLeftDeadSpaceDepFrac, double expectedLeftAlveoliDepFrac, double expectedRightDeadSpaceDepFrac, double expectedRightAlveoliDepFrac)
   {
     TimingProfile pTimer;
@@ -301,11 +301,22 @@ namespace pulse { namespace human_adult_whole_body
     SEFluidCircuitPath* Env2NasalCavity = rCircuit->GetPath(pulse::RespiratoryPath::EnvironmentToNasalCavity);
 
     SELiquidSubstanceQuantity* mouthParticulate = nullptr;
+    SELiquidSubstanceQuantity* nasalCavityParticulate = nullptr;
+    SELiquidSubstanceQuantity* pharynxParticulate = nullptr;
+    SELiquidSubstanceQuantity* larynxParticulate = nullptr;
     SELiquidSubstanceQuantity* tracheaParticulate = nullptr;
     SELiquidSubstanceQuantity* leftConductingAirwaysParticulate = nullptr;
     SELiquidSubstanceQuantity* leftAlveoliParticulate = nullptr;
     SELiquidSubstanceQuantity* rightConductingAirwaysParticulate = nullptr;
     SELiquidSubstanceQuantity* rightAlveoliParticulate = nullptr;
+
+    SELiquidCompartment* mouthCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth);
+    SELiquidCompartment* nasalCavityCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::NasalCavity);
+    SELiquidCompartment* tracheaCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::Trachea);
+    SELiquidCompartment* leftConductingAirwaysCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::LeftConductingAirways);
+    SELiquidCompartment* leftAlveoliCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::LeftAlveoli);
+    SELiquidCompartment* rightConductingAirwaysCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::RightConductingAirways);
+    SELiquidCompartment* rightAlveoliCmpt = aGraph->GetCompartment(pulse::PulmonaryCompartment::RightAlveoli);
 
     //Circuit Analysis Test --------------------------------------------------
     //Execution parameters
@@ -329,6 +340,9 @@ namespace pulse { namespace human_adult_whole_body
 
     double totalParticulateDeposited_ug = 0;
     double depositedMouthParticulate_ug = 0;
+    double depositedNasalCavityParticulate_ug = 0;
+    double depositedPharynxParticulate_ug = 0;
+    double depositedLarynxParticulate_ug = 0;
     double depositedTracheaParticulate_ug = 0;
     double depositedLeftConductingAirwaysParticulate_ug = 0;
     double depositedLeftAlveoliParticulate_ug = 0;
@@ -355,9 +369,11 @@ namespace pulse { namespace human_adult_whole_body
       trk.Track("DriverPressure_cmH2O", time, driverPressure_cmH2O);
       trk.Track("Env2NasalCavity_mL/s", time, Env2NasalCavity->GetFlow(VolumePerTimeUnit::mL_Per_s));
 
-      trk.Track("TotalAirwayPreParticulate_ug", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetMass(MassUnit::ug));
-      trk.Track("AirwayAerosol_mL", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetVolume(VolumeUnit::mL));
-      trk.Track("AirwayAir_mL", time, rGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetVolume(VolumeUnit::mL));
+      trk.Track("TotalMouthPreParticulate_ug", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetMass(MassUnit::ug));
+      trk.Track("MouthAerosol_mL", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetVolume(VolumeUnit::mL));
+      trk.Track("MouthAir_mL", time, rGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetVolume(VolumeUnit::mL));
+      trk.Track("NasalCavityAerosol_mL", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::NasalCavity)->GetVolume(VolumeUnit::mL));
+      trk.Track("NasalCavityAir_mL", time, rGraph->GetCompartment(pulse::PulmonaryCompartment::NasalCavity)->GetVolume(VolumeUnit::mL));
 
       if (i > runTime_s * 0.5 / deltaT_s)
       {// Completed a cycle now start tracking Deposition and total inspired Air
@@ -370,6 +386,9 @@ namespace pulse { namespace human_adult_whole_body
           ambient->Balance(BalanceLiquidBy::Concentration);
 
           mouthParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetSubstanceQuantity(substance);
+          nasalCavityParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::NasalCavity)->GetSubstanceQuantity(substance);
+          pharynxParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::Pharynx)->GetSubstanceQuantity(substance);
+          larynxParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::Larynx)->GetSubstanceQuantity(substance);
           tracheaParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::Trachea)->GetSubstanceQuantity(substance);
           leftConductingAirwaysParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::LeftConductingAirways)->GetSubstanceQuantity(substance);
           leftAlveoliParticulate = aGraph->GetCompartment(pulse::PulmonaryCompartment::LeftAlveoli)->GetSubstanceQuantity(substance);
@@ -379,6 +398,9 @@ namespace pulse { namespace human_adult_whole_body
           // Initialize to the env concentrations
           // aerosolConcentration_g_Per_m3 = 0.; // Or initialize to zero if you want.
           mouthParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); mouthParticulate->Balance(BalanceLiquidBy::Concentration);
+          nasalCavityParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); nasalCavityParticulate->Balance(BalanceLiquidBy::Concentration);
+          pharynxParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); pharynxParticulate->Balance(BalanceLiquidBy::Concentration);
+          larynxParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); larynxParticulate->Balance(BalanceLiquidBy::Concentration);
           tracheaParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); tracheaParticulate->Balance(BalanceLiquidBy::Concentration);
           leftConductingAirwaysParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); leftConductingAirwaysParticulate->Balance(BalanceLiquidBy::Concentration);
           leftAlveoliParticulate->GetConcentration().SetValue(aerosolConcentration_g_Per_m3, MassPerVolumeUnit::g_Per_m3); leftAlveoliParticulate->Balance(BalanceLiquidBy::Concentration);
@@ -402,51 +424,59 @@ namespace pulse { namespace human_adult_whole_body
         }
         if (true)
         {
-          // Calculate the deposited mass by concentration and flow
-          depositedMouthParticulate_ug = mouthParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetInflow(VolumePerTimeUnit::mL_Per_s) * deltaT_s * SIDECoeff.GetAirway();
-          depositedTracheaParticulate_ug = tracheaParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * aGraph->GetCompartment(pulse::PulmonaryCompartment::Trachea)->GetInflow(VolumePerTimeUnit::mL_Per_s) * deltaT_s * SIDECoeff.GetCarina();
-          depositedLeftConductingAirwaysParticulate_ug = leftConductingAirwaysParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * aGraph->GetCompartment(pulse::PulmonaryCompartment::LeftConductingAirways)->GetInflow(VolumePerTimeUnit::mL_Per_s) * deltaT_s * SIDECoeff.GetDeadSpace();
-          depositedLeftAlveoliParticulate_ug = leftAlveoliParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * aGraph->GetCompartment(pulse::PulmonaryCompartment::LeftAlveoli)->GetInflow(VolumePerTimeUnit::mL_Per_s) * deltaT_s * SIDECoeff.GetAlveoli();
-          depositedRightConductingAirwaysParticulate_ug = rightConductingAirwaysParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * aGraph->GetCompartment(pulse::PulmonaryCompartment::RightConductingAirways)->GetInflow(VolumePerTimeUnit::mL_Per_s) * deltaT_s * SIDECoeff.GetDeadSpace();
-          depositedRightAlveoliParticulate_ug = rightAlveoliParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL) * aGraph->GetCompartment(pulse::PulmonaryCompartment::RightAlveoli)->GetInflow(VolumePerTimeUnit::mL_Per_s) * deltaT_s * SIDECoeff.GetAlveoli();
+          // Each compartment removes the share of the particulate flux crossing it that sticks,
+          // and books it as deposited mass. This is the same routine the engine runs.
+          // The head is one region with one efficiency, so GetAirway() is applied once, where flow
+          // enters the head: the nasal cavity normally, the mouth when an oral device is in use.
+          // Nothing deposits in the pharynx or larynx, they only pass the depleted stream along.
+          depositedMouthParticulate_ug = mouthCmpt->DepositAerosol(substance, SIDECoeff.GetAirway(), deltaT_s);
+          depositedNasalCavityParticulate_ug = nasalCavityCmpt->DepositAerosol(substance, SIDECoeff.GetAirway(), deltaT_s);
+          depositedPharynxParticulate_ug = 0;
+          depositedLarynxParticulate_ug = 0;
+          depositedTracheaParticulate_ug = tracheaCmpt->DepositAerosol(substance, SIDECoeff.GetTrachea(), deltaT_s);
+          depositedLeftConductingAirwaysParticulate_ug = leftConductingAirwaysCmpt->DepositAerosol(substance, SIDECoeff.GetDeadSpace(), deltaT_s);
+          depositedLeftAlveoliParticulate_ug = leftAlveoliCmpt->DepositAerosol(substance, SIDECoeff.GetAlveoli(), deltaT_s);
+          depositedRightConductingAirwaysParticulate_ug = rightConductingAirwaysCmpt->DepositAerosol(substance, SIDECoeff.GetDeadSpace(), deltaT_s);
+          depositedRightAlveoliParticulate_ug = rightAlveoliCmpt->DepositAerosol(substance, SIDECoeff.GetAlveoli(), deltaT_s);
 
           // Total deposited
-          totalParticulateDeposited_ug += depositedMouthParticulate_ug + depositedTracheaParticulate_ug +
+          totalParticulateDeposited_ug += depositedMouthParticulate_ug + depositedNasalCavityParticulate_ug +
+            depositedPharynxParticulate_ug + depositedLarynxParticulate_ug + depositedTracheaParticulate_ug +
             depositedLeftConductingAirwaysParticulate_ug + depositedLeftAlveoliParticulate_ug +
             depositedRightConductingAirwaysParticulate_ug + depositedRightAlveoliParticulate_ug;
-
-          // Remove the delta from the compartment substance quantity mass
-          mouthParticulate->GetMass().Increment(-depositedMouthParticulate_ug, MassUnit::ug); mouthParticulate->Balance(BalanceLiquidBy::Mass);
-          tracheaParticulate->GetMass().Increment(-depositedTracheaParticulate_ug, MassUnit::ug); tracheaParticulate->Balance(BalanceLiquidBy::Mass);
-          leftConductingAirwaysParticulate->GetMass().Increment(-depositedLeftConductingAirwaysParticulate_ug, MassUnit::ug); leftConductingAirwaysParticulate->Balance(BalanceLiquidBy::Mass);
-          leftAlveoliParticulate->GetMass().Increment(-depositedLeftAlveoliParticulate_ug, MassUnit::ug); leftAlveoliParticulate->Balance(BalanceLiquidBy::Mass);
-          rightConductingAirwaysParticulate->GetMass().Increment(-depositedRightConductingAirwaysParticulate_ug, MassUnit::ug); rightConductingAirwaysParticulate->Balance(BalanceLiquidBy::Mass);
-          rightAlveoliParticulate->GetMass().Increment(-depositedRightAlveoliParticulate_ug, MassUnit::ug); rightAlveoliParticulate->Balance(BalanceLiquidBy::Mass);
-          // Add the delta to the compartment substance quantity mass deposited
-          mouthParticulate->GetMassDeposited().Increment(depositedMouthParticulate_ug, MassUnit::ug);
-          tracheaParticulate->GetMassDeposited().Increment(depositedTracheaParticulate_ug, MassUnit::ug);
-          leftConductingAirwaysParticulate->GetMassDeposited().Increment(depositedLeftConductingAirwaysParticulate_ug, MassUnit::ug);
-          leftAlveoliParticulate->GetMassDeposited().Increment(depositedLeftAlveoliParticulate_ug, MassUnit::ug);
-          rightConductingAirwaysParticulate->GetMassDeposited().Increment(depositedRightConductingAirwaysParticulate_ug, MassUnit::ug);
-          rightAlveoliParticulate->GetMassDeposited().Increment(depositedRightAlveoliParticulate_ug, MassUnit::ug);
         }
       }
 
-      trk.Track("AirwayConcentration_ug_Per_mL", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
-      trk.Track("CarinaConcentration_ug_Per_mL", time, tracheaParticulate == nullptr ? 0 : tracheaParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
+      trk.Track("MouthConcentration_ug_Per_mL", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
+      trk.Track("NasalCavityConcentration_ug_Per_mL", time, nasalCavityParticulate == nullptr ? 0 : nasalCavityParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
+      trk.Track("PharynxConcentration_ug_Per_mL", time, pharynxParticulate == nullptr ? 0 : pharynxParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
+      trk.Track("LarynxConcentration_ug_Per_mL", time, larynxParticulate == nullptr ? 0 : larynxParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
+      trk.Track("TracheaConcentration_ug_Per_mL", time, tracheaParticulate == nullptr ? 0 : tracheaParticulate->GetConcentration(MassPerVolumeUnit::ug_Per_mL));
 
-      trk.Track("AirwayInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetInflow(VolumePerTimeUnit::mL_Per_s));
-      trk.Track("CarinaInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Trachea)->GetInflow(VolumePerTimeUnit::mL_Per_s));
+      trk.Track("MouthInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Mouth)->GetInflow(VolumePerTimeUnit::mL_Per_s));
+      trk.Track("NasalCavityInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::NasalCavity)->GetInflow(VolumePerTimeUnit::mL_Per_s));
+      trk.Track("PharynxInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Pharynx)->GetInflow(VolumePerTimeUnit::mL_Per_s));
+      trk.Track("LarynxInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Larynx)->GetInflow(VolumePerTimeUnit::mL_Per_s));
+      trk.Track("TracheaInflow_mL_Per_s", time, aGraph->GetCompartment(pulse::PulmonaryCompartment::Trachea)->GetInflow(VolumePerTimeUnit::mL_Per_s));
 
       trk.Track("TotalInspiredAir_mL", time, totalInspiredAir_mL);
       trk.Track("TotalExspiredAir_mL", time, totalExspiredAir_mL);
       trk.Track("TotalInspiredParticulate_ug", time, totalInspiredParticulate_ug);
       trk.Track("TotalDepositedParticulate_ug", time, totalParticulateDeposited_ug);
-      trk.Track("TotalAirwayPostParticulate_ug", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetMass(MassUnit::ug));
-      trk.Track("AirwayParticulateDeposited_ug", time, depositedMouthParticulate_ug);
-      trk.Track("TotalAirwayParticulateDeposited_ug", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetMassDeposited(MassUnit::ug));
-      trk.Track("CarinaParticulate_ug", time, tracheaParticulate == nullptr ? 0 : tracheaParticulate->GetMass(MassUnit::ug));
-      trk.Track("CarinaParticulateDeposited_ug", time, tracheaParticulate == nullptr ? 0 : tracheaParticulate->GetMassDeposited(MassUnit::ug));
+      trk.Track("TotalMouthPostParticulate_ug", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetMass(MassUnit::ug));
+      trk.Track("MouthParticulateDeposited_ug", time, depositedMouthParticulate_ug);
+      trk.Track("NasalCavityParticulateDeposited_ug", time, depositedNasalCavityParticulate_ug);
+      trk.Track("PharynxParticulateDeposited_ug", time, depositedPharynxParticulate_ug);
+      trk.Track("LarynxParticulateDeposited_ug", time, depositedLarynxParticulate_ug);
+      trk.Track("TotalMouthParticulateDeposited_ug", time, mouthParticulate == nullptr ? 0 : mouthParticulate->GetMassDeposited(MassUnit::ug));
+      trk.Track("TotalNasalCavityParticulateDeposited_ug", time, nasalCavityParticulate == nullptr ? 0 : nasalCavityParticulate->GetMassDeposited(MassUnit::ug));
+      trk.Track("TotalPharynxParticulateDeposited_ug", time, pharynxParticulate == nullptr ? 0 : pharynxParticulate->GetMassDeposited(MassUnit::ug));
+      trk.Track("TotalLarynxParticulateDeposited_ug", time, larynxParticulate == nullptr ? 0 : larynxParticulate->GetMassDeposited(MassUnit::ug));
+      trk.Track("TotalUpperAirwayParticulateDeposited_ug", time, mouthParticulate == nullptr ? 0 :
+        mouthParticulate->GetMassDeposited(MassUnit::ug) + nasalCavityParticulate->GetMassDeposited(MassUnit::ug) +
+        pharynxParticulate->GetMassDeposited(MassUnit::ug) + larynxParticulate->GetMassDeposited(MassUnit::ug));
+      trk.Track("TracheaParticulate_ug", time, tracheaParticulate == nullptr ? 0 : tracheaParticulate->GetMass(MassUnit::ug));
+      trk.Track("TracheaParticulateDeposited_ug", time, tracheaParticulate == nullptr ? 0 : tracheaParticulate->GetMassDeposited(MassUnit::ug));
       trk.Track("LeftDeadSpaceParticulate_ug", time, leftConductingAirwaysParticulate == nullptr ? 0 : leftConductingAirwaysParticulate->GetMass(MassUnit::ug));
       trk.Track("LeftDeadSpaceParticulateDeposited_ug", time, leftConductingAirwaysParticulate == nullptr ? 0 : leftConductingAirwaysParticulate->GetMassDeposited(MassUnit::ug));
       trk.Track("LeftAlveoliParticulate_ug", time, leftAlveoliParticulate == nullptr ? 0 : leftAlveoliParticulate->GetMass(MassUnit::ug));
@@ -476,19 +506,36 @@ namespace pulse { namespace human_adult_whole_body
     m_ss << "Total Particulate Deposited : " << totalParticulateDeposited_ug;
     Info(m_ss);
 
-    m_ss << "Particulate Deposited in Airway: " << mouthParticulate->GetMassDeposited(MassUnit::ug);
+    // The SIDE airway coefficient covers the whole head, which is now four compartments,
+    // so compare the expected head fraction against their sum.
+    double upperAirwayDeposited_ug =
+      mouthParticulate->GetMassDeposited(MassUnit::ug) +
+      nasalCavityParticulate->GetMassDeposited(MassUnit::ug) +
+      pharynxParticulate->GetMassDeposited(MassUnit::ug) +
+      larynxParticulate->GetMassDeposited(MassUnit::ug);
+
+    m_ss << "Particulate Deposited in Mouth: " << mouthParticulate->GetMassDeposited(MassUnit::ug);
     Info(m_ss);
-    if (GeneralMath::PercentTolerance(expectedAirwayDepFrac, mouthParticulate->GetMassDeposited(MassUnit::ug) / totalInspiredParticulate_ug) > PercentTolerance)
+    m_ss << "Particulate Deposited in Nasal Cavity: " << nasalCavityParticulate->GetMassDeposited(MassUnit::ug);
+    Info(m_ss);
+    m_ss << "Particulate Deposited in Pharynx: " << pharynxParticulate->GetMassDeposited(MassUnit::ug);
+    Info(m_ss);
+    m_ss << "Particulate Deposited in Larynx: " << larynxParticulate->GetMassDeposited(MassUnit::ug);
+    Info(m_ss);
+
+    m_ss << "Particulate Deposited in Upper Airway: " << upperAirwayDeposited_ug;
+    Info(m_ss);
+    if (GeneralMath::PercentTolerance(expectedAirwayDepFrac, upperAirwayDeposited_ug / totalInspiredParticulate_ug) > PercentTolerance)
     {
-      m_ss << " Airway Particle Deposition is not correct : " << mouthParticulate->GetMassDeposited(MassUnit::ug) / totalInspiredParticulate_ug << " expected " << expectedAirwayDepFrac;
+      m_ss << " Upper Airway Particle Deposition is not correct : " << upperAirwayDeposited_ug / totalInspiredParticulate_ug << " expected " << expectedAirwayDepFrac;
       tc.AddFailure(m_ss);
     }
 
-    m_ss << "Particulate Deposited in Carina: " << tracheaParticulate->GetMassDeposited(MassUnit::ug);
+    m_ss << "Particulate Deposited in Trachea: " << tracheaParticulate->GetMassDeposited(MassUnit::ug);
     Info(m_ss);
-    if (GeneralMath::PercentTolerance(expectedCarinaDepFrac, tracheaParticulate->GetMassDeposited(MassUnit::ug) / totalInspiredParticulate_ug) > PercentTolerance)
+    if (GeneralMath::PercentTolerance(expectedTracheaDepFrac, tracheaParticulate->GetMassDeposited(MassUnit::ug) / totalInspiredParticulate_ug) > PercentTolerance)
     {
-      m_ss << " Carina Particle Deposition is not correct : " << tracheaParticulate->GetMassDeposited(MassUnit::ug) / totalInspiredParticulate_ug << " expected " << expectedCarinaDepFrac;
+      m_ss << " Trachea Particle Deposition is not correct : " << tracheaParticulate->GetMassDeposited(MassUnit::ug) / totalInspiredParticulate_ug << " expected " << expectedTracheaDepFrac;
       tc.AddFailure(m_ss);
     }
 
