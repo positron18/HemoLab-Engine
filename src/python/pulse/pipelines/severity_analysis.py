@@ -60,7 +60,7 @@ class SeverityAnalysis(metaclass=abc.ABCMeta):
         self._cmpt_groups_idx = None
         self._data_requests = None
         self._name = name
-        self._severity_range = [int(f * 100) / 100 for f in severity_ranges]
+        self._severity_range = [int(f * 1000) / 1000 for f in severity_ranges]
 
     def add_compartment_group(self, cmpts):
         name = ""
@@ -106,9 +106,9 @@ class SeverityAnalysis(metaclass=abc.ABCMeta):
 
             for severity in self._severity_range:
                 if name:
-                    sim_name = f"{name}_sev_{severity:.2f}"
+                    sim_name = f"{name}_sev_{severity:.3f}"
                 else:
-                    sim_name = f"sev_{severity:.2f}"
+                    sim_name = f"sev_{severity:.3f}"
                 s = SEScenario()
                 s.set_name(f"{sim_name}")
                 s.set_description("")
@@ -506,8 +506,9 @@ def main():
         HEMORRHAGE_THORAX = 3
         HEMORRHAGE_ABDOMINAL = 4
         HEMORRHAGE_EXTREMITY = 5
-        PNEUMOTHORAX = 6
-    mode = Mode.PNEUMOTHORAX
+        HEMORRHAGE_HEMOTHORAX = 6
+        PNEUMOTHORAX = 7
+    mode = Mode.HEMORRHAGE_HEMOTHORAX
 
     tenth_ranges = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
     hundredth_ranges = list(np.arange(0.01, 1.01, 0.01))
@@ -556,6 +557,12 @@ def main():
         hemorrhage_muscle_skin_analysis.add_compartment_group([eHemorrhage_Compartment.Muscle,
                                                                eHemorrhage_Compartment.Skin])
         hemorrhage_muscle_skin_analysis.execute(60, out_dir)
+
+    if mode == Mode.ALL or mode == Mode.HEMORRHAGE_HEMOTHORAX:
+        hemothorax_ranges = list(np.arange(0.018, 0.026, 0.001))
+        hemorrhage_abdominal_analysis = HemorrhageAnalysis("hemorrhage_hemothroax", hemothorax_ranges)
+        hemorrhage_abdominal_analysis.add_compartment_group([eHemorrhage_Compartment.VenaCava])
+        hemorrhage_abdominal_analysis.execute(60, out_dir)
 
     if mode == Mode.ALL or mode == Mode.PNEUMOTHORAX:
         pneumothorax_analysis = PneumothoraxAnalysis("pneumothorax", high_detail)
