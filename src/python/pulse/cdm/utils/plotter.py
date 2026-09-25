@@ -224,6 +224,7 @@ def csv_plotter(csv: Path, header: str = "", show: bool = False, benchmark: bool
         output_path_override=output_dir,
         plot_actions=True,
         plot_events=False,
+        omit_actions_with=[""]
     )
 
     # Action Event Legend
@@ -521,7 +522,7 @@ def generate_title(x_header: str, y_header: str):
 
 
 def generate_filename(title: str):
-    new_title = (re.sub("[(\\[].*?[)\\]]", "", title)).replace(" ", "_").replace("/", "_Per_")
+    new_title = (re.sub(r"[(\[][^)]\]]*[)\]]", "", title)).replace(" ", "_").replace("/", "_Per_")
     return new_title
 
 

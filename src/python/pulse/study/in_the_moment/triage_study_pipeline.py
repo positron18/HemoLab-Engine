@@ -173,8 +173,12 @@ class DeathCheckModule(PulseResultsProcessor):
         """
 
     @staticmethod
-    def vitals(vitals: dict) -> dict:
-        dead_vitals = copy.deepcopy(vitals)
+    def vitals(vitals: dict | None) -> dict:
+        if not vitals:
+            dead_vitals = {}
+        else:
+            dead_vitals = copy.deepcopy(vitals)
+
         dead_vitals["avpu"] = AVPU.Unresponsive
         dead_vitals["ambulatory"] = False
         dead_vitals["brain_o2_pp_mmHg"] = 0.0
@@ -255,15 +259,15 @@ class TriageStudy:
             casualty.pop(key)
 
     def triage(self, num_casualties: int, intervention_visit_times_min: List[float],
-               final_injury_state_min: float, final_intervention_state_min: float,
+               final_injury_state_min: float, intervention_duration_min: float,
                tgt_id: int = None, skip_visited: bool = False, enforce_patient_bounds: bool = True):
         """
         :param num_casualties: Number of casualties to generate.
         :param intervention_visit_times_min: Times to visit a casualty and apply any protocol treatments
             This will result in a new simulation to see how casualty fairs from the intervention.
-        :param final_injury_state_min: Duration to simulate the initial injury
+        :param final_injury_state_min: The to simulate the initial injury to
             Vitals will be recorded at this time
-        :param final_intervention_state_min: Duration to simulate the intervention of the injury
+        :param intervention_duration_min: The duration to simulate the intervention of the injury
             Vitals will be recorded at this time
         :param tgt_id: A specific casualty number to triage, no other casualties will be triaged
         :param skip_visited: To triage a casualty if it already has triage information or not
@@ -329,7 +333,7 @@ class TriageStudy:
         self._triage(out_file=file,
                      intervention_visit_times_min=intervention_visit_times_min,
                      final_injury_state_min=final_injury_state_min,
-                     final_intervention_state_min=final_intervention_state_min,
+                     intervention_duration_min=intervention_duration_min,
                      tgt_id=tgt_id, skip_visited=skip_visited, enforce_patient_bounds=enforce_patient_bounds)
         elapsed_time = timer() - start_time
         _log.info(f"Execution took {elapsed_time/60:.1f} min")
@@ -337,15 +341,15 @@ class TriageStudy:
     def _triage(self, out_file: Path,
                 intervention_visit_times_min: List[float],
                 final_injury_state_min: float,
-                final_intervention_state_min: float,
+                intervention_duration_min: float,
                 tgt_id: int | None = None, skip_visited: bool = False, enforce_patient_bounds: bool = True):
         """
         :param out_file: File to write all casualty information to.
         :param intervention_visit_times_min: Times to visit a casualty and apply any protocol treatments
             This will result in a new simulation to see how casualty fairs from the intervention.
-        :param final_injury_state_min: Duration to simulate the initial injury
+        :param final_injury_state_min: The time to simulate the initial injury to
             Vitals will be recorded at this time
-        :param final_intervention_state_min: Duration to simulate the intervention of the injury
+        :param intervention_duration_min: The duration to simulate the intervention
             Vitals will be recorded at this time
         :param tgt_id: A specific casualty number to triage, no other casualties will be triaged
         :param skip_visited: To triage a casualty if it already has triage information or not
@@ -377,13 +381,13 @@ class TriageStudy:
         if final_injury_state_min > 0:
             # Simulate intervened casualties
             start_time_s = timer()
-            self._simulate_interventions(total_simulation_duration_min=final_intervention_state_min)
+            self._simulate_interventions(duration_min=intervention_duration_min)
             elapsed_time_s = timer() - start_time_s
             _log.info(f"It took {elapsed_time_s / 60:.1f} min to simulate interventions")
 
             # Assess final casualty state after each visit
             start_time_s = timer()
-            self._assess_interventions(duration_min=final_intervention_state_min)
+            self._assess_interventions()
             elapsed_time_s = timer() - start_time_s
             _log.info(f"It took {elapsed_time_s / 60:.1f} min to assess interventions")
 
@@ -483,7 +487,7 @@ class TriageStudy:
 
                     sim_time_min += time_min
                     state = SESerializeState()
-                    state.set_comment(f"Injury Duration: {injury_duration_min} min")
+                    state.set_comment(f"Save injury state: {injury_duration_min} min")
                     state.set_filename(str(self._injury_states_dir/f"casualty_{i}/injury@{sim_time_min}min.json"))
                     s.get_actions().append(state)
 
@@ -643,7 +647,7 @@ class TriageStudy:
                 triage = _triage_time(final_injury_state_min)
                 casualty["final"] = {"time_min": final_injury_state_min, "triage": triage}
 
-    def _simulate_interventions(self, total_simulation_duration_min: float):
+    def _simulate_interventions(self, duration_min: float):
 
         executor = PulseScenarioExec()
         intervention_scenarios: List[SEScenarioExecStatus] = []
@@ -657,9 +661,43 @@ class TriageStudy:
             if self._tgt_id:
                 if i != self._tgt_id:
                     continue
+
             for time_min, visit in casualty["visits"].items():
-                if len(visit["triage"]["vitals"]["interventions"]) > 0:
-                    visit["intervention"] = {}
+                has_state = visit["triage"]["state"] is not None
+                if not has_state:
+                    _log.info(f"No state provided for casualty {i}, assuming death")
+                # Since there is no state generated from the initial injury we can't simulate an intervention
+                # Assuming they are done... the casualty will still be dead, so just fill that out now
+                for protocol, p_visit in visit["triage"]["tags"].items():
+                    for injury in p_visit["interventions"]["injuries"]:
+                        if injury["treated"]:
+                            if has_state:
+                                p_visit["final"] = {}
+                            else:
+                                p_visit["death"] = {
+                                    "cause": "Irreversible injury state",
+                                    "time_s": time_min*60
+                                }
+                                dead_vitals = DeathCheckModule.vitals(None)
+                                tag = None
+                                for tp in self._protocols:
+                                    if tp.name == protocol:
+                                        tag = tp.tag_dict(dead_vitals, spec["injuries"])
+                                        break
+                                death_triage = {
+                                    "state": None,
+                                    "vitals": dead_vitals,
+                                    "tags": {protocol: tag},
+                                    "triss": 0.0,
+                                    "news": 0.0,
+                                    "injury_description": self._dataset.injury_description(spec["injuries"],
+                                                                                           dead_vitals),
+                                    "vitals_description": self._dataset.vitals_description(dead_vitals)
+                                }
+                                p_visit["final"] = {"time_min": time_min,
+                                                    "triage": death_triage}
+                            continue
+
 
         # Let's create a set of scenarios that apply protocol interventions to injured casualties
         # Scenarios will not be rerun if they are marked as complete in this json file
@@ -673,45 +711,46 @@ class TriageStudy:
                 spec = casualty["specification"]
                 if not spec["pulse"]:
                     continue
-                for time_s, visit in casualty["visits"].items():
 
-                    # Only simulate the injuries we can perform interventions on
-                    if "intervention" not in visit:
-                        continue
-                    _log.info(f"Performing interventions on casualty {i}")
+                for time_min, visit in casualty["visits"].items():
+                    for protocol, p_visit in visit["triage"]["tags"].items():
+                        # Only simulate the injuries we can perform interventions on
+                        if "death" in p_visit or "final" not in p_visit:
+                            continue
 
-                    triage = visit["triage"]
-                    s_fn = ("intervention" + triage["state"][triage["state"].rfind('@'):])
-                    o_fn = s_fn.replace(".json", ".csv")
+                        triage = visit["triage"]
+                        _log.info(f"Performing {protocol} interventions on casualty {i}")
 
-                    s = SEScenario()
-                    s.set_name(f"Casualty {i}")
-                    s.set_description(f"Interventions for casualty {i}")
-                    s.set_engine_state(triage["state"])
-                    s.get_data_request_manager().set_samples_per_second(1.0)
-                    s.get_data_request_manager().set_data_requests(self._pulse_data.data_requests)
-                    s.get_data_request_manager().set_results_filename(f"{self._intervention_outputs_dir}"
-                                                                      f"/casualty_{i}/{o_fn}")
-                    # Add interventions
-                    for action in self._dataset.injury_interventions(spec["injuries"],
-                                                                     casualty["pulse_injuries"],
-                                                                     triage["vitals"]):
-                        s.get_actions().append(action)
-                        # TODO add action action to our data structure
+                        s_fn = (f"{protocol}-intervention" + triage["state"][triage["state"].rfind('@'):])
+                        o_fn = s_fn.replace(".json", ".csv")
 
-                    # Simulate the treated casualty for an amount of time
-                    adv = SEAdvanceTime()
-                    adv.get_time().set_value(total_simulation_duration_min, TimeUnit.min)
-                    s.get_actions().append(adv)
-                    # Write out the scenario
-                    sce_path = Path(f"{self._intervention_scenarios_dir}/casualty_{i}/")
-                    sce_path.mkdir(parents=True, exist_ok=True)
-                    f = f"{sce_path}/{s_fn}"
-                    serialize_scenario_to_file(s, f)
-                    # Add this scenario to our exec status
-                    e = SEScenarioExecStatus()
-                    e.set_scenario_filename(f)
-                    intervention_scenarios.append(e)
+                        s = SEScenario()
+                        s.set_name(f"Casualty {i} - {protocol}")
+                        s.set_description(f"{protocol} interventions for casualty {i}")
+                        s.set_engine_state(triage["state"])
+                        s.get_data_request_manager().set_samples_per_second(1.0)
+                        s.get_data_request_manager().set_data_requests(self._pulse_data.data_requests)
+                        s.get_data_request_manager().set_results_filename(f"{self._intervention_outputs_dir}"
+                                                                          f"/casualty_{i}/{o_fn}")
+                        # Add interventions
+                        for action in self._dataset.injury_interventions(p_visit["interventions"]["injuries"],
+                                                                         casualty["pulse_injuries"]):
+                            s.get_actions().append(action)
+                            # TODO add action action to our data structure
+
+                        # Simulate the treated casualty for an amount of time
+                        adv = SEAdvanceTime()
+                        adv.get_time().set_value(duration_min, TimeUnit.min)
+                        s.get_actions().append(adv)
+                        # Write out the scenario
+                        sce_path = Path(f"{self._intervention_scenarios_dir}/casualty_{i}/")
+                        sce_path.mkdir(parents=True, exist_ok=True)
+                        f = f"{sce_path}/{s_fn}"
+                        serialize_scenario_to_file(s, f)
+                        # Add this scenario to our exec status
+                        e = SEScenarioExecStatus()
+                        e.set_scenario_filename(f)
+                        intervention_scenarios.append(e)
 
             # Write out the exec status so we can run it
             serialize_scenario_exec_status_list_to_file(intervention_scenarios,
@@ -741,20 +780,28 @@ class TriageStudy:
             if not spec["pulse"]:
                 continue
 
+            pnt = f"casualty_{i}"
             for time_min, visit in casualty["visits"].items():
-                if "intervention" not in visit:
-                    continue
-                sce = Path(intervention_exec_status[v].get_scenario_filename()).parts[-2]
-                sce_id = int(sce[sce.find('_') + 1:])
-                if sce_id != i:
-                    _log.error(f"Mismatch of intervention status for casualty {i}@{time_min}, found status for {sce_id}")
-                    exit(1)
-                visit["intervention"]["intervention_exec_status"] = _exec_status_to_dict(intervention_exec_status[v])
-                v += 1
-                # TODO Check if runs were successful or not
+                for protocol, p_visit in visit["triage"]["tags"].items():
+                    # Only simulate the injuries we can perform interventions on
+                    if "death" in p_visit or "final" not in p_visit:
+                        continue
+
+                    fn = f"{protocol}-intervention@{time_min}min.csv"
+                    for status in intervention_exec_status:
+                        csv = Path(status.get_csv_filename())
+                        if pnt == csv.parts[-2] and fn == csv.name:
+                            # TODO Check if runs were successful or not
+                            p_visit["intervention_exec_status"] = _exec_status_to_dict(status)
+                            v += 1
+                            break
+        if v != len(intervention_exec_status):
+            _log.fatal(f"Could not find all intervention results, expected {len(intervention_exec_status)}, found {v}")
+            exit(1)
+        _log.info(f"Finished executing {v} intervention scenarios")
         self._total_interventions = v
 
-    def _assess_interventions(self, duration_min: float):
+    def _assess_interventions(self):
         p = 0
         for i, casualty in self._triage_study.items():
             spec = casualty["specification"]
@@ -766,64 +813,71 @@ class TriageStudy:
                     continue
 
             for time_min, visit in casualty["visits"].items():
-                if "intervention" not in visit:
-                    continue
+                for protocol, p_visit in visit["triage"]["tags"].items():
+                    # Casualties that died in the initial injury simulation that had intervenable injuries are already visited
+                    if "death" in p_visit or "final" not in p_visit:
+                        continue
 
-                # How they worked
-                intervention = visit["intervention"]
-                p += 1
-                _log.info(f"[{p}/{self._total_interventions}]"
-                          f"Assessing casualty {i} treated at time {time_min}")
-                _log.info(f"\t{casualty['specification']['injuries']}")
+                    # How they worked
+                    p += 1
+                    _log.info(f"[{p}/{self._total_interventions}]"
+                              f"Assessing casualty {i} treated with {protocol} at time {time_min}")
+                    _log.info(f"\t{casualty['specification']['injuries']}")
 
-                exec_status = intervention["intervention_exec_status"]
+                    exec_status = p_visit["intervention_exec_status"]
 
-                # Pull the results from our exec status
-                r = PulseEngineReprocessor(csv_files=[Path(exec_status["InitializationStatus"]["CSVFilename"])],
-                                           log_files=[Path(exec_status["InitializationStatus"]["LogFilename"])])
+                    # Pull the results from our exec status
+                    r = PulseEngineReprocessor(csv_files=[Path(exec_status["InitializationStatus"]["CSVFilename"])],
+                                               log_files=[Path(exec_status["InitializationStatus"]["LogFilename"])])
 
-                # Check to see when/if the casualty died
-                death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
-                r.replay([death_module])
-                if death_module.cause_of_death:
-                    _log.info(f"Intervened casualty {i} died.")
-                    _log.info(f"Cause of death: {death_module.cause_of_death} at {death_module.time_of_death_s/60} min")
-                    # Grab some vitals from the time of death
-                    self._pulse_data.set_values(r.get_values_at_time(r.end_time_s - 1))
-                    active_events = r.get_active_events_in_window(r.start_time_s, r.end_time_s)
-                    dead_vitals = death_module.vitals(
-                        self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data))
-                    death_triage = {
-                        "state": None,
-                        "vitals": dead_vitals,
-                        "tags": {p.name: p.tag_dict(dead_vitals, spec["injuries"]) for p in self._protocols},
-                        "triss": 0.0,
-                        "news": 0.0,
-                        "injury_description": self._dataset.injury_description(spec["injuries"],
-                                                                               dead_vitals),
-                        "vitals_description": self._dataset.vitals_description(dead_vitals)
-                    }
-                    intervention["final"] = {"time_min": time_min + duration_min,
-                                             "triage": death_triage}
-                    intervention["death"] = {"cause": death_module.cause_of_death,
-                                             "time_s": death_module.time_of_death_s}
-                else:
-                    self._pulse_data.set_values(r.get_values_at_time(r.end_time_s))
-                    # Get active events from the last minute of this simulation
-                    active_events = r.get_active_events_in_window(r.end_time_s - 60, r.end_time_s)
-                    vitals = self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data)
-                    # TODO Ensure r.end_time_s/60 == time_min + duration_min
-                    intervention["final"] = {
-                        "time_min": time_min + duration_min,
-                        "triage": {
-                            "vitals": vitals,
-                            "tags": {p.name: p.tag_dict(vitals, spec["injuries"]) for p in self._protocols},
-                            "triss": calculate_triss_score(vitals, spec["injuries"]),
-                            "news": calculate_news_score(vitals),
-                            "injury_description": [f"Casualty has been waiting {duration_min} min for further care."],
-                            "vitals_description": [""]  # TODO Need to improve vitals to handle interventions
+                    # Check to see when/if the casualty died
+                    death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
+                    r.replay([death_module])
+                    if death_module.cause_of_death:
+                        _log.info(f"Intervened casualty {i} died.")
+                        _log.info(f"Cause of death: {death_module.cause_of_death} at {death_module.time_of_death_s/60} min")
+                        # Grab some vitals from the time of death
+                        self._pulse_data.set_values(r.get_values_at_time(r.end_time_s - 1))
+                        active_events = r.get_active_events_in_window(r.start_time_s, r.end_time_s)
+                        dead_vitals = death_module.vitals(
+                            self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data))
+                        death_triage = {
+                            "state": None,
+                            "vitals": dead_vitals,
+                            "tags": {p.name: p.tag_dict(dead_vitals, spec["injuries"]) for p in self._protocols},
+                            "triss": 0.0,
+                            "news": 0.0,
+                            "injury_description": self._dataset.injury_description(spec["injuries"],
+                                                                                   dead_vitals),
+                            "vitals_description": self._dataset.vitals_description(dead_vitals)
                         }
-                    }
+                        p_visit["final"] = {"time_min": death_module.time_of_death_s/60,
+                                                 "triage": death_triage}
+                        p_visit["death"] = {"cause": death_module.cause_of_death,
+                                                 "time_s": death_module.time_of_death_s}
+                    else:
+                        self._pulse_data.set_values(r.get_values_at_time(r.end_time_s))
+                        # Get active events from the last minute of this simulation
+                        active_events = r.get_active_events_in_window(r.end_time_s - 60, r.end_time_s)
+                        vitals = self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data)
+                        # TODO Ensure r.end_time_s/60 == time_min + duration_min
+                        tag = None
+                        for tp in self._protocols:
+                            if tp.name == protocol:
+                                tag = tp.tag_dict(vitals, spec["injuries"])
+                                break
+                        p_visit["final"] = {
+                            "time_min": r.end_time_s/60,
+                            "triage": {
+                                "vitals": vitals,
+                                "tags": {protocol: tag},
+                                "triss": calculate_triss_score(vitals, spec["injuries"]),
+                                "news": calculate_news_score(vitals),
+                                "injury_description": self._dataset.injury_description(spec["injuries"],
+                                                                                       vitals),
+                                "vitals_description": self._dataset.vitals_description(vitals)
+                            }
+                        }
 
 
 def main():
@@ -903,8 +957,11 @@ def main():
     now = datetime.now().strftime("%Y_%m_%d-%H_%M")
 
     protocols = [StartProtocol(), SaltProtocol(), BCDSieveProtocol()]
-    final_injury_state_min = 0
-    final_intervention_state_min = 0
+    intervention_times_min = [15] # Only really tested with 1 value
+    final_injury_state_min = 60
+    intervention_duration_min = 45
+    # This will get us 1 tag at 15min in and 2 tags at 60 min (with and without interventions)
+    # If there is no intervention for the injury, only 1 tag at 60 min
 
     triage_study = TriageStudy(Dataset.Army, protocols, output_dir)
     if opts.example:
@@ -917,9 +974,9 @@ def main():
         triage_study.injury_opts.force_valid_distributions = opts.force_injury_severity_distributions
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
         triage_study.triage(num_casualties=0,   # Number of casualties to generate
-                            intervention_visit_times_min=[15.0],  # list(range(5, 60, 5)),
+                            intervention_visit_times_min=intervention_times_min,
                             final_injury_state_min=final_injury_state_min,
-                            final_intervention_state_min=final_intervention_state_min,
+                            intervention_duration_min=intervention_duration_min,
                             tgt_id=opts.id, skip_visited=opts.skip_visited, enforce_patient_bounds=opts.patient_bounds)
     elif opts.num_casualties:
         file_handler = logging.FileHandler(output_dir/f"triage_study_pipeline_{opts.num_casualties}-{now}.log", mode='w')
@@ -931,9 +988,9 @@ def main():
         triage_study.injury_opts.force_valid_distributions = opts.force_injury_severity_distributions
         triage_study.injury_opts.max_percent_difference = opts.max_injury_severity_percent_difference
         triage_study.triage(num_casualties=opts.num_casualties,
-                            intervention_visit_times_min=[15.0],
+                            intervention_visit_times_min=intervention_times_min,
                             final_injury_state_min=final_injury_state_min,
-                            final_intervention_state_min=final_intervention_state_min,
+                            intervention_duration_min=intervention_duration_min,
                             tgt_id=opts.id, skip_visited=opts.skip_visited, enforce_patient_bounds=opts.patient_bounds)
 
 

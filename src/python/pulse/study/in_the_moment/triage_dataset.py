@@ -133,7 +133,7 @@ class TriageDataset(metaclass=abc.ABCMeta):
         pass
 
     @abc.abstractmethod
-    def injury_interventions(self, synthetic_injuries: list, pulse_injuries: list, vitals: dict):
+    def injury_interventions(self, synthetic_injuries: list, pulse_injuries: list):
         pass
 
 

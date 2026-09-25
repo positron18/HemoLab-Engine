@@ -741,7 +741,8 @@ class ArmyDataset(TriageDataset):
                                  "right_arm":  copy.deepcopy(page),
                                  "right_leg":  copy.deepcopy(page),
                                  "skin":  copy.deepcopy(page),
-                                 "spleen":  copy.deepcopy(page)},
+                                 "spleen":  copy.deepcopy(page),
+                                 "vena_cava":  copy.deepcopy(page)},
                   "pneumothorax": {"left_lung":  copy.deepcopy(page),
                                    "right_lung":  copy.deepcopy(page)},
                   "stress":  copy.deepcopy(page),
@@ -829,7 +830,7 @@ class ArmyDataset(TriageDataset):
                     if t == "hemothorax":
 
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
-                        _post(injury="hemorrhage", cmpt="muscle", ais=ais, low=0.02, high=0.17)  # 11-60 mL/min
+                        _post(injury="hemorrhage", cmpt="vena_cava", ais=ais, low=0.004, high=0.023)  # 12-61 mL/min
                         if num == 1:
                             _post(injury="pneumothorax", cmpt=items["cmpts"][0], ais=ais, low=0.01, high=0.4)
                             continue
@@ -1041,6 +1042,9 @@ class ArmyDataset(TriageDataset):
         injury = ledger["hemorrhage"]["spleen"]
         if injury["ais"] > 0:
             actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Spleen.value))
+        injury = ledger["hemorrhage"]["vena_cava"]
+        if injury["ais"] > 0:
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.VenaCava.value))
 
         injury = ledger["pneumothorax"]["left_lung"]
         if injury["ais"] > 0:
@@ -1087,64 +1091,100 @@ class ArmyDataset(TriageDataset):
 
         return actions
 
-    def injury_interventions(self, synthetic_injuries: list, pulse_injuries: list, vitals: dict):
+    def injury_interventions(self, synthetic_injuries: list, pulse_injuries: list):
         # TODO Figure out a way map interventions to specific actions, like treat 1 of 2 hemorrhages
         actions = []
-        interventions = vitals["interventions"]
-        for injury in pulse_injuries:
-            if Intervention.RepositionAirway in interventions:
-                if "AirwayObstruction" in injury["PatientAction"]:
-                    ao = SEAirwayObstruction()
-                    s = injury["PatientAction"]["AirwayObstruction"]["Severity"]["Scalar0To1"]["Value"]
-                    ao.get_severity().set_value(s*0.6666)  # Remove 1/3 of the obstruction
-                    ao.set_comment(f"Reposition Airway. Reduce severity from {s} to {s*0.6666}")
-                    actions.append(ao)
-                    _log.info("Clearing airway obstruction")
-            if Intervention.WoundPack in interventions:
-                if "Hemorrhage" in injury["PatientAction"] and synthetic_injuries[0]["location"] == "abdomen":
-                    h = SEHemorrhage()
-                    cmpt = injury["PatientAction"]["Hemorrhage"]["Compartment"]
-                    h.set_compartment(cmpt)
-                    h.set_type(eHemorrhage_Type.External)
-                    s = injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
-                    h.get_severity().set_value(s * 0.5)
-                    h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.5}")
-                    actions.append(h)
-                    _log.info(f"Packing abdominal {cmpt} hemorrhage")
-            if Intervention.Tourniquet in interventions and synthetic_injuries[0]["location"] == "extremity":
-                if "Hemorrhage" in injury["PatientAction"]:
-                    h = SEHemorrhage()
-                    cmpt = injury["PatientAction"]["Hemorrhage"]["Compartment"]
-                    h.set_compartment(cmpt)
-                    h.set_type(eHemorrhage_Type.External)
-                    h.get_severity().set_value(0.05)
-                    h.set_comment(f"Apply Tourniquet. Reduce severity to 0.05")
-                    actions.append(h)
-                    _log.info(f"Applying tourniquet to external {cmpt} hemorrhage")
-            if Intervention.NeedleDecompress in interventions:
-                if "TensionPneumothorax" in injury["PatientAction"]:
-                    s = injury["PatientAction"]["TensionPneumothorax"]["Side"]
-                    t = injury["PatientAction"]["TensionPneumothorax"]["Type"]
-                    if t == "Closed":
-                        nde = SENeedleDecompression()
-                        nde.set_state(eSwitch.On)
-                        if s == "Left":
-                            nde.set_side(eSide.Left)
+        for injury in synthetic_injuries:
+            if not injury["treated"]:
+                continue
+            if "airway obstruction" == injury["name"]:
+                for pulse_injury in pulse_injuries:
+                    if "AirwayObstruction" in pulse_injury["PatientAction"]:
+                        ao = SEAirwayObstruction()
+                        s = pulse_injury["PatientAction"]["AirwayObstruction"]["Severity"]["Scalar0To1"]["Value"]
+                        if injury["controlled"]:
+                            ao.get_severity().set_value(s*0.6666)  # Remove 1/3 of the obstruction
                         else:
-                            nde.set_side(eSide.Right)
-                        nde.set_comment(f"Decompress the plural space")
-                        actions.append(nde)
-                        _log.info(f"Applying Needle Decompression to {s} side")
-                    else:
-                        cod = SEChestOcclusiveDressing()
-                        cod.set_state(eSwitch.On)
-                        if s == "Left":
-                            cod.set_side(eSide.Left)
+                            ao.get_severity().set_value(s * 0.98) # Remove very little of obstruction
+                        ao.set_comment(f"Reposition Airway. Reduce severity from {s} to {s*0.6666}")
+                        actions.append(ao)
+                        _log.info("Clearing airway obstruction")
+                continue
+
+            if "abdominal" in injury["name"] and ("laceration" in injury["name"] or "hemorrhage" in injury["name"]):
+                for pulse_injury in pulse_injuries:
+                    if "Hemorrhage" in pulse_injury["PatientAction"]:
+                        h = SEHemorrhage()
+                        cmpt = pulse_injury["PatientAction"]["Hemorrhage"]["Compartment"]
+                        h.set_compartment(cmpt)
+                        h.set_type(eHemorrhage_Type.External)
+                        s = pulse_injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
+                        if "laceration" in injury["name"]:
+                            h.get_severity().set_value(s * 0.5)
+                        elif "hemorrhage" in injury["name"]:
+                            h.get_severity().set_value(s * 0.95)
+                        h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.5}")
+                        _log.info(f"Packing abdominal {cmpt} hemorrhage")
+                        actions.append(h)
+                continue
+
+            elif "thorax" in injury["name"] and "hemorrhage" in injury["name"]:
+                for pulse_injury in pulse_injuries:
+                    if "Hemorrhage" in pulse_injury["PatientAction"]:
+                        cmpt = pulse_injury["PatientAction"]["Hemorrhage"]["Compartment"]
+                        if cmpt == "VenaCava":
+                            continue # Don't modify these
+                        h = SEHemorrhage()
+                        h.set_compartment(cmpt)
+                        h.set_type(eHemorrhage_Type.External)
+                        s = pulse_injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
+                        h.get_severity().set_value(s * 0.95)
+                        h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.25}")
+                        _log.info(f"Packing abdominal {cmpt} hemorrhage")
+                        actions.append(h)
+                continue
+
+            elif "hemorrhage" in injury["name"]: # Extremity
+                for pulse_injury in pulse_injuries:
+                    if "Hemorrhage" in pulse_injury["PatientAction"]:
+                        h = SEHemorrhage()
+                        cmpt = pulse_injury["PatientAction"]["Hemorrhage"]["Compartment"]
+                        s = pulse_injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
+                        h.set_compartment(cmpt)
+                        h.set_type(eHemorrhage_Type.External)
+                        h.get_severity().set_value(0.05)
+                        h.set_comment(f"Apply Tourniquet. Reduce severity by 95%")
+                        actions.append(h)
+                        _log.info(f"Applying tourniquet to external {cmpt} hemorrhage")
+                continue
+
+            if "pneumothorax" in injury["name"]:
+                for pulse_injury in pulse_injuries:
+                    if "TensionPneumothorax" in pulse_injury["PatientAction"]:
+                        s = pulse_injury["PatientAction"]["TensionPneumothorax"]["Side"]
+                        t = pulse_injury["PatientAction"]["TensionPneumothorax"]["Type"]
+                        if t == "Closed":
+                            nde = SENeedleDecompression()
+                            nde.set_state(eSwitch.On)
+                            if s == "Left":
+                                nde.set_side(eSide.Left)
+                            else:
+                                nde.set_side(eSide.Right)
+                            nde.set_comment(f"Decompress the plural space")
+                            actions.append(nde)
+                            _log.info(f"Applying Needle Decompression to {s} side")
                         else:
-                            cod.set_side(eSide.Right)
-                        cod.set_comment(f"Wrapping chest with occlusive dressing")
-                        actions.append(cod)
-                        _log.info(f"Applying Chest Occlusive Dressing to the {s} side")
+                            cod = SEChestOcclusiveDressing()
+                            cod.set_state(eSwitch.On)
+                            if s == "Left":
+                                cod.set_side(eSide.Left)
+                            else:
+                                cod.set_side(eSide.Right)
+                            cod.set_comment(f"Wrapping chest with occlusive dressing")
+                            actions.append(cod)
+                            _log.info(f"Applying Chest Occlusive Dressing to the {s} side")
+                continue
+
         if len(actions) == 0:
             _log.error(f"Was told there were to be interventions done to this casualty, but not sure what to do...")
             exit(1)
