@@ -159,6 +159,7 @@ void HowToEngineUse()
     pe->GetLogger()->Error("Could not load state, check the error");
     return;
   }
+  // Here is an example of pulling data directly from the API
   pe->GetEnvironment()->GetEnvironmentalConditions()->GetMechanicalDeadSpace(VolumeUnit::mL);
 
   // You can specify a specific simulation time for the engine to use as its initial simulation time

@@ -166,7 +166,9 @@ bool PBAction::SerializeToString(const SEAction& a, std::string& dst, eSerializa
   auto* bind = Unload(a);
   if (!bind)
     return false;
-  return PBUtils::SerializeToString(*bind, dst, fmt, nullptr);
+  bool ret = PBUtils::SerializeToString(*bind, dst, fmt, nullptr);
+  delete bind;
+  return ret;
 }
 SEAction* PBAction::SerializeFromString(const std::string& src, eSerializationFormat fmt, const SESubstanceManager& subMgr)
 {

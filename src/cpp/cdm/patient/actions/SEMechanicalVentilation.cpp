@@ -31,9 +31,7 @@ SEMechanicalVentilation::~SEMechanicalVentilation()
   SAFE_DELETE(m_MechanicalDeadSpaceVolume);
 
   DELETE_VECTOR(m_GasFractions);
-  m_cGasFractions.clear();
   DELETE_VECTOR(m_Aerosols);
-  m_cAerosols.clear();
 }
 
 void SEMechanicalVentilation::Clear()
@@ -67,7 +65,7 @@ bool SEMechanicalVentilation::IsValid() const
     if (HasGasFraction())
     {
       double total = 0;
-      for (const SESubstanceFraction* sf : m_cGasFractions)
+      for (const SESubstanceFraction* sf : m_GasFractions)
       {
         if (sf->GetSubstance().GetState() != eSubstance_State::Gas)
         {
@@ -85,7 +83,7 @@ bool SEMechanicalVentilation::IsValid() const
     }
     if (HasAerosol())
     {
-      for (const SESubstanceConcentration* sc : m_cAerosols)
+      for (const SESubstanceConcentration* sc : m_Aerosols)
       {
         if (sc->GetSubstance().GetState() != eSubstance_State::Solid &&
             sc->GetSubstance().GetState() != eSubstance_State::Liquid)
@@ -202,9 +200,9 @@ const std::vector<SESubstanceFraction*>& SEMechanicalVentilation::GetGasFraction
 {
   return m_GasFractions;
 }
-const std::vector<const SESubstanceFraction*>& SEMechanicalVentilation::GetGasFractions() const
+const std::vector<SESubstanceFraction*>& SEMechanicalVentilation::GetGasFractions() const
 {
-  return m_cGasFractions;
+  return m_GasFractions;
 }
 SESubstanceFraction& SEMechanicalVentilation::GetGasFraction(const SESubstance& s)
 {
@@ -216,7 +214,6 @@ SESubstanceFraction& SEMechanicalVentilation::GetGasFraction(const SESubstance& 
   SESubstanceFraction* sf = new SESubstanceFraction(s);
   sf->GetFractionAmount().SetValue(0);
   m_GasFractions.push_back(sf);
-  m_cGasFractions.push_back(sf);
   return *sf;
 }
 const SESubstanceFraction* SEMechanicalVentilation::GetGasFraction(const SESubstance& s) const
@@ -232,22 +229,20 @@ const SESubstanceFraction* SEMechanicalVentilation::GetGasFraction(const SESubst
 }
 void SEMechanicalVentilation::RemoveGasFraction(const SESubstance& s)
 {
-  const SESubstanceFraction* sf;
+  SESubstanceFraction* sf;
   for (unsigned int i = 0; i < m_GasFractions.size(); i++)
   {
     sf = m_GasFractions[i];
     if (&s == &sf->GetSubstance())
     {
-      m_GasFractions.erase(m_GasFractions.begin() + i);
-      m_cGasFractions.erase(m_cGasFractions.begin() + i);
-      delete sf;
+      sf->Clear();
     }
   }
 }
 void SEMechanicalVentilation::RemoveGasFractions()
 {
-  DELETE_VECTOR(m_GasFractions);
-  m_cGasFractions.clear();
+  for (SESubstanceFraction* sf : m_GasFractions)
+    sf->Clear();
 }
 
 bool SEMechanicalVentilation::HasAerosol() const
@@ -267,9 +262,9 @@ const std::vector<SESubstanceConcentration*>& SEMechanicalVentilation::GetAeroso
 {
   return m_Aerosols;
 }
-const std::vector<const SESubstanceConcentration*>& SEMechanicalVentilation::GetAerosols() const
+const std::vector<SESubstanceConcentration*>& SEMechanicalVentilation::GetAerosols() const
 {
-  return m_cAerosols;
+  return m_Aerosols;
 }
 SESubstanceConcentration& SEMechanicalVentilation::GetAerosol(const SESubstance& substance)
 {
@@ -281,7 +276,6 @@ SESubstanceConcentration& SEMechanicalVentilation::GetAerosol(const SESubstance&
   SESubstanceConcentration* sc = new SESubstanceConcentration(substance);
   sc->GetConcentration().SetValue(0, MassPerVolumeUnit::ug_Per_L);
   m_Aerosols.push_back(sc);
-  m_cAerosols.push_back(sc);
   return *sc;
 }
 const SESubstanceConcentration* SEMechanicalVentilation::GetAerosol(const SESubstance& substance) const
@@ -297,20 +291,18 @@ const SESubstanceConcentration* SEMechanicalVentilation::GetAerosol(const SESubs
 }
 void SEMechanicalVentilation::RemoveAerosol(const SESubstance& substance)
 {
-  const SESubstanceConcentration* sc;
+  SESubstanceConcentration* sc;
   for (unsigned int i = 0; i<m_Aerosols.size(); i++)
   {
     sc = m_Aerosols[i];
     if (&substance == &sc->GetSubstance())
     {
-      m_Aerosols.erase(m_Aerosols.begin() + i);
-      m_cAerosols.erase(m_cAerosols.begin() + i);
-      delete sc;
+      sc->Clear();
     }
   }
 }
 void SEMechanicalVentilation::RemoveAerosols()
 {
-  DELETE_VECTOR(m_Aerosols);
-  m_cAerosols.clear();
+  for (SESubstanceConcentration* sc : m_Aerosols)
+    sc->Clear();
 }
