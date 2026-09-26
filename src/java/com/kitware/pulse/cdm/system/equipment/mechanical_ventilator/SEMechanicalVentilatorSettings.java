@@ -1001,7 +1001,8 @@ public class SEMechanicalVentilatorSettings
         return sc;
       }
     }    
-    SESubstanceConcentration sc = new SESubstanceConcentration(substance);
+    SESubstanceConcentration sc = new SESubstanceConcentration();
+    sc.setSubstance(substance);
     this.concentrationInspiredAerosol.add(sc);
     return sc;
   }

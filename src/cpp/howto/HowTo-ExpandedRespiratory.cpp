@@ -28,24 +28,25 @@
 #include "cdm/compartment/fluid/SEGasCompartment.h"
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
 
-#include <random>
-#include <vector>
+#include <algorithm>
 #include <atomic>
-#include <future>
+#include <chrono>
+#include <condition_variable>
 #include <cmath>
+#include <fstream>
+#include <functional>
+#include <future>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <numeric>
+#include <queue>
+#include <random>
 #include <string>
 #include <sstream>
-#include <fstream>
-#include <iostream>
-#include <iomanip>
-#include <memory>
 #include <thread>
-#include <chrono>
-#include <queue>
-#include <mutex>
-#include <condition_variable>
-#include <algorithm>
-#include <numeric>
+#include <vector>
 
 
 void HowToExpandedRespiratory()

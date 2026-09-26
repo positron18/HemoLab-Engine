@@ -4,7 +4,6 @@
 from enum import Enum
 from pathlib import Path
 from copy import deepcopy
-from operator import attrgetter
 from typing import Dict, List, Optional, Set, Tuple, Union
 import logging
 import pandas as pd

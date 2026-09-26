@@ -123,7 +123,7 @@ namespace pulse
   protected:
     // I don't want these exposed in Pulse, you should be calling the Substance manager
     void AddGasCompartmentSubstance(SESubstance& sub) override;
-    void AddLiquidCompartmentSubstance(SESubstance& sub) override;
+    void AddLiquidCompartmentSubstance(SESubstance& sub, bool forceCheck=false) override;
 
     bool AllowGasSubstance(SESubstance& s, SEGasCompartment& cmpt) const override;
     bool AllowLiquidSubstance(SESubstance& s, SELiquidCompartment& cmpt) const override;

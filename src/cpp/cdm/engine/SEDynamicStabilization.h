@@ -14,10 +14,10 @@ public:
 
   void Clear() override;
 
-  bool SerializeToString(std::string& output, eSerializationFormat m) const;
-  bool SerializeToFile(const std::string& filename) const;
-  bool SerializeFromString(const std::string& src, eSerializationFormat m);
-  bool SerializeFromFile(const std::string& filename);
+  bool SerializeToString(std::string& output, eSerializationFormat m) const override;
+  bool SerializeToFile(const std::string& filename) const override;
+  bool SerializeFromString(const std::string& src, eSerializationFormat m) override;
+  bool SerializeFromFile(const std::string& filename) override;
 
   bool Stabilize(Controller& engine, const std::string& criteria) override;
   bool StabilizeConditions(Controller& engine, const SEConditionManager& conditions) override;

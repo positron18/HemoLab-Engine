@@ -30,29 +30,6 @@
 #include "cdm/properties/SEScalarLength.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorVolumeControl.h"
 
-// Make a custom event handler that you can connect to your code (See EngineUse for more info)
-class MechVentHandler : public Loggable, public SEEventHandler
-{
-public:
-  MechVentHandler(Logger* logger) : Loggable(logger), SEEventHandler() {}
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override
-  {
-    switch (type)
-    {
-    case eEvent::IrreversibleState:
-    {
-      if (active)
-        m_Logger->Info("Patient is in an irreversible state. Stop the simulation!");
-      //else
-        // Do nothing
-      break;
-    }
-    default:
-      break;// Nothing
-    }
-  }
-};
-
 //--------------------------------------------------------------------------------------------------
 /// \brief
 /// En Route Care closed-loop ventilator control demo
@@ -86,10 +63,6 @@ void HowToVentilatorFeedbackLoop()
       }
     }
   }
-
-  // Add an event listener callback
-  MechVentHandler myEventHandler(pe->GetLogger());
-  pe->GetEventManager().ForwardEvents(&myEventHandler);
 
   //Output patient information
   pe->GetLogger()->Info(std::stringstream() << "Patient Sex: " << ((pe->GetPatient().GetSex() == ePatient_Sex::Male) ? "Male" : "Female"));

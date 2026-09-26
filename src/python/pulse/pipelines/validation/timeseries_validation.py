@@ -213,13 +213,17 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
         elif comparison_value < tgt_min:
             error = min_error
         else:
-            raise ValueError("Unable to determine error")
+            # Bounds we cannot order against the value (e.g. a NaN target range). Leave the target
+            # ungraded rather than aborting the whole run over one malformed row.
+            _pulse_logger.error(f"Unable to determine error for {tgt_header}: "
+                                f"target [{tgt_min}, {tgt_max}], engine {comparison_value}")
+            return
 
     else:
         raise NotImplementedError("What type is this?")
 
-    # Close enough
-    if abs(error) < 1E-15:
+    # Close enough - use the caller's tolerance rather than a hard-coded one, so this matches
+    if abs(error) < epsilon:
         error = 0.
     tgt.set_error_value(error)
 
@@ -320,8 +324,16 @@ def generate_validation_tables(
 
         table_data = []
         for tgt in tgts:
-            # Not validated
+            # Not validated - still show the row so the target is visible here, in the HTML and in
+            # the summary counts alike. Silently dropping it made a missing target easy to miss.
             if not tgt.is_evaluated():
+                table_data.append([
+                    tgt.get_header(),
+                    "not validated",
+                    gen_engine_val_str(tgt),
+                    "not validated",
+                    notes if (notes := tgt.get_notes()) else "&nbsp;"
+                ])
                 continue
 
             success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()

@@ -23,26 +23,6 @@
 
 @insert ./validation/tables/Hemorrhage/Class4NoFluid/Segment1SegmentTable.md
 
-#### Segment 2
-
-@insert ./validation/tables/Hemorrhage/Class4NoFluid/Segment2ValidationTable.md
-
-@htmlonly
-<center>
-<table border="0">
-<tr>
-    <td colspan="2"><a href="./plots/Hemorrhage/Class4NoFluid-vitals_monitor_2.jpg"><img src="./plots/Hemorrhage/Class4NoFluid-vitals_monitor_2.jpg" width="1100"></a></td>
-</tr>
-</table>
-<br>
-</center>
-@endhtmlonly
-<center>
-<i>@figuredef {Class4NoFluidSegment2Monitors}. Vitals monitor for Segment 2.</i>
-</center><br>
-
-@insert ./validation/tables/Hemorrhage/Class4NoFluid/Segment2SegmentTable.md
-
 ### Scenario Output Plots
 
 @htmlonly

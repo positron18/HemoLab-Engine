@@ -21,6 +21,6 @@ public:
 protected:
   virtual void AllocateEngine() override;
 
-  eModelType          m_type;
-  PulseConfiguration* m_cfg;
+  eModelType          m_Type;
+  PulseConfiguration* m_Config;
 };

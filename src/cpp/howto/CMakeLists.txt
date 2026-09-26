@@ -2,6 +2,7 @@ add_executable_ex(HowToDriver
   EngineHowTo.cpp
   EngineHowTo.h
   HowTo-ACLS.cpp
+  HowTo-Aerosol.cpp
   HowTo-AirwayObstruction.cpp
   HowTo-Anemia.cpp
   HowTo-AnesthesiaMachine.cpp
@@ -12,6 +13,7 @@ add_executable_ex(HowToDriver
   HowTo-BrainInjury.cpp
   HowTo-CardiovascularMechanics.cpp
   HowTo-CardiovascularModification.cpp
+  HowTo-ChestMovement.cpp
   HowTo-CombatMultitrauma.cpp
   HowTo-ConsumeNutrients.cpp
   HowTo-COPD.cpp

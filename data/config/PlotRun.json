@@ -765,7 +765,7 @@
           { "Title": "Avleoli Mass Deposited", "OutputFilename": "AvleoliMassDeposited",
               "YHeader": [ "RightAlveoli-ForestFireParticulate-MassDeposited(ug)" ], "YLabel": "MassDeposited(ug)" },
           { "Title": "Dead Space Mass Deposited", "OutputFilename": "DeadSpaceMassDeposited",
-              "YHeader": [ "RightAnatomicDeadSpace-ForestFireParticulate-MassDeposited(ug)" ],
+              "YHeader": [ "RightConductingAirways-ForestFireParticulate-MassDeposited(ug)" ],
               "YLabel": "DeadSpaceMassDeposited(ug)" }
         ]
       }
@@ -1146,7 +1146,7 @@
               "XBounds": { "LowerBound": 39.6, "UpperBound": 54.6 }, "YHeader": [ "TotalLungVolume(L)" ],
               "Y2Header": [ "TidalVolume(mL)" ], "PlotConfig" : { "LegendMode": "NoLegends" } },
           { "Title": "Alveoli and Dead Space Volumes", "XBounds": { "LowerBound": 39.6, "UpperBound": 54.6 },
-              "YHeader": [ "LeftAnatomicDeadSpace-Volume(L)", "RightAnatomicDeadSpace-Volume(L)",
+              "YHeader": [ "LeftConductingAirways-Volume(L)", "RightConductingAirways-Volume(L)",
                 "LeftAlveoli-Volume(L)", "RightAlveoli-Volume(L)" ],
               "YLabel": "Volumes(mL)" },
           { "Title": "Total Flow Through Trachea", "XBounds": { "LowerBound": 39.6, "UpperBound": 44.6 },
@@ -1169,10 +1169,10 @@
                 "RightAlveoli-CarbonDioxide-PartialPressure(mmHg)" ],
               "YLabel": "Alveoli-CarbonDioxide-PartialPressure(mmHg)" },
           { "Title": "Trachea Carbon Dioxide Partial Pressure", "XBounds": { "LowerBound": 39.6, "UpperBound": 44.6 },
-              "YHeader": [ "Carina-CarbonDioxide-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
+              "YHeader": [ "Trachea-CarbonDioxide-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
               "PlotConfig" : { "LegendMode": "NoLegends" }  },
           { "Title": "Trachea Oxygen Partial Pressure", "XBounds": { "LowerBound": 39.6, "UpperBound": 44.6 },
-              "YHeader": [ "Carina-Oxygen-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
+              "YHeader": [ "Trachea-Oxygen-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
               "PlotConfig" : { "LegendMode": "NoLegends" }  },
           { "Title": "Engine Pulmonary Compliance", "XHeader": "LeftPleuralCavity-Pressure(cmH2O)",
               "YHeader": [ "TotalLungVolume(L)" ],

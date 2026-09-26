@@ -5,7 +5,9 @@
 class SESubstanceManager;
 // Forward Declaire SE and Protobuf Substance Types
 CDM_BIND_DECL2(Substance)
+CDM_BIND_DECL2(SubstanceAerosol)
 CDM_BIND_DECL2(SubstanceAerosolization)
+CDM_BIND_DECL2(SubstanceBioavailability)
 CDM_BIND_DECL2(SubstanceClearance)
 CDM_BIND_DECL2(SubstanceCompound)
 CDM_BIND_DECL2(SubstanceConcentration)
@@ -29,10 +31,20 @@ public:
   static bool SerializeFromString(const std::string& src, SESubstance& dst, eSerializationFormat m);
   static bool SerializeFromFile(const std::string& filename, SESubstance& dst);
 
+  static void Load(const CDM_BIND::SubstanceAerosolData& src, SESubstanceAerosol& dst);
+  static CDM_BIND::SubstanceAerosolData* Unload(const SESubstanceAerosol& src);
+  static void Serialize(const CDM_BIND::SubstanceAerosolData& src, SESubstanceAerosol& dst);
+  static void Serialize(const SESubstanceAerosol& src, CDM_BIND::SubstanceAerosolData& dst);
+
   static void Load(const CDM_BIND::SubstanceAerosolizationData& src, SESubstanceAerosolization& dst);
   static CDM_BIND::SubstanceAerosolizationData* Unload(const SESubstanceAerosolization& src);
   static void Serialize(const CDM_BIND::SubstanceAerosolizationData& src, SESubstanceAerosolization& dst);
   static void Serialize(const SESubstanceAerosolization& src, CDM_BIND::SubstanceAerosolizationData& dst);
+
+  static void Load(const CDM_BIND::SubstanceBioavailabilityData& src, SESubstanceBioavailability& dst);
+  static CDM_BIND::SubstanceBioavailabilityData* Unload(const SESubstanceBioavailability& src);
+  static void Serialize(const CDM_BIND::SubstanceBioavailabilityData& src, SESubstanceBioavailability& dst);
+  static void Serialize(const SESubstanceBioavailability& src, CDM_BIND::SubstanceBioavailabilityData& dst);
 
   static void Load(const CDM_BIND::SubstanceClearanceData& src, SESubstanceClearance& dst);
   static CDM_BIND::SubstanceClearanceData* Unload(const SESubstanceClearance& src);

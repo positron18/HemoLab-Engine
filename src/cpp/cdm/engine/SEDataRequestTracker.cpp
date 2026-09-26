@@ -486,6 +486,12 @@ bool SEEngineTracker::ConnectRequest(SEDataRequest& dr, SEDataRequestScalar& ds)
         {
           if (propertyName == "Mass")
             ds.UpdateProperty = CompartmentUpdate::Mass;
+          else if (propertyName == "MassCleared")
+            ds.UpdateProperty = CompartmentUpdate::MassCleared;
+          else if (propertyName == "MassDeposited")
+            ds.UpdateProperty = CompartmentUpdate::MassDeposited;
+          else if (propertyName == "MassExcreted")
+            ds.UpdateProperty = CompartmentUpdate::MassExcreted;
           else if (propertyName == "Concentration")
             ds.UpdateProperty = CompartmentUpdate::Concentration;
           else if (propertyName == "Molarity")
@@ -757,6 +763,15 @@ void SEDataRequestScalar::UpdateScalar()
     {
     case CompartmentUpdate::Mass:
       LiquidSubstance->GetMass();
+      return;
+    case CompartmentUpdate::MassCleared:
+      LiquidSubstance->GetMassCleared();
+      return;
+    case CompartmentUpdate::MassDeposited:
+      LiquidSubstance->GetMassDeposited();
+      return;
+    case CompartmentUpdate::MassExcreted:
+      LiquidSubstance->GetMassExcreted();
       return;
     case CompartmentUpdate::Molarity:
       LiquidSubstance->GetMolarity();

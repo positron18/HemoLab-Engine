@@ -440,10 +440,10 @@ namespace pulse
     GetTotalWorkRateLevel().SetValue(workRate_W / maxWorkRate_W);
     double fatigue = (normalizedEnduranceEnergyDeficit + normalizedMediumEnergyDeficit + normalizedPeakEnergyDeficit + normalizedUsableEnergyDeficit) / 4.0;
     if (fatigue > 0.0) {
-      m_data.GetEvents().SetEvent(eEvent::Fatigue, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Fatigue, true);
     }
     else {
-      m_data.GetEvents().SetEvent(eEvent::Fatigue, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Fatigue, false);
     }
     GetFatigueLevel().SetValue(fatigue);
 
@@ -544,20 +544,20 @@ namespace pulse
     //Hypothermia check
     if (coreTemperature_degC < hypothermiaOnset_degC)
     {
-      m_data.GetEvents().SetEvent(eEvent::Hypothermia, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Hypothermia, true);
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::Hypothermia) && coreTemperature_degC > hypothermiaRecovery_degC)
     {
-      m_data.GetEvents().SetEvent(eEvent::Hypothermia, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Hypothermia, false);
     }
     //Hyperthermia check
     if (coreTemperature_degC > hyperthermiaOnset_degC)
     {
-      m_data.GetEvents().SetEvent(eEvent::Hyperthermia, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Hyperthermia, true);
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::Hyperthermia) && coreTemperature_degC < hyperthermiaRecovery_degC)
     {
-      m_data.GetEvents().SetEvent(eEvent::Hyperthermia, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Hyperthermia, false);
     }
 
     /// \todo Move to blood chemistry
@@ -579,20 +579,20 @@ namespace pulse
       {// Don't throw events if we are initializing
         if (bloodPH < 7.35 && bloodBicarbonate_mmol_Per_L < 22.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::MetabolicAcidosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::MetabolicAcidosis, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis) &&
           bloodPH > 7.38 && bloodBicarbonate_mmol_Per_L > 23.0)
-          m_data.GetEvents().SetEvent(eEvent::MetabolicAcidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::MetabolicAcidosis, false);
 
         if (bloodPH > 7.45 && bloodBicarbonate_mmol_Per_L > 26.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::MetabolicAlkalosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::MetabolicAlkalosis, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::MetabolicAlkalosis) &&
           bloodPH < 7.42 && bloodBicarbonate_mmol_Per_L < 25.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::MetabolicAlkalosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::MetabolicAlkalosis, false);
         }
       }
       // Reset the running averages. Why do we need running averages here? Does the aorta pH fluctuate that much? 

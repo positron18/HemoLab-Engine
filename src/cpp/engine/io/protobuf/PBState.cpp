@@ -16,15 +16,15 @@ PUSH_PROTO_WARNINGS
 #include "pulse/engine/bind/State.pb.h"
 POP_PROTO_WARNINGS
 
-#include "cdm/io/protobuf/PBCompartment.h"
-#include "cdm/io/protobuf/PBSubstance.h"
-#include "cdm/io/protobuf/PBPatient.h"
-#include "cdm/io/protobuf/PBConditions.h"
 #include "cdm/io/protobuf/PBActions.h"
-#include "cdm/io/protobuf/PBEngine.h"
 #include "cdm/io/protobuf/PBCircuit.h"
 #include "cdm/io/protobuf/PBCompartment.h"
+#include "cdm/io/protobuf/PBConditions.h"
+#include "cdm/io/protobuf/PBEngine.h"
+#include "cdm/io/protobuf/PBEvents.h"
+#include "cdm/io/protobuf/PBPatient.h"
 #include "cdm/io/protobuf/PBProperties.h"
+#include "cdm/io/protobuf/PBSubstance.h"
 #include "cdm/io/protobuf/PBUtils.h"
 #include "cdm/patient/SEPatient.h"
 #include "cdm/substance/SESubstance.h"
@@ -157,25 +157,9 @@ namespace pulse
         delete a;
       }
     }
+
     // Active Events //
-    dst.m_EventManager->Clear();
-    if (src.has_activeevents())
-    {
-      SEScalarTime time;
-      for (int i = 0; i < src.activeevents().activeevent_size(); i++)
-      {
-        const CDM_BIND::ActiveEventData& e = src.activeevents().activeevent()[i];
-        if (e.has_duration())
-          PBProperty::Load(e.duration(), time);
-        else
-        {
-          dst.m_ss << "Active event " << CDM_BIND::eEvent_Name(e.event()) << " does not have time associated with it";
-          dst.Debug(dst.m_ss);
-          time.SetValue(0, TimeUnit::s);
-        }
-        dst.m_EventManager->OverrideActiveState((eEvent)e.event(), time);
-      }
-    }
+    PBEvents::Load(src.activeevents(), *dst.m_EventManager);
 
     // Circuit Manager //
     if (!src.has_circuitmanager())
@@ -354,17 +338,7 @@ namespace pulse
     // Actions
     dst.set_allocated_activeactions(PBEngine::Unload(*src.m_Actions));
     // Active Events
-    SEScalarTime time;
-    for (auto itr : src.m_EventManager->GetEventStates())
-    {
-      if (!itr.second)
-        continue;
-
-      CDM_BIND::ActiveEventData* eData = dst.mutable_activeevents()->add_activeevent();
-      eData->set_event((CDM_BIND::eEvent)itr.first);
-      time.SetValue(src.m_EventManager->GetEventDuration(itr.first, TimeUnit::s), TimeUnit::s);
-      eData->set_allocated_duration(PBProperty::Unload(time));
-    }
+    dst.set_allocated_activeevents(PBEvents::Unload(*src.m_EventManager, true));
     // Add all Substances/Compunds
     for (SESubstance* s : src.m_Substances->GetSubstances())
       dst.mutable_substance()->AddAllocated(PBSubstance::Unload(*s));

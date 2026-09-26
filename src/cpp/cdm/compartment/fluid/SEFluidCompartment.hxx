@@ -402,7 +402,17 @@ bool SEFluidCompartment<FLUID_COMPARTMENT_TYPES>::HasSubstanceQuantity(const SES
 }
 
 template<FLUID_COMPARTMENT_TEMPLATE>
-SubstanceQuantityType* SEFluidCompartment<FLUID_COMPARTMENT_TYPES>::GetSubstanceQuantity(const SESubstance& substance) const
+SubstanceQuantityType* SEFluidCompartment<FLUID_COMPARTMENT_TYPES>::GetSubstanceQuantity(const SESubstance& substance)
+{
+  for (SubstanceQuantityType* sq : m_SubstanceQuantities)
+  {
+    if (&sq->GetSubstance() == &substance)
+      return sq;
+  }
+  return nullptr;
+}
+template<FLUID_COMPARTMENT_TEMPLATE>
+const SubstanceQuantityType* SEFluidCompartment<FLUID_COMPARTMENT_TYPES>::GetSubstanceQuantity(const SESubstance& substance) const
 {
   for (SubstanceQuantityType* sq : m_SubstanceQuantities)
   {

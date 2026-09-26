@@ -4,30 +4,18 @@ option java_package = "com.kitware.pulse.cdm.bind";
 option csharp_namespace = "pulse.cdm.bind";
 option optimize_for = SPEED;
 
-import "pulse/cdm/bind/Properties.proto";
-
 //
 
-/** @brief An active event, and how long it has been active */
-message ActiveEventData
-{
-  eEvent         Event                            = 1; /**<< @ref eEngineEventTable. */
-  ScalarTimeData Duration                         = 2; /**<< @brief The duration since last activated. */
-}
-message ActiveEventListData
-{
-  repeated ActiveEventData ActiveEvent            = 1;/**<< @brief Active Events and their duration. */
-}
 
 message EventChangeData
 {
   eEvent         Event                            = 1; /**<< @ref eEngineEventTable. */
-  ScalarTimeData SimTime                          = 2; /**<< @brief The simulation time the event change occured. */
-  bool           Active                           = 3; /**<< @brief If the event is active or not. */
+  bool           Active                           = 2; /**<< @brief If the event is active or not. */
+  double         Duration_s                       = 3; /**<< @brief The duration (in seconds) since the event activity changed. */
 }
 message EventChangeListData
 {
-  repeated EventChangeData Change                 = 1; /**<< @ref Event changes. */
+  repeated EventChangeData EventChange            = 1; /**<< @ref Event changes. */
 }
 
 enum eEvent

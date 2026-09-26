@@ -118,6 +118,7 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBPhysiology.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBProperties.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBScenario.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/io/PBSubstance.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/SENutrition.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/SEPatient.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/actions/SEAcuteAnemia.cs
@@ -182,6 +183,9 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/patient/conditions/SESepsis.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SECurve.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEProperty.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEFunction.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEHistogram.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEHistogramFractionVsLength.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEScalar.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEScalar0To1.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SEScalarAmount.cs
@@ -221,6 +225,8 @@ set(PULSE_CSHARP_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/properties/SESegmentSigmoidal.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/scenario/SEScenario.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/scenario/SEScenarioExec.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/substance/SESubstanceAerosol.cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/substance/SESubstanceAerosolization.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/substance/SESubstanceConcentration.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/substance/SESubstanceFraction.cs
   ${CMAKE_CURRENT_SOURCE_DIR}/pulse/cdm/system/SESystem.cs

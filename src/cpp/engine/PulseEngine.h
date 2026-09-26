@@ -190,19 +190,22 @@ namespace pulse
   {
   public:
     DEFINE_STATIC_STRING(Airway);
+    /**/DEFINE_STATIC_STRING(Mouth);
+    /**/DEFINE_STATIC_STRING(NasalCavity);
+    /**/DEFINE_STATIC_STRING(Pharynx);
+    /**/DEFINE_STATIC_STRING(Larynx);
+    DEFINE_STATIC_STRING(Trachea);
     DEFINE_STATIC_STRING(Stomach);
-    DEFINE_STATIC_STRING(Pharynx);
-    DEFINE_STATIC_STRING(Carina);
     DEFINE_STATIC_STRING_EX(Lungs, PulmonaryLungs);
     DEFINE_STATIC_STRING(Alveoli);
     DEFINE_STATIC_STRING(AlveolarDeadSpace);
     DEFINE_STATIC_STRING(AnatomicDeadSpace);
     /**/DEFINE_STATIC_STRING_EX(LeftLung, LeftLungPulmonary);
-    /***/DEFINE_STATIC_STRING(LeftAnatomicDeadSpace);
+    /***/DEFINE_STATIC_STRING(LeftConductingAirways);
     /***/DEFINE_STATIC_STRING(LeftAlveolarDeadSpace);
     /***/DEFINE_STATIC_STRING(LeftAlveoli);
     /**/DEFINE_STATIC_STRING_EX(RightLung, RightLungPulmonary);
-    /***/DEFINE_STATIC_STRING(RightAnatomicDeadSpace);
+    /***/DEFINE_STATIC_STRING(RightConductingAirways);
     /***/DEFINE_STATIC_STRING(RightAlveolarDeadSpace);
     /***/DEFINE_STATIC_STRING(RightAlveoli);
     DEFINE_STATIC_STRING(PleuralCavity);
@@ -222,19 +225,22 @@ namespace pulse
       if (_values.empty())
       {
         _values.push_back(Airway);
+        _values.push_back(Mouth);
+        _values.push_back(NasalCavity);
         _values.push_back(Stomach);
         _values.push_back(Pharynx);
-        _values.push_back(Carina);
+        _values.push_back(Larynx);
+        _values.push_back(Trachea);
         _values.push_back(Lungs);
         _values.push_back(Alveoli);
         _values.push_back(AlveolarDeadSpace);
         _values.push_back(AnatomicDeadSpace);
         _values.push_back(LeftLung);
-        _values.push_back(LeftAnatomicDeadSpace);
+        _values.push_back(LeftConductingAirways);
         _values.push_back(LeftAlveolarDeadSpace);
         _values.push_back(LeftAlveoli);
         _values.push_back(RightLung);
-        _values.push_back(RightAnatomicDeadSpace);
+        _values.push_back(RightConductingAirways);
         _values.push_back(RightAlveolarDeadSpace);
         _values.push_back(RightAlveoli);
         _values.push_back(PleuralCavity);
@@ -268,16 +274,19 @@ namespace pulse
   class PulmonaryLink
   {
   public:
-    DEFINE_STATIC_STRING(EnvironmentToAirway);
-    DEFINE_STATIC_STRING(AirwayToPharynx);
-    DEFINE_STATIC_STRING(AirwayToStomach);
-    DEFINE_STATIC_STRING(PharynxToCarina);
+    DEFINE_STATIC_STRING(EnvironmentToNasalCavity);
+    DEFINE_STATIC_STRING(EnvironmentToMouth);
+    DEFINE_STATIC_STRING(NasalCavityToPharynx);
+    DEFINE_STATIC_STRING(MouthToPharynx);
+    DEFINE_STATIC_STRING(MouthToStomach);
+    DEFINE_STATIC_STRING(PharynxToLarynx);
+    DEFINE_STATIC_STRING(LarynxToTrachea);
     DEFINE_STATIC_STRING(PharynxToEnvironment);
-    DEFINE_STATIC_STRING(CarinaToLeftAnatomicDeadSpace);
-    DEFINE_STATIC_STRING(LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
+    DEFINE_STATIC_STRING(TracheaToLeftConductingAirways);
+    DEFINE_STATIC_STRING(LeftConductingAirwaysToLeftAlveolarDeadSpace);
     DEFINE_STATIC_STRING(LeftAlveolarDeadSpaceToLeftAlveoli);
-    DEFINE_STATIC_STRING(CarinaToRightAnatomicDeadSpace);
-    DEFINE_STATIC_STRING(RightAnatomicDeadSpaceToRightAlveolarDeadSpace);
+    DEFINE_STATIC_STRING(TracheaToRightConductingAirways);
+    DEFINE_STATIC_STRING(RightConductingAirwaysToRightAlveolarDeadSpace);
     DEFINE_STATIC_STRING(RightAlveolarDeadSpaceToRightAlveoli);
     DEFINE_STATIC_STRING(EnvironmentToLeftChestLeak);
     DEFINE_STATIC_STRING(EnvironmentToRightChestLeak);
@@ -297,16 +306,19 @@ namespace pulse
       ScopedMutex lock;
       if (_values.empty())
       {
-        _values.push_back(EnvironmentToAirway);
-        _values.push_back(AirwayToPharynx);
-        _values.push_back(AirwayToStomach);
-        _values.push_back(PharynxToCarina);
+        _values.push_back(EnvironmentToNasalCavity);
+        _values.push_back(EnvironmentToMouth);
+        _values.push_back(NasalCavityToPharynx);
+        _values.push_back(MouthToPharynx);
+        _values.push_back(MouthToStomach);
+        _values.push_back(PharynxToLarynx);
+        _values.push_back(LarynxToTrachea);
         _values.push_back(PharynxToEnvironment);
-        _values.push_back(CarinaToLeftAnatomicDeadSpace);
-        _values.push_back(LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
+        _values.push_back(TracheaToLeftConductingAirways);
+        _values.push_back(LeftConductingAirwaysToLeftAlveolarDeadSpace);
         _values.push_back(LeftAlveolarDeadSpaceToLeftAlveoli);
-        _values.push_back(CarinaToRightAnatomicDeadSpace);
-        _values.push_back(RightAnatomicDeadSpaceToRightAlveolarDeadSpace);
+        _values.push_back(TracheaToRightConductingAirways);
+        _values.push_back(RightConductingAirwaysToRightAlveolarDeadSpace);
         _values.push_back(RightAlveolarDeadSpaceToRightAlveoli);
         _values.push_back(EnvironmentToLeftChestLeak);
         _values.push_back(EnvironmentToRightChestLeak);
@@ -528,7 +540,7 @@ namespace pulse
   class ExpandedLungsPulmonaryLink
   {
   public:
-    DEFINE_STATIC_STRING(CarinaToRightMainBronchus);
+    DEFINE_STATIC_STRING(TracheaToRightMainBronchus);
     DEFINE_STATIC_STRING(RightMainBronchusToRightIntermediateBronchus);
     DEFINE_STATIC_STRING(RightMainBronchusToRightSuperiorLobarBronchus);
     DEFINE_STATIC_STRING(RightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -538,7 +550,7 @@ namespace pulse
     DEFINE_STATIC_STRING(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
     DEFINE_STATIC_STRING(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-    DEFINE_STATIC_STRING(CarinaToLeftMainBronchus);
+    DEFINE_STATIC_STRING(TracheaToLeftMainBronchus);
     DEFINE_STATIC_STRING(LeftMainBronchusToLeftInferiorLobarBronchus1);
     DEFINE_STATIC_STRING(LeftMainBronchusToLeftSuperiorLobarBronchus);
     DEFINE_STATIC_STRING(LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);
@@ -611,7 +623,7 @@ namespace pulse
       ScopedMutex lock;
       if (_values.empty())
       {
-        _values.push_back(CarinaToRightMainBronchus);
+        _values.push_back(TracheaToRightMainBronchus);
         _values.push_back(RightMainBronchusToRightIntermediateBronchus);
         _values.push_back(RightMainBronchusToRightSuperiorLobarBronchus);
         _values.push_back(RightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -621,7 +633,7 @@ namespace pulse
         _values.push_back(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
         _values.push_back(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-        _values.push_back(CarinaToLeftMainBronchus);
+        _values.push_back(TracheaToLeftMainBronchus);
         _values.push_back(LeftMainBronchusToLeftInferiorLobarBronchus1);
         _values.push_back(LeftMainBronchusToLeftSuperiorLobarBronchus);
         _values.push_back(LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);
@@ -2147,7 +2159,8 @@ namespace pulse
     DEFINE_STATIC_STRING_EX(ExpiratoryLimbToSelector, AnesthesiaMachineExpiratoryLimbToSelector);
     DEFINE_STATIC_STRING_EX(YPieceToConnection, AnesthesiaMachineYPieceToConnection);
     DEFINE_STATIC_STRING_EX(ConnectionLeak, AnesthesiaMachineConnectionLeak);
-    DEFINE_STATIC_STRING_EX(ConnectionToAirway, AnesthesiaMachineConnectionToAirway);
+    DEFINE_STATIC_STRING_EX(ConnectionToMouth, AnesthesiaMachineConnectionToMouth);
+    DEFINE_STATIC_STRING_EX(ConnectionToNasalCavity, AnesthesiaMachineConnectionToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2166,7 +2179,8 @@ namespace pulse
         _values.push_back(ExpiratoryLimbToSelector);
         _values.push_back(YPieceToConnection);
         _values.push_back(ConnectionLeak);
-        _values.push_back(ConnectionToAirway);
+        _values.push_back(ConnectionToMouth);
+        _values.push_back(ConnectionToNasalCavity);
       }
       return _values;
     }
@@ -2220,7 +2234,8 @@ namespace pulse
     DEFINE_STATIC_STRING_EX(ValveToFilter, BagValveMaskValveToFilter);
     DEFINE_STATIC_STRING_EX(FilterToConnection, BagValveMaskFilterToConnection);
     DEFINE_STATIC_STRING_EX(ConnectionToEnvironment, BagValveMaskConnectionToEnvironment);
-    DEFINE_STATIC_STRING_EX(ConnectionToAirway, BagValveMaskConnectionToAirway);
+    DEFINE_STATIC_STRING_EX(ConnectionToMouth, BagValveMaskConnectionToMouth);
+    DEFINE_STATIC_STRING_EX(ConnectionToNasalCavity, BagValveMaskConnectionToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2232,7 +2247,8 @@ namespace pulse
         _values.push_back(ValveToFilter);
         _values.push_back(FilterToConnection);
         _values.push_back(ConnectionToEnvironment);
-        _values.push_back(ConnectionToAirway);
+        _values.push_back(ConnectionToMouth);
+        _values.push_back(ConnectionToNasalCavity);
       }
       return _values;
     }
@@ -2392,7 +2408,7 @@ namespace pulse
   {
   public:
     DEFINE_STATIC_STRING_EX(EnvironmentToMouthpiece, EnvironmentToInhalerMouthpiece);
-    DEFINE_STATIC_STRING_EX(MouthpieceToAirway, InhalerMouthpieceToAirway);
+    DEFINE_STATIC_STRING_EX(MouthpieceToMouth, InhalerMouthpieceToMouth);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2400,7 +2416,7 @@ namespace pulse
       if (_values.empty())
       {
         _values.push_back(EnvironmentToMouthpiece);
-        _values.push_back(MouthpieceToAirway);
+        _values.push_back(MouthpieceToMouth);
       }
       return _values;
     }
@@ -2456,7 +2472,8 @@ namespace pulse
   {
   public:
     DEFINE_STATIC_STRING_EX(ConnectionToDeadSpace, MechanicalVentilationConnectionToDeadSpace);
-    DEFINE_STATIC_STRING_EX(DeadSpaceToAirway, MechanicalVentilationDeadSpaceToAirway);
+    DEFINE_STATIC_STRING_EX(DeadSpaceToMouth, MechanicalVentilationDeadSpaceToMouth);
+    DEFINE_STATIC_STRING_EX(DeadSpaceToNasalCavity, MechanicalVentilationDeadSpaceToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2464,7 +2481,8 @@ namespace pulse
       if (_values.empty())
       {
         _values.push_back(ConnectionToDeadSpace);
-        _values.push_back(DeadSpaceToAirway);
+        _values.push_back(DeadSpaceToMouth);
+        _values.push_back(DeadSpaceToNasalCavity);
       }
       return _values;
     }
@@ -2542,7 +2560,8 @@ namespace pulse
     DEFINE_STATIC_STRING_EX(ConnectionToReliefValve, MechanicalVentilatorConnectionToReliefValve);
     DEFINE_STATIC_STRING_EX(EnvironmentToReliefValve, MechanicalVentilatorEnvironmentToReliefValve);
     DEFINE_STATIC_STRING_EX(ConnectionToEnvironment, MechanicalVentilatorConnectionToEnvironment);
-    DEFINE_STATIC_STRING_EX(ConnectionToAirway, MechanicalVentilatorConnectionToAirway);
+    DEFINE_STATIC_STRING_EX(ConnectionToMouth, MechanicalVentilatorConnectionToMouth);
+    DEFINE_STATIC_STRING_EX(ConnectionToNasalCavity, MechanicalVentilatorConnectionToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2560,7 +2579,8 @@ namespace pulse
         _values.push_back(ConnectionToReliefValve);
         _values.push_back(EnvironmentToReliefValve);
         _values.push_back(ConnectionToEnvironment);
-        _values.push_back(ConnectionToAirway);
+        _values.push_back(ConnectionToMouth);
+        _values.push_back(ConnectionToNasalCavity);
       }
       return _values;
     }
@@ -2617,7 +2637,7 @@ namespace pulse
   public:
     DEFINE_STATIC_STRING(NasalCannulaOxygenInlet);
     DEFINE_STATIC_STRING(NasalCannulaSeal);
-    DEFINE_STATIC_STRING(NasalCannulaToAirway);
+    DEFINE_STATIC_STRING(NasalCannulaToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2626,7 +2646,7 @@ namespace pulse
       {
         _values.push_back(NasalCannulaOxygenInlet);
         _values.push_back(NasalCannulaSeal);
-        _values.push_back(NasalCannulaToAirway);
+        _values.push_back(NasalCannulaToNasalCavity);
       }
       return _values;
     }
@@ -2690,7 +2710,8 @@ namespace pulse
     DEFINE_STATIC_STRING(NonRebreatherMaskSeal);
     DEFINE_STATIC_STRING(NonRebreatherMaskExhalationValves);
     DEFINE_STATIC_STRING(NonRebreatherMaskExhalation);
-    DEFINE_STATIC_STRING(NonRebreatherMaskToAirway);
+    DEFINE_STATIC_STRING(NonRebreatherMaskToMouth);
+    DEFINE_STATIC_STRING(NonRebreatherMaskToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2702,7 +2723,8 @@ namespace pulse
         _values.push_back(NonRebreatherMaskSeal);
         _values.push_back(NonRebreatherMaskExhalationValves);
         _values.push_back(NonRebreatherMaskExhalation);
-        _values.push_back(NonRebreatherMaskToAirway);
+        _values.push_back(NonRebreatherMaskToMouth);
+        _values.push_back(NonRebreatherMaskToNasalCavity);
       }
       return _values;
     }
@@ -2760,7 +2782,8 @@ namespace pulse
     DEFINE_STATIC_STRING(SimpleMaskOxygenInlet);
     DEFINE_STATIC_STRING(SimpleMaskSeal);
     DEFINE_STATIC_STRING(SimpleMaskPorts);
-    DEFINE_STATIC_STRING(SimpleMaskToAirway);
+    DEFINE_STATIC_STRING(SimpleMaskToMouth);
+    DEFINE_STATIC_STRING(SimpleMaskToNasalCavity);
 
     static const std::vector<std::string>& GetValues()
     {
@@ -2770,7 +2793,8 @@ namespace pulse
         _values.push_back(SimpleMaskOxygenInlet);
         _values.push_back(SimpleMaskSeal);
         _values.push_back(SimpleMaskPorts);
-        _values.push_back(SimpleMaskToAirway);
+        _values.push_back(SimpleMaskToMouth);
+        _values.push_back(SimpleMaskToNasalCavity);
       }
       return _values;
     }

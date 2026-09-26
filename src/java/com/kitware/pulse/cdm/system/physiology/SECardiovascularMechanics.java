@@ -3,7 +3,6 @@
 
 package com.kitware.pulse.cdm.system.physiology;
 
-import com.kitware.pulse.cdm.bind.Enums.eDefaultType;
 import com.kitware.pulse.cdm.bind.Enums.eSwitch;
 import com.kitware.pulse.cdm.bind.Physiology.CardiovascularMechanicsData;
 import com.kitware.pulse.cdm.properties.*;
@@ -11,7 +10,6 @@ import com.kitware.pulse.cdm.properties.*;
 public class SECardiovascularMechanics
   {
     protected eSwitch                       active;
-    protected eDefaultType                  defaultType;
     protected SEScalarVolumePerPressure     arterialCompliance;
     protected SEScalarPressureTimePerVolume arterialResistance;
     protected SEScalarVolumePerPressure     pulmonaryCompliance;
@@ -99,7 +97,6 @@ public class SECardiovascularMechanics
     public static void load(CardiovascularMechanicsData src, SECardiovascularMechanics dst)
     {
       dst.setActive(src.getActive());
-      dst.setDefaultType(src.getDefaultType());
       if (src.hasArterialCompliance())
         SEScalarVolumePerPressure.load(src.getArterialCompliance(),dst.getArterialCompliance());
       if (src.hasArterialResistance())
@@ -135,7 +132,6 @@ public class SECardiovascularMechanics
     protected static void unload(SECardiovascularMechanics src, CardiovascularMechanicsData.Builder dst)
     {
       dst.setActive(src.getActive());
-      dst.setDefaultType(src.getDefaultType());
       if (src.hasArterialCompliance())
         dst.setArterialCompliance(SEScalarVolumePerPressure.unload(src.getArterialCompliance()));
       if (src.hasArterialResistance())
@@ -174,15 +170,6 @@ public class SECardiovascularMechanics
     public void setActive(eSwitch s)
     {
       active = s;
-    }
-
-    public eDefaultType getDefaultType()
-    {
-      return defaultType;
-    }
-    public void setDefaultType(eDefaultType d)
-    {
-      defaultType = d;
     }
 
     public boolean hasArterialCompliance()

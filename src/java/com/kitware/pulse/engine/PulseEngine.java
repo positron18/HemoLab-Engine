@@ -3,7 +3,9 @@
 package com.kitware.pulse.engine;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.google.common.primitives.Doubles;
 import com.google.protobuf.util.JsonFormat;
@@ -16,10 +18,9 @@ import com.kitware.pulse.cdm.bind.Engine.AnyActionData;
 import com.kitware.pulse.cdm.bind.Engine.AnyConditionData;
 import com.kitware.pulse.cdm.bind.Engine.ConditionListData;
 import com.kitware.pulse.cdm.bind.Engine.LogMessagesData;
-import com.kitware.pulse.cdm.bind.Events.ActiveEventData;
-import com.kitware.pulse.cdm.bind.Events.ActiveEventListData;
 import com.kitware.pulse.cdm.bind.Events.EventChangeData;
 import com.kitware.pulse.cdm.bind.Events.EventChangeListData;
+import com.kitware.pulse.cdm.bind.Events.eEvent;
 import com.kitware.pulse.cdm.bind.Patient.PatientData;
 import com.kitware.pulse.cdm.bind.PatientAssessments.ArterialBloodGasTestData;
 import com.kitware.pulse.cdm.bind.PatientAssessments.CompleteBloodCountData;
@@ -28,7 +29,6 @@ import com.kitware.pulse.cdm.bind.PatientAssessments.UrinalysisData;
 import com.kitware.pulse.cdm.bind.PatientAssessments.ePatientAssessmentType;
 import com.kitware.pulse.cdm.conditions.SECondition;
 import com.kitware.pulse.cdm.engine.SEDataRequestManager;
-import com.kitware.pulse.cdm.engine.SEActiveEvent;
 import com.kitware.pulse.cdm.engine.SEEventHandler;
 import com.kitware.pulse.cdm.engine.SEPatientConfiguration;
 import com.kitware.pulse.cdm.patient.assessments.SEArterialBloodGasTest;
@@ -336,20 +336,16 @@ public class PulseEngine
     // Grab any event changes and pass them to handler
     if (eventHandler != null)
     {
-      String evts = nativePullEvents(nativeObj, thunkType.value());
+      String evts = nativePullEventChanges(nativeObj, thunkType.value());
       if(evts!=null && !evts.isEmpty())
       {
         try
         {
-          SEScalarTime time = new SEScalarTime();
           EventChangeListData.Builder b = EventChangeListData.newBuilder();
           JsonFormat.parser().merge(evts, b);
-          for(EventChangeData change : b.getChangeList())
+          for(EventChangeData change : b.getEventChangeList())
           {
-            time.invalidate();
-            if(change.hasSimTime())
-              SEScalarTime.load(change.getSimTime(), time);
-            eventHandler.handleEvent(change.getEvent(), change.getActive(), time);
+            eventHandler.handleEvent(change.getEvent(), change.getActive());
           }
         }
         catch(Exception ex)
@@ -509,25 +505,22 @@ public class PulseEngine
   public void setEventHandler(SEEventHandler eh)
   {
     this.eventHandler = eh;
-    nativeKeepEventChanges(nativeObj, eventHandler!=null);
   }
   
-  public void getActiveEvents(List<SEActiveEvent> activeEvents)
+  // Map of events to their active duration 
+  public Map<eEvent, Double> getActiveEvents()
   {
+    Map<eEvent, Double> activeEvents = new HashMap<eEvent, Double>();
     try
     {
-      activeEvents.clear();
       String aEvents = nativePullActiveEvents(nativeObj, thunkType.value());
       if(aEvents == null || aEvents.isEmpty())
-        return;
-      ActiveEventListData.Builder b = ActiveEventListData.newBuilder();
+        return activeEvents;
+      EventChangeListData.Builder b = EventChangeListData.newBuilder();
       JsonFormat.parser().merge(aEvents, b);
-      for(ActiveEventData ae : b.getActiveEventList())
+      for(EventChangeData ec : b.getEventChangeList())
       {
-        SEActiveEvent active = new SEActiveEvent();
-        active.type = ae.getEvent();
-        SEScalarTime.load(ae.getDuration(), active.duration);
-        activeEvents.add(active);
+        activeEvents.put(ec.getEvent(), ec.getDurationS());
       }
     }
     catch(Exception ex)
@@ -535,6 +528,7 @@ public class PulseEngine
       Log.error("Unable to pull active events");
       Log.error(ex.getMessage());
     }
+    return activeEvents;
   }
   
   ////////////
@@ -563,8 +557,7 @@ public class PulseEngine
   protected native void nativeKeepLogMessages(long nativeObj, boolean b);
   protected native String nativePullLogMessages(long nativeObj, int format);
   
-  protected native void nativeKeepEventChanges(long nativeObj, boolean b);
-  protected native String nativePullEvents(long nativeObj, int format);
+  protected native String nativePullEventChanges(long nativeObj, int format);
   protected native String nativePullActiveEvents(long nativeObj, int format);
   
   protected native boolean nativeProcessActions(long nativeObj, String actions, int format);

@@ -85,11 +85,11 @@ const std::vector<SEEventChange>& SEDataRequested::GetEventChanges() const
 {
   return m_EventChanges;
 }
-void SEDataRequested::HandleEvent(eEvent type, bool active, const SEScalarTime* time)
+void SEDataRequested::HandleEvent(eEvent type, bool active)
 {
   if (m_KeepEventChanges)
-    m_EventChanges.push_back({ type, active, time });
-  if (type == eEvent::IrreversibleState && active)
+    m_EventChanges.push_back(SEEventChange(type, active));
+  if (type== eEvent::IrreversibleState && active)
     m_IsActive = false;
 }
 

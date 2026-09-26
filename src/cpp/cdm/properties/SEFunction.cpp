@@ -71,6 +71,11 @@ std::vector<double>& SEFunction::GetDependent()
   return m_Dependent;
 }
 
+const std::vector<double>& SEFunction::GetDependent() const
+{
+  return m_Dependent;
+}
+
 double SEFunction::GetIndependentValue(size_t index) const
 {
   if (index >= m_Independent.size())
@@ -83,15 +88,15 @@ std::vector<double>& SEFunction::GetIndependent()
   return m_Independent;
 }
 
+const std::vector<double>& SEFunction::GetIndependent() const
+{
+  return m_Independent;
+}
+
 bool SEFunction::WriteCSVFile(const std::string& filename) const
 {
   std::stringstream content;
-  content <<
-    (GetIndependentUnit()==nullptr ? "unitless":GetIndependentUnit()->GetString())
-    << "," <<
-    (GetDependentUnit()==nullptr ? "unitless":GetDependentUnit()->GetString())
-    << "\n";
-
+  content << "Independent, Dependent\n";
   for (size_t i = 0; i < Length(); i++)
     content << GetIndependentValue(i) << "," << GetDependentValue(i) << "\n";
 

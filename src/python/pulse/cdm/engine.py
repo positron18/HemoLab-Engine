@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from typing import List, Optional, Union
 
 from pulse.cdm.enums import eEngineInitializationState
-from pulse.cdm.scalars import SEScalarTime, SEScalarUnit, TimeUnit
+from pulse.cdm.scalars import SEScalarTime, SEScalarUnit, TimeUnit, SEScalarMass
 
 
 class eEvent(int, Enum):
@@ -102,33 +102,29 @@ class eEvent(int, Enum):
 
 
 class SEEventChange:
-    __slots__ = ["event", "active", "sim_time"]
+    __slots__ = ["event", "active", "duration_s"]
 
     def __init__(
         self,
         event: eEvent,
         active: bool,
-        sim_time_s: float
+        duration_s: float = 0.
     ):
         self.event = event
         self.active = active
-        self.sim_time = SEScalarTime(sim_time_s, TimeUnit.s)
+        self.duration_s = duration_s
 
     def __str__(self) -> str:
         return "{} is {}".format(self.event, "Active" if self.active else "Inactive")
 
     def __repr__(self) -> str:
         return_text = self.__str__()
-        if self.sim_time.is_valid():
-            return_text += " @ {}".format(self.sim_time)
         return return_text
 
 
 class IEventHandler:
-    def __init__(self, active_events_only=False):
-        self._active = active_events_only
 
-    def handle_event(self, change: SEEventChange):
+    def handle_event(self, event: eEvent, active: bool):
         pass
 
 
@@ -213,6 +209,51 @@ class SEAdvanceUntilStable(SEAction):
     def __repr__(self) -> str:
         return ("Advance Until Stable\n"
                 "  Criteria: {}").format(self._criteria)
+
+
+class SECompartmentsSubstanceModifier:
+    __slots__ = ["compartment", "substance", "mass_increment"]
+
+    def __init__(self) -> None:
+        self.compartment = ""
+        self.substance = ""
+        self.mass_increment = SEScalarMass()
+
+
+class SELiquidCompartmentsSubstanceModification(SEAction):
+    __slots__ = ["_modifiers"]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._modifiers = list()
+
+    def clear(self) -> None:
+        self.__init__()
+        self._modifiers.clear()
+
+    def is_valid(self) -> bool:
+        for m in self._modifiers:
+            if len(m.compartment) > 0 and len(m.substance) > 0:
+                # Look for any valid modifier
+                if m.mass_increment.is_valid():
+                    return True
+        return False
+
+    def get_modifier(self, cmpt: str, sub: str) -> SECompartmentsSubstanceModifier:
+        for m in self._modifiers:
+            if m.compartment == cmpt and m.substance == sub:
+                return m
+        m = SECompartmentsSubstanceModifier()
+        m.compartment = cmpt
+        m.substance = sub
+        self._modifiers.append(m)
+        return m
+
+    def __repr__(self) -> str:
+        string = ""
+        for m in self._modifiers:
+            string += f"Cmpt: {m.compartment} Sub:{m.substance} MassIncrement: {m.mass_increment}\n"
+        return string
 
 
 class SECondition(ABC):

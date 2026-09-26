@@ -11,10 +11,11 @@ public:
 
   SEHistogramFractionVsLength();
   virtual ~SEHistogramFractionVsLength();
+ 
+  void                               Copy(const SEHistogramFractionVsLength& s); // Copies, even if not valid
+  bool                               Set(const SEHistogramFractionVsLength& s); // Returns false if is not invalid (does not copy)
 
-  void Clear() override;
-
-  virtual bool IsVaild() const;
+  void                               Invalidate() override;
 
   virtual double                     GetFractionValue(size_t index) const;
   virtual std::vector<double>&       GetFraction();
@@ -27,5 +28,5 @@ public:
   virtual void                       SetLengthUnit(const LengthUnit& unit);
 
 protected:
-  const LengthUnit* m_LengthUnit;
+  const LengthUnit* m_LengthUnit = nullptr;
 };

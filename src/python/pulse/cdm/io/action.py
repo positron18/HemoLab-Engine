@@ -2,11 +2,14 @@
 # See accompanying NOTICE file for details.
 
 from pulse.cdm.engine import (
-    SEAction, SEAdvanceTime, SEAdvanceUntilStable, SESerializeRequested, SESerializeState
+    SEAction, SEAdvanceTime, SEAdvanceUntilStable, SESerializeRequested, SESerializeState,
+    SELiquidCompartmentsSubstanceModification
 )
-from pulse.cdm.io.scalars import serialize_scalar_time_to_bind
+from pulse.cdm.io.scalars import serialize_scalar_time_to_bind, serialize_scalar_mass_to_bind
+from pulse.cdm.bind.Properties_pb2 import ScalarMassData
 from pulse.cdm.bind.Actions_pb2 import (
-    ActionData, AdvanceTimeData, AdvanceUntilStableData, OverridesData,
+    ActionData, AdvanceTimeData, AdvanceUntilStableData,
+    LiquidCompartmentsSubstanceModificationData, OverridesData,
     SerializeRequestedData, SerializeStateData
 )
 
@@ -43,6 +46,20 @@ def serialize_serialize_requested_to_bind(src: SESerializeRequested, dst: Serial
 def serialize_serialize_requested_from_bind(src: SerializeRequestedData, dst: SESerializeRequested):
     serialize_action_from_bind(src.PatientAction, dst)
     raise Exception("serialize_serialize_requested_from_bind not implemented")
+
+def serialize_serialize_liquid_compartments_substance_modification_to_bind(src: SELiquidCompartmentsSubstanceModification, dst: LiquidCompartmentsSubstanceModificationData):
+    serialize_action_to_bind(src, dst.Action)
+    for m in src._modifiers:
+        mD = dst.Modifier.add()
+        mD.Compartment = m.compartment
+        mD.Substance = m.substance
+        serialize_scalar_mass_to_bind(m.mass_increment, mD.MassIncrement)
+
+
+def serialize_serialize_liquid_compartments_substance_modification_from_bind(src: LiquidCompartmentsSubstanceModificationData, dst: SELiquidCompartmentsSubstanceModification):
+    serialize_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_serialize_liquid_compartments_substance_modification_from_bind not implemented")
+
 
 def serialize_serialize_state_to_bind(src: SESerializeState, dst: SerializeStateData):
     serialize_action_to_bind(src, dst.Action)

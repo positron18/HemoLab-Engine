@@ -36,6 +36,7 @@
 #include "cdm/engine/SEAdvanceUntilStable.h"
 #include "cdm/engine/SESerializeRequested.h"
 #include "cdm/engine/SESerializeState.h"
+#include "cdm/engine/SELiquidCompartmentsSubstanceModification.h"
 #include "cdm/engine/SEOverrides.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/engine/SEAdvanceHandler.h"
@@ -317,7 +318,7 @@ namespace pulse
     GetLogger()->AddForward(m_DataRequested);
     m_EventManager->ForwardEvents(m_DataRequested);
 
-    m_LogForward = new pulse::FatalListner(*m_EventManager, m_CurrentTime);
+    m_LogForward = new pulse::FatalListner(*m_EventManager);
     m_Logger->AddForward(m_LogForward);
 
     m_EngineTracker = new SEEngineTracker(m_Logger);
@@ -583,7 +584,7 @@ namespace pulse
 
   bool Controller::Stabilize(const SEPatientConfiguration& patient_configuration)
   {
-    m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
+    m_EventManager->SetEvent(eEvent::Stabilizing, true);
     // Stabilize the engine to a resting state (with a standard meal and environment)
     if (!m_Config->HasStabilization())
     {
@@ -627,7 +628,7 @@ namespace pulse
     if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::Feedback))
       return false;
 
-    m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+    m_EventManager->SetEvent(eEvent::Stabilizing, false);
     Info("Stabilization Complete");
 
     return true;
@@ -851,7 +852,7 @@ namespace pulse
     const SEAdvanceUntilStable* adv2Stable = dynamic_cast<const SEAdvanceUntilStable*>(&action);
     if (adv2Stable != nullptr)
     {
-      m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, true);
       std::string criteria;
       if (adv2Stable->HasCriteria())
         criteria = adv2Stable->GetCriteria();
@@ -872,7 +873,7 @@ namespace pulse
         }
       }
 
-      m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, false);
       return true;
     }
 
@@ -925,6 +926,42 @@ namespace pulse
       else
         return SerializeFromFile(serializeState->GetFilename(), &m_EngineTracker->GetDataRequestManager());
       return true;
+    }
+
+    const SELiquidCompartmentsSubstanceModification* lqCmptSubMod = dynamic_cast<const SELiquidCompartmentsSubstanceModification*>(&action);
+    if (lqCmptSubMod != nullptr)
+    {
+      // This is not optimal, but using this action is kind of a hack
+      // We could probably optimize it some, but string lookups are going to have to happen
+
+      for (const auto modifier : lqCmptSubMod->GetModifiers())
+      {
+        const SESubstance* s = GetSubstances().GetSubstance(modifier->Substance);
+        if (s == nullptr)
+        {
+          Error("Unknown substance provided for SELiquidCompartmentsSubstanceModification: " + modifier->Substance);
+          return false;
+        }
+        SELiquidCompartment* cmpt = GetCompartments().GetLiquidCompartment(modifier->Compartment);
+        if (cmpt == nullptr)
+        {
+          Error("Unknown compartment provided for SELiquidCompartmentsSubstanceModification: " + modifier->Compartment);
+          return false;
+        }
+        bool modified = false;
+        if (modifier->MassIncrement.IsValid())
+        {
+          SELiquidSubstanceQuantity* subQ = cmpt->GetSubstanceQuantity(*s);
+          subQ->GetMassDeposited().Increment(modifier->MassIncrement);
+          subQ->GetMass().Increment(modifier->MassIncrement);
+          subQ->Balance(BalanceLiquidBy::Mass);
+          modified = true;
+        }
+        if (!modified)
+        {
+          Warning("Modifier did not modify anything: " + modifier->Compartment + " " + modifier->Substance);
+        }
+      }
     }
 
     const SEPatientAssessmentRequest* patientAss = dynamic_cast<const SEPatientAssessmentRequest*>(&action);
@@ -1016,7 +1053,7 @@ namespace pulse
     const SECardiovascularMechanicsModification* cvMod = dynamic_cast<const SECardiovascularMechanicsModification*>(&action);
     if (cvMod != nullptr && !cvMod->GetIncremental())
     {
-      m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, true);
       m_NervousModel->SetBaroreceptorFeedback(eSwitch::Off);
       m_NervousModel->SetChemoreceptorFeedback(eSwitch::Off);
       if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::AdvanceUntilStable))
@@ -1029,17 +1066,17 @@ namespace pulse
       GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetCardiovascular().GetSystolicArterialPressure());
       GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetCardiovascular().GetDiastolicArterialPressure());
 
-      m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, false);
     }
 
     const SERespiratoryMechanicsModification* rMod = dynamic_cast<const SERespiratoryMechanicsModification*>(&action);
     if (rMod != nullptr && !rMod->GetIncremental())
     {
-      m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, true);
       if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::AdvanceUntilStable))
         Error("Unable to restabilize to provided respiratory modifiers");
       m_Actions->GetPatientActions().GetRespiratoryMechanicsModification().SetIncremental(true);
-      m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, false);
     }
 
     return true;

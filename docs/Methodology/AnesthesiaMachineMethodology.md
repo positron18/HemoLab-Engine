@@ -220,7 +220,7 @@ of anesthetic drug and other medical gases through approaches that allow
 inhaled gas delivery. The model also consists of a relief valve path that emulates 
 the exhaust scavenging interface. The 
 Anesthesia Machine also interacts with the %Respiratory System through a circuit 
-path that links the two systems at the airway node.</i>
+path that links the two systems at the mouth and nasal cavity nodes.</i>
 </center><br>
 
 Compartments in the Anesthesia System are modeled as a network of
@@ -320,10 +320,10 @@ The Anesthesia Machine interacts with
 the %Respiratory System
 through a connection that delivers gases and anesthesia drugs into the
 %Respiratory System (see @ref RespiratoryMethodology). The two 
-systems are connected to each other through a path that connects the mouth node of the
+systems are connected to each other through a path that connects the mouth and nasal cavity nodes of the
  %Respiratory System to the mask/endotracheal node (referred as AnesthesiaConnection 
 in the circuit diagram) of the anesthesia
-system. During spontaneous ventilation, the mouth node of the
+system. When the patient is intubated, the endotracheal tube delivers gas directly to the trachea node. During spontaneous ventilation, the mouth node of the
 %Respiratory System is connected to the atmosphere via the %Environment System. 
 This serves as a ground node for the %Respiratory System. 
 

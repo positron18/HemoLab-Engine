@@ -11,7 +11,6 @@ from pulse.cdm.io.engine import serialize_actions_to_string, \
                                 serialize_patient_configuration_to_string, \
                                 serialize_data_request_manager_to_string, \
                                 serialize_event_change_list_from_string, \
-                                serialize_active_event_list_from_string, \
                                 serialize_log_messages_from_string
 from pulse.cdm.io.patient import serialize_patient_from_string, serialize_patient_to_string
 from pulse.engine.io.PulseConfiguration import serialize_pulse_configuration_to_string
@@ -20,20 +19,25 @@ from pulse.cdm.scalars import ElectricPotentialUnit, FrequencyUnit, \
 from pulse.engine import PulseConfiguration
 
 from typing import Optional
+
+
 class eModelType(Enum):
     HumanAdultWholeBody = 0
     HumanAdultVentilationMechanics = 1
     HumanAdultHemodynamics = 2
 
-def version():
-    return PyPulse.__version__;
 
-def hash():
-    return PyPulse.__hash__;
+def version():
+    return PyPulse.__version__
+
+
+def git_hash():
+    return PyPulse.__hash__
+
 
 class PulseEngine:
     __slots__ = ['__pulse', "_is_ready", "_dt_s",
-                 "_data_request_mgr","_results",
+                 "_data_request_mgr", "_results",
                  "_event_handler", "_log_forward",
                  "_spare_time_s", "_args"]
 
@@ -70,7 +74,7 @@ class PulseEngine:
             SEDataRequest.create_physiology_request("CardiacOutput", unit=VolumePerTimeUnit.L_Per_min),
             SEDataRequest.create_physiology_request("BloodVolume", unit=VolumeUnit.mL),
             SEDataRequest.create_ecg_request("Lead3ElectricPotential", unit=ElectricPotentialUnit.mV),
-            SEDataRequest.create_gas_compartment_substance_request("Carina", "CarbonDioxide", "PartialPressure", unit=PressureUnit.mmHg)
+            SEDataRequest.create_gas_compartment_substance_request("Trachea", "CarbonDioxide", "PartialPressure", unit=PressureUnit.mmHg)
         ])
         return data_request_mgr
 
@@ -108,9 +112,9 @@ class PulseEngine:
             self._pull()
         return self._is_ready
 
-    def serialize_to_string(self, format: eSerializationFormat):
+    def serialize_to_string(self, serialization_format: eSerializationFormat):
         if self._is_ready:
-            return self.__pulse.serialize_to_string(format)
+            return self.__pulse.serialize_to_string(serialization_format)
         return None
 
     def __getstate__(self):
@@ -142,17 +146,17 @@ class PulseEngine:
 
     def set_event_handler(self, event_handler: IEventHandler):
         self._event_handler = event_handler
-        self.__pulse.keep_event_changes( self._event_handler is not None )
+        self.__pulse.keep_event_changes(self._event_handler is not None)
 
     def set_log_listener(self, log_forward: ILoggerForward):
         self._log_forward = log_forward
-        self.__pulse.keep_log_messages( self._log_forward is not None )
+        self.__pulse.keep_log_messages(self._log_forward is not None)
 
     def log_to_console(self, b: bool):
-        self.__pulse.log_to_console( b )
+        self.__pulse.log_to_console(b)
 
     def set_log_filename(self, filename: str):
-        self.__pulse.set_log_filename( filename )
+        self.__pulse.set_log_filename(filename)
 
     def _advance_time(self):
         if self.__pulse.advance_timestep():
@@ -194,9 +198,9 @@ class PulseEngine:
     def pull_active_events(self):
         events = self.__pulse.pull_active_events(PyPulse.serialization_format.json)
         if events:
-            active_events = serialize_active_event_list_from_string(events, eSerializationFormat.JSON)
+            active_events = serialize_event_change_list_from_string(events, eSerializationFormat.JSON)
             return active_events
-        return None
+        return []
 
     def _process_requests(self, data_request_mgr, fmt: eSerializationFormat):
         if data_request_mgr is None:
@@ -224,7 +228,7 @@ class PulseEngine:
 
     def _process_events(self):
         if self._is_ready and self._event_handler:
-            events = self.__pulse.pull_events(PyPulse.serialization_format.json)
+            events = self.__pulse.pull_event_changes(PyPulse.serialization_format.json)
             if events:
                 event_changes = serialize_event_change_list_from_string(events, eSerializationFormat.JSON)
                 for event_change in event_changes:
@@ -234,7 +238,7 @@ class PulseEngine:
         if self._is_ready and self._log_forward:
             logs = self.__pulse.pull_log_messages(PyPulse.serialization_format.json)
             if logs:
-                log_msgs = serialize_log_messages_from_string(logs,eSerializationFormat.JSON)
+                log_msgs = serialize_log_messages_from_string(logs, eSerializationFormat.JSON)
                 for msg in log_msgs['Debug']:
                     self._log_forward.forward_debug(msg)
                 for msg in log_msgs['Info']:

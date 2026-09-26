@@ -15,9 +15,7 @@ from timeit import default_timer as timer
 from pulse.cdm.engine import eEvent
 from pulse.cdm.enums import eSwitch
 from pulse.cdm.patient_actions import SEThermalBurn, eThermalBurn_Compartment
-from matplotlib.patches import Polygon, Circle, Ellipse, Rectangle, FancyBboxPatch
-from matplotlib.collections import PatchCollection
-import matplotlib.colors as mcolors
+from matplotlib.patches import Polygon,  Ellipse
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
 from pulse.cdm.plots import SEPlotConfig, SEPlotSource, SEMonitorPlotter
 from pulse.cdm.utils.file_utils import adjust_filepath
@@ -121,10 +119,20 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
             temp_alarms_file.unlink(missing_ok=True)
             temp_loops_file.unlink(missing_ok=True)
 
+        if landing:
+            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
+            start_time_s = end_time_s - landing_monitor_timeframe_s
+            if start_time_s < 0:
+                _pulse_logger.warning(f"Full landing monitor timeframe ({landing_monitor_timeframe_s}s)"
+                                      f" not possible for {out_file}. Setting time to 0 "
+                                      f"and will display {end_time_s}s of data to monitor")
+                start_time_s = 0.
+            create_landing_monitor_image(csv_file, start_time_s, end_time_s, out_file)
+
     # Generate burn chart if requested
     if monitor_plotter.get_plot_burn_chart():
         # Derive log file from CSV path (same base name, .log extension)
-        csv_path = Path(csv_file)
+        csv_path = adjust_filepath(Path(csv_file))
         log_file = csv_path.with_suffix(".log")
 
         if log_file.is_file():
@@ -186,15 +194,6 @@ def generate_monitors(monitor_plotter: SEMonitorPlotter, benchmark: bool=False):
         else:
             _pulse_logger.warning(f"Log file does not exist: {log_file}. Unable to generate burn chart.")
 
-        if landing:
-            out_file = dest_dir / f"{filename_prefix}landing_monitor_{idx + 1}.jpg"
-            start_time_s = end_time_s - landing_monitor_timeframe_s
-            if start_time_s < 0:
-                _pulse_logger.warning(f"Full landing monitor timeframe ({landing_monitor_timeframe_s}s)"
-                                      f" not possible for {out_file}. Setting time to 0 "
-                                      f"and will display {end_time_s}s of data to monitor")
-                start_time_s = 0.
-            create_landing_monitor_image(csv_file, start_time_s, end_time_s, out_file)
 
     if benchmark:
         end = timer()
@@ -342,7 +341,7 @@ def create_vitals_monitor_image(csv_file: Path, start_time_s: float, end_time_s:
     time_short = filtered_data_short["Time(s)"]
     ecg = filtered_data_short["ECG-Lead3ElectricPotential(mV)"] if "ECG-Lead3ElectricPotential(mV)" in filtered_data_short else pd.Series([np.nan] * len(time_short))
     arterial_pressure = filtered_data_short["ArterialPressure(mmHg)"] if "ArterialPressure(mmHg)" in filtered_data_short else pd.Series([np.nan] * len(time_short))
-    carbon_dioxide_partial_pressure = filtered_data_long["Carina-CarbonDioxide-PartialPressure(mmHg)"] if "Carina-CarbonDioxide-PartialPressure(mmHg)" in filtered_data_long else pd.Series([np.nan] * len(time_long))
+    carbon_dioxide_partial_pressure = filtered_data_long["Trachea-CarbonDioxide-PartialPressure(mmHg)"] if "Trachea-CarbonDioxide-PartialPressure(mmHg)" in filtered_data_long else pd.Series([np.nan] * len(time_long))
 
     # Extract required data for number values
     heart_rate = f'{round(filtered_data_long["HeartRate(1/min)"].iloc[-1], 0):.0f}' if "HeartRate(1/min)" in filtered_data_long else "--"
@@ -1154,18 +1153,12 @@ def create_lund_browder_chart_image(burn: SEThermalBurn, fig_name: str = "lund_b
             f'{row_total:.2f}' if row_total > 0 else '0'
         ])
 
-    # If the action already computed TBSA, prefer that for the totals row
-    if burn.has_total_body_surface_area():
-        tbsa_value = burn.get_total_body_surface_area().get_value() * 100.0
-    else:
-        tbsa_value = total_tbsa
-
     table_data.append([
         'Total',
         '100',
         f'{total_second:.2f}',
         f'{total_third:.2f}',
-        f'{tbsa_value:.2f}'
+        f'{total_tbsa:.2f}'
     ])
 
     # Create table

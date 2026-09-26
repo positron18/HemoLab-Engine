@@ -44,8 +44,8 @@
     { "DecimalFormat": {                }, "Category": "LiquidCompartment", "CompartmentName": "Pericardium", "PropertyName": "Volume", "Unit": "mL" },
     { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "Pericardium", "PropertyName": "Pressure", "Unit": "mmHg" },
 
-    { "DecimalFormat": {                }, "Category": "GasCompartment", "CompartmentName": "Carina",       "SubstanceName": "Oxygen",        "PropertyName": "PartialPressure", "Unit": "mmHg" },
-    { "DecimalFormat": { "Precision": 1 }, "Category": "GasCompartment", "CompartmentName": "Carina",       "SubstanceName": "CarbonDioxide", "PropertyName": "PartialPressure", "Unit": "mmHg" },
+    { "DecimalFormat": {                }, "Category": "GasCompartment", "CompartmentName": "Trachea",       "SubstanceName": "Oxygen",        "PropertyName": "PartialPressure", "Unit": "mmHg" },
+    { "DecimalFormat": { "Precision": 1 }, "Category": "GasCompartment", "CompartmentName": "Trachea",       "SubstanceName": "CarbonDioxide", "PropertyName": "PartialPressure", "Unit": "mmHg" },
     { "DecimalFormat": { "Precision": 1 }, "Category": "GasCompartment", "CompartmentName": "LeftLungPulmonary",  "SubstanceName": "Oxygen",        "PropertyName": "PartialPressure", "Unit": "mmHg" },
     { "DecimalFormat": { "Precision": 1 }, "Category": "GasCompartment", "CompartmentName": "RightLungPulmonary", "SubstanceName": "Oxygen",        "PropertyName": "PartialPressure", "Unit": "mmHg" },
     { "DecimalFormat": { "Precision": 1 }, "Category": "GasCompartment", "CompartmentName": "LeftLungPulmonary",  "SubstanceName": "CarbonDioxide", "PropertyName": "PartialPressure", "Unit": "mmHg" },

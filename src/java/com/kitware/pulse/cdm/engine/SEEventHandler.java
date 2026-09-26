@@ -3,9 +3,8 @@
 package com.kitware.pulse.cdm.engine;
 
 import com.kitware.pulse.cdm.bind.Events.eEvent;
-import com.kitware.pulse.cdm.properties.SEScalarTime;
 
 public interface SEEventHandler
 {
-  public void handleEvent(eEvent type, boolean active, SEScalarTime time);
+  public void handleEvent(eEvent type, boolean active);
 }

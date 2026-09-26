@@ -17,14 +17,14 @@ public:
   void Copy(const SEFunctionElectricPotentialVsTime& src);
 
   double                               GetIndependentValue(size_t index) = delete;
-  const CCompoundUnit*                 GetIndependentUnit() const override {return (CCompoundUnit*)m_TimeUnit;}
+  const TimeUnit*                      GetIndependentUnit() const {return m_TimeUnit;}
   double                               GetTimeValue(size_t index, const TimeUnit& unit) const;
   std::vector<double>&                 GetTime();
   const TimeUnit*                      GetTimeUnit() const;
   void                                 SetTimeUnit(const TimeUnit& unit);
 
   double                               GetDependentValue(size_t index) = delete;
-  const CCompoundUnit*                 GetDependentUnit() const override {return (CCompoundUnit*)m_ElectricPotentialUnit;}
+  const ElectricPotentialUnit*         GetDependentUnit() const {return m_ElectricPotentialUnit;}
   double                               GetElectricPotentialValue(size_t index, const ElectricPotentialUnit& unit) const;
   std::vector<double>&                 GetElectricPotential();
   const ElectricPotentialUnit*         GetElectricPotentialUnit() const;

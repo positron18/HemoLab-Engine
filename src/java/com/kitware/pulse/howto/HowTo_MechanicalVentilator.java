@@ -55,7 +55,7 @@ public class HowTo_MechanicalVentilator
     dataRequests.createPhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit.mmHg);
     dataRequests.createPhysiologyDataRequest("RespirationRate", FrequencyUnit.Per_min);
     dataRequests.createPhysiologyDataRequest("SkinTemperature", TemperatureUnit.C);
-    dataRequests.createGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg);
+    dataRequests.createGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg);
     dataRequests.createPhysiologyDataRequest("BloodVolume", VolumeUnit.mL);
     dataRequests.createECGDataRequest("Lead3ElectricPotential", ElectricPotentialUnit.mV);
     // Ventilator Monitor Data

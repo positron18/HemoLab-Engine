@@ -19,12 +19,42 @@ import "pulse/cdm/bind/Physiology.proto";
   going to enforce these requirements in the data model as well with an isValid method (like actions)
   **************************************************************************************************/
 
-/** @brief  Data for if a substance was to be aerosolizized. */
+message SubstanceAerosolData
+{
+  string                                       Name                           = 1; /**<< @brief Name of a substance*/
+  SubstanceAerosolizationData                  Aerosolization                 = 2; /**<< @brief Inheritance through encapsulation*/
+  ScalarMassPerVolumeData                      Concentration                  = 3; /**<< @brief The concentration of the substance. */
+}
+
+/** @brief  Data for if a substance is aerosolizized. */
 message SubstanceAerosolizationData
 {
   ScalarNegative1To1Data                       BronchioleModifier             = 1; /**<< @brief Factor to characterize the localized bronchiole effects -1 is full constriction, 1 is full dilation. */
-  Scalar0To1Data                               InflammationCoefficient        = 2; /**<< @brief Factor to characterize the inflamation of respiratory tract tissue caused by this substance. */
-  HistogramFractionVsLengthData                ParticulateSizeDistribution    = 3; /**<< @brief Histogram of Particle Fraction Vs. Size */
+  Scalar0To1Data                               InflammationCoefficient        = 3; /**<< @brief Factor to characterize the inflamation of respiratory tract tissue caused by this substance. */
+  HistogramFractionVsLengthData                ParticulateSizeDistribution    = 4; /**<< @brief Histogram of Particle Fraction Vs. Size */
+}
+
+/** @brief A concentration amount associated with a substance. */
+message SubstanceConcentrationData
+{
+  string                                       Name                           = 1; /**<< @brief Name of a substance*/
+  ScalarMassPerVolumeData                      Concentration                  = 2; /**<< @brief The concentration of the substance. */
+}
+
+/** @brief A fractional amount associated with a substance. */
+message SubstanceFractionData
+{
+  string                                       Name                           = 1; /**<< @brief Name of a substance*/
+  Scalar0To1Data                               Amount                         = 2; /**<< @brief The fractional amount of the substance. */
+}
+
+/** @brief  */
+message SubstanceBioavailabilityData
+{
+  Scalar0To1Data                               Inhaled                        = 1;
+  Scalar0To1Data                               Intraarterial                  = 2;
+  Scalar0To1Data                               Intramuscular                  = 3;
+  Scalar0To1Data                               Intravenous                    = 4;
 }
 
 /** */
@@ -131,20 +161,6 @@ message SubstanceClearanceData
   SubstanceRenalClearanceData                  RenalClearance                 = 2; /**<< @brief */
 }
 
-/** @brief A fractional amount associated with a substance. */
-message SubstanceFractionData
-{
-  string                                       Name                           = 1; /**<< @brief Name of a substance*/
-  Scalar0To1Data                               Amount                         = 2; /**<< @brief The fractional amount of the substance. */
-}
-
-/** @brief A concentration amount associated with a substance. */
-message SubstanceConcentrationData
-{
-  string                                       Name                           = 1; /**<< @brief Name of a substance*/
-  ScalarMassPerVolumeData                      Concentration                  = 2; /**<< @brief The concentration of the substance. */
-}
-
 message SubstanceData
 {
   enum eState
@@ -162,32 +178,33 @@ message SubstanceData
   string                                       Name                           = 1; /**<< @brief The unique name of the substance. */
   ScalarMassPerVolumeData                      Density                        = 2; /**<< @brief Mass density of a substance */                   
   ScalarMassPerAmountData                      MolarMass                      = 3; /**<< @brief Molar mass of the substance. */
-  ScalarData                                   Valence                        = 24;/**<< @brief Number of electrons for chemical bond formation. */
-  eState                                       State                          = 4; /**<< @brief @ref SubstanceData_eStateTable */
+  ScalarData                                   Valence                        = 4;/**<< @brief Number of electrons for chemical bond formation. */
+  eState                                       State                          = 5; /**<< @brief @ref SubstanceData_eStateTable */
   /** Diffusion */
-  ScalarMassPerAreaTimeData                    MaximumDiffusionFlux           = 5; /**<< @brief Maximum mass flux of a substance when diffusing across a membrane. */
-  ScalarData                                   MichaelisCoefficient           = 6; /**<< @brief The concentration gradient at which the flux is half of the MaxDiffusionFlux. */             
+  ScalarMassPerAreaTimeData                    MaximumDiffusionFlux           = 6; /**<< @brief Maximum mass flux of a substance when diffusing across a membrane. */
+  ScalarData                                   MichaelisCoefficient           = 7; /**<< @brief The concentration gradient at which the flux is half of the MaxDiffusionFlux. */             
   /** Aerosol */
-  SubstanceAerosolizationData                  Aerosolization                 = 7; /**<< @brief Data for if this substance was to be aerosolized. */
+  SubstanceAerosolizationData                  Aerosolization                 = 8; /**<< @brief Data for if this substance was to be aerosolized. */
   /** Liquid */
-  ScalarMassPerVolumeData                      BloodConcentration             = 8; /**<< @brief Concentration of this substance that is in the blood. */
-  ScalarMassData                               MassInBody                     = 9; /**<< @brief Total Amount of mass of this substance that is in the body. */
-  ScalarMassData                               MassInBlood                    = 10;/**<< @brief Amount of mass of this substance that is in the blood. */
-  ScalarMassData                               MassInTissue                   = 11;/**<< @brief Amount of mass of this substance that is in the tissue. */
-  ScalarMassPerVolumeData                      PlasmaConcentration            = 12;/**<< @brief Calculated concentration of a substance in the plasma. */
-  ScalarMassData                               SystemicMassCleared            = 13;/**<< @brief The total amount of mass that has been systemically cleared*/          
-  ScalarMassPerVolumeData                      TissueConcentration            = 14;/**<< @brief Concentration of this substance that is in the tissue. */
+  ScalarMassPerVolumeData                      BloodConcentration             = 9; /**<< @brief Concentration of this substance that is in the blood. */
+  ScalarMassData                               MassInBody                     = 10; /**<< @brief Total Amount of mass of this substance that is in the body. */
+  ScalarMassData                               MassInBlood                    = 11;/**<< @brief Amount of mass of this substance that is in the blood. */
+  ScalarMassData                               MassInTissue                   = 12;/**<< @brief Amount of mass of this substance that is in the tissue. */
+  ScalarMassPerVolumeData                      PlasmaConcentration            = 13;/**<< @brief Calculated concentration of a substance in the plasma. */
+  ScalarMassData                               SystemicMassCleared            = 14;/**<< @brief The total amount of mass that has been systemically cleared*/          
+  ScalarMassPerVolumeData                      TissueConcentration            = 15;/**<< @brief Concentration of this substance that is in the tissue. */
   /** Gas */
-  ScalarVolumePerTimeData                      AlveolarTransfer               = 15;/**<< @brief Calculated rate of transfer that occurs during gas exchange. */
-  ScalarVolumePerTimePressureData              DiffusingCapacity              = 16;/**<< @brief Calculated value representing the ability of a gas to cross the respiratory membrane. */
-  Scalar0To1Data                               EndTidalFraction               = 17;/**<< @brief The fraction of gas in the trachea that consists of the substance at the end of each respiratory cycle. */
-  ScalarPressureData                           EndTidalPressure               = 18;/**<< @brief The pressure of gas in the trachea that consists of the substance at the end of each respiratory cycle. */
-  ScalarData                                   RelativeDiffusionCoefficient   = 19;/**<< @brief Represents the ability of the substance to diffuse across a membrane. A proportionality of the solubility and the square root of the molecular weight as defined relative to oxygen.*/
-  ScalarInversePressureData                    SolubilityCoefficient          = 20;/**<< @brief Represents the ability of a substance to dissolve in a solution. */
+  ScalarVolumePerTimeData                      AlveolarTransfer               = 16;/**<< @brief Calculated rate of transfer that occurs during gas exchange. */
+  ScalarVolumePerTimePressureData              DiffusingCapacity              = 17;/**<< @brief Calculated value representing the ability of a gas to cross the respiratory membrane. */
+  Scalar0To1Data                               EndTidalFraction               = 18;/**<< @brief The fraction of gas in the trachea that consists of the substance at the end of each respiratory cycle. */
+  ScalarPressureData                           EndTidalPressure               = 19;/**<< @brief The pressure of gas in the trachea that consists of the substance at the end of each respiratory cycle. */
+  ScalarData                                   RelativeDiffusionCoefficient   = 20;/**<< @brief Represents the ability of the substance to diffuse across a membrane. A proportionality of the solubility and the square root of the molecular weight as defined relative to oxygen.*/
+  ScalarInversePressureData                    SolubilityCoefficient          = 21;/**<< @brief Represents the ability of a substance to dissolve in a solution. */
   /** More complex Objects */
-  SubstanceClearanceData                       Clearance                      = 21;/**<< @brief @ref SubstanceClearanceDataTable */
-  SubstancePharmacokineticsData                Pharmacokinetics               = 22;/**<< @brief @ref SubstancePharmacokineticsDataTable */
-  SubstancePharmacodynamicsData                Pharmacodynamics               = 23;/**<< @brief @ref SubstancePharmacodynamicsDataTable */
+  SubstanceBioavailabilityData                 Bioavailability                = 22;/**<< @brief @ref SubstanceBioavailabilityDataDataTable */
+  SubstanceClearanceData                       Clearance                      = 23;/**<< @brief @ref SubstanceClearanceDataTable */
+  SubstancePharmacokineticsData                Pharmacokinetics               = 24;/**<< @brief @ref SubstancePharmacokineticsDataTable */
+  SubstancePharmacodynamicsData                Pharmacodynamics               = 25;/**<< @brief @ref SubstancePharmacodynamicsDataTable */
   
 }
 

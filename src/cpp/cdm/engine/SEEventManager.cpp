@@ -18,20 +18,39 @@ SEEventManager::~SEEventManager()
 
 void SEEventManager::Clear()
 {
+  m_Events.clear();
   m_EventHandler = nullptr;
-  m_EventState.clear();
-  m_EventDuration_s.clear();
 }
 
-void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time)
+const SEEventChange* SEEventManager::GetEvent(eEvent e) const
 {
-  bool b = false;// Default is off
-  if (m_EventState.find(type) != m_EventState.end())
-    b = m_EventState[type];
-  if (b == active)
-    return;//No Change
-  if (active != b)
+  for (const SEEventChange& ec : m_Events)
   {
+    if (ec.m_Event == e)
+      return &ec;
+  }
+  return nullptr;
+}
+SEEventChange& SEEventManager::GetEvent(eEvent e)
+{
+  for (SEEventChange& ec : m_Events)
+  {
+    if (ec.m_Event == e)
+      return ec;
+  }
+  m_Events.push_back(SEEventChange(e, false));
+  return m_Events.back();
+}
+
+void SEEventManager::SetEvent(eEvent type, bool active)
+{
+  SEEventChange& ec = GetEvent(type);
+  bool previous_activity = ec.m_Active;
+  ec.m_Active = active;
+
+  if (active != previous_activity)
+  {
+    ec.m_Duration_s = 0; // Activity changed, reset our duration
     m_ss.str("");
     m_ss << "[Event " << eEvent_Name(type) <<" " << active << "] ";
     if (active)
@@ -497,91 +516,62 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
     if (!m_ss.str().empty())
       Info(m_ss);
   }
-  m_EventState[type] = active;
-  m_EventDuration_s[type] = 0;
-  if (m_EventHandler != nullptr)
-    m_EventHandler->HandleEvent(type, active, &time);
 }
 
 bool SEEventManager::IsEventActive(eEvent e) const
 {
-  auto i = m_EventState.find(e);
-  if (i == m_EventState.end())
+  const SEEventChange* ec = GetEvent(e);
+  if (ec == nullptr)
     return false;
-  return i->second;
+  return ec->m_Active;
+}
+
+double SEEventManager::GetEventDuration_s(eEvent e) const
+{
+  const SEEventChange* ec = GetEvent(e);
+  if (ec == nullptr)
+    return 0;
+  return ec->m_Duration_s;
 }
 
 double SEEventManager::GetEventDuration(eEvent e, const TimeUnit& unit) const
 {
-  auto i = m_EventDuration_s.find(e);
-  if (i == m_EventDuration_s.end())
+  const SEEventChange* ec = GetEvent(e);
+  if (ec == nullptr)
     return 0;
-  return Convert(i->second, TimeUnit::s, unit);
-}
-
-void SEEventManager::OverrideActiveState(eEvent e, const SEScalarTime& duration)
-{
-  m_EventState[e] = true;
-  m_EventDuration_s[e] = duration.GetValue(TimeUnit::s);
+  return Convert(ec->m_Duration_s, TimeUnit::s, unit);
 }
 
 void SEEventManager::UpdateEvents(const SEScalarTime& timeStep)
 {
-  for (auto& itr : m_EventDuration_s)
-    itr.second += timeStep.GetValue(TimeUnit::s);
+  for (SEEventChange& ec : m_Events)
+  {
+    if (m_EventHandler != nullptr && ec.m_Duration_s == 0)
+      m_EventHandler->HandleEvent(ec.m_Event, ec.m_Active);
+    ec.m_Duration_s += timeStep.GetValue(TimeUnit::s);
+  }
 }
 
-bool SEEventManager::GetActiveEvents(std::vector<const SEActiveEvent*>& active) const
+void SEEventManager::GetActiveEvents(std::vector<SEEventChange>& active) const
 {
   active.clear();
-  for (auto itr : m_EventState)
+  for (const SEEventChange& ec : m_Events)
   {
-    if (!itr.second)
-      continue;
-    SEActiveEvent* ae = new SEActiveEvent(itr.first, m_EventDuration_s.at(itr.first), TimeUnit::s);
-    active.push_back(ae);
+    if (ec.m_Active)
+    {
+      //std::cout << "Active " << eEvent_Name(ec.m_Event) << std::endl;
+      active.push_back(SEEventChange(ec.m_Event, ec.m_Active, ec.m_Duration_s));
+    }
   }
-  return !active.empty();
 }
 
-void SEEventManager::ForwardEvents(SEEventHandler* handler) const
+void SEEventManager::GetEventChanges(std::vector<SEEventChange>& changed) const
 {
-  m_EventHandler = handler;
+  changed.clear();
+  for (const SEEventChange& ec : m_Events)
+  {
+    if (ec.m_Duration_s == 0)
+      changed.push_back(SEEventChange(ec.m_Event, ec.m_Active, ec.m_Duration_s));
+  }
 }
 
-SEEventChange::SEEventChange(eEvent e, bool active, const SEScalarTime* simTime)
-{
-  m_Event = e;
-  m_Active = active;
-  if (simTime != nullptr)
-    m_SimTime.Set(*simTime);
-  else
-    m_SimTime.Invalidate();
-}
-bool SEEventChange::SerializeToString(std::vector<const SEEventChange*>& changes, std::string& output, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeToString(changes, output, m, logger);
-}
-bool SEEventChange::SerializeFromString(const std::string& src, std::vector<const SEEventChange*>& changes, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeFromString(src, changes, m, logger);
-}
-
-SEActiveEvent::SEActiveEvent(eEvent e, const SEScalarTime& duration)
-{
-  m_Event = e;
-  m_Duration.Set(duration);
-}
-SEActiveEvent::SEActiveEvent(eEvent e, double duration, const TimeUnit& unit)
-{
-  m_Event = e;
-  m_Duration.SetValue(duration,unit);
-}
-bool SEActiveEvent::SerializeToString(std::vector<const SEActiveEvent*>& active, std::string& output, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeToString(active, output, m, logger);
-}
-bool SEActiveEvent::SerializeFromString(const std::string& src, std::vector<const SEActiveEvent*>& active, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeFromString(src, active, m, logger);
-}

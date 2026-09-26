@@ -79,7 +79,8 @@ namespace pulse
     m_LeakConnectionToEnvironment = nullptr;
     m_ConnectionToReliefValve = nullptr;
     m_EnvironmentToReliefValve = nullptr;
-    m_ConnectionToAirway = nullptr;
+    m_ConnectionToMouth = nullptr;
+    m_ConnectionToNasalCavity = nullptr;
     m_MachineClosedResistance_cmH2O_s_Per_L = 0;
 
     m_MeanAirwayPressure_cmH2O->Invalidate();
@@ -191,7 +192,8 @@ namespace pulse
     m_EnvironmentToReliefValve = m_data.GetCircuits().GetMechanicalVentilatorCircuit().GetPath(pulse::MechanicalVentilatorPath::EnvironmentToReliefValve);
     m_LeakConnectionToEnvironment = m_data.GetCircuits().GetMechanicalVentilatorCircuit().GetPath(pulse::MechanicalVentilatorPath::LeakConnectionToEnvironment);
 
-    m_ConnectionToAirway = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilatorCircuit().GetPath(pulse::CombinedMechanicalVentilatorPath::ConnectionToAirway);
+    m_ConnectionToMouth = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilatorCircuit().GetPath(pulse::CombinedMechanicalVentilatorPath::ConnectionToMouth);
+    m_ConnectionToNasalCavity = m_data.GetCircuits().GetRespiratoryAndMechanicalVentilatorCircuit().GetPath(pulse::CombinedMechanicalVentilatorPath::ConnectionToNasalCavity);
 
     // Configuration
     m_MachineClosedResistance_cmH2O_s_Per_L = m_data.GetConfiguration().GetMachineClosedResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L);
@@ -1180,9 +1182,13 @@ namespace pulse
     m_CurrentVentilatorVolume_L += inspiratoryFlow_L_Per_s * m_data.GetTimeStep_s();
 
     inspiratoryFlow_L_Per_s = 0.0;
-    if (m_ConnectionToAirway->HasNextFlow())
+    if (m_ConnectionToMouth->HasNextFlow())
     {
-      inspiratoryFlow_L_Per_s = m_ConnectionToAirway->GetNextFlow(VolumePerTimeUnit::L_Per_s);
+      inspiratoryFlow_L_Per_s += m_ConnectionToMouth->GetNextFlow(VolumePerTimeUnit::L_Per_s);
+    }
+    if (m_ConnectionToNasalCavity->HasNextFlow())
+    {
+      inspiratoryFlow_L_Per_s += m_ConnectionToNasalCavity->GetNextFlow(VolumePerTimeUnit::L_Per_s);
     }
     double previousRespiratoryVolume_L = m_CurrentRespiratoryVolume_L;
     m_CurrentRespiratoryVolume_L += inspiratoryFlow_L_Per_s * m_data.GetTimeStep_s();
@@ -1221,7 +1227,7 @@ namespace pulse
     double airwayPressure_cmH2O = m_ConnectionNode->GetNextPressure(PressureUnit::cmH2O);
     GetPeakInspiratoryPressure().SetValue(airwayPressure_cmH2O - ambientPressure_cmH2O, PressureUnit::cmH2O);
 
-    m_InspiratoryFlow_L_Per_s = m_ConnectionToAirway->GetNextFlow(VolumePerTimeUnit::L_Per_s);
+    m_InspiratoryFlow_L_Per_s = m_ConnectionToMouth->GetNextFlow(VolumePerTimeUnit::L_Per_s) + m_ConnectionToNasalCavity->GetNextFlow(VolumePerTimeUnit::L_Per_s);
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -1415,11 +1421,11 @@ namespace pulse
     //Check to see if it reached the pressure threshold
     if (!m_data.GetEvents().IsEventActive(eEvent::MechanicalVentilatorReliefValveActive) && m_ConnectionToReliefValve->GetNextValve() == eGate::Closed)
     {
-      m_data.GetEvents().SetEvent(eEvent::MechanicalVentilatorReliefValveActive, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MechanicalVentilatorReliefValveActive, true);
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::MechanicalVentilatorReliefValveActive) && m_ConnectionToReliefValve->GetNextValve() == eGate::Open)
     {
-      m_data.GetEvents().SetEvent(eEvent::MechanicalVentilatorReliefValveActive, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MechanicalVentilatorReliefValveActive, false);
     }
 
     //Always try to let it run without the relief valve open (i.e. not allowing flow), otherwise it will always stay shorted
@@ -1449,7 +1455,7 @@ namespace pulse
       {
         if (!m_data.GetEvents().IsEventActive(eEvent::HighPressureAlarmTriggered))
         {
-          m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, true);
         }
         CycleMode(false);
         return;
@@ -1477,16 +1483,16 @@ namespace pulse
       bool triggered = peakInspiratoryPressure_cmH2O > highPressureThreshold_cmH2O;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighPressureAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighPressureAlarmTriggered, false);
     }
 
     // Low Pressure Alarm
@@ -1497,16 +1503,16 @@ namespace pulse
       bool triggered = peakInspiratoryPressure_cmH2O < lowPressureThreshold_cmH2O;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::LowPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowPressureAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowPressureAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::LowPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowPressureAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowPressureAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::LowPressureAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::LowPressureAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::LowPressureAlarmTriggered, false);
     }
 
     // High Respiratory Rate Alarm
@@ -1517,16 +1523,16 @@ namespace pulse
       bool triggered = respirationRate_Per_min > highRespiratoryRateThreshold_Per_min;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighRespiratoryRateAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighRespiratoryRateAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighRespiratoryRateAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighRespiratoryRateAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighRespiratoryRateAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighRespiratoryRateAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighRespiratoryRateAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighRespiratoryRateAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighRespiratoryRateAlarmTriggered, false);
     }
 
     // Low Tidal Volume Alarm
@@ -1537,16 +1543,16 @@ namespace pulse
       bool triggered = tidalVolume_mL < lowTidalVolumeThreshold_mL;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::LowTidalVolumeAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowTidalVolumeAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowTidalVolumeAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::LowTidalVolumeAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowTidalVolumeAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowTidalVolumeAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::LowTidalVolumeAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::LowTidalVolumeAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::LowTidalVolumeAlarmTriggered, false);
     }
 
     // High Tidal Volume Alarm
@@ -1557,16 +1563,16 @@ namespace pulse
       bool triggered = tidalVolume_mL > highTidalVolumeThreshold_mL;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighTidalVolumeAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighTidalVolumeAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighTidalVolumeAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighTidalVolumeAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighTidalVolumeAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighTidalVolumeAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighTidalVolumeAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighTidalVolumeAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighTidalVolumeAlarmTriggered, false);
     }
 
     // Low Minute Ventilation Alarm
@@ -1577,16 +1583,16 @@ namespace pulse
       bool triggered = totalPulmonaryVentilation_L_Per_min < lowMinuteVentilationThreshold_L_Per_min;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::LowMinuteVentilationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowMinuteVentilationAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowMinuteVentilationAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::LowMinuteVentilationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowMinuteVentilationAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowMinuteVentilationAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::LowMinuteVentilationAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::LowMinuteVentilationAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::LowMinuteVentilationAlarmTriggered, false);
     }
 
     // High Minute Ventilation Alarm
@@ -1597,16 +1603,16 @@ namespace pulse
       bool triggered = totalPulmonaryVentilation_L_Per_min > highMinuteVentilationThreshold_L_Per_min;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighMinuteVentilationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighMinuteVentilationAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighMinuteVentilationAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighMinuteVentilationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighMinuteVentilationAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighMinuteVentilationAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighMinuteVentilationAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighMinuteVentilationAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighMinuteVentilationAlarmTriggered, false);
     }
 
     // Low End Tidal Carbon Dioxide Alarm
@@ -1617,16 +1623,16 @@ namespace pulse
       bool triggered = endTidalCarbonDioxidePressure_mmHg < lowEndTidalCarbonDioxideThreshold_mmHg;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::LowEndTidalCarbonDioxideAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowEndTidalCarbonDioxideAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowEndTidalCarbonDioxideAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::LowEndTidalCarbonDioxideAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowEndTidalCarbonDioxideAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowEndTidalCarbonDioxideAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::LowEndTidalCarbonDioxideAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::LowEndTidalCarbonDioxideAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::LowEndTidalCarbonDioxideAlarmTriggered, false);
     }
 
     // High End Tidal Carbon Dioxide Alarm
@@ -1637,16 +1643,16 @@ namespace pulse
       bool triggered = endTidalCarbonDioxidePressure_mmHg > highEndTidalCarbonDioxideThreshold_mmHg;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighEndTidalCarbonDioxideAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighEndTidalCarbonDioxideAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighEndTidalCarbonDioxideAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighEndTidalCarbonDioxideAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighEndTidalCarbonDioxideAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighEndTidalCarbonDioxideAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighEndTidalCarbonDioxideAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighEndTidalCarbonDioxideAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighEndTidalCarbonDioxideAlarmTriggered, false);
     }
 
     // Low Positive End Expiratory Pressure Alarm
@@ -1657,16 +1663,16 @@ namespace pulse
       bool triggered = totalPositiveEndExpiratoryPressure_cmH2O < lowPositiveEndExpiratoryPressureThreshold_cmH2O;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered, false);
     }
 
     // High Positive End Expiratory Pressure Alarm
@@ -1677,16 +1683,16 @@ namespace pulse
       bool triggered = totalPositiveEndExpiratoryPressure_cmH2O > highPositiveEndExpiratoryPressureThreshold_cmH2O;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered, false);
     }
 
     // Auto Positive End Expiratory Pressure Alarm (Intrinsic PEEP / Air Trapping)
@@ -1697,16 +1703,16 @@ namespace pulse
       bool triggered = intrinsicPositiveEndExpiratoryPressure_cmH2O > autoPositiveEndExpiratoryPressureThreshold_cmH2O;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered, false);
     }
 
     // Circuit Leak Alarm
@@ -1717,16 +1723,16 @@ namespace pulse
       bool triggered = leakFraction > circuitLeakThreshold;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::CircuitLeakAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::CircuitLeakAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CircuitLeakAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::CircuitLeakAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::CircuitLeakAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CircuitLeakAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::CircuitLeakAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::CircuitLeakAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::CircuitLeakAlarmTriggered, false);
     }
 
     // Low Oxygen Saturation Alarm
@@ -1737,16 +1743,16 @@ namespace pulse
       bool triggered = oxygenSaturation < lowOxygenSaturationThreshold;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::LowOxygenSaturationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowOxygenSaturationAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowOxygenSaturationAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::LowOxygenSaturationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::LowOxygenSaturationAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::LowOxygenSaturationAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::LowOxygenSaturationAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::LowOxygenSaturationAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::LowOxygenSaturationAlarmTriggered, false);
     }
 
     // High Oxygen Saturation Alarm
@@ -1757,16 +1763,16 @@ namespace pulse
       bool triggered = oxygenSaturation > highOxygenSaturationThreshold;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::HighOxygenSaturationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighOxygenSaturationAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighOxygenSaturationAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::HighOxygenSaturationAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::HighOxygenSaturationAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HighOxygenSaturationAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::HighOxygenSaturationAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::HighOxygenSaturationAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::HighOxygenSaturationAlarmTriggered, false);
     }
 
     // Apnea Time Alarm
@@ -1776,16 +1782,16 @@ namespace pulse
       bool triggered = m_TimeSincePatientTrigger_s > apneaTimeThreshold_s;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::ApneaTimeAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::ApneaTimeAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::ApneaTimeAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::ApneaTimeAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::ApneaTimeAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::ApneaTimeAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::ApneaTimeAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::ApneaTimeAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::ApneaTimeAlarmTriggered, false);
       m_TimeSincePatientTrigger_s = 0.0;
     }
     else
@@ -1801,16 +1807,16 @@ namespace pulse
       bool triggered = measuredFiO2 < oxygenSupplyFailureThreshold;
       if (triggered && !m_data.GetEvents().IsEventActive(eEvent::OxygenSupplyFailureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::OxygenSupplyFailureAlarmTriggered, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::OxygenSupplyFailureAlarmTriggered, true);
       }
       else if (!triggered && m_data.GetEvents().IsEventActive(eEvent::OxygenSupplyFailureAlarmTriggered))
       {
-        m_data.GetEvents().SetEvent(eEvent::OxygenSupplyFailureAlarmTriggered, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::OxygenSupplyFailureAlarmTriggered, false);
       }
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::OxygenSupplyFailureAlarmTriggered))
     {
-      m_data.GetEvents().SetEvent(eEvent::OxygenSupplyFailureAlarmTriggered, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::OxygenSupplyFailureAlarmTriggered, false);
     }
   }
 END_NAMESPACE

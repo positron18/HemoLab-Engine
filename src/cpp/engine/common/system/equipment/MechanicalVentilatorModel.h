@@ -119,7 +119,8 @@ namespace pulse
     SEFluidCircuitPath*  m_LeakConnectionToEnvironment;
     SEFluidCircuitPath*  m_ConnectionToReliefValve;
     SEFluidCircuitPath*  m_EnvironmentToReliefValve;
-    SEFluidCircuitPath*  m_ConnectionToAirway;
+    SEFluidCircuitPath*  m_ConnectionToMouth;
+    SEFluidCircuitPath*  m_ConnectionToNasalCavity;
     double               m_MachineClosedResistance_cmH2O_s_Per_L;
     double               m_MachineOpenResistance_cmH2O_s_Per_L;
     // Piecewise linear function points

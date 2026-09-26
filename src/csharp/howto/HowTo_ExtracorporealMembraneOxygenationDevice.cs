@@ -26,10 +26,10 @@ namespace HowTo_ExtracorporealMembraneOxygenationDevice
         SEDataRequest.CreatePhysiologyDataRequest("InspiratoryRespiratoryResistance", PressureTimePerVolumeUnit.cmH2O_s_Per_L),
         SEDataRequest.CreatePhysiologyDataRequest("RespiratoryCompliance", VolumePerPressureUnit.L_Per_cmH2O),
         SEDataRequest.CreatePhysiologyDataRequest("TotalPulmonaryVentilation", VolumePerTimeUnit.L_Per_min),
-        SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "InFlow"),
-        SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "OutFlow"),
-        SEDataRequest.CreateLiquidCompartmentDataRequest("RightArmVasculature", "InFlow"),
-        SEDataRequest.CreateLiquidCompartmentDataRequest("RightArmVasculature", "OutFlow"),
+        SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "Inflow"),
+        SEDataRequest.CreateLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "Outflow"),
+        SEDataRequest.CreateLiquidCompartmentDataRequest("RightArmVasculature", "Inflow"),
+        SEDataRequest.CreateLiquidCompartmentDataRequest("RightArmVasculature", "Outflow"),
       };
 
       SEDataRequestManager data_mgr = new SEDataRequestManager(data_requests);
