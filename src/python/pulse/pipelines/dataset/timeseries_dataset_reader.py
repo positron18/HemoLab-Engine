@@ -7,9 +7,9 @@ import logging
 import numbers
 import tempfile
 import numpy as np
+import formulas
 from enum import Enum
 from pathlib import Path
-from pycel import ExcelCompiler
 from dataclasses import dataclass
 from openpyxl import load_workbook
 from collections import namedtuple
@@ -59,7 +59,7 @@ def gen_patient_targets(
     if not p.has_name() or not p.get_name():
         p.set_name(log_file.stem)
     elif config == EngineConfig.ExpandedLungs:
-        p.set_name(f"{p.get_name()}-{EngineConfig.ExpandedLungs.name}")
+        p.set_name(f"{EngineConfig.ExpandedLungs.name}-{p.get_name()}")
 
     table_name = "Patient"
     if table_name not in patient_validation.get_targets():
@@ -151,14 +151,14 @@ def gen_patient_targets(
         tgt.set_header(f"{header}({unit})" if unit else header)
         tgt.set_patient_specific_setting(True)
         tgt.set_table_formatting(table_precision)
-        algo = SETimeSeriesValidationTarget.eEvaluationType.Mean
+        eAlgo = SETimeSeriesValidationTarget.eEvaluationType.Mean
 
         # Only create target if patient has this attribute
         if getattr(p, f"has{patient_attr}")():
             scalar = getattr(p, f"get{patient_attr}")()
             ref_val = scalar.get_value(units=get_unit(unit)) if unit else scalar.get_value()
 
-            tgt.set_target_value(ref_val, algo)
+            tgt.set_target_value(ref_val, eAlgo)
             tgts.append(tgt)
 
     # Pull all the system validation targets from our spreadsheet
@@ -217,8 +217,8 @@ def generate_validation_targets(
         return False
 
     # Temp file to preserve original state through patient updates.
-    # We're saving a temporary file so that pycel can get openpyxl's
-    # changes. It may be possible to use pycel exclusively to avoid
+    # We're saving a temporary file so that formulas can get openpyxl's
+    # changes. It may be possible to use formulas exclusively to avoid
     # the need for a temporary file.
     tmp_xls = tempfile.NamedTemporaryFile(suffix=".xlsx")
     tmp_xls_path = Path('./tmp.xlsx')
@@ -240,14 +240,16 @@ def generate_validation_targets(
 
         # Generate targets for every xls sheet, organized by table name
         workbook = load_workbook(filename=tmp_xls_path, data_only=False)
-        evaluator = ExcelCompiler(filename=tmp_xls_path)
+        evaluator = formulas.ExcelModel().loads(str(tmp_xls_path)).finish()
+        results = evaluator.calculate()
         for system in workbook.sheetnames:
             if system in ignore_sheets:
                 continue
             if not generate_sheet_targets(
                 sheet=workbook[system],
-                evaluator=evaluator,
-                patient_validation=patient_validation
+                results=results,
+                patient_validation=patient_validation,
+                filename=str(tmp_xls_path)
             ):
                 _pulse_logger.error(f"Unable to generate targets for {system} sheet")
 
@@ -399,8 +401,9 @@ def generate_sheet_requests(sheet: Worksheet, dr_dict: Dict[str, List[SEDataRequ
 
 def generate_sheet_targets(
     sheet: Worksheet,
-    evaluator: ExcelCompiler,
-    patient_validation: SEPatientTimeSeriesValidation
+    results: dict,
+    patient_validation: SEPatientTimeSeriesValidation,
+    filename: str
 ) -> bool:
     """
     Generates validation targets from given worksheet.
@@ -487,24 +490,31 @@ def generate_sheet_targets(
         # Evaluate cells if needed
         try:
             ref_val = vtb.ref_cell
-            if isinstance(ref_val, str) and ref_val.startswith("="):
+            if isinstance(ref_val, str):
                 if ref_val.startswith("="):
-                    cell_loc = f"{system}!{get_column_letter(VTB_REF_CELL + 1)}{row_num + 2}"
-                    ref_val = evaluator.evaluate(cell_loc)
+                    cell_loc = f"'[{filename}]{system.upper()}'!{get_column_letter(VTB_REF_CELL + 1)}{row_num + 2}"
+                    ref_val = results[cell_loc].value
+                    if isinstance(ref_val, np.ndarray):
+                        ref_val = ref_val.item()
             unit_str = vtb.units.strip()
             if unit_str.startswith("="):
-                cell_loc = f"{system}!{get_column_letter(VTB_UNITS + 1)}{row_num + 2}"
-                unit_str = evaluator.evaluate(cell_loc)
+                cell_loc = f"'[{filename}]{system.upper()}'!{get_column_letter(VTB_UNITS + 1)}{row_num + 2}"
+                unit_str = results[cell_loc].value[0,0]
             ref_str = vtb.references
             if ref_str.startswith("="):
-                cell_loc = f"{system}!{get_column_letter(VTB_REFS + 1)}{row_num + 2}"
-                ref_str = evaluator.evaluate(cell_loc)
-            algo = vtb.algorithm
-            if algo.startswith("="):
-                cell_loc = f"{system}!{get_column_letter(VTB_ALGO + 1)}{row_num + 2}"
-                algo = evaluator.evaluate(cell_loc)
+                cell_loc = f"'[{filename}]{system.upper()}'!{get_column_letter(VTB_REFS + 1)}{row_num + 2}"
+                ref_str = results[cell_loc].value
+                if isinstance(ref_str, np.ndarray):
+                    ref_str = ref_str.item()
+            algo_str = vtb.algorithm
+            if algo_str.startswith("="):
+                cell_loc = f"'[{filename}]{system.upper()}'!{get_column_letter(VTB_ALGO + 1)}{row_num + 2}"
+                algo_str = results[cell_loc].value
+                if isinstance(algo_str, np.ndarray):
+                    algo_str = results[cell_loc].value.item()
         except:
             _pulse_logger.fatal(f"Cannot evaluate: {cell_loc}")
+
 
         tgt = SETimeSeriesValidationTarget()
         tgt.set_reference(ref_str)
@@ -529,31 +539,33 @@ def generate_sheet_targets(
         )
         tgt.set_header(dr.to_string())
 
-        if algo == "Max":
-            algo = "Maximum"
-        elif algo == "Min":
-            algo = "Minimum"
-        elif algo.endswith("(kg)"):
-            algo = algo.replace("(kg)", "_kg")
+        if algo_str == "Max":
+            algo_str = "Maximum"
+        elif algo_str == "Min":
+            algo_str = "Minimum"
+        elif algo_str.endswith("(kg)"):
+            algo_str = algo_str.replace("(kg)", "_kg")
         try:
-            algo = SETimeSeriesValidationTarget.eEvaluationType[algo]
+            eAlgo = SETimeSeriesValidationTarget.eEvaluationType[algo_str]
         except:
-            _pulse_logger.error(f"Unknown validation target type: {algo}. Skipping validation target for {vtb.header} in {system}.")
+            _pulse_logger.error(f"Unknown validation target type: {algo_str}. Skipping validation target for {vtb.header} in {system}.")
             continue
 
         # TODO: Support other comparison types?
         if isinstance(ref_val, str):
-            if algo == SETimeSeriesValidationTarget.eEvaluationType.Enumeration:
+            if eAlgo == SETimeSeriesValidationTarget.eEvaluationType.Enumeration:
                 tgt.set_target_enum(ref_val)
             else:
                 s_vals = ref_val.strip()
                 s_vals = s_vals.replace('[', ' ')
                 s_vals = s_vals.replace(']', ' ')
                 vals = [float(s) for s in s_vals.split(',')]
-                tgt.set_target_range(min(vals), max(vals), algo)
+                tgt.set_target_range(min(vals), max(vals), eAlgo)
         elif isinstance(ref_val, numbers.Number):
             val = float(ref_val)
-            tgt.set_target_value(val, algo)
+            tgt.set_target_value(val, eAlgo)
+        elif isinstance(ref_val, list):
+            tgt.set_target_range(min(ref_val), max(ref_val), eAlgo)
         else:
             _pulse_logger.warning(f"Unknown reference value type {ref_val}")
             tgt.set_target_range(np.nan, np.nan, algo)
@@ -565,7 +577,7 @@ def generate_sheet_targets(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     xls_file = None
 
