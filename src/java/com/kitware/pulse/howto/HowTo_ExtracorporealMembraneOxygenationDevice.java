@@ -52,14 +52,14 @@ public class HowTo_ExtracorporealMembraneOxygenationDevice
     dataRequests.createPhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit.mmHg);
     dataRequests.createPhysiologyDataRequest("RespirationRate", FrequencyUnit.Per_min);
     dataRequests.createPhysiologyDataRequest("SkinTemperature", TemperatureUnit.C);
-    dataRequests.createGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg);
+    dataRequests.createGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg);
     dataRequests.createPhysiologyDataRequest("BloodVolume", VolumeUnit.mL);
     dataRequests.createECGDataRequest("Lead3ElectricPotential", ElectricPotentialUnit.mV);
     // Equipment Data
-    dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "InFlow");
-    dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenator", "OutFlow");
-    dataRequests.createLiquidCompartmentDataRequest("RightArmVasculature", "InFlow");
-    dataRequests.createLiquidCompartmentDataRequest("RightArmVasculature", "OutFlow");
+    dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "Inflow");
+    dataRequests.createLiquidCompartmentDataRequest("ExtracorporealMembraneOxygenationDeviceOxygenatorLiquid", "Outflow");
+    dataRequests.createLiquidCompartmentDataRequest("RightArmVasculature", "Inflow");
+    dataRequests.createLiquidCompartmentDataRequest("RightArmVasculature", "Outflow");
     
     dataRequests.setResultsFilename("./test_results/howto/HowTo_ExtracorporealMembraneOxygenationDevice.java.csv");
     

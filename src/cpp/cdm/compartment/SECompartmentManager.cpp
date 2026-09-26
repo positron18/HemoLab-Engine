@@ -403,11 +403,17 @@ const std::vector<SELiquidCompartmentGraph*>& SECompartmentManager::GetLiquidGra
 {
   return m_LiquidGraphs;
 }
-void SECompartmentManager::AddLiquidCompartmentSubstance(SESubstance& s)
+void SECompartmentManager::AddLiquidCompartmentSubstance(SESubstance& s, bool forceCheck)
 {  
+  bool added = false;
   if (!Contains(m_LiquidSubstances, s))
   {
+    added = true;
     m_LiquidSubstances.push_back(&s);
+  }
+  if (added || forceCheck)
+  { // forceCheck was added to support dynamically aerosolizing substance that are already in the system
+    // When they are initially added, they don't have aerosol data, so they wo't be added to those aerosol cmpts
     for (auto itr : m_LiquidName2Compartments)
     {
       if(AllowLiquidSubstance(s, *itr.second))

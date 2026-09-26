@@ -562,9 +562,13 @@ namespace pulse
     dst.set_respiratorycomplianceoverride_l_per_cmh2o(src.m_RespiratoryComplianceOverride_L_Per_cmH2O);
     dst.set_respiratoryresistanceoverride_cmh2o_s_per_l(src.m_RespiratoryResistanceOverride_cmH2O_s_Per_L);
 
-    dst.set_totalrespiratorymodelcompliance_l_per_cmh2o(src.GetTotalRespiratoryModelCompliance(VolumePerPressureUnit::L_Per_cmH2O));
-    dst.set_totalrespiratorymodelinspiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelInspiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
-    dst.set_totalrespiratorymodelexpiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelExpiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
+    // TODO jbw Currently not set with expanded lungs
+    if (src.HasTotalRespiratoryModelCompliance())
+      dst.set_totalrespiratorymodelcompliance_l_per_cmh2o(src.GetTotalRespiratoryModelCompliance(VolumePerPressureUnit::L_Per_cmH2O));
+    if (src.HasTotalRespiratoryModelInspiratoryResistance())
+      dst.set_totalrespiratorymodelinspiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelInspiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
+    if (src.HasTotalRespiratoryModelExpiratoryResistance())
+      dst.set_totalrespiratorymodelexpiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelExpiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
   }
 
   void PBPhysiology::Load(const PULSE_BIND::TissueData& src, TissueModel& dst)

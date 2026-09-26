@@ -1,8 +1,8 @@
 {
   "DataRequest":
   [
-    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "Carina", "SubstanceName": "Oxygen",        "PropertyName": "VolumeFraction" },
-    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "Carina", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction" },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "Trachea", "SubstanceName": "Oxygen",        "PropertyName": "VolumeFraction" },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "Trachea", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction" },
 
     { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "NasalCannulaOxygenSource",      "PropertyName": "Outflow", "Unit": "L/min" },
     { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "SimpleMaskOxygenSource",        "PropertyName": "Outflow", "Unit": "L/min" },

@@ -9,6 +9,7 @@ CDM_BIND_DECL2(AdvanceUntilStable)
 CDM_BIND_DECL2(SerializeRequested)
 CDM_BIND_DECL2(SerializeState)
 CDM_BIND_DECL2(Overrides)
+CDM_BIND_DECL2(LiquidCompartmentsSubstanceModification)
 class SESubstanceManager;
 
 class CDM_DECL PBAction
@@ -51,4 +52,10 @@ public:
   static void Serialize(const CDM_BIND::OverridesData& src, SEOverrides& dst);
   static void Serialize(const SEOverrides& src, CDM_BIND::OverridesData& dst);
   static void Copy(const SEOverrides& src, SEOverrides& dst);
+
+  static void Load(const CDM_BIND::LiquidCompartmentsSubstanceModificationData& src, SELiquidCompartmentsSubstanceModification& dst);
+  static CDM_BIND::LiquidCompartmentsSubstanceModificationData* Unload(const SELiquidCompartmentsSubstanceModification& src);
+  static void Serialize(const CDM_BIND::LiquidCompartmentsSubstanceModificationData& src, SELiquidCompartmentsSubstanceModification& dst);
+  static void Serialize(const SELiquidCompartmentsSubstanceModification& src, CDM_BIND::LiquidCompartmentsSubstanceModificationData& dst);
+  static void Copy(const SELiquidCompartmentsSubstanceModification& src, SELiquidCompartmentsSubstanceModification& dst);
 };

@@ -153,23 +153,25 @@ namespace pulse
   class RespiratoryNode
   {
   public:
-    DEFINE_STATIC_STRING(Carina);
+    DEFINE_STATIC_STRING(Trachea);
 
     DEFINE_STATIC_STRING(LeftAlveoli);
     DEFINE_STATIC_STRING(LeftAlveoliLeak);
-    DEFINE_STATIC_STRING(LeftAnatomicDeadSpace);
+    DEFINE_STATIC_STRING(LeftConductingAirways);
     DEFINE_STATIC_STRING(LeftAlveolarDeadSpace);
     DEFINE_STATIC_STRING(LeftChestLeak);
     DEFINE_STATIC_STRING(LeftPleural);
     DEFINE_STATIC_STRING(LeftPleuralConnection);
     DEFINE_STATIC_STRING(LeftNeedle);
 
-    DEFINE_STATIC_STRING(Airway);
+    DEFINE_STATIC_STRING(Mouth);
+    DEFINE_STATIC_STRING(NasalCavity);
     DEFINE_STATIC_STRING(Pharynx);
+    DEFINE_STATIC_STRING(Larynx);
 
     DEFINE_STATIC_STRING(RightAlveoli);
     DEFINE_STATIC_STRING(RightAlveoliLeak);
-    DEFINE_STATIC_STRING(RightAnatomicDeadSpace);
+    DEFINE_STATIC_STRING(RightConductingAirways);
     DEFINE_STATIC_STRING(RightAlveolarDeadSpace);
     DEFINE_STATIC_STRING(RightChestLeak);
     DEFINE_STATIC_STRING(RightPleural);
@@ -184,18 +186,19 @@ namespace pulse
   class RespiratoryPath
   {
   public:
-    DEFINE_STATIC_STRING(CarinaToLeftAnatomicDeadSpace);
-    DEFINE_STATIC_STRING(CarinaToRightAnatomicDeadSpace);
+    DEFINE_STATIC_STRING(TracheaToLeftConductingAirways);
+    DEFINE_STATIC_STRING(TracheaToRightConductingAirways);
 
     DEFINE_STATIC_STRING(EnvironmentToLeftChestLeak);
-    DEFINE_STATIC_STRING(EnvironmentToAirway);
+    DEFINE_STATIC_STRING(EnvironmentToNasalCavity);
+    DEFINE_STATIC_STRING(EnvironmentToMouth);
     DEFINE_STATIC_STRING(EnvironmentToRightChestLeak);
 
     DEFINE_STATIC_STRING(LeftAlveoliLeakToLeftPleural);
     DEFINE_STATIC_STRING(LeftAlveoliToLeftAlveoliLeak);
     DEFINE_STATIC_STRING(LeftAlveoliToLeftPleuralConnection);
     DEFINE_STATIC_STRING(LeftPleuralConnectionToLeftPleural);
-    DEFINE_STATIC_STRING(LeftAnatomicDeadSpaceToLeftAlveolarDeadSpace);
+    DEFINE_STATIC_STRING(LeftConductingAirwaysToLeftAlveolarDeadSpace);
     DEFINE_STATIC_STRING(LeftAlveolarDeadSpaceToLeftAlveoli);
     DEFINE_STATIC_STRING(LeftChestLeakToLeftPleural);
     DEFINE_STATIC_STRING(LeftNeedleToLeftPleural);
@@ -203,16 +206,18 @@ namespace pulse
     DEFINE_STATIC_STRING(EnvironmentToLeftPleural);
     DEFINE_STATIC_STRING(LeftPleuralToRespiratoryMuscle);
 
-    DEFINE_STATIC_STRING(AirwayToPharynx);
-    DEFINE_STATIC_STRING(AirwayToStomach);
-    DEFINE_STATIC_STRING(PharynxToCarina);
+    DEFINE_STATIC_STRING(NasalCavityToPharynx);
+    DEFINE_STATIC_STRING(MouthToPharynx);
+    DEFINE_STATIC_STRING(MouthToStomach);
+    DEFINE_STATIC_STRING(PharynxToLarynx);
+    DEFINE_STATIC_STRING(LarynxToTrachea);
     DEFINE_STATIC_STRING(PharynxToEnvironment);
 
     DEFINE_STATIC_STRING(RightAlveoliLeakToRightPleural);
     DEFINE_STATIC_STRING(RightAlveoliToRightAlveoliLeak);
     DEFINE_STATIC_STRING(RightAlveoliToRightPleuralConnection);
     DEFINE_STATIC_STRING(RightPleuralConnectionToRightPleural);
-    DEFINE_STATIC_STRING(RightAnatomicDeadSpaceToRightAlveolarDeadSpace);
+    DEFINE_STATIC_STRING(RightConductingAirwaysToRightAlveolarDeadSpace);
     DEFINE_STATIC_STRING(RightAlveolarDeadSpaceToRightAlveoli);
     DEFINE_STATIC_STRING(RightChestLeakToRightPleural);
     DEFINE_STATIC_STRING(RightNeedleToRightPleural);
@@ -308,7 +313,7 @@ namespace pulse
   class ExpandedLungsRespiratoryPath
   {
   public:
-    DEFINE_STATIC_STRING(CarinaToRightMainBronchus);
+    DEFINE_STATIC_STRING(TracheaToRightMainBronchus);
     DEFINE_STATIC_STRING(RightMainBronchusToRightIntermediateBronchus);
     DEFINE_STATIC_STRING(RightMainBronchusToRightSuperiorLobarBronchus);
     DEFINE_STATIC_STRING(RightIntermediateBronchusToRightMiddleLobarBronchus);
@@ -318,7 +323,7 @@ namespace pulse
     DEFINE_STATIC_STRING(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus3);
     DEFINE_STATIC_STRING(RightInferiorLobarBronchus2ToRightInferiorLobarBronchus4);
 
-    DEFINE_STATIC_STRING(CarinaToLeftMainBronchus);
+    DEFINE_STATIC_STRING(TracheaToLeftMainBronchus);
     DEFINE_STATIC_STRING(LeftMainBronchusToLeftInferiorLobarBronchus1);
     DEFINE_STATIC_STRING(LeftMainBronchusToLeftSuperiorLobarBronchus);
     DEFINE_STATIC_STRING(LeftInferiorLobarBronchus1ToLeftInferiorLobarBronchus2);
@@ -449,7 +454,8 @@ namespace pulse
   class CombinedAnesthesiaMachinePath
   {
   public:
-    DEFINE_STATIC_STRING(ConnectionToAirway);
+    DEFINE_STATIC_STRING(ConnectionToMouth);
+    DEFINE_STATIC_STRING(ConnectionToNasalCavity);
     DEFINE_STATIC_STRING(GroundConnection);
   };
 
@@ -481,7 +487,8 @@ namespace pulse
   class CombinedBagValveMaskPath
   {
   public:
-    DEFINE_STATIC_STRING_EX(ConnectionToAirway, BagValveMaskConnectionToAirway);
+    DEFINE_STATIC_STRING_EX(ConnectionToMouth, BagValveMaskConnectionToMouth);
+    DEFINE_STATIC_STRING_EX(ConnectionToNasalCavity, BagValveMaskConnectionToNasalCavity);
   };
 
   ///////////////////////////
@@ -498,7 +505,7 @@ namespace pulse
   {
   public:
     DEFINE_STATIC_STRING_EX(EnvironmentToMouthpiece, EnvironmentToInhalerMouthpiece);
-    DEFINE_STATIC_STRING_EX(MouthpieceToAirway, InhalerMouthpieceToAirway);
+    DEFINE_STATIC_STRING_EX(MouthpieceToMouth, InhalerMouthpieceToMouth);
   };
 
   //////////////////////////////////////////
@@ -515,7 +522,8 @@ namespace pulse
   class MechanicalVentilationPath
   {
   public:
-    DEFINE_STATIC_STRING_EX(DeadSpaceToAirway, MechanicalVentilationDeadSpaceToAirway);
+    DEFINE_STATIC_STRING_EX(DeadSpaceToMouth, MechanicalVentilationDeadSpaceToMouth);
+    DEFINE_STATIC_STRING_EX(DeadSpaceToNasalCavity, MechanicalVentilationDeadSpaceToNasalCavity);
     DEFINE_STATIC_STRING_EX(ConnectionToDeadSpace, MechanicalVentilationConnectionToDeadSpace);
     DEFINE_STATIC_STRING_EX(GroundToConnection, MechanicalVentilationGroundToConnection);
   };
@@ -558,7 +566,8 @@ namespace pulse
   class CombinedMechanicalVentilatorPath
   {
   public:
-    DEFINE_STATIC_STRING_EX(ConnectionToAirway, MechanicalVentilatorConnectionToAirway);
+    DEFINE_STATIC_STRING_EX(ConnectionToMouth, MechanicalVentilatorConnectionToMouth);
+    DEFINE_STATIC_STRING_EX(ConnectionToNasalCavity, MechanicalVentilatorConnectionToNasalCavity);
   };
 
   /////////////////////////////////
@@ -578,7 +587,7 @@ namespace pulse
     DEFINE_STATIC_STRING(NasalCannulaPressure);
     DEFINE_STATIC_STRING(NasalCannulaOxygenInlet);
     DEFINE_STATIC_STRING(NasalCannulaSeal);
-    DEFINE_STATIC_STRING(NasalCannulaToAirway);
+    DEFINE_STATIC_STRING(NasalCannulaToNasalCavity);
   };
 
   ///////////////////////////////////
@@ -604,7 +613,8 @@ namespace pulse
     DEFINE_STATIC_STRING(NonRebreatherMaskSeal);
     DEFINE_STATIC_STRING(NonRebreatherMaskExhalationValves);
     DEFINE_STATIC_STRING(NonRebreatherMaskExhalation);
-    DEFINE_STATIC_STRING(NonRebreatherMaskToAirway);
+    DEFINE_STATIC_STRING(NonRebreatherMaskToMouth);
+    DEFINE_STATIC_STRING(NonRebreatherMaskToNasalCavity);
   };
 
   ////////////////////////////////
@@ -625,7 +635,8 @@ namespace pulse
     DEFINE_STATIC_STRING(SimpleMaskOxygenInlet);
     DEFINE_STATIC_STRING(SimpleMaskSeal);
     DEFINE_STATIC_STRING(SimpleMaskPorts);
-    DEFINE_STATIC_STRING(SimpleMaskToAirway);
+    DEFINE_STATIC_STRING(SimpleMaskToMouth);
+    DEFINE_STATIC_STRING(SimpleMaskToNasalCavity);
   };
 
   ///////////////////////////////////

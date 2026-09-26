@@ -31,7 +31,8 @@ enum class CompartmentUpdate {None,
                               Volume,Pressure,
                               Heat, Temperature,
                               VolumeFraction,
-                              Mass, Concentration, 
+                              Mass, MassCleared, MassDeposited, MassExcreted,
+                              Concentration,
                               pH, Molarity,
                               PartialPressure, Saturation};
 enum class TrackMode { CSV, Dynamic };

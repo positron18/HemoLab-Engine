@@ -4,9 +4,13 @@ import java.util.List;
 
 import com.kitware.pulse.cdm.engine.SEDataRequestManager;
 import com.kitware.pulse.cdm.properties.SEScalarTime;
+import com.kitware.pulse.cdm.substance.SESubstanceAerosol;
 import com.kitware.pulse.cdm.system.environment.actions.SEChangeEnvironmentalConditions;
 import com.kitware.pulse.engine.PulseEngine;
 import com.kitware.pulse.cdm.properties.CommonUnits.FrequencyUnit;
+import com.kitware.pulse.cdm.properties.CommonUnits.LengthUnit;
+import com.kitware.pulse.cdm.properties.CommonUnits.MassPerVolumeUnit;
+import com.kitware.pulse.cdm.properties.CommonUnits.MassUnit;
 import com.kitware.pulse.cdm.properties.CommonUnits.TemperatureUnit;
 import com.kitware.pulse.cdm.properties.CommonUnits.TimeUnit;
 import com.kitware.pulse.cdm.properties.CommonUnits.VolumeUnit;
@@ -34,7 +38,7 @@ public class HowTo_Envionment
   {
     List<Double> dataValues;
     
-    SEScalarTime time = new SEScalarTime(10,TimeUnit.min);
+    SEScalarTime time = new SEScalarTime(120,TimeUnit.s);
 
     JNIBridge.initialize();
     PulseEngine pe = new PulseEngine();
@@ -47,6 +51,8 @@ public class HowTo_Envionment
     dataRequests.createPhysiologyDataRequest("RespirationRate", FrequencyUnit.Per_min);
     dataRequests.createPhysiologyDataRequest("CoreTemperature", TemperatureUnit.F);
     dataRequests.createPhysiologyDataRequest("SkinTemperature", TemperatureUnit.F);
+    dataRequests.createLiquidCompartmentDataRequest("LeftLungPulmonary", "Fentanyl", "MassDeposited", MassUnit.ug);
+    dataRequests.createLiquidCompartmentDataRequest("RightLungPulmonary", "Fentanyl", "MassDeposited", MassUnit.ug);
 
     pe.serializeFromFile("./states/StandardMale@0s.json", dataRequests);
     
@@ -54,7 +60,10 @@ public class HowTo_Envionment
     dataRequests.writeData(dataValues);
 
     SEChangeEnvironmentalConditions env = new SEChangeEnvironmentalConditions();
-    env.setEnvironmentalConditionsFile("./environments/AnchorageDecember.json");
+    //env.setEnvironmentalConditionsFile("./environments/AnchorageDecember.json");
+    SESubstanceAerosol aerosol = env.getEnvironmentalConditions().getAmbientAerosol("Fentanyl");
+    aerosol.getConcentration().setValue(7, MassPerVolumeUnit.mg_Per_m3);
+    aerosol.getParticulateSizeDistribution().setValues(new double[]{1.0}, new double[]{5}, LengthUnit.um);
     pe.processAction(env);
 
     pe.advanceTime(time);

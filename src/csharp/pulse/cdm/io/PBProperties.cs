@@ -4,6 +4,9 @@
 /* Distributed under the Apache License, Version 2.0.
    See accompanying NOTICE file for details.*/
 
+using pulse.cdm.bind;
+using System.Collections.Generic;
+
 namespace Pulse.CDM
 {
   public class PBProperty
@@ -69,6 +72,98 @@ namespace Pulse.CDM
         }
         dst.Segment.Add(sData);
       }
+    }
+    #endregion
+
+    #region SEFunction
+    public static void Load(pulse.cdm.bind.FunctionData src, SEFunction dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.FunctionData src, SEFunction dst)
+    {
+      dst.Invalidate();
+      List<double> dependent = new List<double>();
+      foreach (double d in src.Dependent.Value)
+        dependent.Add(d);
+      dst.SetDependent(dependent.ToArray());
+
+      List<double> independent = new List<double>();
+      foreach (double d in src.Independent.Value)
+        independent.Add(d);
+      dst.SetIndependent(independent.ToArray());
+    }
+    public static pulse.cdm.bind.FunctionData Unload(SEFunction src)
+    {
+      pulse.cdm.bind.FunctionData dst = new pulse.cdm.bind.FunctionData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEFunction src, pulse.cdm.bind.FunctionData dst)
+    {
+      dst.Dependent = new pulse.cdm.bind.DoubleArrayData();
+      foreach (double d in src.GetDependent())
+        dst.Dependent.Value.Add(d);
+
+      dst.Independent = new pulse.cdm.bind.DoubleArrayData();
+      foreach (double d in src.GetIndependent())
+        dst.Independent.Value.Add(d);
+    }
+    #endregion
+
+    #region SEHistogram
+    public static void Load(pulse.cdm.bind.HistogramData src, SEHistogram dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.HistogramData src, SEHistogram dst)
+    {
+      dst.Invalidate();
+      PBProperty.Serialize(src.Histogram, dst);
+    }
+    public static pulse.cdm.bind.HistogramData Unload(SEHistogram src)
+    {
+      pulse.cdm.bind.HistogramData dst = new pulse.cdm.bind.HistogramData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEHistogram src, pulse.cdm.bind.HistogramData dst)
+    {
+      dst.Histogram = new pulse.cdm.bind.FunctionData();
+      PBProperty.Serialize(src, dst.Histogram);
+    }
+    #endregion
+
+    #region SEHistogramFractionVsLength
+    public static void Load(pulse.cdm.bind.HistogramFractionVsLengthData src, SEHistogramFractionVsLength dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.HistogramFractionVsLengthData src, SEHistogramFractionVsLength dst)
+    {
+      dst.Invalidate();
+      List<double> dependent = new List<double>();
+      foreach (double d in src.HistogramFractionVsLength.Histogram.Dependent.Value)
+        dependent.Add(d);
+      dst.SetDependent(dependent.ToArray());
+
+      List<double> independent = new List<double>();
+      foreach (double d in src.HistogramFractionVsLength.Histogram.Independent.Value)
+        independent.Add(d);
+      dst.SetIndependent(independent.ToArray(), LengthUnit.FromString(src.HistogramFractionVsLength.Histogram.IndependentUnit));
+
+    }
+    public static pulse.cdm.bind.HistogramFractionVsLengthData Unload(SEHistogramFractionVsLength src)
+    {
+      pulse.cdm.bind.HistogramFractionVsLengthData dst = new pulse.cdm.bind.HistogramFractionVsLengthData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEHistogramFractionVsLength src, pulse.cdm.bind.HistogramFractionVsLengthData dst)
+    {
+      dst.HistogramFractionVsLength = new pulse.cdm.bind.HistogramData();
+      PBProperty.Serialize(src, dst.HistogramFractionVsLength);
+      dst.HistogramFractionVsLength.Histogram.IndependentUnit = src.GetLengthUnit().ToString();
     }
     #endregion
 

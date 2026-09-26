@@ -568,7 +568,7 @@ def generate_sheet_targets(
             tgt.set_target_range(min(ref_val), max(ref_val), eAlgo)
         else:
             _pulse_logger.warning(f"Unknown reference value type {ref_val}")
-            tgt.set_target_range(np.nan, np.nan, eAlgo)
+            tgt.set_target_range(np.nan, np.nan, algo)
 
         vts.append(tgt)
 

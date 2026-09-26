@@ -64,22 +64,24 @@ access to computational resources that exceed a personal computer.
 Below is a list of the current systems with links to their methodology reports:
 
 @anchor system-systems
-Patient Variablity:
 - @ref PatientMethodology
 
-Physiologic:
-- @ref BloodChemistryMethodology
+Organ Systems:
 - @ref CardiovascularMethodology
-- @ref DrugsMethodology
 - @ref EndocrineMethodology
-- @ref EnergyMethodology
 - @ref GastrointestinalMethodology
 - @ref NervousMethodology
 - @ref RenalMethodology
 - @ref RespiratoryMethodology
 - @ref TissueMethodology
 
-Equipment:
+Functional Systems:
+- @ref BloodChemistryMethodology
+- @ref DrugsMethodology
+- @ref EnergyMethodology
+- @ref EnvironmentMethodology
+
+Devices:
 - @ref AnesthesiaMachineMethodology
 - @ref BagValveMaskMethodology
 - @ref ExtracorporealMembraneOxygenationMethodology
@@ -88,13 +90,7 @@ Equipment:
 - Electrocardiogram (%ECG) Methodology (see @ref CardiovascularMethodology)
 - Supplemental Oxygen Methodology (see @ref RespiratoryMethodology)
 
-%Environment:
-- @ref EnvironmentMethodology
-
-@anchor system-solvers
-### Solvers
-
-The engine of also comes with verified tools for extensibility and elimination of potential error sources:
+Foundation:
 - @ref CircuitMethodology
 - @ref SubstanceTransportMethodology
 

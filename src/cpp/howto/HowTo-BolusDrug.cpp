@@ -8,6 +8,9 @@
 #include "cdm/engine/SEDataRequestManager.h"
 #include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/compartment/SECompartmentManager.h"
+#include "cdm/compartment/fluid/SELiquidCompartment.h"
+#include "cdm/compartment/substances/SELiquidSubstanceQuantity.h"
+#include "cdm/compartment/tissue/SETissueCompartment.h"
 #include "cdm/patient/actions/SESubstanceBolus.h"
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
@@ -68,18 +71,19 @@ void HowToBolusDrug()
   pe->AdvanceModelTime(50, TimeUnit::s);
 
   // Get the Succinylcholine substance from the substance manager
-  const SESubstance* succs = pe->GetSubstanceManager().GetSubstance("Succinylcholine");
+  const SESubstance* s = pe->GetSubstanceManager().GetSubstance("Succinylcholine");
+  //const SESubstance* s = pe->GetSubstanceManager().GetSubstance("Fentanyl");
 
   // Create a substance bolus action to administer the substance
-  SESubstanceBolus bolus(*succs);
+  SESubstanceBolus bolus(*s);
   bolus.GetConcentration().SetValue(4820,MassPerVolumeUnit::ug_Per_mL);
   bolus.GetDose().SetValue(20,VolumeUnit::mL);
-  bolus.SetAdminRoute(eSubstanceAdministration_Route::Intravenous);
-  // Pulse also supports Intramuscular as an admin route as well
+  bolus.SetAdminRoute(eSubstanceAdministration_Route::Intramuscular);
+  // Pulse also supports Intravenous and Intraarterial as an admin route as well
   pe->ProcessAction(bolus);
-  pe->GetLogger()->Info("Giving the patient Succinylcholine.");
+  pe->GetLogger()->Info("Giving the patient a bolus injection.");
 
-  pe->AdvanceModelTime(200, TimeUnit::s);
+  pe->AdvanceModelTime(300, TimeUnit::s);
 
   pe->GetLogger()->Info("It has been 200s since the administration, not doing well...");
   pe->GetLogger()->Info(std::stringstream() <<"Tidal Volume : " << pe->GetRespiratorySystem()->GetTidalVolume(VolumeUnit::mL) << VolumeUnit::mL);
@@ -87,6 +91,9 @@ void HowToBolusDrug()
   pe->GetLogger()->Info(std::stringstream() <<"Diastolic Pressure : " << pe->GetCardiovascularSystem()->GetDiastolicArterialPressure(PressureUnit::mmHg) << PressureUnit::mmHg);
   pe->GetLogger()->Info(std::stringstream() <<"Heart Rate : " << pe->GetCardiovascularSystem()->GetHeartRate(FrequencyUnit::Per_min) << "bpm");
   pe->GetLogger()->Info(std::stringstream() <<"Respiration Rate : " << pe->GetRespiratorySystem()->GetRespirationRate(FrequencyUnit::Per_min) << "bpm");
-  pe->GetLogger()->Info(std::stringstream() <<"Oxygen Saturation : " << pe->GetBloodChemistrySystem()->GetOxygenSaturation());;
+  pe->GetLogger()->Info(std::stringstream() <<"Oxygen Saturation : " << pe->GetBloodChemistrySystem()->GetOxygenSaturation());
+  pe->GetLogger()->Info(std::stringstream() << "Brain Concentration : " << pe->GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Brain)->GetSubstanceQuantity(*s)->GetConcentration(MassPerVolumeUnit::ug_Per_mL) << "ug/mL");
+  pe->GetLogger()->Info(std::stringstream() << "Brain Intracellular Concentration : " << pe->GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Brain)->GetIntracellular().GetSubstanceQuantity(*s)->GetConcentration(MassPerVolumeUnit::ug_Per_mL) << "ug/mL");
+  pe->GetLogger()->Info(std::stringstream() << "Brain Extracellular Concentration : " << pe->GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Brain)->GetExtracellular().GetSubstanceQuantity(*s)->GetConcentration(MassPerVolumeUnit::ug_Per_mL) << "ug/mL");
   pe->GetLogger()->Info("Finished");
 }

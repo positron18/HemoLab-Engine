@@ -50,13 +50,13 @@ public class HowTo_Hemorrhage
   protected static class MyEventHandler implements SEEventHandler
   {
     @Override
-    public void handleEvent(eEvent e, boolean active, SEScalarTime time)
+    public void handleEvent(eEvent e, boolean active)
     {
       // Here is how you test against an event of interest and do something
       if(e == eEvent.HypovolemicShock && active)
-        Log.info("Patient is in shock "+time);
+        Log.info("Patient is in shock");
       else if(e == eEvent.CardiovascularCollapse && active)
-        Log.info("Patient is in collapse "+time);
+        Log.info("Patient is in collapse");
     }
   }
 

@@ -85,7 +85,6 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   m_RespiratoryOpenResistance = nullptr;
 
   // Constants
-  m_OxygenMetabolicConstant = nullptr;
   m_StefanBoltzmann = nullptr;
   m_UniversalGasConstant = nullptr;
 
@@ -97,17 +96,15 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
 
   // Energy
   m_BodySpecificHeat = nullptr;
-  m_CarbonDioxideProductionFromOxygenConsumptionConstant = nullptr;
-  m_CoreTemperatureLow = nullptr;
-  m_CoreTemperatureHigh = nullptr;
+  m_ThermoneutralCoreTemperatureLow = nullptr;
+  m_ThermoneutralCoreTemperatureHigh = nullptr;
   m_DeltaCoreTemperatureLow = nullptr;
   m_EnergyPerATP = nullptr;
   m_SweatHeatTransfer = nullptr;
   m_VaporizationEnergy = nullptr;
-  m_VaporSpecificHeat = nullptr;
+  m_MaximumSweatRate = nullptr;
 
   // Environment
-  m_AirDensity = nullptr;
   m_AirSpecificHeat = nullptr;
   m_MolarMassOfDryAir = nullptr;
   m_MolarMassOfWaterVapor = nullptr;
@@ -141,7 +138,6 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   m_NormalizedResistanceSympatheticSlope = nullptr;
   m_NormalizedComplianceIntercept = nullptr;
   m_NormalizedComplianceParasympatheticSlope = nullptr;
-  m_PupilDiameterBaseline = nullptr;
   m_ResponseSlope = nullptr;
   m_SystemicResistanceDistributedTimeDelay = nullptr;
   m_VenousComplianceDistributedTimeDelay = nullptr;
@@ -160,14 +156,13 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   m_RightGlomerularFilteringSurfaceAreaBaseline = nullptr;
   m_RightTubularReabsorptionFluidPermeabilityBaseline = nullptr;
   m_RightTubularReabsorptionFilteringSurfaceAreaBaseline = nullptr;
-  m_TargetSodiumDelivery = nullptr;
   
 
   // Respiratory
   m_UseExpandedLungs = eSwitch::Off;
   m_CentralControllerCO2PressureSetPoint = nullptr;
   m_CentralVentilatoryControllerGain = nullptr;
-  m_MinimumAllowableInpiratoryAndExpiratoryPeriod = nullptr;
+  m_MinimumAllowableInspiratoryAndExpiratoryPeriod = nullptr;
   m_MinimumAllowableTidalVolume = nullptr;
   m_PeripheralControllerCO2PressureSetPoint = nullptr;
   m_PeripheralVentilatoryControllerGain = nullptr;
@@ -213,7 +208,6 @@ PulseConfiguration::~PulseConfiguration()
   SAFE_DELETE(m_RespiratoryOpenResistance);
 
   // Constants
-  SAFE_DELETE(m_OxygenMetabolicConstant);
   SAFE_DELETE(m_StefanBoltzmann);
   SAFE_DELETE(m_UniversalGasConstant);
 
@@ -224,17 +218,15 @@ PulseConfiguration::~PulseConfiguration()
 
   // Energy
   SAFE_DELETE(m_BodySpecificHeat);
-  SAFE_DELETE(m_CarbonDioxideProductionFromOxygenConsumptionConstant);
-  SAFE_DELETE(m_CoreTemperatureLow);
-  SAFE_DELETE(m_CoreTemperatureHigh);
+  SAFE_DELETE(m_ThermoneutralCoreTemperatureLow);
+  SAFE_DELETE(m_ThermoneutralCoreTemperatureHigh);
   SAFE_DELETE(m_DeltaCoreTemperatureLow);
   SAFE_DELETE(m_EnergyPerATP);
   SAFE_DELETE(m_SweatHeatTransfer);
   SAFE_DELETE(m_VaporizationEnergy);
-  SAFE_DELETE(m_VaporSpecificHeat);
+  SAFE_DELETE(m_MaximumSweatRate);
 
   // Environment
-  SAFE_DELETE(m_AirDensity);
   SAFE_DELETE(m_AirSpecificHeat);
   SAFE_DELETE(m_MolarMassOfDryAir);
   SAFE_DELETE(m_MolarMassOfWaterVapor);
@@ -265,7 +257,6 @@ PulseConfiguration::~PulseConfiguration()
   SAFE_DELETE(m_NormalizedResistanceSympatheticSlope);
   SAFE_DELETE(m_NormalizedComplianceIntercept);
   SAFE_DELETE(m_NormalizedComplianceParasympatheticSlope);
-  SAFE_DELETE(m_PupilDiameterBaseline);
   SAFE_DELETE(m_ResponseSlope);
   SAFE_DELETE(m_SystemicResistanceDistributedTimeDelay);
   SAFE_DELETE(m_VenousComplianceDistributedTimeDelay);
@@ -283,12 +274,11 @@ PulseConfiguration::~PulseConfiguration()
   SAFE_DELETE(m_RightGlomerularFilteringSurfaceAreaBaseline);
   SAFE_DELETE(m_RightTubularReabsorptionFluidPermeabilityBaseline);
   SAFE_DELETE(m_RightTubularReabsorptionFilteringSurfaceAreaBaseline);
-  SAFE_DELETE(m_TargetSodiumDelivery);
 
   // Respiratory
   SAFE_DELETE(m_CentralControllerCO2PressureSetPoint);
   SAFE_DELETE(m_CentralVentilatoryControllerGain);
-  SAFE_DELETE(m_MinimumAllowableInpiratoryAndExpiratoryPeriod);
+  SAFE_DELETE(m_MinimumAllowableInspiratoryAndExpiratoryPeriod);
   SAFE_DELETE(m_MinimumAllowableTidalVolume);
   SAFE_DELETE(m_PeripheralControllerCO2PressureSetPoint);
   SAFE_DELETE(m_PeripheralVentilatoryControllerGain);
@@ -341,7 +331,6 @@ void PulseConfiguration::Clear()
   INVALIDATE_PROPERTY(m_RespiratoryOpenResistance);
 
   // Constants
-  INVALIDATE_PROPERTY(m_OxygenMetabolicConstant);
   INVALIDATE_PROPERTY(m_StefanBoltzmann);
   INVALIDATE_PROPERTY(m_UniversalGasConstant);
 
@@ -354,17 +343,15 @@ void PulseConfiguration::Clear()
 
   // Energy
   INVALIDATE_PROPERTY(m_BodySpecificHeat);
-  INVALIDATE_PROPERTY(m_CarbonDioxideProductionFromOxygenConsumptionConstant);
-  INVALIDATE_PROPERTY(m_CoreTemperatureLow);
-  INVALIDATE_PROPERTY(m_CoreTemperatureHigh);
+  INVALIDATE_PROPERTY(m_ThermoneutralCoreTemperatureLow);
+  INVALIDATE_PROPERTY(m_ThermoneutralCoreTemperatureHigh);
   INVALIDATE_PROPERTY(m_DeltaCoreTemperatureLow);
   INVALIDATE_PROPERTY(m_EnergyPerATP);
   INVALIDATE_PROPERTY(m_SweatHeatTransfer);
   INVALIDATE_PROPERTY(m_VaporizationEnergy);
-  INVALIDATE_PROPERTY(m_VaporSpecificHeat);
+  INVALIDATE_PROPERTY(m_MaximumSweatRate);
 
   // Environment
-  INVALIDATE_PROPERTY(m_AirDensity);
   INVALIDATE_PROPERTY(m_AirSpecificHeat);
   INVALIDATE_PROPERTY(m_MolarMassOfDryAir);
   INVALIDATE_PROPERTY(m_MolarMassOfWaterVapor);
@@ -400,7 +387,6 @@ void PulseConfiguration::Clear()
   INVALIDATE_PROPERTY(m_NormalizedResistanceSympatheticSlope);
   INVALIDATE_PROPERTY(m_NormalizedComplianceIntercept);
   INVALIDATE_PROPERTY(m_NormalizedComplianceParasympatheticSlope);
-  INVALIDATE_PROPERTY(m_PupilDiameterBaseline);
   INVALIDATE_PROPERTY(m_ResponseSlope);
   INVALIDATE_PROPERTY(m_SystemicResistanceDistributedTimeDelay);
   INVALIDATE_PROPERTY(m_VenousComplianceDistributedTimeDelay);
@@ -419,13 +405,12 @@ void PulseConfiguration::Clear()
   INVALIDATE_PROPERTY(m_RightGlomerularFilteringSurfaceAreaBaseline);
   INVALIDATE_PROPERTY(m_RightTubularReabsorptionFluidPermeabilityBaseline);
   INVALIDATE_PROPERTY(m_RightTubularReabsorptionFilteringSurfaceAreaBaseline);
-  INVALIDATE_PROPERTY(m_TargetSodiumDelivery);
 
   // Respiratory
   m_UseExpandedLungs = eSwitch::NullSwitch;
   INVALIDATE_PROPERTY(m_CentralControllerCO2PressureSetPoint);
   INVALIDATE_PROPERTY(m_CentralVentilatoryControllerGain);
-  INVALIDATE_PROPERTY(m_MinimumAllowableInpiratoryAndExpiratoryPeriod);
+  INVALIDATE_PROPERTY(m_MinimumAllowableInspiratoryAndExpiratoryPeriod);
   INVALIDATE_PROPERTY(m_MinimumAllowableTidalVolume);
   INVALIDATE_PROPERTY(m_PeripheralControllerCO2PressureSetPoint);
   INVALIDATE_PROPERTY(m_PeripheralVentilatoryControllerGain);
@@ -519,7 +504,6 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
   GetRespiratoryOpenResistance().SetValue(1E3, PressureTimePerVolumeUnit::cmH2O_s_Per_L);
 
   // Constants
-  GetOxygenMetabolicConstant().SetValue(9.0);
   GetStefanBoltzmann().SetValue(5.670367E-8, PowerPerAreaTemperatureToTheFourthUnit::W_Per_m2_K4);//http://physics.nist.gov/cuu/Constants/
   GetUniversalGasConstant().SetValue(8.3144621, HeatCapacitancePerAmountUnit::J_Per_K_mol); //http://physics.nist.gov/cuu/Constants/
 
@@ -528,17 +512,15 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
 
   // Energy
   GetBodySpecificHeat().SetValue(0.83, HeatCapacitancePerMassUnit::kcal_Per_K_kg);
-  GetCarbonDioxideProductionFromOxygenConsumptionConstant().SetValue(0.8);
-  GetCoreTemperatureLow().SetValue(36.8, TemperatureUnit::C);
-  GetCoreTemperatureHigh().SetValue(37.1, TemperatureUnit::C);
+  GetThermoneutralCoreTemperatureLow().SetValue(36.8, TemperatureUnit::C);
+  GetThermoneutralCoreTemperatureHigh().SetValue(37.1, TemperatureUnit::C);
   GetDeltaCoreTemperatureLow().SetValue(1.8, TemperatureUnit::C);
   GetEnergyPerATP().SetValue(7, EnergyPerAmountUnit::kcal_Per_mol);
-  GetSweatHeatTransfer().SetValue(0.20833, HeatConductanceUnit::kcal_Per_K_s);
-  GetVaporizationEnergy().SetValue(2260.0, EnergyPerMassUnit::kJ_Per_kg);
-  GetVaporSpecificHeat().SetValue(1.890, HeatCapacitancePerMassUnit::kJ_Per_K_kg);
+  GetSweatHeatTransfer().SetValue(0.0520825, HeatConductanceUnit::kcal_Per_K_s);
+  GetVaporizationEnergy().SetValue(2418.0, EnergyPerMassUnit::kJ_Per_kg); // \cite  wagner2002iapws
+  GetMaximumSweatRate().SetValue(33000.0, MassPerTimeUnit::mg_Per_min); //Sweat glands saturate near 2 L/hr of whole body sweat \cite sawka2011integrated
 
   // Environment
-  GetAirDensity().SetValue(1.225, MassPerVolumeUnit::kg_Per_m3);
   GetAirSpecificHeat().SetValue(1.0035, HeatCapacitancePerMassUnit::kJ_Per_K_kg);
   GetMolarMassOfDryAir().SetValue(0.028964, MassPerAmountUnit::kg_Per_mol);
   GetMolarMassOfWaterVapor().SetValue(0.018016, MassPerAmountUnit::kg_Per_mol);
@@ -568,7 +550,7 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
   GetWaterDensity().SetValue(1000, MassPerVolumeUnit::kg_Per_m3);
 
   // Gastrointestinal
-  GetCalciumAbsorptionFraction().SetValue(0.25);// Net fractional calcium absorption is 24.9 ± 12.4% (Hunt and Johnson 2007)
+  GetCalciumAbsorptionFraction().SetValue(0.25);// Net fractional calcium absorption is 24.9 +/- 12.4% (Hunt and Johnson 2007)
   GetCalciumDigestionRate().SetValue(2.7, MassPerTimeUnit::mg_Per_min);// Wasserman1992Intestinal
   GetCarbohydrateAbsorptionFraction().SetValue(0.80);// Guyton p790
   GetDefaultCarbohydrateDigestionRate().SetValue(0.87, MassPerTimeUnit::g_Per_min);// Go through 130g in about 2 hrs, glucose levels should return to basal 2hrs after that
@@ -596,7 +578,6 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
   GetNormalizedResistanceSympatheticSlope().SetValue(1.2); //Alpha Resistance
   GetNormalizedComplianceIntercept().SetValue(0.7); //Gamma Compliance
   GetNormalizedComplianceParasympatheticSlope().SetValue(0.6); //Alpha Compliance
-  GetPupilDiameterBaseline().SetValue(4, LengthUnit::mm);
   GetResponseSlope().SetValue(12.0); //nu
   GetSystemicResistanceDistributedTimeDelay().SetValue(30.0, TimeUnit::s);
   GetVenousComplianceDistributedTimeDelay().SetValue(60.0, TimeUnit::s);
@@ -616,15 +597,14 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
   GetRightTubularReabsorptionFluidPermeabilityBaseline().SetValue(2.91747, VolumePerTimePressureAreaUnit::mL_Per_min_mmHg_m2);
   //GetRightTubularReabsorptionFluidPermeabilityBaseline().SetValue(1.0, VolumePerTimePressureAreaUnit::mL_Per_min_Per_mmHg_Per_m2);
   GetRightTubularReabsorptionFilteringSurfaceAreaBaseline().SetValue(2.5, AreaUnit::m2);
-  GetTargetSodiumDelivery().SetValue(0.201, MassPerTimeUnit::g_Per_min);
 
   // Respiratory
   m_UseExpandedLungs = eSwitch::Off;
-  GetCentralControllerCO2PressureSetPoint().SetValue(35.5, PressureUnit::mmHg);
+  GetCentralControllerCO2PressureSetPoint().SetValue(34.0, PressureUnit::mmHg);
   GetCentralVentilatoryControllerGain().SetValue(1.44); //How much to add to the amplitude when the CO2 is off
-  GetMinimumAllowableInpiratoryAndExpiratoryPeriod().SetValue(0.25, TimeUnit::s);
+  GetMinimumAllowableInspiratoryAndExpiratoryPeriod().SetValue(0.25, TimeUnit::s);
   GetMinimumAllowableTidalVolume().SetValue(0.1, VolumeUnit::L);
-  GetPeripheralControllerCO2PressureSetPoint().SetValue(35.5, PressureUnit::mmHg);
+  GetPeripheralControllerCO2PressureSetPoint().SetValue(34.0, PressureUnit::mmHg);
   GetPeripheralVentilatoryControllerGain().SetValue(30.24); //How much to add to the amplitude when the CO2 is off
   GetPulmonaryVentilationRateMaximum().SetValue(150.0, VolumePerTimeUnit::L_Per_min);
   GetVentilationTidalVolumeIntercept().SetValue(0.3, VolumeUnit::L);
@@ -716,7 +696,6 @@ void PulseConfiguration::LogDifferences(const PulseConfiguration& orig_cfg, cons
   SCALAR_DIFF(m_RespiratoryOpenResistance);
 
   // Constants
-  SCALAR_DIFF(m_OxygenMetabolicConstant);
   SCALAR_DIFF(m_StefanBoltzmann);
   SCALAR_DIFF(m_UniversalGasConstant);
 
@@ -728,17 +707,15 @@ void PulseConfiguration::LogDifferences(const PulseConfiguration& orig_cfg, cons
 
   // Energy
   SCALAR_DIFF(m_BodySpecificHeat);
-  SCALAR_DIFF(m_CarbonDioxideProductionFromOxygenConsumptionConstant);
-  SCALAR_DIFF(m_CoreTemperatureLow);
-  SCALAR_DIFF(m_CoreTemperatureHigh);
+  SCALAR_DIFF(m_ThermoneutralCoreTemperatureLow);
+  SCALAR_DIFF(m_ThermoneutralCoreTemperatureHigh);
   SCALAR_DIFF(m_DeltaCoreTemperatureLow);
   SCALAR_DIFF(m_EnergyPerATP);
   SCALAR_DIFF(m_SweatHeatTransfer);
   SCALAR_DIFF(m_VaporizationEnergy);
-  SCALAR_DIFF(m_VaporSpecificHeat);
+  SCALAR_DIFF(m_MaximumSweatRate);
 
   // Environment
-  SCALAR_DIFF(m_AirDensity);
   SCALAR_DIFF(m_AirSpecificHeat);
   SCALAR_DIFF(m_MolarMassOfDryAir);
   SCALAR_DIFF(m_MolarMassOfWaterVapor);
@@ -772,7 +749,6 @@ void PulseConfiguration::LogDifferences(const PulseConfiguration& orig_cfg, cons
   SCALAR_DIFF(m_NormalizedResistanceSympatheticSlope);
   SCALAR_DIFF(m_NormalizedComplianceIntercept);
   SCALAR_DIFF(m_NormalizedComplianceParasympatheticSlope);
-  SCALAR_DIFF(m_PupilDiameterBaseline);
   SCALAR_DIFF(m_ResponseSlope);
   SCALAR_DIFF(m_SystemicResistanceDistributedTimeDelay);
   SCALAR_DIFF(m_VenousComplianceDistributedTimeDelay);
@@ -791,13 +767,12 @@ void PulseConfiguration::LogDifferences(const PulseConfiguration& orig_cfg, cons
   SCALAR_DIFF(m_RightGlomerularFilteringSurfaceAreaBaseline);
   SCALAR_DIFF(m_RightTubularReabsorptionFluidPermeabilityBaseline);
   SCALAR_DIFF(m_RightTubularReabsorptionFilteringSurfaceAreaBaseline);
-  SCALAR_DIFF(m_TargetSodiumDelivery);
 
   // Respiratory
   SWITCH_DIFF(m_UseExpandedLungs);
   SCALAR_DIFF(m_CentralControllerCO2PressureSetPoint);
   SCALAR_DIFF(m_CentralVentilatoryControllerGain);
-  SCALAR_DIFF(m_MinimumAllowableInpiratoryAndExpiratoryPeriod);
+  SCALAR_DIFF(m_MinimumAllowableInspiratoryAndExpiratoryPeriod);
   SCALAR_DIFF(m_MinimumAllowableTidalVolume);
   SCALAR_DIFF(m_PeripheralControllerCO2PressureSetPoint);
   SCALAR_DIFF(m_PeripheralVentilatoryControllerGain);
@@ -1372,22 +1347,6 @@ double PulseConfiguration::GetRespiratoryOpenResistance(const PressureTimePerVol
 ////////////////
 /** Constants */
 ////////////////
-bool PulseConfiguration::HasOxygenMetabolicConstant() const
-{
-  return m_OxygenMetabolicConstant == nullptr ? false : m_OxygenMetabolicConstant->IsValid();
-}
-SEScalar& PulseConfiguration::GetOxygenMetabolicConstant()
-{
-  if (m_OxygenMetabolicConstant == nullptr)
-    m_OxygenMetabolicConstant = new SEScalar();
-  return *m_OxygenMetabolicConstant;
-}
-double PulseConfiguration::GetOxygenMetabolicConstant() const
-{
-  if (m_OxygenMetabolicConstant == nullptr)
-    return SEScalar::dNaN();
-  return m_OxygenMetabolicConstant->GetValue();
-}
 
 bool PulseConfiguration::HasStefanBoltzmann() const
 {
@@ -1465,55 +1424,38 @@ double PulseConfiguration::GetBodySpecificHeat(const HeatCapacitancePerMassUnit&
   return m_BodySpecificHeat->GetValue(unit);
 }
 
-bool PulseConfiguration::HasCarbonDioxideProductionFromOxygenConsumptionConstant() const
+bool PulseConfiguration::HasThermoneutralCoreTemperatureHigh() const
 {
-  return m_CarbonDioxideProductionFromOxygenConsumptionConstant == nullptr ? false : m_CarbonDioxideProductionFromOxygenConsumptionConstant->IsValid();
+  return m_ThermoneutralCoreTemperatureHigh == nullptr ? false : m_ThermoneutralCoreTemperatureHigh->IsValid();
 }
-SEScalar& PulseConfiguration::GetCarbonDioxideProductionFromOxygenConsumptionConstant()
+SEScalarTemperature& PulseConfiguration::GetThermoneutralCoreTemperatureHigh()
 {
-  if (m_CarbonDioxideProductionFromOxygenConsumptionConstant == nullptr)
-    m_CarbonDioxideProductionFromOxygenConsumptionConstant = new SEScalar();
-  return *m_CarbonDioxideProductionFromOxygenConsumptionConstant;
+  if (m_ThermoneutralCoreTemperatureHigh == nullptr)
+    m_ThermoneutralCoreTemperatureHigh = new SEScalarTemperature();
+  return *m_ThermoneutralCoreTemperatureHigh;
 }
-double PulseConfiguration::GetCarbonDioxideProductionFromOxygenConsumptionConstant() const
+double PulseConfiguration::GetThermoneutralCoreTemperatureHigh(const TemperatureUnit& unit) const
 {
-  if (m_CarbonDioxideProductionFromOxygenConsumptionConstant == nullptr)
+  if (m_ThermoneutralCoreTemperatureHigh == nullptr)
     return SEScalar::dNaN();
-  return m_CarbonDioxideProductionFromOxygenConsumptionConstant->GetValue();
+  return m_ThermoneutralCoreTemperatureHigh->GetValue(unit);
 }
 
-bool PulseConfiguration::HasCoreTemperatureHigh() const
+bool PulseConfiguration::HasThermoneutralCoreTemperatureLow() const
 {
-  return m_CoreTemperatureHigh == nullptr ? false : m_CoreTemperatureHigh->IsValid();
+  return m_ThermoneutralCoreTemperatureLow == nullptr ? false : m_ThermoneutralCoreTemperatureLow->IsValid();
 }
-SEScalarTemperature& PulseConfiguration::GetCoreTemperatureHigh()
+SEScalarTemperature& PulseConfiguration::GetThermoneutralCoreTemperatureLow()
 {
-  if (m_CoreTemperatureHigh == nullptr)
-    m_CoreTemperatureHigh = new SEScalarTemperature();
-  return *m_CoreTemperatureHigh;
+  if (m_ThermoneutralCoreTemperatureLow == nullptr)
+    m_ThermoneutralCoreTemperatureLow = new SEScalarTemperature();
+  return *m_ThermoneutralCoreTemperatureLow;
 }
-double PulseConfiguration::GetCoreTemperatureHigh(const TemperatureUnit& unit) const
+double PulseConfiguration::GetThermoneutralCoreTemperatureLow(const TemperatureUnit& unit) const
 {
-  if (m_CoreTemperatureHigh == nullptr)
+  if (m_ThermoneutralCoreTemperatureLow == nullptr)
     return SEScalar::dNaN();
-  return m_CoreTemperatureHigh->GetValue(unit);
-}
-
-bool PulseConfiguration::HasCoreTemperatureLow() const
-{
-  return m_CoreTemperatureLow == nullptr ? false : m_CoreTemperatureLow->IsValid();
-}
-SEScalarTemperature& PulseConfiguration::GetCoreTemperatureLow()
-{
-  if (m_CoreTemperatureLow == nullptr)
-    m_CoreTemperatureLow = new SEScalarTemperature();
-  return *m_CoreTemperatureLow;
-}
-double PulseConfiguration::GetCoreTemperatureLow(const TemperatureUnit& unit) const
-{
-  if (m_CoreTemperatureLow == nullptr)
-    return SEScalar::dNaN();
-  return m_CoreTemperatureLow->GetValue(unit);
+  return m_ThermoneutralCoreTemperatureLow->GetValue(unit);
 }
 
 bool PulseConfiguration::HasDeltaCoreTemperatureLow() const
@@ -1584,42 +1526,26 @@ double PulseConfiguration::GetVaporizationEnergy(const EnergyPerMassUnit& unit) 
   return m_VaporizationEnergy->GetValue(unit);
 }
 
-bool PulseConfiguration::HasVaporSpecificHeat() const
+bool PulseConfiguration::HasMaximumSweatRate() const
 {
-  return m_VaporSpecificHeat == nullptr ? false : m_VaporSpecificHeat->IsValid();
+  return m_MaximumSweatRate == nullptr ? false : m_MaximumSweatRate->IsValid();
 }
-SEScalarHeatCapacitancePerMass& PulseConfiguration::GetVaporSpecificHeat()
+SEScalarMassPerTime& PulseConfiguration::GetMaximumSweatRate()
 {
-  if (m_VaporSpecificHeat == nullptr)
-    m_VaporSpecificHeat = new SEScalarHeatCapacitancePerMass();
-  return *m_VaporSpecificHeat;
+  if (m_MaximumSweatRate == nullptr)
+    m_MaximumSweatRate = new SEScalarMassPerTime();
+  return *m_MaximumSweatRate;
 }
-double PulseConfiguration::GetVaporSpecificHeat(const HeatCapacitancePerMassUnit& unit) const
+double PulseConfiguration::GetMaximumSweatRate(const MassPerTimeUnit& unit) const
 {
-  if (m_VaporSpecificHeat == nullptr)
+  if (m_MaximumSweatRate == nullptr)
     return SEScalar::dNaN();
-  return m_VaporSpecificHeat->GetValue(unit);
+  return m_MaximumSweatRate->GetValue(unit);
 }
 
 //////////////////
 /** Environment */
 //////////////////
-bool PulseConfiguration::HasAirDensity() const
-{
-  return m_AirDensity == nullptr ? false : m_AirDensity->IsValid();
-}
-SEScalarMassPerVolume& PulseConfiguration::GetAirDensity()
-{
-  if (m_AirDensity == nullptr)
-    m_AirDensity = new SEScalarMassPerVolume();
-  return *m_AirDensity;
-}
-double PulseConfiguration::GetAirDensity(const MassPerVolumeUnit& unit) const
-{
-  if (m_AirDensity == nullptr)
-    return SEScalar::dNaN();
-  return m_AirDensity->GetValue(unit);
-}
 
 bool PulseConfiguration::HasAirSpecificHeat() const
 {
@@ -2067,23 +1993,6 @@ double PulseConfiguration::GetNormalizedComplianceParasympatheticSlope() const
   return m_NormalizedComplianceParasympatheticSlope->GetValue();
 }
 
-bool PulseConfiguration::HasPupilDiameterBaseline() const
-{
-  return m_PupilDiameterBaseline == nullptr ? false : m_PupilDiameterBaseline->IsValid();
-}
-SEScalarLength& PulseConfiguration::GetPupilDiameterBaseline()
-{
-  if (m_PupilDiameterBaseline == nullptr)
-    m_PupilDiameterBaseline = new SEScalarLength();
-  return *m_PupilDiameterBaseline;
-}
-double PulseConfiguration::GetPupilDiameterBaseline(const LengthUnit& unit) const
-{
-  if (m_PupilDiameterBaseline == nullptr)
-    return SEScalar::dNaN();
-  return m_PupilDiameterBaseline->GetValue(unit);
-}
-
 bool PulseConfiguration::HasResponseSlope() const
 {
   return m_ResponseSlope == nullptr ? false : m_ResponseSlope->IsValid();
@@ -2350,17 +2259,6 @@ double PulseConfiguration::GetRightTubularReabsorptionFilteringSurfaceAreaBaseli
   return m_RightTubularReabsorptionFilteringSurfaceAreaBaseline->GetValue(unit);
 }
 
-bool PulseConfiguration::HasTargetSodiumDelivery()
-{
-  return m_TargetSodiumDelivery == nullptr ? false : m_TargetSodiumDelivery->IsValid();
-}
-SEScalarMassPerTime& PulseConfiguration::GetTargetSodiumDelivery()
-{
-  if (m_TargetSodiumDelivery == nullptr)
-    m_TargetSodiumDelivery = new SEScalarMassPerTime();
-  return *m_TargetSodiumDelivery;
-}
-
 //////////////////
 /** Respiratory */
 //////////////////
@@ -2406,21 +2304,21 @@ double PulseConfiguration::GetCentralVentilatoryControllerGain() const
   return m_CentralVentilatoryControllerGain->GetValue();
 }
 
-bool PulseConfiguration::HasMinimumAllowableInpiratoryAndExpiratoryPeriod() const
+bool PulseConfiguration::HasMinimumAllowableInspiratoryAndExpiratoryPeriod() const
 {
-  return m_MinimumAllowableInpiratoryAndExpiratoryPeriod == nullptr ? false : m_MinimumAllowableInpiratoryAndExpiratoryPeriod->IsValid();
+  return m_MinimumAllowableInspiratoryAndExpiratoryPeriod == nullptr ? false : m_MinimumAllowableInspiratoryAndExpiratoryPeriod->IsValid();
 }
-SEScalarTime& PulseConfiguration::GetMinimumAllowableInpiratoryAndExpiratoryPeriod()
+SEScalarTime& PulseConfiguration::GetMinimumAllowableInspiratoryAndExpiratoryPeriod()
 {
-  if (m_MinimumAllowableInpiratoryAndExpiratoryPeriod == nullptr)
-    m_MinimumAllowableInpiratoryAndExpiratoryPeriod = new SEScalarTime();
-  return *m_MinimumAllowableInpiratoryAndExpiratoryPeriod;
+  if (m_MinimumAllowableInspiratoryAndExpiratoryPeriod == nullptr)
+    m_MinimumAllowableInspiratoryAndExpiratoryPeriod = new SEScalarTime();
+  return *m_MinimumAllowableInspiratoryAndExpiratoryPeriod;
 }
-double PulseConfiguration::GetMinimumAllowableInpiratoryAndExpiratoryPeriod(const TimeUnit& unit) const
+double PulseConfiguration::GetMinimumAllowableInspiratoryAndExpiratoryPeriod(const TimeUnit& unit) const
 {
-  if (m_MinimumAllowableInpiratoryAndExpiratoryPeriod == nullptr)
+  if (m_MinimumAllowableInspiratoryAndExpiratoryPeriod == nullptr)
     return SEScalar::dNaN();
-  return m_MinimumAllowableInpiratoryAndExpiratoryPeriod->GetValue(unit);
+  return m_MinimumAllowableInspiratoryAndExpiratoryPeriod->GetValue(unit);
 }
 
 bool PulseConfiguration::HasMinimumAllowableTidalVolume() const

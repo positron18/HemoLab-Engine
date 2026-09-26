@@ -1072,8 +1072,6 @@ void PBPatientAction::Serialize(const CDM_BIND::MechanicalVentilationData& src, 
   if (src.has_mechanicaldeadspacevolume())
     PBProperty::Load(src.mechanicaldeadspacevolume(), dst.GetMechanicalDeadSpaceVolume());
 
-  dst.m_GasFractions.clear();
-  dst.m_cGasFractions.clear();
   const SESubstance* sub;
   for (int i = 0; i < src.gasfraction_size(); i++)
   {

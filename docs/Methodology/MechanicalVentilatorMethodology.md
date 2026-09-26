@@ -185,10 +185,10 @@ The Mechanical Ventilator interacts with
 the %Respiratory System
 through a connection that delivers gases and aerosols into the
 %Respiratory System (see @ref RespiratoryMethodology). The two 
-systems are connected to each other through a path that connects the airway node of the
+systems are connected to each other through a path that connects the mouth and nasal cavity nodes of the
  %Respiratory System to the mask/endotracheal node (referred as Connection 
-in the circuit diagram) of the Mechanical Ventilator System. During spontaneous ventilation, the airway node of the
-%Respiratory System is connected to the atmosphere via the %Environment System. 
+in the circuit diagram) of the Mechanical Ventilator System. When the patient is intubated, the endotracheal tube delivers gas directly to the trachea node. During spontaneous ventilation, the mouth and nasal cavity nodes of the
+%Respiratory System are connected to the atmosphere via the %Environment System. 
 This serves as a ground node for the %Respiratory System. 
 
 When the Mechanical Ventilator is connected, a network of combined circuits that

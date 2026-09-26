@@ -70,6 +70,18 @@ Cardiac cycle calculations include methodology for updating the driving force (h
 #### Calculate Heart Elastance
 This method tracks the progress of the current cardiac cycle and modifies the compliance of the left and right heart to drive the cardiovascular circuit. The reduced compliance at the beginning of the cycle acts to increase the pressure, driving flow out of the heart. The compliance is then reduced, allowing flow into the heart. The reduction and increase in compliance represents the systolic and diastolic portions of the cardiac cycle, respectively. The compliance is driven by a Hill-type elastance equation @cite stergiopulos1996elastance.
 
+#### Adjust Vascular Tone
+Vascular tone is adjusted for the baroreceptor reflex, drug effects, and mechanics modifiers, each of which scales the resistance and compliance of the systemic paths. Two further responses are applied here.
+
+The metabolic tone response reduces systemic resistances as the metabolic rate rises above basal, with the largest reduction in the muscle beds and none in the brain or myocardium, so that cardiac output can increase during exercise.
+
+The cutaneous vasomotor response moves blood toward the skin as the core runs warm and away from it as the core cools. The resistance of the skin paths is scaled by @equationref {cutaneous_vasomotor} using the core temperature reported by the @ref EnergyMethodology. Above the top of the thermoneutral band the scale falls, floored to cap dilation at two and a half times the resting cutaneous perfusion, with the gain set so that a rise of about one degree reaches that floor and keeps the response proportional across the febrile range. Below the bottom of the band the scale rises, capped at three times the resting resistance so that a third of the resting perfusion remains for the skin's own needs, with a steeper gain so that constriction is essentially complete half a degree below the band. A patient resting inside the band receives no vasomotor response at all. Vasoconstriction is the first line of cold defense and holds the core on its own for roughly the first degree of cooling; shivering, described in the @ref EnergyMethodology, only begins below that @cite sessler2008temperature. Because the skin blood flow this produces is what the %Energy system uses for its core to skin heat transfer, the thermal effect follows from the perfusion rather than being imposed on the temperature circuit directly.
+
+<center>
+\f[ f_{skin} = \begin{cases} \max \left( 1 - g_{vasodilation} \left(T_{core} - T_{core,high} \right), f_{skin,min} \right) & T_{core} > T_{core,high} \\ \min \left( 1 + g_{vasoconstriction} \left(T_{core,low} - T_{core} \right), f_{skin,max} \right) & T_{core} < T_{core,low} \\ 1 & \text{otherwise} \end{cases} \f]
+<i>@equationdef {cutaneous_vasomotor}</i>
+</center><br>
+
 #### Process Actions
 Process Actions modifies the CV parameters and circuit properties due to actions (insults or interventions) specified by the user. The @ref cardiovascular-actions "actions" found in the action process are: CPR, hemorrhage, pericardial effusion, and cardiac arrest.
 
@@ -475,11 +487,11 @@ Validation results for system and compartment quantities are listed in @tableref
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/Cardiovascular-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/Cardiovascular-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/Cardiovascular-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/Cardiovascular-StandardFemaleValidationTable.md
 
 <br><center>
 *@tabledef {CompartmentValidation} Validation of the resting physiologic state comparison of compartment-level outputs from the engine to referenced values. The compartments are currently validated on a flow/volume basis. Flows and most of the volumes show good agreement with validation values.*
@@ -487,11 +499,11 @@ Validation results for system and compartment quantities are listed in @tableref
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/CardiovascularCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/CardiovascularCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/CardiovascularCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/CardiovascularCompartments-StandardFemaleValidationTable.md
 
 Compartment-level quantities show reasonable agreement with the validation values. All of the flows match the reference values within ~10 percent. The volumes show some moderate differences for a few specific compartments. The aorta compartment volume is much smaller than the validated value. The compliance on this compartment needed to remain low in order to preserve the arterial pressure waveform, which led to less volume than expected. Similarly, the vena cava compliance was set in order to maintain the correct cardiac output and arterial pressures; therefore, its expected volume was limited. The right heart pressures and volumes show some disagreement with the validation data. The minimum values for right heart pressure and volume are much lower than valid ranges. This is due to restriction of unstressed volume in the right heart, which currently has an unstressed volume of zero. An increase in unstressed volume would shift the pressure volume minimums up, while also preserving the maximum values within their respective ranges. The %Cardiovascular System is tuned to vitals output validation (@tableref {SystemValidation}), as well as good agreement with insults' and interventions&rsquo; expected trends and values (see the following section).  In addition, compartment validation was achieved on a reasonable level.
 

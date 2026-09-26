@@ -112,12 +112,16 @@ further developed and improved to allow realistic mechanical responses to pathol
 ### Approach
 
 The current version of the %Respiratory Model represents the two lungs
-and associated airways as five major functional units, or compartments, that are
-designated as the carina, right and left anatomic dead space, and right and
-left alveoli. In the model, the carina compartment represents the anatomical region
-from the airway at the trachea. The right and left anatomic dead
-space compartments represent the bronchi and their branching bronchioles that
-are part of the conducting airways below the carina. The right and left alveoli
+and associated airways as a serial tree of functional units, or compartments, that are
+designated as the mouth and nasal cavity, pharynx, larynx, trachea, right and left
+conducting airways, right and left alveolar dead space, and right and
+left alveoli. Air enters through the mouth and nasal cavity, converges at the pharynx
+and larynx, and passes into the trachea, which branches into the right and left
+conducting airways before terminating at the right and left alveolar dead space and
+alveoli. In the model, the trachea compartment represents the anatomical region of the
+trachea below the larynx. The right and left conducting airways
+compartments represent the bronchi and their branching bronchioles that
+are part of the conducting airways below the trachea. The right and left alveoli
 compartments correspond to the collection of alveoli where gas exchange occurs
 between the airways and the %Cardiovascular System. The right and left chest wall
 compartments represent the right and left sides of the thoracic wall. The new model additionally accounts for the pleural
@@ -199,7 +203,7 @@ direction, preventing flow in the opposite direction. Such functional elements
 are employed to represent insults that allow unidirectional gas flow into the
 pleural cavity through an opening at the alveoli or the thoracic wall.
 
-In the circuit model, the carina and right and left dead spaces are
+In the circuit model, the trachea and right and left conducting airways are
 represented by resistors to account for pneumatic resistance that impedes flow
 of gas across the conducting zones. Each of the right and left
 alveoli compartments are represented by a combination of resistors and
@@ -709,8 +713,8 @@ ventilation is calculated as V<sup><b>.</b></sup><sub>A</sub>=(V<sub>T</sub>-V<s
 ventilation in liters per minute and V<sub>D</sub> is the volume of the conducting airways
 that is referred to as the anatomical dead space. This is the region of
 respiratory tract where no gas exchange takes place. In the %Respiratory Model, the volume of the dead space is calculated from the values
-assigned to the right and left anatomic dead space nodes. These nodes have continuously changing volumes due the compliances that are connected to the
-nodes. The right and left anatomic dead space volumes when
+assigned to the right and left conducting airways nodes. These nodes have continuously changing volumes due the compliances that are connected to the
+nodes. The right and left conducting airways volumes when
 compared to the right and left alveoli volumes are shown in @figureref {Alveoli_and_Dead_Space_Volumes}. When the patient weight is factored into the 
 calculation, the alveolar ventilation predicted from the model is close to the expected value.
 
@@ -721,10 +725,10 @@ calculation, the alveolar ventilation predicted from the model is close to the e
 <br></center>
 @endhtmlonly
 <center>
-<i>@figuredef {Alveoli_and_Dead_Space_Volumes}. The right and left anatomic dead space volumes together with the right and left 
+<i>@figuredef {Alveoli_and_Dead_Space_Volumes}. The right and left conducting airways volumes together with the right and left 
 alveoli volumes. The difference in the alveoli volumes is due to the difference in 
  the lung ratio of the right and left lungs. The right and left lung ratios of the standard patient 
- in the %Respiratory Model are 0.525 and 0.475, respectively. The left and right dead space volumes are equivalent.</i>
+ in the %Respiratory Model are 0.525 and 0.475, respectively. The left and right conducting airways volumes are equivalent.</i>
 </center><br>
 
 ##### Tracheal Airflow
@@ -735,11 +739,11 @@ fixed resistance. The %Respiratory Model measures tracheal airflow
 resistance <i>R<sub>trachea</sub></i> as:
 
 <center>
-\f[Q_{trachea} =\frac{P_{mouth} -P_{carina} }{R_{trachea} } \f] 
+\f[Q_{trachea} =\frac{P_{mouth} -P_{trachea} }{R_{trachea} } \f] 
 <i>@equationdef {Qtrachea}.</i>
 </center><br> 
 
-<i>P<sub>mouth</sub></i> and <i>P<sub>carina</sub></i> are the pressures at the mouth and the carina nodes,
+<i>P<sub>mouth</sub></i> and <i>P<sub>trachea</sub></i> are the pressures at the mouth and the trachea nodes,
 respectively. The figure shown below presents the absolute flow rate (no distinction for flow direction) for one breathing cycle.
 
 @htmlonly
@@ -940,8 +944,8 @@ of time over the course of multiple breathing cycles.</i>
 
 Tracheal CO<SUB>2</SUB> partial pressure is calculated in the same manner as the alveolar
 CO<SUB>2</SUB> partial pressure. The engine calculates the tracheal partial pressure by
-using the pressure at the carina node. Recall that the carina node belongs to
-the node where the trachea branches into the mainstem bronchi. The figure below
+using the pressure at the trachea node. Recall that the trachea node belongs to
+the region where the trachea branches into the mainstem bronchi. The figure below
 depicts the time variation of tracheal CO<SUB>2</SUB> partial pressure. The waveform for
 CO<SUB>2</SUB> partial pressure appears similar to those found in normal capnograph at the mouth
 (Fig.3.9, Ref @cite Levitzky2013pulmonary ). 
@@ -955,7 +959,7 @@ CO<SUB>2</SUB> partial pressure appears similar to those found in normal capnogr
 <center>
 <i>@figuredef {Trachea_Carbon_Dioxide_Partial_Pressure}. Tracheal CO<SUB>2</SUB> partial pressure. The partial pressure of CO<SUB>2</SUB> at the
 trachea is calculated by using the pressure and the CO<SUB>2</SUB> volume fraction at the
-carina node. The plot shows the value of tracheal CO<SUB>2</SUB> partial pressure over the course of one breathing cycle.</i>
+trachea node. The plot shows the value of tracheal CO<SUB>2</SUB> partial pressure over the course of one breathing cycle.</i>
 </center><br>
 
 ##### Tracheal O<SUB>2</SUB> Partial Pressure
@@ -963,7 +967,7 @@ carina node. The plot shows the value of tracheal CO<SUB>2</SUB> partial pressur
 The O<SUB>2</SUB> partial pressure at the trachea is calculated in the same manner as the
 alveolar O<SUB>2</SUB> partial pressure. As mentioned for CO<SUB>2</SUB> partial pressure, the model
 calculates the tracheal O<SUB>2</SUB> partial pressure by making use of the pressure at the
-carina node. The output of the tracheal O<SUB>2</SUB> partial
+trachea node. The output of the tracheal O<SUB>2</SUB> partial
 pressure calculation is presented in @figureref {Trachea_Oxygen_Partial_Pressure}.
 
 @htmlonly
@@ -975,7 +979,7 @@ pressure calculation is presented in @figureref {Trachea_Oxygen_Partial_Pressure
 <center>
 <i>@figuredef {Trachea_Oxygen_Partial_Pressure}. Tracheal O<SUB>2</SUB> partial pressure. The partial pressure of O<SUB>2</SUB> at the
 trachea is calculated by using the pressure and the O<SUB>2</SUB> volume fraction at the
-carina node. The plot shows the value of tracheal O<SUB>2</SUB> partial pressure over the course of one breathing cycle.</i>
+trachea node. The plot shows the value of tracheal O<SUB>2</SUB> partial pressure over the course of one breathing cycle.</i>
 </center><br>
 
 #### Recruitment Shunting
@@ -1429,7 +1433,7 @@ is the case reported by @cite Roy2005airwayObstruction where the oxygen
 saturation (SPO<SUB>2</SUB>) of a patient dropped to 40 percent due to a blockage by a
 parasitic nematode during the use of a laryngeal mask airway. The %Respiratory
 Model simulates airway obstruction by increasing the flow resistance across the
-path connecting the airway node to the carina node by mapping a user defined severity with an exponential growth function. This path corresponds to the
+path connecting the mouth node to the trachea node by mapping a user defined severity with an exponential growth function. This path corresponds to the
 flow through the trachea. The model then calculates the physiological responses
 due to increased airway resistance.
 
@@ -1667,23 +1671,23 @@ The %Respiratory Model outputs a number of system-level and compartment-level re
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/Respiratory-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/Respiratory-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/Respiratory-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/Respiratory-StandardFemaleValidationTable.md
 
 <center>
-<i>@tabledef {patient_validation}. Validation table for the resting physiologic states. The table shows comparison of compartment-level outputs from the engine to referenced values. The majority of the variables show good match with the validation data. There are significant deviations in the carina flow and the dead space volumes. Future versions will address these issues.</i>
+<i>@tabledef {patient_validation}. Validation table for the resting physiologic states. The table shows comparison of compartment-level outputs from the engine to referenced values. The majority of the variables show good match with the validation data. There are significant deviations in the trachea flow and the conducting airways volumes. Future versions will address these issues.</i>
 </center><br>
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/RespiratoryCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/RespiratoryCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/RespiratoryCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/RespiratoryCompartments-StandardFemaleValidationTable.md
 
 @anchor respiratory-scenario
 Scenario Validation
@@ -2160,7 +2164,7 @@ Dyspnea or shortness of breath directly effects the achieved respiratory driver 
 
 ### Supplemental Oxygen
 
-The nasal cannula, simple mask, and non-rebreather mask are validated by applying the standard/default oxygen flow for each to the healthy standard male patient and looking at the oxygen fraction in the carina. All three supplemental oxygen devices match the expected fraction of inspired oxygen (FiO2).
+The nasal cannula, simple mask, and non-rebreather mask are validated by applying the standard/default oxygen flow for each to the healthy standard male patient and looking at the oxygen fraction in the trachea. All three supplemental oxygen devices match the expected fraction of inspired oxygen (FiO2).
 
 <center><br>
 <i>@tabledef {cannula}. Validation matrix for application of a nasal cannula.</i>

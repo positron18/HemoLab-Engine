@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Optional, Union
 
 from pulse.cdm.utils.markdown import table
-from pulse.cdm.utils.math_utils import format_float
+from pulse.cdm.utils.math_utils import format_float, format_percent
 from pulse.cdm.enums import eEngineInitializationState
 from pulse.cdm.scenario import eScenarioExecutionState, SEScenarioExecStatus
 from pulse.cdm.validation import SEPatientTimeSeriesValidation, eValidationGrade, SETimeSeriesValidationTarget
@@ -259,8 +259,8 @@ def main():
     )
 
     # Gather totals for each patient and create a Markdown table of validation statistics
-    fields = [0, 1, 2, 3, 4]
-    headings = ["Category", "Good", "Fair", "Bad", "Total"]
+    fields = [0, 1, 2, 3, 4, 5]
+    headings = ["Category", "Good", "Fair", "Bad", "Not Validated", "Total"]
     align = []
     for i in range(len(fields)):
         align.append(('^', '^'))
@@ -269,32 +269,42 @@ def main():
         validation_red = 0
         validation_yellow = 0
         validation_green = 0
+        validation_none = 0
         for category, targets in validation.get_targets().items():
             green = 0
             yellow = 0
             red = 0
+            # A target with no grade was never evaluated (missing data, no target, unsupported
+            # type). Count it separately - lumping it into Bad overstated the failure count and
+            # disagreed with the markdown tables, which omit it, and the HTML, which paints it white.
+            ungraded = 0
             for target in targets:
                 grade = target.get_grade()
                 if grade == eValidationGrade.Good:
                     green += 1
                 elif grade == eValidationGrade.Fair:
                     yellow += 1
-                else:
+                elif grade == eValidationGrade.Bad:
                     red += 1
+                else:
+                    ungraded += 1
             validation_red += red
             validation_yellow += yellow
             validation_green += green
-            total = green + yellow + red
+            validation_none += ungraded
+            total = green + yellow + red + ungraded
             data.append((f"{category}",
                          f'<span class="success">{green}</span>',
                          f'<span class="warning">{yellow}</span>',
                          f'<span class="danger">{red}</span>',
+                         f'{ungraded}',
                          f'{total}'))
-        validation_total = validation_red + validation_yellow + validation_green
+        validation_total = validation_red + validation_yellow + validation_green + validation_none
         data.append(("<b>Totals</b>",
                      f'<span class="success"><b>{validation_green}</b></span>',
                      f'<span class="warning"><b>{validation_yellow}</b></span>',
                      f'<span class="danger"><b>{validation_red}</b></span>',
+                     f'<b>{validation_none}</b>',
                      f'<b>{validation_total}</b>'))
         f = open(table_dir / f"{validation.get_patient().get_name()}ValidationSummaryTable.md", "w")
         table(f, data, fields, headings, align)
@@ -326,7 +336,15 @@ def main():
             f.write(f"<summary>{validation.get_patient().get_name()}</summary><p>\n")
             f.write("<br>\n")
             # Try to find the baseline associated with this patient
-            baseline_validation_file = baseline_dir / f"Patient-Validation-{patient_name}-Validation.json"
+            # Baselines are named scenario-first (Patient-Validation-ExpandedLungs-<patient>),
+            # but the patient displays as <patient>-ExpandedLungs, so the suffix has to move.
+            expanded_suffix = f"-{EngineConfig.ExpandedLungs.name}"
+            if patient_name.endswith(expanded_suffix):
+                baseline_stem = f"Patient-Validation-{EngineConfig.ExpandedLungs.name}-" \
+                                f"{patient_name[:-len(expanded_suffix)]}"
+            else:
+                baseline_stem = f"Patient-Validation-{patient_name}"
+            baseline_validation_file = baseline_dir / f"{baseline_stem}-Validation.json"
             if baseline_validation_file.exists():
                 baseline = SEPatientTimeSeriesValidation()
                 serialize_patient_time_series_validation_from_file(str(baseline_validation_file), baseline)
@@ -349,18 +367,30 @@ def main():
                     color = _get_target_color(tgt)
                     html_table += f"<tr bgcolor={color}>"
                     html_table += f"<td>" + tgt.get_header() + "</td>"
-                    html_table += f"<td>" + gen_expected_str(tgt) + "</td>"
-                    html_table += f"<td>" + gen_engine_val_str(tgt) + "</td>"
-                    html_table += f"<td>{format_float(tgt.get_error_value())}%</td>"
+                    if not tgt.is_evaluated():
+                        # Never evaluated (missing data, no target). gen_expected_str raises for a
+                        # NotValidating target and format_float(None) renders a bare "%", so say so
+                        # explicitly. The row stays white via the ungraded path in _get_target_color.
+                        html_table += "<td> not validated </td>"
+                        html_table += f"<td>" + gen_engine_val_str(tgt) + "</td>"
+                        html_table += "<td> not validated </td>"
+                    else:
+                        html_table += f"<td>" + gen_expected_str(tgt) + "</td>"
+                        html_table += f"<td>" + gen_engine_val_str(tgt) + "</td>"
+                        html_table += f"<td>{format_percent(tgt.get_error_value())}%</td>"
                     html_table += f"<td>" + tgt.get_notes() + "</td>"
-                    baseline_tgt = _get_baseline_target(tgt, baseline.get_targets()[t])
+                    # baseline is None when no baseline file exists for this patient; fall through
+                    # to the "Missing" cells below rather than dereferencing it.
+                    baseline_tgt = None
+                    if baseline is not None:
+                        baseline_tgt = _get_baseline_target(tgt, baseline.get_targets().get(t, []))
                     if baseline_tgt is None:
                         html_table += f"<td bgcolor=\"white\"> Missing </td>"
                         html_table += f"<td bgcolor=\"white\"> Is this new? </td>"
                     else:
                         color = _get_target_color(baseline_tgt)
                         html_table += f"<td bgcolor={color}> {gen_engine_val_str(baseline_tgt)} </td>"
-                        html_table += f"<td bgcolor={color}> {format_float(baseline_tgt.get_error_value())}% </td>"
+                        html_table += f"<td bgcolor={color}> {format_percent(baseline_tgt.get_error_value())}% </td>"
                     html_table += f"</tr>\n"
                 html_table += "</table><br>\n"
             f.write(f"{html_table}</p></details>\n")  # End patient details

@@ -235,12 +235,8 @@ namespace pulse
     m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::LeftKidney)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftKidney);
     m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::RightKidney)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightKidney);
     m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Liver)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Liver);
-    //TODO: Make this work for the expanded model
-    if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::Off)
-    {
-      m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::LeftLung)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftLung);
-      m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::RightLung)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightLung);
-    }
+    m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::LeftLung)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftLung);
+    m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::RightLung)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightLung);
     m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Muscle)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Muscle);
     m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Myocardium)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Myocardium);
     m_TissueToVascular[m_data.GetCompartments().GetTissueCompartment(pulse::TissueCompartment::Skin)] = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Skin);
@@ -963,7 +959,8 @@ namespace pulse
         + (1.0 - FractionCarbConsumed) * FractionOfCO2ToLipid * LocalATPUseRate_mol_Per_s;
       massConverted_g = co2Production_mol_Per_s * (m_CO2->GetMolarMass(MassPerAmountUnit::g_Per_mol)) * time_s;
 
-      double CO2TuningParameter = 0.36 + m_data.GetEnergy().GetTotalWorkRateLevel().GetValue() * exerciseTuningFactor;
+      // Keep this equal to the resting O2 tuning parameter, so RER comes from the substrate mix
+      double CO2TuningParameter = 0.38 + m_data.GetEnergy().GetTotalWorkRateLevel().GetValue() * exerciseTuningFactor;
       TissueCO2->GetMass().Increment(CO2TuningParameter * massConverted_g, MassUnit::g);
       if (std::abs(TissueCO2->GetMass(MassUnit::ug)) < ZERO_APPROX)
       {
@@ -1298,29 +1295,29 @@ namespace pulse
     if (massLossFraction > 0.10 ||
       (m_data.GetEvents().IsEventActive(eEvent::SevereDehydration) && massLossFraction > 0.095))
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, true);
     }
     else if (massLossFraction > 0.05 ||
       (m_data.GetEvents().IsEventActive(eEvent::ModerateDehydration) && massLossFraction > 0.045))
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, true, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, true);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false);
     }
     else if (massLossFraction > 0.03 ||
       (m_data.GetEvents().IsEventActive(eEvent::MildDehydration) && massLossFraction > 0.025))
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, true, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, true);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false);
     }
     else
     {
-      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::MildDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::ModerateDehydration, false);
+      m_data.GetEvents().SetEvent(eEvent::SevereDehydration, false);
     }
 
     m_PreviousFluidMass_kg = currentFluidMass_kg;
@@ -1330,11 +1327,11 @@ namespace pulse
     // Electrolyte imbalance may cause fasciculations.
     /*if (m_Muscleintracellular.GetSubstanceQuantity(*m_Calcium)->GetConcentration(MassPerVolumeUnit::g_Per_L) < 1.0)
     {
-      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, true, m_data.GetSimulationTime());
+      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, true);
     }
     else if (m_Muscleintracellular.GetSubstanceQuantity(*m_Calcium)->GetConcentration(MassPerVolumeUnit::g_Per_L) > 3.0)
     {
-      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, false, m_data.GetSimulationTime());
+      m_data.GetPatient().SetEvent(ePatient_Event::Fasciculation, false);
     }*/
   }
 

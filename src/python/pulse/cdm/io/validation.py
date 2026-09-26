@@ -61,7 +61,9 @@ def serialize_validation_target_from_bind(src: ValidationTargetData, dst: SEVali
 
 def serialize_segment_validation_target_evaluation_to_bind(src: SESegmentValidationTargetEvaluation,
                                                            dst: SegmentValidationTargetEvaluationData):
-    dst.Grade = src.grade.value
+    # grade is None for targets that could not be evaluated (unsupported type, missing data);
+    if src.grade is not None:
+        dst.Grade = src.grade.value
     if src.change is not None:
         dst.Change = src.change
     elif src.error is not None:
@@ -346,7 +348,8 @@ def serialize_time_series_validation_target_from_bind(
     else:
         raise ValueError(f"Unknown expected field: {src.WhichOneOf('Expected')}")
 
-    dst.set_error_value(src.Error)  # Note this will set the grade
+    if src.ValidationTarget.HasField("Grade"):
+        dst.set_error_value(src.Error)  # Note this will set the grade
 
 
 def serialize_time_series_validation_target_list_to_bind(

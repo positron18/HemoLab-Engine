@@ -84,6 +84,7 @@ set(CDM_H_FILES
   cdm/engine/SEEnvironmentActionCollection.h
   cdm/engine/SEEquipmentActionCollection.h
   cdm/engine/SEEventManager.h
+  cdm/engine/SELiquidCompartmentsSubstanceModification.h
   cdm/engine/SEOverrides.h
   cdm/engine/SEPatientActionCollection.h
   cdm/engine/SEPatientConfiguration.h
@@ -276,7 +277,9 @@ set(CDM_H_FILES
   cdm/scenario/SEScenarioExec.h
   cdm/scenario/SEScenarioLog.h
   cdm/substance/SESubstance.h
+  cdm/substance/SESubstanceAerosol.h
   cdm/substance/SESubstanceAerosolization.h
+  cdm/substance/SESubstanceBioavailability.h
   cdm/substance/SESubstanceClearance.h
   cdm/substance/SESubstanceCompound.h
   cdm/substance/SESubstanceConcentration.h
@@ -451,6 +454,7 @@ set(CDM_CPP_FILES
   cdm/engine/SEEnvironmentActionCollection.cpp
   cdm/engine/SEEquipmentActionCollection.cpp
   cdm/engine/SEEventManager.cpp
+  cdm/engine/SELiquidCompartmentsSubstanceModification.cpp
   cdm/engine/SEOverrides.cpp
   cdm/engine/SEPatientActionCollection.cpp
   cdm/engine/SEPatientConfiguration.cpp
@@ -657,7 +661,9 @@ set(CDM_CPP_FILES
   cdm/scenario/SEScenarioLog.cpp
   cdm/scenario/SEScenarioLogLegacy.cpp
   cdm/substance/SESubstance.cpp
+  cdm/substance/SESubstanceAerosol.cpp
   cdm/substance/SESubstanceAerosolization.cpp
+  cdm/substance/SESubstanceBioavailability.cpp
   cdm/substance/SESubstanceClearance.cpp
   cdm/substance/SESubstanceCompound.cpp
   cdm/substance/SESubstanceConcentration.cpp

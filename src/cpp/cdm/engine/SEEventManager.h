@@ -91,80 +91,69 @@ enum class eEvent
 };
 extern CDM_DECL const std::string& eEvent_Name(eEvent m);
 
+class CDM_DECL SEEventChange
+{
+  friend class SEEventManager;
+public:
+  SEEventChange(eEvent e, bool active)
+  {
+    m_Event = e;
+    m_Active = active;
+    m_Duration_s = 0;
+  }
+  SEEventChange(eEvent e, bool active, double duration_s)
+  {
+    m_Event = e;
+    m_Active = active;
+    m_Duration_s = duration_s;
+  }
+
+  eEvent GetEvent() const { return m_Event; }
+  bool   GetActive() const { return m_Active; }
+  double GetDuration_s() const { return m_Duration_s; }
+
+protected:
+  bool         m_Active;
+  eEvent       m_Event;
+  double       m_Duration_s;
+};
+
 class CDM_DECL SEEventHandler
 {
 public:
   SEEventHandler() {};
   virtual ~SEEventHandler() {};
 
-  virtual void HandleEvent(eEvent e, bool active, const SEScalarTime* simTime = nullptr) = 0;
-};
-
-class CDM_DECL SEActiveEvent
-{
-public:
-  SEActiveEvent(eEvent e, const SEScalarTime& duration);
-  SEActiveEvent(eEvent e, double duration, const TimeUnit& unit);
-
-  static bool SerializeToString(std::vector<const SEActiveEvent*>& active, std::string& output, eSerializationFormat m, Logger* logger);
-  static bool SerializeFromString(const std::string& src, std::vector<const SEActiveEvent*>& active, eSerializationFormat m, Logger* logger);
-
-  eEvent GetEvent() const { return m_Event; }
-  const SEScalarTime& GetDuration() const { return m_Duration; }
-
-protected:
-  eEvent       m_Event;
-  SEScalarTime m_Duration;
-};
-
-class CDM_DECL SEEventChange
-{
-public:
-  SEEventChange(eEvent e, bool active, const SEScalarTime* simTime = nullptr);
-
-  static bool SerializeToString(std::vector<const SEEventChange*>& changes, std::string& output, eSerializationFormat m, Logger* logger);
-  static bool SerializeFromString(const std::string& src, std::vector<const SEEventChange*>& changes, eSerializationFormat m, Logger* logger);
-
-  eEvent GetEvent() const { return m_Event; }
-  bool   GetActive() const { return m_Active; }
-  const SEScalarTime& GetSimTime() const { return m_SimTime; }
-
-protected:
-  bool         m_Active;
-  eEvent       m_Event;
-  SEScalarTime m_SimTime;
+  virtual void HandleEvent(eEvent type, bool active) = 0;
 };
 
 class CDM_DECL SEEventManager : public Loggable
 {
+  friend class PBEvents;//friend the serialization class
 public:
-  SEEventManager(Logger* logger);
+  SEEventManager(Logger* logger); // If we want to track the sim time of events, pass in the engine &simtime
   virtual ~SEEventManager();
 
   void Clear();
-  // Essentially a load, this will set the state to active and set its duration
-  virtual void OverrideActiveState(eEvent state, const SEScalarTime& duration);
 
-  virtual const std::map<eEvent, bool>& GetEventStates() const { return m_EventState; }
-  virtual void SetEvent(eEvent e, bool active, const SEScalarTime& time);
+  virtual void SetEvent(eEvent e, bool active);
   virtual bool IsEventActive(eEvent e) const;
+  virtual double GetEventDuration_s(eEvent e) const;
   virtual double GetEventDuration(eEvent e, const TimeUnit& unit) const;
-  virtual void UpdateEvents(const SEScalarTime& timeStep);
-  virtual bool GetActiveEvents(std::vector<const SEActiveEvent*>& active) const;
-  /** @name ForwardEvents
-   *  @brief - Set a callback class to invoke when any event changes
-   *  @details - Note that the handler callback can and will be called in the middle of a time step
-   *             So system and compartment objects may not be completely up to date when called.
-   *             Use the PhysiologyEngineInterface::SetEventHandler to ensure that all engine
-   *             data is up to date at the time the callback is invoked
-   */
-  virtual void ForwardEvents(SEEventHandler* handler) const;
+  virtual void GetActiveEvents(std::vector<SEEventChange>& active) const; // Events where active==true
+  virtual void GetEventChanges(std::vector<SEEventChange>& changed) const; // Events where duration_s==0
+
+  virtual void ForwardEvents(SEEventHandler* handler) const { m_EventHandler = handler; }
   virtual SEEventHandler* GetEventHandler() { return m_EventHandler; }
 
-protected:
+  // Intended to be called by engine controllers at the end of a time step to increment event durations and call the event handler
+  virtual void UpdateEvents(const SEScalarTime& timeStep);
 
-  std::stringstream        m_ss;
-  mutable SEEventHandler*  m_EventHandler;
-  std::map<eEvent, bool>   m_EventState;
-  std::map<eEvent, double> m_EventDuration_s;
+protected:
+  SEEventChange& GetEvent(eEvent e);
+  const SEEventChange* GetEvent(eEvent e) const;
+
+  std::stringstream          m_ss;
+  std::vector<SEEventChange> m_Events;
+  mutable SEEventHandler*    m_EventHandler;
 };

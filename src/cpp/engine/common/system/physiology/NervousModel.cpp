@@ -460,21 +460,21 @@ namespace pulse
     //Intracranial Hypertension
     if (icp_mmHg > 25.0) // \cite steiner2006monitoring
     {
-      m_data.GetEvents().SetEvent(eEvent::IntracranialHypertension, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::IntracranialHypertension, true);
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::IntracranialHypertension) && icp_mmHg < 24.0)
     {
-      m_data.GetEvents().SetEvent(eEvent::IntracranialHypertension, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::IntracranialHypertension, false);
     }
 
     //Intracranial Hypotension
     if (icp_mmHg < 7.0) // \cite steiner2006monitoring
     {
-      m_data.GetEvents().SetEvent(eEvent::IntracranialHypotension, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::IntracranialHypotension, true);
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::IntracranialHypotension) && icp_mmHg > 7.5)
     {
-      m_data.GetEvents().SetEvent(eEvent::IntracranialHypertension, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::IntracranialHypertension, false);
     }
   }
 

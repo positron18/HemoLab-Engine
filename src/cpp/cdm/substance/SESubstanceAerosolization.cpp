@@ -30,14 +30,29 @@ void SESubstanceAerosolization::Clear()
   INVALIDATE_PROPERTY(m_ParticulateSizeDistribution);
 }
 
+void SESubstanceAerosolization::Copy(const SESubstanceAerosolization& from)
+{
+  Zero();
+  COPY_PROPERTY(BronchioleModifier);
+  COPY_PROPERTY(InflammationCoefficient);
+  COPY_PROPERTY(ParticulateSizeDistribution);
+}
+
+void SESubstanceAerosolization::Zero()
+{
+  GetBronchioleModifier().SetValue(0);
+  GetInflammationCoefficient().SetValue(0);
+  GetParticulateSizeDistribution().Invalidate();
+}
+
 bool SESubstanceAerosolization::IsValid() const
 {
-  if (!HasBronchioleModifier())
-    return false;
-  if (!HasInflammationCoefficient())
-    return false;
-  if (!HasParticulateSizeDistribution())
-    return false;
+  //if (!HasBronchioleModifier())
+  //  return false;
+  //if (!HasInflammationCoefficient())
+  //  return false;
+  //if (!HasParticulateSizeDistribution())
+  //  return false;
   return true;
 }
 
@@ -99,3 +114,4 @@ const SEHistogramFractionVsLength* SESubstanceAerosolization::GetParticulateSize
 {
   return m_ParticulateSizeDistribution;
 }
+

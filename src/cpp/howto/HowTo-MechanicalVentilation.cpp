@@ -47,30 +47,6 @@
 #include "cdm/properties/SEScalarVolumePerTime.h"
 #include "cdm/properties/SEScalarVolumePerTimeArea.h"
 #include "cdm/properties/SEScalarLengthPerTime.h"
-#include "cdm/properties/SEScalar0To1.h"
-
-// Make a custom event handler that you can connect to your code (See EngineUse for more info)
-class MechVentHandler : public Loggable, public SEEventHandler
-{
-public:
-  MechVentHandler(Logger *logger) : Loggable(logger), SEEventHandler() { }
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override
-  {
-    switch (type)
-    {
-      case eEvent::CardiogenicShock:
-      {
-        if (active)
-          m_Logger->Info("Do something for CardiogenicShock");
-        else
-          m_Logger->Info("Stop doing something for CardiogenicShock");
-        break;
-      }
-      default:
-        break;// Nothing
-    }
-  }
-};
 
 //--------------------------------------------------------------------------------------------------
 /// \brief
@@ -174,10 +150,6 @@ void HowToMechanicalVentilation()
       return;
     }
   }
-
-  // Let's add our event listener callback
-  MechVentHandler myEventHandler(pe->GetLogger());
-  pe->GetEventManager().ForwardEvents(&myEventHandler);
 
   //Output some random stuff to the log
   pe->GetLogger()->Info(std::stringstream() << "Tidal Volume : " << pe->GetRespiratorySystem()->GetTidalVolume(VolumeUnit::mL) << VolumeUnit::mL);

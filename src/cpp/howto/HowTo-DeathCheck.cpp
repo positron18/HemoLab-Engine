@@ -33,14 +33,14 @@ public:
   {
     m_Pulse = &pe;
   }
-  void HandleEvent(eEvent e, bool active, const SEScalarTime* simTime) override
+  void HandleEvent(eEvent e, bool active) override
   {
     if (e == eEvent::BrainOxygenDeficit)
     {
       if (active)
       {
         m_BrainO2Deficit = true;
-        m_StartOfBrainO2Deficit_s = simTime->GetValue(TimeUnit::s);
+        m_StartOfBrainO2Deficit_s = m_Pulse->GetSimulationTime(TimeUnit::s);
       }
       else
       {
@@ -49,12 +49,12 @@ public:
       }
     }
     
-    if (e == eEvent::MyocardiumOxygenDeficit && active)
+    if (e == eEvent::MyocardiumOxygenDeficit)
     {
       if (active)
       {
         m_MyocardiumO2Deficit = true;
-        m_StartOfMyocardiumO2Deficit_s = simTime->GetValue(TimeUnit::s);
+        m_StartOfMyocardiumO2Deficit_s = m_Pulse->GetSimulationTime(TimeUnit::s);
       }
       else
       {

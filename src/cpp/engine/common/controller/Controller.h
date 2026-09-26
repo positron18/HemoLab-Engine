@@ -367,7 +367,7 @@ namespace pulse
   class FatalListner : public LoggerForward
   {
   public:
-    FatalListner(SEEventManager& mgr, SEScalarTime& ct) : m_Events(mgr), m_CurrentTime(ct) {};
+    FatalListner(SEEventManager& mgr) : m_Events(mgr) {};
     ~FatalListner() = default;
 
     void ForwardDebug(const std::string& /*msg*/) override { }
@@ -376,11 +376,10 @@ namespace pulse
     void ForwardError(const std::string& /*msg*/) override  { }
     void ForwardFatal(const std::string& /*msg*/) override
     {
-      m_Events.SetEvent(eEvent::IrreversibleState, true, m_CurrentTime);
+      m_Events.SetEvent(eEvent::IrreversibleState, true);
     }
 
   protected:
     SEEventManager& m_Events;
-    SEScalarTime& m_CurrentTime;
   };
 END_NAMESPACE

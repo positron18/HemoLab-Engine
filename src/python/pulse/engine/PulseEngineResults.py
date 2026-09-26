@@ -101,12 +101,14 @@ class PulseLog:
             equip_action = "EquipmentAction"
             adv_stable = "AdvanceUntilStable"
             adv_time = "AdvanceTime"
+            lcsm = "LiquidCompartmentsSubstanceModification"
             serialize_requested = "SerializeRequested"
             serialize_state = "SerializeState"
             action_tag = "[Action]"
             if not omit_actions:
                 omit_actions = []
             omit_actions.append(adv_time)
+            omit_actions.append(lcsm)
 
             if not omit_events:
                 omit_events = []
@@ -167,7 +169,7 @@ class PulseLog:
                                 if se.event == eEvent.Stabilizing:
                                     continue
                                 if se.active:
-                                    se.sim_time.set_value(zero, TimeUnit.s)
+                                    se.duration_s = zero
                                     if zero not in self._events:
                                         self._events[zero] = []
                                     self._events[zero].append(se)
@@ -226,6 +228,8 @@ class PulseLog:
                             action_name = serialize_requested
                         elif serialize_state in action_dict:
                             action_name = serialize_state
+                        elif lcsm in action_dict:
+                            action_name = lcsm
                         elif patient_action in action_dict:
                             action_name = list(action_dict[patient_action].keys())[0]
                         elif enviro_action in action_dict:
@@ -273,8 +277,7 @@ class PulseLog:
                             if time not in self._events:
                                 self._events[time] = []
                             self._events[time].append(SEEventChange(event=eEvent.from_str(name),
-                                                                    active=active,
-                                                                    sim_time_s=time))
+                                                                    active=active)) # TODO do we need duration?
                         idx += 1
                         continue
 

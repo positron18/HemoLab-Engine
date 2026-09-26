@@ -36,8 +36,10 @@ public class SEHistogram extends SEFunction
   @Override
   public boolean isValid()
   {
-    if(this.dependent.length==0||this.independent.length==0)
+    if(this.dependent.length==0 || this.independent.length==0)
       return false;
+    if(this.dependent.length==1 && this.independent.length==1)
+      return true; // This short form is supported, it means everything is in 1 bin
     if(this.dependent.length+1 != this.independent.length)
       return false;
     if(!isValidDependentUnit(this.dependentUnit))

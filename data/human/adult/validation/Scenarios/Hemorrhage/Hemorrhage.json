@@ -683,7 +683,7 @@
         },
         "PlotSource": [
           {
-            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv",
+            "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv",
             "Label": "Pulse"
           },
           {
@@ -709,7 +709,7 @@
         },
         "PlotSource": [
           {
-            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv",
+            "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlConstant20Results.csv",
             "Label": "Pulse"
           },
           {
@@ -801,7 +801,7 @@
         },
         "PlotSource": [
           {
-            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv",
+            "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv",
             "Label": "Pulse"
           },
           {
@@ -827,7 +827,7 @@
         },
         "PlotSource": [
           {
-            "CSVData": "./test_results/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv",
+            "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/FrankelEtAlPhysiologic20Results.csv",
             "Label": "Pulse"
           },
           {
@@ -925,7 +925,7 @@
         },
         "PlotSource": [
           {
-            "CSVData": "./test_results/scenarios/Hemorrhage/SollerEtAlSurvivorsResults.csv",
+            "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlSurvivorsResults.csv",
             "Label": "Pulse"
           },
           {
@@ -1024,7 +1024,7 @@
         },
         "PlotSource": [
           {
-            "CSVData": "./test_results/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults.csv",
+            "CSVData": "$VERIFICATION_DIR/scenarios/Hemorrhage/SollerEtAlNonSurvivorsResults.csv",
             "Label": "Pulse"
           },
           {

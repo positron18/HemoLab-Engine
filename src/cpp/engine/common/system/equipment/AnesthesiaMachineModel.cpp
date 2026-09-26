@@ -464,7 +464,7 @@ namespace pulse
       }
       else if (dBottle1Volume_L <= 0.0) //Empty
       {
-        m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineOxygenBottleOneExhausted, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineOxygenBottleOneExhausted, true);
         dBottle1Volume_L = 0.0;
       }
       GetOxygenBottleOne().GetVolume().SetValue(dBottle1Volume_L, VolumeUnit::L);
@@ -478,7 +478,7 @@ namespace pulse
       }
       else if (dBottle2Volume_L <= 0.0)
       {
-        m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineOxygenBottleTwoExhausted, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineOxygenBottleTwoExhausted, true);
         dBottle2Volume_L = 0.0;
       }
       GetOxygenBottleTwo().GetVolume().SetValue(dBottle2Volume_L, VolumeUnit::L);
@@ -703,11 +703,11 @@ namespace pulse
     //Check to see if it reached the pressure threshold
     if (!m_data.GetEvents().IsEventActive(eEvent::AnesthesiaMachineReliefValveActive) && m_pSelectorToReliefValve->GetNextValve() == eGate::Closed)
     {
-      m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineReliefValveActive, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineReliefValveActive, true);
     }
     else if (m_data.GetEvents().IsEventActive(eEvent::AnesthesiaMachineReliefValveActive) && m_pSelectorToReliefValve->GetNextValve() == eGate::Open)
     {
-      m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineReliefValveActive, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::AnesthesiaMachineReliefValveActive, false);
     }
 
     //Always try to let it run without the relief valve open (i.e. not allowing flow), otherwise it will always stay shorted

@@ -72,11 +72,15 @@ public:
 /// The provided methods will be called at the end of the time step when the event was triggered
 /// This allows a calling program to be notified of events in order to handle them as needed.
 //--------------------------------------------------------------------------------------------------
-class MyEventHandler : public SEEventHandler
+class MyEventHandler : public SEEventHandler, Loggable // We want to gain easy access to the engine logger
 {
 public:
-  MyEventHandler() : SEEventHandler() {}
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override {}
+  MyEventHandler(Logger* logger) : SEEventHandler(), Loggable(logger) {};
+  void HandleEvent(eEvent type, bool active) override
+  {
+    if (type != eEvent::StartOfCardiacCycle && type != eEvent::StartOfExhale && type != eEvent::StartOfInhale)
+      GetLogger()->Info(std::stringstream() << "Recieved Event : " << eEvent_Name(type) << " " << active);
+  }
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -143,7 +147,7 @@ void HowToEngineUse()
   drMgr.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Oxygen", "PartialPressure");
   drMgr.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "CarbonDioxide", "PartialPressure");
   drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Lungs, "Volume");
-  drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Carina, "Inflow");
+  drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Trachea, "Inflow");
   drMgr.SetResultsFilename("./test_results/howto/HowToEngineUse.cpp/HowToEngineUse.csv");
 
   // Initialize the engine by loading a patient state.
@@ -155,6 +159,7 @@ void HowToEngineUse()
     pe->GetLogger()->Error("Could not load state, check the error");
     return;
   }
+  // Here is an example of pulling data directly from the API
   pe->GetEnvironment()->GetEnvironmentalConditions()->GetMechanicalDeadSpace(VolumeUnit::mL);
 
   // You can specify a specific simulation time for the engine to use as its initial simulation time
@@ -169,7 +174,7 @@ void HowToEngineUse()
   // You can either poll/query the patient object to see if it is in a specific state
   pe->GetEventManager().IsEventActive(eEvent::CardiacArrest);
   // You can also derive a callback class that will be called whenever an Event is entered or exited by the engine
-  MyEventHandler myEventHandler;
+  MyEventHandler myEventHandler(pe->GetLogger());
   pe->GetEventManager().ForwardEvents(&myEventHandler);
 
   // We are interested in 2 substances and their amounts in compartments
@@ -255,16 +260,16 @@ void HowToEngineUse()
 
   // Using the compartment we can get more detailed respiratory information
   // Here we will test the flow of air in the carina compartment. A positive flow is an inhale and a negative flow is an exhale.
-  // We can get the amount of CO2 exhaled and O2 inhaled by looking at the volume fraction of the carina of a particular substance
-    
-  const SEGasCompartment* carina = pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Carina);
-  if (carina->GetInflow(VolumePerTimeUnit::L_Per_s)>0)
+  // We can get the amount of CO2 exhaled and O2 inhaled by looking at the volume fraction of the trachea of a particular substance
+
+  const SEGasCompartment* trachea = pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Trachea);
+  if (trachea->GetInflow(VolumePerTimeUnit::L_Per_s)>0)
   {// We are inhaling, so let's grab the amount of O2 coming into the body
-    pe->GetLogger()->Info(std::stringstream() << "O2 Inhaled " << carina->GetSubstanceQuantity(*O2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
+    pe->GetLogger()->Info(std::stringstream() << "O2 Inhaled " << trachea->GetSubstanceQuantity(*O2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
   }
   else
   {// We are exhaling, so let's grab the amount of CO2 that is leaving the body
-    pe->GetLogger()->Info(std::stringstream() << "CO2 Exhaled " << carina->GetSubstanceQuantity(*CO2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
+    pe->GetLogger()->Info(std::stringstream() << "CO2 Exhaled " << trachea->GetSubstanceQuantity(*CO2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
   }
 
   pe->GetLogger()->Info(std::stringstream() << "OxygenSaturation : " << pe->GetBloodChemistrySystem()->GetOxygenSaturation());

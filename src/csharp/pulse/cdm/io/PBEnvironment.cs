@@ -116,9 +116,10 @@ namespace Pulse.CDM
         PBProperty.Load(sf.Amount, dst.GetAmbientGas(sf.Name).GetFractionAmount());
       }
 
-      foreach (pulse.cdm.bind.SubstanceConcentrationData sc in src.AmbientAerosol)
+      foreach (pulse.cdm.bind.SubstanceAerosolData sc in src.AmbientAerosol)
       {
-        PBProperty.Load(sc.Concentration, dst.GetAmbientAerosol(sc.Name).GetConcentration());
+        SESubstanceAerosol aAerosol = dst.GetAmbientAerosol(sc.Name);
+        PBSubstance.Load(sc, aAerosol);
       }
     }
 
@@ -160,14 +161,11 @@ namespace Pulse.CDM
         dst.AmbientGas.Add(sf);
       }
 
-      foreach (SESubstanceConcentration aAerosol in src.GetAmbientAerosols())
+      foreach (SESubstanceAerosol aAerosol in src.GetAmbientAerosols())
       {
-        pulse.cdm.bind.SubstanceConcentrationData sc = new pulse.cdm.bind.SubstanceConcentrationData();
-        sc.Name = aAerosol.GetSubstance();
-        sc.Concentration = PBProperty.Unload(aAerosol.GetConcentration());
+        pulse.cdm.bind.SubstanceAerosolData sc = PBSubstance.Unload(aAerosol);
         dst.AmbientAerosol.Add(sc);
       }
-
     }
     
     public static bool SerializeFromString(string src, SEEnvironmentalConditions dst)

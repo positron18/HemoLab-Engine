@@ -5,7 +5,6 @@
 class SESubstance;
 class SESubstanceManager;
 class SEEnvironmentalConditions;
-CDM_BIND_DECL(SubstanceData_ConcentrationData)
 
 class CDM_DECL SESubstanceConcentration : public Loggable
 {
@@ -17,6 +16,9 @@ public:
   virtual ~SESubstanceConcentration();
 
   virtual void Clear();
+  virtual bool IsValid() const;
+
+  virtual const SEScalar* GetScalar(const std::string& name);
 
   virtual bool HasConcentration() const;
   virtual SEScalarMassPerVolume& GetConcentration();
@@ -24,8 +26,6 @@ public:
   virtual double GetConcentration(const MassPerVolumeUnit& unit) const;
 
   virtual const SESubstance& GetSubstance() const;
-
-  virtual std::string ToString() const;
 
 protected:
 

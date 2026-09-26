@@ -34,6 +34,7 @@ import com.kitware.pulse.cdm.patient.SEPatient;
 import com.kitware.pulse.cdm.patient.nutrition.SENutrition;
 import com.kitware.pulse.cdm.properties.SEScalarTime;
 import com.kitware.pulse.cdm.substance.SESubstance;
+import com.kitware.pulse.cdm.substance.SESubstanceAerosol;
 import com.kitware.pulse.cdm.substance.SESubstanceCompound;
 import com.kitware.pulse.cdm.substance.SESubstanceConcentration;
 import com.kitware.pulse.cdm.substance.SESubstanceFraction;
@@ -151,7 +152,7 @@ public class DataSetReader
           e.writeFile(fileName);  
           SEEnvironmentalConditions check = new SEEnvironmentalConditions();
           check.readFile(fileName);
-          Log.info("Checking : "+fileName);        
+          Log.info("Checking : "+fileName);
           if(!SEEnvironmentalConditions.unload(e).toString().equals(SEEnvironmentalConditions.unload(check).toString()))
             throw new RuntimeException("Serialization is not matching, something is wrong in the load/unload for environmental conditions");
         }
@@ -694,6 +695,28 @@ public class DataSetReader
       return true;
     }
     
+    // Bioavailability
+    if(property.equals("Inhaled"))
+    {
+      substance.getBioavailability().getInhaled().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    if(property.equals("Intraarterial"))
+    {
+      substance.getBioavailability().getIntraarterial().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    if(property.equals("Intramuscular"))
+    {
+      substance.getBioavailability().getIntramuscular().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    if(property.equals("Intravenous"))
+    {
+      substance.getBioavailability().getIntravenous().setValue(Double.parseDouble(value),unit);
+      return true;
+    }
+    
     // Clearance
     if(property.equals("FractionExcretedInFeces"))
     {
@@ -1008,7 +1031,7 @@ public class DataSetReader
     public AmbientSubstance(AmbientType t){type=t;}
     public AmbientType type;
     public SESubstanceFraction subFrac;
-    public SESubstanceConcentration subConc;
+    public SESubstanceAerosol subAero;
   }
   protected static Map<String,SEEnvironmentalConditions> readEnvironments(XSSFSheet xlSheet, Map<String,SESubstance> substances)
   {
@@ -1086,7 +1109,7 @@ public class DataSetReader
             if(as.type==AmbientType.Gas)
               as.subFrac = environment.createAmbientGas(value);
             else if(as.type==AmbientType.Aerosol)
-              as.subConc = environment.createAmbientAerosol(value);
+              as.subAero = environment.createAmbientAerosol(value);
             continue;
           }
           if(!setProperty(environment,columnSubstances.get(c),property,value,unit))
@@ -1172,7 +1195,7 @@ public class DataSetReader
     }
     if(property.equals("Concentration"))
     {
-      as.subConc.getConcentration().setValue(Double.parseDouble(value),unit);
+      as.subAero.getConcentration().setValue(Double.parseDouble(value),unit);
       return true;
     }
     throw new RuntimeException("Not a valid environment property " + property);

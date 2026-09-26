@@ -13,7 +13,7 @@ namespace Pulse.CDM
       substance = s ?? throw new System.ArgumentException("Must provide a valid substance");
     }
 
-    public void Reset()
+    public void Clear()
     {
       if (amount != null)
         amount.Invalidate();
@@ -25,25 +25,6 @@ namespace Pulse.CDM
       if (from.HasFractionAmount())
         GetFractionAmount().Set(from.GetFractionAmount());
     }
-
-    //public static void load(SubstanceFractionData src, SESubstanceFraction dst)
-    //{
-    //  dst.reset();
-    //  if(src.hasAmount())
-    //    SEScalar0To1.load(src.getAmount(), dst.getAmount());
-    //}
-    //public static SubstanceFractionData unload(SESubstanceFraction src)
-    //{
-    //  SubstanceFractionData.Builder dst = SubstanceFractionData.newBuilder();
-    //  SESubstanceFraction.unload(src,dst);
-    //  return dst.build();
-    //}
-    //protected static void unload(SESubstanceFraction src, SubstanceFractionData.Builder dst)
-    //{
-    //  dst.setName(src.substance.getName());
-    //  if(src.HasFractionAmount ())
-    //    dst.setAmount(SEScalar0To1.unload(src.amount)); 
-    //}
 
     public SEScalar0To1 GetFractionAmount()
     {

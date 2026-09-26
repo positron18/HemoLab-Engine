@@ -1873,6 +1873,7 @@ void PBProperty::Serialize(const CDM_BIND::HistogramFractionVsLengthData& src, S
     dst.m_Dependent.push_back(src.histogramfractionvslength().histogram().dependent().value(i));
   for (int i = 0; i < src.histogramfractionvslength().histogram().independent().value_size(); i++)
     dst.m_Independent.push_back(src.histogramfractionvslength().histogram().independent().value(i));
+  dst.SetLengthUnit(LengthUnit::GetCompoundUnit(src.histogramfractionvslength().histogram().independentunit()));
 }
 CDM_BIND::HistogramFractionVsLengthData* PBProperty::Unload(const SEHistogramFractionVsLength& src)
 {
@@ -1888,6 +1889,7 @@ void PBProperty::Serialize(const SEHistogramFractionVsLength& src, CDM_BIND::His
     dst.mutable_histogramfractionvslength()->mutable_histogram()->mutable_dependent()->add_value(src.m_Dependent[i]);
   for (size_t i = 0; i < src.m_Independent.size(); i++)
     dst.mutable_histogramfractionvslength()->mutable_histogram()->mutable_independent()->add_value(src.m_Independent[i]);
+  dst.mutable_histogramfractionvslength()->mutable_histogram()->set_independentunit(src.GetLengthUnit()->GetString());
 }
 
 void PBProperty::Load(const CDM_BIND::RunningAverageData& src, SERunningAverage& dst)

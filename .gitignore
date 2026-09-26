@@ -21,3 +21,5 @@ proj/eclipse/build
 /src/python/pulse.egg*
 
 /proj/*
+
+/src/python/**/bind

@@ -38,7 +38,7 @@ namespace pulse::study::circuit_optimization
   
   }
 
-  void CircuitOptimizer::HandleEvent(eEvent type, bool active, const SEScalarTime*)
+  void CircuitOptimizer::HandleEvent(eEvent type, bool active)
   {
     if (type == eEvent::StartOfCardiacCycle && active)
     {

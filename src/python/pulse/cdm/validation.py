@@ -11,7 +11,7 @@ import PyPulse
 from pulse.cdm.patient import SEPatient
 from pulse.cdm.plots import SEPlotter
 from pulse.cdm.utils.file_utils import get_scenario_dir
-from pulse.cdm.utils.math_utils import percent_difference, format_float
+from pulse.cdm.utils.math_utils import percent_difference, format_float, format_percent
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.io.engine import serialize_data_request_list_from_file, serialize_data_requested_result_from_file
 
@@ -46,12 +46,13 @@ def grade_percentage(percentage: float, success: float, warning: float) -> eVali
 
 
 def generate_percentage_span(percentage: float, success: float = 10, warning: float = 30):
-    return f"<span class={span_class(percentage, success, warning)}>{format_float(percentage)}%</span>"
+    return f"<span class={span_class(percentage, success, warning)}>{format_percent(percentage)}%</span>"
 
 
-def generate_percent_difference_span(expected: float, calculated: float, epsilon: float, precision: int = 1):
+def generate_percent_difference_span(expected: float, calculated: float, epsilon: float,
+                                     success: float = 10, warning: float = 30):
     percent = percent_difference(expected, calculated, epsilon)
-    return generate_percentage_span(percent, precision)
+    return generate_percentage_span(percent, success, warning)
 
 
 class SEValidationTarget:
@@ -152,9 +153,10 @@ class SEValidationTarget:
     def grade(self, error: float) -> eValidationGrade:
         good_percent = 10 if not self.has_good_percent_error() else self.get_good_percent_error()
         fair_percent = 30 if not self.has_fair_percent_error() else self.get_fair_percent_error()
-        if error < good_percent:
+        abs_error = abs(error)
+        if abs_error <= good_percent:
             return eValidationGrade.Good
-        elif error < fair_percent:
+        elif abs_error <= fair_percent:
             return eValidationGrade.Fair
         else:
             return eValidationGrade.Bad

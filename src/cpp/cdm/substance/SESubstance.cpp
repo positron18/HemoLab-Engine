@@ -4,6 +4,7 @@
 #include "cdm/CommonDefs.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceAerosolization.h"
+#include "cdm/substance/SESubstanceBioavailability.h"
 #include "cdm/substance/SESubstanceClearance.h"
 #include "cdm/substance/SESubstancePhysicochemicals.h"
 #include "cdm/substance/SESubstancePharmacokinetics.h"
@@ -30,7 +31,6 @@ SESubstance::SESubstance(const std::string& name, Logger* logger) : Loggable(log
   m_MaximumDiffusionFlux = nullptr;
   m_MichaelisCoefficient = nullptr;
 
-  m_Aerosolization = nullptr;
   m_BloodConcentration = nullptr;
   m_MassInBody = nullptr;
   m_MassInBlood = nullptr;
@@ -46,6 +46,8 @@ SESubstance::SESubstance(const std::string& name, Logger* logger) : Loggable(log
   m_SolubilityCoefficient = nullptr;
   m_RelativeDiffusionCoefficient = nullptr;
 
+  m_Aerosolization = nullptr;
+  m_Bioavailability = nullptr;
   m_Clearance = nullptr;
   m_PK = nullptr;
   m_PD = nullptr;
@@ -77,6 +79,7 @@ SESubstance::~SESubstance()
   SAFE_DELETE(m_RelativeDiffusionCoefficient);
 
   SAFE_DELETE(m_Aerosolization);
+  SAFE_DELETE(m_Bioavailability);
   SAFE_DELETE(m_Clearance);
   SAFE_DELETE(m_PK);
   SAFE_DELETE(m_PD);
@@ -109,6 +112,8 @@ void SESubstance::Clear()
 
   if (m_Aerosolization != nullptr)
     m_Aerosolization->Clear();
+  if (m_Bioavailability != nullptr)
+    m_Bioavailability->Clear();
   if (m_Clearance != nullptr)
     m_Clearance->Clear();
   if (m_PK != nullptr)
@@ -181,6 +186,8 @@ const SEScalar* SESubstance::GetScalar(const std::string& name)
     std::string prop = name.substr(split + 1, name.npos);
     if (child == "Aerosolization")
       return GetAerosolization().GetScalar(prop);
+    if (child == "Bioavailability")
+      return GetBioavailability().GetScalar(prop);
     if (child == "Clearance")
         return GetClearance().GetScalar(prop);
     if (child == "PK")
@@ -298,25 +305,6 @@ double SESubstance::GetMichaelisCoefficient() const
   if (m_MichaelisCoefficient == nullptr)
     return SEScalar::dNaN();
   return m_MichaelisCoefficient->GetValue();
-}
-
-bool SESubstance::HasAerosolization() const
-{
-  return (m_Aerosolization != nullptr && m_Aerosolization->IsValid());
-}
-SESubstanceAerosolization& SESubstance::GetAerosolization()
-{
-  if (m_Aerosolization == nullptr)
-    m_Aerosolization = new SESubstanceAerosolization(GetLogger());
-  return *m_Aerosolization;
-}
-const SESubstanceAerosolization* SESubstance::GetAerosolization() const
-{
-  return m_Aerosolization;
-}
-void SESubstance::RemoveAerosolization()
-{
-  SAFE_DELETE(m_Aerosolization);
 }
 
 bool SESubstance::HasBloodConcentration() const
@@ -539,6 +527,44 @@ double SESubstance::GetSolubilityCoefficient(const InversePressureUnit& unit) co
   if (m_SolubilityCoefficient == nullptr)
     return SEScalar::dNaN();
   return m_SolubilityCoefficient->GetValue(unit);
+}
+
+bool SESubstance::HasAerosolization() const
+{
+  return (m_Aerosolization != nullptr && m_Aerosolization->IsValid());
+}
+SESubstanceAerosolization& SESubstance::GetAerosolization()
+{
+  if (m_Aerosolization == nullptr)
+    m_Aerosolization = new SESubstanceAerosolization(GetLogger());
+  return *m_Aerosolization;
+}
+const SESubstanceAerosolization* SESubstance::GetAerosolization() const
+{
+  return m_Aerosolization;
+}
+void SESubstance::RemoveAerosolization()
+{
+  SAFE_DELETE(m_Aerosolization);
+}
+
+bool SESubstance::HasBioavailability() const
+{
+  return m_Bioavailability != nullptr;
+}
+SESubstanceBioavailability& SESubstance::GetBioavailability()
+{
+  if (m_Bioavailability == nullptr)
+    m_Bioavailability = new SESubstanceBioavailability(GetLogger());
+  return *m_Bioavailability;
+}
+const SESubstanceBioavailability* SESubstance::GetBioavailability() const
+{
+  return m_Bioavailability;
+}
+void SESubstance::RemoveBioavailability()
+{
+  SAFE_DELETE(m_Bioavailability);
 }
 
 bool SESubstance::HasClearance() const

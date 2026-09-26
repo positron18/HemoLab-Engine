@@ -17,14 +17,14 @@ public:
   void Copy(const SEFunctionVolumeVsTime& src);
 
   double                       GetIndependentValue(size_t index) = delete;
-  const CCompoundUnit*         GetIndependentUnit() const override {return (CCompoundUnit*)m_TimeUnit;}
+  const TimeUnit*              GetIndependentUnit() const {return m_TimeUnit;}
   double                       GetTimeValue(size_t index, const TimeUnit& unit) const;
   std::vector<double>&         GetTime();
   const TimeUnit*              GetTimeUnit() const;
   void                         SetTimeUnit(const TimeUnit& unit);
 
   double                       GetDependentValue(size_t index) = delete;
-  const CCompoundUnit*         GetDependentUnit() const override {return (CCompoundUnit*)m_VolumeUnit;}
+  const VolumeUnit*            GetDependentUnit() const {return m_VolumeUnit;}
   double                       GetVolumeValue(size_t index, const VolumeUnit& unit) const;
   std::vector<double>&         GetVolume();
   const VolumeUnit*            GetVolumeUnit() const;

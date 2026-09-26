@@ -13,7 +13,7 @@ Introduction
 ------------
 The %Energy system is responsible for simulating metabolism and regulating internal temperature. Metabolism is simulated through the consumption of nutrients in the tissues. Glucose and fat are the nutrients most readily used as an energy source for the human body. Oxygen is used to metabolize these nutrients during aerobic metabolism. After entering the pulmonary capillaries, oxygen is transported via the circulatory system and diffuses into the tissue where it is used in the aerobic reaction. The resulting by-product, carbon dioxide, diffuses out of tissue, traveling through the circulation before exiting the body through the pulmonary capillaries @cite guyton2006medical. Glucose can also be used to produce energy under anaerobic conditions, and lactate (lactic acid) is the resulting by-product. The lactate enters the circulation and can be reconverted to glucose via gluconeogenesis in the liver and kidneys. During periods of prolonged starvation, the liver produces ketoacids. Acetoacetate is the predominant ketone synthesized. After it is produced, acetoacetate may be used as an energy source for the brain, myocardium, and muscle @cite gropper2013nutrition. 
 
-The body's temperature is well-regulated. Core temperature regulation can be achieved by varying heat production (e.g. shivering) or heat exchange (e.g. sweating). In the engine, variations in the external environment or physical activity can lead to changes in the core temperature, triggering thermal feedback. Examples of thermal feedback during shifts in core temperature are sweating and shivering. Sweating is initiated if the core temperature is too high @cite herman2007physics. The increased evaporation of water from the surface of the skin leads to an increase in heat transferred out of the body. Changes in core temperature directly affect other systems. For example, a low core temperature causes blood flow to be shunted away from the skin, resulting in less heat transfer from the core to the skin @cite guyton2006medical. These feedback mechanisms are used to maintain thermal homeostasis in a variety of environmental conditions.
+The body's temperature is well-regulated. Core temperature regulation can be achieved by varying heat production (e.g. shivering) or heat exchange (e.g. sweating). In the engine, variations in the external environment or physical activity can lead to changes in the core temperature, triggering thermal feedback. Examples of thermal feedback during shifts in core temperature are sweating and shivering. Sweating is initiated if the core temperature is too high @cite herman2007physics. The increased evaporation of water from the surface of the skin leads to an increase in heat transferred out of the body. Changes in core temperature directly affect other systems. A rising core temperature dilates the cutaneous vasculature, moving more blood to the skin and carrying more heat out of the core before sweating is called on at all @cite guyton2006medical. The engine applies that response to the skin vascular resistance in the @ref CardiovascularMethodology. These feedback mechanisms are used to maintain thermal homeostasis in a variety of environmental conditions.
 
 @anchor energy-system-design
 System Design
@@ -33,12 +33,14 @@ The %Energy system is a physical model of heat transfer combined with a collecti
 <i>@figuredef {InternalThermal} The body thermal circuit consists of two nodes and four paths. Two additional paths exist, connecting to the environment thermal circuit. The circuit is used to model the dynamic core and skin temperatures.</i>
 </center><br>
 
-The path elements consist of an internal heat flow source, a core heat capacitance, a skin heat capacitance, and a variable resistor from the core to skin. These four elements represent metabolic heat generation, the discretized heat capacity of the human body, and the convective heat transfer due to blood flow. The heat capacities of the core and skin are computed by proportioning the mass-averaged heat capacity found in literature based on the mass fraction of the skin @cite herman2007physics. The variable core to skin resistance is computed dynamically during simulation, and is inversely proportional to the skin blood flow. A decrease in blood flow leads to an increase in heat transfer resistance, and vice versa. When connected to the [environment](@ref EnvironmentMethodology) thermal circuit, the core and skin temperatures dynamically react to the environmental conditions (e.g. temperature, pressure, and humidity).
+The path elements consist of an internal heat flow source, a core heat capacitance, a skin heat capacitance, and a variable resistor from the core to skin. These four elements represent metabolic heat generation, the discretized heat capacity of the human body, and the convective heat transfer due to blood flow. The heat capacities of the core and skin are computed by proportioning the mass-averaged heat capacity found in literature based on the mass fraction of the skin @cite herman2007physics. The variable core to skin resistance is computed dynamically during simulation, and is inversely proportional to the skin blood flow. A decrease in blood flow leads to an increase in heat transfer resistance, and vice versa. The skin blood flow it is computed from is itself regulated. The cutaneous vasomotor response in the @ref CardiovascularMethodology lowers the skin vascular resistance as the core runs warm, so this path opens up in response to a thermal load rather than only following cardiac output. When connected to the [environment](@ref EnvironmentMethodology) thermal circuit, the core and skin temperatures dynamically react to the environmental conditions (e.g. temperature, pressure, and humidity).
 
 The [metabolic production and consumption](@ref tissue-metabolic-production) of the %Energy system is a set of calculations that determine the rate of change of substances (nutrients, ions, gases) in the tissue, relying on [advective](@ref CircuitMethodology) and [diffusive](@ref TissueMethodology) transport methodologies.
 
 ### Thermal Regulation
-Thermal regulation in the %Energy system occurs through manipulation of the metabolic rate or through external losses (sweating). The thermal feedback mechanisms are a direct implementation from those discussed by Herman @cite herman2007physics. For high core temperature, a control equation specifies the sweat rate as a function of the difference between the current core temperature and the set-point (@equationref {flow_rate_src}). Sweat is removed from the body via a path connected between the skin and the environment (@figureref {Sweat}). Note that sweat is currently composed of water only, a known limitation which will be addressed in the [future](@ref energy-future).
+Thermal regulation in the %Energy system occurs through manipulation of the metabolic rate or through external losses (sweating). The thermal feedback mechanisms are a direct implementation from those discussed by Herman @cite herman2007physics. For high core temperature, a control equation specifies the sweat rate as a function of the difference between the current core temperature and the upper edge of the thermoneutral band (@equationref {flow_rate_src}). Sweat is removed from the body via a path connected between the skin and the environment (@figureref {Sweat}). Note that sweat is currently composed of water only, a known limitation which will be addressed in the [future](@ref energy-future).
+
+The commanded evaporative power is converted to a mass rate by the latent heat of vaporization of water, and is added to the resting cutaneous evaporation of 347 mg/min @cite marriott1993water. The result is scaled down as blood volume falls, and is bounded by the rate at which the sweat glands saturate, on the order of 2 L/hr for the whole body. The mass rate is converted to the volumetric flow source on the sweating path using the density of sweat.
 
 <center>
 <a href="./Images/Energy/sweat.png"><img src="./Images/Energy/sweat.png" width="400"></a>
@@ -46,28 +48,28 @@ Thermal regulation in the %Energy system occurs through manipulation of the meta
 </center><br>
 
 <center>
-\f[ \dot{m}_{sweat} = \frac{h_{sweat} \left(T_{core} - T_{core,setpoint} \right)}{\rho_{sweat}} \f]
+\f[ \dot{m}_{sweat} = \min \left( \dot{m}_{sweat,rest} + \frac{h_{sweat} \max \left(T_{core} - T_{core,sweat},0 \right)}{h_{fg}} , \dot{m}_{sweat,max} \right) \f]
 <i>@equationdef {flow_rate_src}</i>
 </center><br>
 
-For severe increases in core temperature (hyperthermia), the rate of chemical reactions can increase, leading to a subsequent rise in metabolic rate. This value was quantified from Pate et al. @cite pate2001thermal as an eleven percent increase in metabolic rate for every degree increase in core temperature. This is described from the power relationship between metabolic rate and core temperature, shown in @equationref {mr_2_ct}.
+For severe increases in core temperature (hyperthermia), the rate of chemical reactions can increase, leading to a subsequent rise in metabolic rate. This value was quantified from Pate et al. @cite pate2001thermal as an eleven percent increase in metabolic rate for every degree increase in core temperature. This is described from the power relationship between metabolic rate and core temperature, shown in @equationref {mr_2_ct}, where the reference temperature is 40 degrees Celsius and is distinct from the upper edge of the thermoneutral band that drives sweating.
 
 <center>
-\f[ \dot{Q}^{n+1}_{metabolic} = \dot{Q}^{n}_{metabolic} * \left(1.11 \right)^{T_{core}-T_{core,high}} \f]
+\f[ \dot{Q}^{n+1}_{metabolic} = \dot{Q}^{n}_{metabolic} * \left(1.11 \right)^{T_{core}-T_{core,hyperthermic}} \f]
 <i>@equationdef {mr_2_ct}</i>
 </center><br>
 
-For low core temperatures, the maximum metabolic rate achievable through shivering is defined from the summit metabolism. This value is given by Herman as:
+For low core temperatures, the first response is cutaneous vasoconstriction, applied to the skin vascular resistance in the @ref CardiovascularMethodology, which defends the core temperature on its own for roughly the first degree below the thermoneutral band. Shivering begins about a degree below the vasoconstriction threshold @cite sessler2008temperature, and the metabolic rate then rises linearly with the drop in core temperature over the configured ramp width until it reaches the summit metabolism at the temperature where metabolic depression takes over. Cold skin raises the core temperature at which shivering begins, by about a quarter of a degree of core for every degree the skin falls below the coldest it reaches at rest in a room temperature environment @cite sessler2008temperature, capped at one degree so that cold water immersion moves the onset up to the bottom of the thermoneutral band and shivering begins within minutes of entering the water. The maximum metabolic rate achievable through shivering is defined from the summit metabolism. This value is given by Herman as:
 
 <center>
 \f[ \dot{Q}_{metabolic} = 21.0m^{0.75}_{b} \f]
 <i>@equationdef {herman}</i>
 </center><br>
 
-If the summit metabolism is not enough to adequately maintain internal temperature, then the metabolic rate will begin to decrease at a rate of six percent for every degree drop @cite mallet2002hypothermia. The power relationship in @equationref {power} is used to describe this phenomenon.
+If the summit metabolism is not enough to adequately maintain internal temperature, then the metabolic rate will begin to decrease at a rate of six percent for every degree drop below 34 degrees Celsius @cite mallet2002hypothermia. The power relationship in @equationref {power} is used to describe this phenomenon.
 
 <center>
-\f[ \dot{Q}^{n+1}_{metabolic} = \dot{Q}^{n}_{metabolic} * \left(0.96 \right)^{T_{core,low}-T_{core}} \f]
+\f[ \dot{Q}^{n+1}_{metabolic} = \dot{Q}^{n}_{metabolic} * \left(0.94 \right)^{T_{core,depression}-T_{core}} \f]
 <i>@equationdef {power}</i>
 </center><br>
 
@@ -282,11 +284,11 @@ Validation - Resting Physiologic State
 
 <b>Standard Male</b>
 
-@insert ./validation/tables/Energy-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/Energy-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./validation/tables/Energy-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/Energy-StandardFemaleValidationTable.md
 
 The resting system properties for the energy system are temperatures and metabolic production rates. From @tableref {EnergySystemProperties}, it is shown that the temperatures meet the validation criteria extremely well for resting conditions. The production rates show reasonable agreement with the validation data. Gas consumption and production yield the largest disparity. This is due to accurate resting physiology being achieved for the displayed consumption and production rates. Additional refinement of the gas consumption and production rates can occur, but the change would propagate through the other systems. In order to preserve accurate resting physiology all other systems would need to be adjusted for this change. This is currently planned for a future release. The remaining metabolic production rates show good agreement with the validation data.
 

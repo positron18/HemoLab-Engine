@@ -18,7 +18,7 @@ from pulse.cdm.utils.markdown import process_file
 from pulse.cdm.utils.file_utils import get_root_dir
 from pulse.cdm.utils.plotter import create_plots, plot_with_test_results
 from pulse.pipelines.dataset.segment_dataset_reader import gen_scenarios_and_targets
-from pulse.pipelines.validation.segment_validation import validate
+from pulse.pipelines.validation.segment_validation import validate, eTestOpt
 from pulse.engine.PulseScenarioExec import PulseScenarioExec
 
 _pulse_logger = logging.getLogger('pulse')
@@ -49,7 +49,7 @@ class eExecOpt(Enum):
 
 
 def segment_validation_pipeline(folder: Path, exec_opt: eExecOpt,
-                                sheet_name: str = "", use_test_results: bool = False) -> bool:
+                                sheet_name: str = "", test_opt: eTestOpt = eTestOpt.Off) -> bool:
     if folder.is_dir():
         xls_dir = folder
     else:  # Must be inside the code base
@@ -75,10 +75,10 @@ def segment_validation_pipeline(folder: Path, exec_opt: eExecOpt,
     scenario_dir.mkdir(parents=True, exist_ok=True)
     validate_dir.mkdir(parents=True, exist_ok=True)
 
-    if exec_opt is eExecOpt.Full and not use_test_results:
-        use_test_results = True
+    if exec_opt is eExecOpt.Full and test_opt == eTestOpt.Off:
+        test_opt = eTestOpt.GenTables
         _pulse_logger.info("Running full pipeline, switching to validate test results")
-    if use_test_results:  # Let's validate what we generate
+    if test_opt != eTestOpt.Off:  # Let's validate what we generate
         validate_dir = test_results_dir
     elif not validate_dir.is_dir():
         _pulse_logger.error(f"Results directory ({validate_dir}) does not exist. Aborting")
@@ -185,7 +185,7 @@ def segment_validation_pipeline(folder: Path, exec_opt: eExecOpt,
                 shutil.copy(image, str(image_dir))
 
     # Carry out validation on the targets of each scenario
-    validate(xls_dir.name, scenario_dir, validate_dir, sheet_name=sheet_name)
+    validate(xls_dir.name, scenario_dir, validate_dir, sheet_name=sheet_name, test_opt=test_opt)
 
     if exec_opt != eExecOpt.BaselineOnly:
         config = None
@@ -204,7 +204,7 @@ def segment_validation_pipeline(folder: Path, exec_opt: eExecOpt,
                     out_dir=Path("./validation/tables") / xls_dir.name / table.get_scenario_name()
                 ):
                     _pulse_logger.error(f"Could not write {table.get_scenario_name()}/{table.get_table_name()}")
-            if use_test_results:
+            if test_opt != eTestOpt.Off:
                 plot_with_test_results(config.get_plotters())
             create_plots(config.get_plotters(), sheet_name=sheet_name)
 
@@ -231,15 +231,21 @@ def main():
         help="validation folder to process during this pipeline run"
     )
     parser.add_argument(
-        "-t", "--use-test-results",
-        action='store_true',
-        help="verify the latest test results."
-    )
-    parser.add_argument(
         "-sce", "--scenario",
         type=str,
         default="",
         help="A specific sheet/scenario to execute from the spreadsheet"
+    )
+    test_group = parser.add_mutually_exclusive_group()
+    test_group.add_argument(
+        "-t", "--use-test-results",
+        action='store_true',
+        help="verify the latest test results, tables will not be generated"
+    )
+    test_group.add_argument(
+        "-T", "--use-test-results-gen-tables",
+        action='store_true',
+        help="Force table generation, which is disabled when using test results."
     )
     run_group = parser.add_mutually_exclusive_group()
     run_group.add_argument(
@@ -302,12 +308,18 @@ def main():
     elif opts.baseline:
         exec_opt = eExecOpt.BaselineOnly
 
+    test_opt = eTestOpt.Off
+    if opts.use_test_results:
+        test_opt = eTestOpt.NoTables
+    elif opts.use_test_results_gen_tables:
+        test_opt = eTestOpt.GenTables
+
     for folder in folders:
         segment_validation_pipeline(
             folder=Path(folder),
             exec_opt=exec_opt,
             sheet_name=opts.scenario,
-            use_test_results=opts.use_test_results
+            test_opt=test_opt
         )
 
 

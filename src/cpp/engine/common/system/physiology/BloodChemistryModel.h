@@ -75,6 +75,7 @@ namespace pulse
     SELiquidSubstanceQuantity* m_LeftPulmonaryCapillariesO2;
     SELiquidCompartment*       m_RightPulmonaryCapillaries;
     SELiquidSubstanceQuantity* m_RightPulmonaryCapillariesO2;
+    std::vector<SELiquidCompartment*> m_PulmonaryCapillariesLeaves;
     SELiquidCompartment*       m_RightArm;
     SELiquidSubstanceQuantity* m_RightArmO2;
     SELiquidSubstanceQuantity* m_RightArmCO;

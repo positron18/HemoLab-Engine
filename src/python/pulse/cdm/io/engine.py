@@ -2,7 +2,7 @@
 # See accompanying NOTICE file for details.
 
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEDataRequested, SEDecimalFormat, \
-                             SEConditionManager, SEEngineInitialization, SEEngineInitializationStatus
+    SEConditionManager, SEEngineInitialization, SEEngineInitializationStatus, SELiquidCompartmentsSubstanceModification
 from pulse.cdm.bind.Engine_pb2 import AnyActionData, \
                                       ActionListData, ActionMapData, \
                                       AnyConditionData, ConditionListData, \
@@ -12,7 +12,7 @@ from pulse.cdm.bind.Engine_pb2 import AnyActionData, \
                                       EngineInitializationData, EngineInitializationListData, \
                                       EngineInitializationStatusData, EngineInitializationStatusListData, \
                                       LogMessagesData
-from pulse.cdm.bind.Events_pb2 import ActiveEventListData, EventChangeListData
+from pulse.cdm.bind.Events_pb2 import EventChangeListData
 
 from pulse.cdm.patient import SEPatientConfiguration
 from pulse.cdm.equipment_actions import SEEquipmentAction
@@ -41,27 +41,13 @@ def serialize_event_change_list_from_string(string: str, fmt: eSerializationForm
     return serialize_event_change_list_from_bind(src)
 def serialize_event_change_list_from_bind(src: EventChangeListData):
     event_changes = []
-    for ecd in src.Change:
-        ec = SEEventChange(ecd.Event, ecd.Active, ecd.SimTime)
-        ec.event = eEvent(ecd.Event)
-        ec.active = ecd.Active
+    for ecd in src.EventChange:
+        ec = SEEventChange(eEvent(ecd.Event),
+                           ecd.Active,
+                           ecd.Duration_s)
         event_changes.append(ec)
     return event_changes
 
-def serialize_active_event_list_to_bind(src: [], dst: ActiveEventListData):
-    raise Exception("serialize_active_event_list_to_bind not implemented")
-def serialize_active_event_list_to_string(src: []):
-    raise Exception("serialize_active_event_list_to_string not implemented")
-
-def serialize_active_event_list_from_string(string: str, fmt: eSerializationFormat):
-    src = ActiveEventListData()
-    json_format.Parse(string, src)
-    return serialize_active_event_list_from_bind(src)
-def serialize_active_event_list_from_bind(src: ActiveEventListData):
-    active_events = {}
-    for ae in src.ActiveEvent:
-        active_events[eEvent(ae.Event).name] = ae.Duration.ScalarTime.Value
-    return active_events
 
 def serialize_log_messages_to_bind(src: {}, dst: LogMessagesData):
     raise Exception("serialize_log_messages_to_bind not implemented")
@@ -172,6 +158,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
         return any_action
     if isinstance(src, SESerializeRequested):
         serialize_serialize_requested_to_bind(src, any_action.SerializeRequested)
+        return any_action
+    if isinstance(src, SELiquidCompartmentsSubstanceModification):
+        serialize_serialize_liquid_compartments_substance_modification_to_bind(src, any_action.LiquidCompartmentsSubstanceModification)
         return any_action
     if isinstance(src, SESerializeState):
         serialize_serialize_state_to_bind(src, any_action.SerializeState)

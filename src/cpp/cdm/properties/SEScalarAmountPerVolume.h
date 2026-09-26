@@ -18,11 +18,15 @@ public:
   static const AmountPerVolumeUnit& GetCompoundUnit(const std::string& unit);
 
   static AmountPerVolumeUnit mEq_Per_L;
+  static AmountPerVolumeUnit mEq_Per_mL;
   static AmountPerVolumeUnit mol_Per_L;
   static AmountPerVolumeUnit mol_Per_mL;
   static AmountPerVolumeUnit mmol_Per_L;
   static AmountPerVolumeUnit mmol_Per_mL;
+  static AmountPerVolumeUnit umol_Per_L;
+  static AmountPerVolumeUnit umol_Per_mL;
   static AmountPerVolumeUnit pmol_Per_L;
+  static AmountPerVolumeUnit pmol_Per_mL;
   static AmountPerVolumeUnit ct_Per_L;
   static AmountPerVolumeUnit ct_Per_uL;
 };

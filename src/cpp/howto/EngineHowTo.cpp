@@ -20,6 +20,7 @@ int main()
   //HowToPulseEnginePool();
 
   //HowToACLS();
+  HowToAerosol();
   //HowToAirwayObstruction();
   //HowToAnemia();
   //HowToAnesthesiaMachine();
@@ -30,6 +31,7 @@ int main()
   //HowToBrainInjury();
   //HowToCardiovascularMechanics();
   //HowToCardiovascularMechanicsModification();
+  //HowToChestMovement();
   //HowToCombatMultitrauma();
   //HowToConsumeNutrients();
   //HowToCOPD();

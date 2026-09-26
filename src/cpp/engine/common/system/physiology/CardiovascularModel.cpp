@@ -1368,20 +1368,20 @@ namespace pulse
     // Check for hypovolemic shock
       if (GetBloodVolume().GetValue(VolumeUnit::mL) <= (m_data.GetConfiguration().GetMinimumBloodVolumeFraction() * m_data.GetCurrentPatient().GetBloodVolumeBaseline(VolumeUnit::mL)))
       {
-        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, false);
       }
 
       if (GetMeanArterialPressure().GetValue(PressureUnit::mmHg) <= m_MAPCollapse_mmHg)
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, false);
       }
 
       //Check for cardiogenic shock
@@ -1390,38 +1390,38 @@ namespace pulse
         GetPulmonaryCapillariesWedgePressure(PressureUnit::mmHg) > 15.0)
       {
         /// \cite dhakam2008review
-        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, false);
       }
     }
 
     if (m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
     {
-      m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+      m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
     }
     else if(!m_StartCardiacArrest && GetHeartRhythm() >= eHeartRhythm::NormalSinus)
 		{
 			if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
 			{
 				SetHeartRhythm(eHeartRhythm::SinusBradycardia);
-				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-				m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, true);
 			}
 			else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
 			{
 				SetHeartRhythm(eHeartRhythm::SinusTachycardia);
-				m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
-				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, true);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
 			}
 			else
 			{
 				SetHeartRhythm(eHeartRhythm::NormalSinus);
-				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
 			}
 		}
 
@@ -2383,7 +2383,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::SinusBradycardia:
@@ -2406,7 +2406,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::SinusTachycardia:
@@ -2430,7 +2430,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::UnstableVentricularTachycardia:
@@ -2453,7 +2453,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         default:// Any other rhythms take us out of cardiac arrest
@@ -2531,7 +2531,7 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::HeartDriver()
   {
-    m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, false, m_data.GetSimulationTime());
+    m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, false);
 
     if (m_StartCardiacArrest)
     {
@@ -2552,11 +2552,11 @@ namespace pulse
       m_CardiacCycleSkinFlow_mL_Per_s->Invalidate();
 
       GetHeartRate().SetValue(0.0, FrequencyUnit::Per_min);
-      m_data.GetEvents().SetEvent(eEvent::CardiacArrest, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::CardiacArrest, true);
 
       m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
       m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-      m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
     }
 
     double LeftHeartCompliance_mL_Per_mmHg;
@@ -2571,7 +2571,7 @@ namespace pulse
         BeginDriverCycle();
         m_StartSystole = false;
         m_CurrentDriverCycleTime_s = 0.0;
-        m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
       }
 
       CalculateHeartElastance();
@@ -2746,15 +2746,6 @@ namespace pulse
     if (metabolicFraction == 1.0)
       return;
 
-    double coreTemp_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C); //Resting: 37.0 degC
-    double coreTempSet_degC = m_data.GetConfiguration().GetCoreTemperatureHigh(TemperatureUnit::C); //37.1 degC
-    double coreTempDelta_degC = MAX(coreTemp_degC - coreTempSet_degC, 0.0);
-    coreTempDelta_degC = MIN(coreTempDelta_degC, 1.0); //A 1 degree increase in core temperature is the where the cardiovascular response on resistances is capped
-    //The skin multiplier is used to increase the skin blood flow resistance, effectively reducing the skin blood flow leading to less heat transfered from core to skin.
-    //double skinMultiplier = 1.0 / MAX((coreTemp_degC - 35.0), 0.001);
-    //double coreTempLow_degC = m_data.GetConfiguration().GetCoreTemperatureLow(TemperatureUnit::C); //36.8 degC
-    /// \cite talebipour2006sauna
-    // double tempMultiplier = 1.0 - 0.4*MIN(coreTempDelta_degC, 1.0); //Approximate 40% reduction in peripheral resistance due to core temperature rise of 1 degree.
     double metabolicModifier = 1.0;
     //The metabolic multiplier is used as a tuned response to represent cardiovascular resistance effects during exercise
     double sp0 = 1.5;
@@ -2975,7 +2966,58 @@ namespace pulse
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
+    CutaneousVasomotorResponse();
     MetabolicToneResponse();
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Dilates the cutaneous vasculature as the core temperature rises and constricts it as the core cools
+  ///
+  /// \details
+  /// The skin path resistances are scaled with core temperature outside the thermoneutral band.
+  /// Vasoconstriction is the first cold defense and shivering only begins below it \cite sessler2008temperature.
+  /// The resulting skin blood flow drives the core to skin heat transfer in the energy system.
+  //--------------------------------------------------------------------------------------------------
+  void CardiovascularModel::CutaneousVasomotorResponse()
+  {
+    if (!m_data.GetEnergy().HasCoreTemperature())
+      return;
+
+    const PulseConfiguration& config = m_data.GetConfiguration();
+    double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
+    //No vasomotor response inside the thermoneutral band
+    double dilationSetPoint_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
+    double constrictionSetPoint_degC = config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C);
+
+    double resistanceScale = 1.0;
+    if (coreTemperature_degC > dilationSetPoint_degC)
+    {
+      //Fraction of skin path resistance removed per degC of core temperature rise
+      double vasodilationGain_Per_degC = 0.6;
+      //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
+      double minimumResistanceFraction = 0.4;
+      resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * (coreTemperature_degC - dilationSetPoint_degC), minimumResistanceFraction);
+    }
+    else if (coreTemperature_degC < constrictionSetPoint_degC)
+    {
+      //Multiple of skin path resistance added per degC of core temperature drop
+      double vasoconstrictionGain_Per_degC = 4.0;
+      //Capped at a third of the resting cutaneous perfusion \cite charkoudian2003skin
+      double maximumResistanceMultiple = 3.0;
+      resistanceScale = MIN(1.0 + vasoconstrictionGain_Per_degC * (constrictionSetPoint_degC - coreTemperature_degC), maximumResistanceMultiple);
+    }
+    if (resistanceScale == 1.0)
+      return;
+
+    for (SEFluidCircuitPath* Path : m_SkinPaths)
+    {
+      if (!Path->HasNextResistance())
+        continue;
+      double resistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL) * resistanceScale;
+      resistance_mmHg_s_Per_mL = MAX(resistance_mmHg_s_Per_mL, m_MinIndividialSystemicResistance_mmHg_s_Per_mL);
+      Path->GetNextResistance().SetValue(resistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------

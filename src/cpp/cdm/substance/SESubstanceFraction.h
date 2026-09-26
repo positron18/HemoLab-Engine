@@ -4,7 +4,6 @@ See accompanying NOTICE file for details.*/
 #pragma once
 class SESubstance;
 class SESubstanceManager;
-CDM_BIND_DECL(SubstanceData_FractionAmountData)
 
 class CDM_DECL SESubstanceFraction : public Loggable
 {
