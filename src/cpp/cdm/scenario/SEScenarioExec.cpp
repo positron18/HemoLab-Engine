@@ -22,6 +22,8 @@
 #include "cdm/utils/FileUtils.h"
 #include "cdm/utils/GeneralMath.h"
 
+#include <filesystem>
+
 SEScenarioExec::SEScenarioExec(Logger* logger) : Loggable(logger)
 {
   Clear();
@@ -222,9 +224,10 @@ bool SEScenarioExec::Process(PhysiologyEngine& pe, SEScenario& sce, SEScenarioEx
     sce.GetDataRequestManager().SetResultsFilename(m_DataRequestCSVFilename);
   else
   {
-    std::string resultsFilename = sce.GetDataRequestManager().GetResultFilename();
-    if (resultsFilename != m_DataRequestCSVFilename)
-      Error("Derived csv filename " + m_DataRequestCSVFilename + " not the same as requested csv file: " + resultsFilename);
+    auto p1 = std::filesystem::weakly_canonical(std::filesystem::absolute(std::filesystem::path(m_DataRequestCSVFilename)));
+    auto p2 = std::filesystem::weakly_canonical(std::filesystem::absolute(std::filesystem::path(sce.GetDataRequestManager().GetResultFilename())));
+    if (p1 != p2)
+      Error("Derived csv filename " + m_DataRequestCSVFilename + " not the same as requested csv file: " + sce.GetDataRequestManager().GetResultFilename());
   }
 
   if(!sce.IsValid())
