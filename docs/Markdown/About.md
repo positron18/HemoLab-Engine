@@ -88,11 +88,11 @@ Below is a summary of our system and compartment level validation.
 
 ##### Standard Male Validation Summary
 
-@insert ./test_results/tables/StandardMaleValidationSummaryTable.md
+@insert ./validation/tables/Patients/StandardMaleValidationSummaryTable.md
 
 ##### Standard Female Validation Summary
 
-@insert ./test_results/tables/StandardFemaleValidationSummaryTable.md
+@insert ./validation/tables/Patients/StandardFemaleValidationSummaryTable.md
 
 ---------
 

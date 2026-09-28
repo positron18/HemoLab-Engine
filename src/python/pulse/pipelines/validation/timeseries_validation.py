@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 import PyPulse
-from pulse.cdm.validation import SEPatientTimeSeriesValidation, generate_percentage_span
+from pulse.cdm.validation import SEPatientTimeSeriesValidation, cite_references, generate_percentage_span
 from pulse.cdm.utils.csv_utils import read_csv_into_df
 from pulse.cdm.utils.math_utils import format_float
 from pulse.cdm.utils.markdown import table
@@ -252,10 +252,7 @@ def gen_expected_str(tgt: SETimeSeriesValidationTarget) -> str:
 
     # Add any references
     if tgt.get_reference():
-        references = [ref.strip() for ref in tgt.get_reference().replace("\n", "").split(",")]
-        for ref in references:
-            if not ref.startswith('['):
-                expected_str += f" @cite {ref}"
+        expected_str += cite_references(tgt.get_reference())
 
     if not expected_str:
         return "&nbsp;"

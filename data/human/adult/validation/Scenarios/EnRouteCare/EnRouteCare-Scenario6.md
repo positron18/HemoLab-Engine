@@ -85,7 +85,7 @@ En Route Care Scenario 6 {#EnRouteCareScenario6}
     <td><a href="./plots/EnRouteCare/Scenario6_AlveolarDeadSpace.jpg"><img src="./plots/EnRouteCare/Scenario6_AlveolarDeadSpace.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td><a href="./plots/EnRouteCare/Scenario6_PhysiologicDeadSpaceTidalVolumeRatio.jpg"><img src="./plots/EnRouteCare/Scenario6_ClinicalPhysiologicDeadSpaceTidalVolumeRatio.jpg" width="550"></a></td>
+    <td><a href="./plots/EnRouteCare/Scenario6_ClinicalPhysiologicDeadSpaceTidalVolumeRatio.jpg"><img src="./plots/EnRouteCare/Scenario6_ClinicalPhysiologicDeadSpaceTidalVolumeRatio.jpg" width="550"></a></td>
     <td><a href="./plots/EnRouteCare/Scenario6_VentilationPerfusionRatio.jpg"><img src="./plots/EnRouteCare/Scenario6_VentilationPerfusionRatio.jpg" width="550"></a></td>
 </tr>
 <tr>

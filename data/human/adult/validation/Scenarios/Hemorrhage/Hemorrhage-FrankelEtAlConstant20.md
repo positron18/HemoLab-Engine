@@ -103,17 +103,15 @@ To replicate this, 43% blood loss in the standard female is approximately 1800 m
 
 ### Scenario Output Plots
 @htmlonly
+<center>
 <table border="0">
 <tr>
     <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_MeanArterialPressure.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_MeanArterialPressure.jpg" width="550"></a></td>
     <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_HeartRate.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_HeartRate.jpg" width="550"></a></td>
 </tr>
-
-@htmlonly
-<center>
-<table border="0">
 <tr>
     <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_Lactate.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_Lactate.jpg" width="550"></a></td>
+</tr>
 <tr>
     <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_BL.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_BL.jpg" width="550"></a></td>
     <td><a href="./plots/Hemorrhage/FrankelEtAlConstant20_BV.jpg"><img src="./plots/Hemorrhage/FrankelEtAlConstant20_BV.jpg" width="550"></a></td>

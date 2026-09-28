@@ -104,7 +104,7 @@ En Route Care Scenario 1 {#EnRouteCareScenario1}
     <td><a href="./plots/EnRouteCare/Scenario1_AlveolarDeadSpace.jpg"><img src="./plots/EnRouteCare/Scenario1_AlveolarDeadSpace.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td><a href="./plots/EnRouteCare/Scenario1_PhysiologicDeadSpaceTidalVolumeRatio.jpg"><img src="./plots/EnRouteCare/Scenario1_ClinicalPhysiologicDeadSpaceTidalVolumeRatio.jpg" width="550"></a></td>
+    <td><a href="./plots/EnRouteCare/Scenario1_ClinicalPhysiologicDeadSpaceTidalVolumeRatio.jpg"><img src="./plots/EnRouteCare/Scenario1_ClinicalPhysiologicDeadSpaceTidalVolumeRatio.jpg" width="550"></a></td>
     <td><a href="./plots/EnRouteCare/Scenario1_VentilationPerfusionRatio.jpg"><img src="./plots/EnRouteCare/Scenario1_VentilationPerfusionRatio.jpg" width="550"></a></td>
 </tr>
 <tr>

@@ -2,6 +2,7 @@
 # See accompanying NOTICE file for details.
 
 import logging
+import re
 import numpy as np
 from enum import Enum
 from pathlib import Path
@@ -17,6 +18,37 @@ from pulse.cdm.io.engine import serialize_data_request_list_from_file, serialize
 
 
 _pulse_logger = logging.getLogger('pulse')
+
+
+# A BibTeX key, as doxygen's \cite accepts it. Anything else in the References
+# column (ranges, bare values, derivation notes, "N/A") is not a citation.
+_CITATION_KEY = re.compile(r"(?![0-9.\-]+$)[A-Za-z0-9_:.\-]+")
+# Spellings used in the validation spreadsheets to mean "no reference"
+_NO_REFERENCE = {"n/a", "na", "none", "-"}
+# Every table repeats the same reference fields, so only complain about each one once
+_reported_references = set()
+
+
+def cite_references(reference: str) -> str:
+    """
+    Turns the contents of a validation target's Reference field into doxygen \\cite commands.
+
+    :param reference: The raw reference field, one or more comma separated citation keys.
+
+    :returns: The citations to append to a table cell, empty if there are none.
+    """
+    cites = ""
+    for ref in [r.strip() for r in reference.replace("\n", "").split(",")]:
+        # A comma separated range, e.g. [12.8, 42.8], splits across two of these
+        if not ref or '[' in ref or ']' in ref or ref.lower() in _NO_REFERENCE:
+            continue
+        if not _CITATION_KEY.fullmatch(ref):
+            if ref not in _reported_references:
+                _reported_references.add(ref)
+                _pulse_logger.warning(f"Ignoring reference that is not a citation key: {ref}")
+            continue
+        cites += f" @cite {ref}"
+    return cites
 
 
 class eValidationGrade(Enum):
