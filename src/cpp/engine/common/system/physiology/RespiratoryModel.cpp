@@ -1426,11 +1426,12 @@ namespace pulse
         for (auto f : gasFractions)
         {
           const SESubstance& sub = f->GetSubstance();
-          double fraction = f->GetFractionAmount().GetValue();
+          if (!f->HasFractionAmount())
+            continue;
 
+          double fraction = f->GetFractionAmount().GetValue();
           //Do this, just in case it's something new
           m_data.GetSubstances().AddActiveSubstance(sub);
-
           //Now set it on the connection compartment
           //It has a NaN volume, so this will keep the same volume fraction no matter what's going on around it
           m_MechanicalVentilationConnection->GetSubstanceQuantity(sub)->GetVolumeFraction().SetValue(fraction);
@@ -1450,11 +1451,12 @@ namespace pulse
         for (auto f : liquidConcentrations)
         {
           const SESubstance& sub = f->GetSubstance();
-          SEScalarMassPerVolume concentration = f->GetConcentration();
+          if (!f->HasConcentration())
+            continue;
 
+          SEScalarMassPerVolume concentration = f->GetConcentration();
           //Do this, just in case it's something new
           m_data.GetSubstances().AddActiveSubstance(sub);
-
           //Now set it on the connection compartment
           //It has a NaN volume, so this will keep the same volume fraction no matter what's going on around it
           m_MechanicalVentilationAerosolConnection->GetSubstanceQuantity(sub)->GetConcentration().Set(concentration);

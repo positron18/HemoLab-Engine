@@ -67,6 +67,8 @@ bool SEMechanicalVentilation::IsValid() const
       double total = 0;
       for (const SESubstanceFraction* sf : m_GasFractions)
       {
+        if (!sf->HasFractionAmount())
+          continue;
         if (sf->GetSubstance().GetState() != eSubstance_State::Gas)
         {
           Error("Mechanical Ventilation Gas fractions substances must be a gas");
@@ -185,7 +187,12 @@ double SEMechanicalVentilation::GetMechanicalDeadSpaceVolume(const VolumeUnit& u
 
 bool SEMechanicalVentilation::HasGasFraction() const
 {
-  return m_GasFractions.size() == 0 ? false : true;
+  for (const SESubstanceFraction* sf : m_GasFractions)
+  {
+    if (sf->HasFractionAmount())
+      return true;
+  }
+  return false;
 }
 bool SEMechanicalVentilation::HasGasFraction(const SESubstance& s) const
 {
@@ -247,7 +254,12 @@ void SEMechanicalVentilation::RemoveGasFractions()
 
 bool SEMechanicalVentilation::HasAerosol() const
 {
-  return m_Aerosols.size() == 0 ? false : true;
+  for (const SESubstanceConcentration* sc : m_Aerosols)
+  {
+    if (sc->HasConcentration())
+      return true;
+  }
+  return false;
 }
 bool SEMechanicalVentilation::HasAerosol(const SESubstance& substance) const
 {
