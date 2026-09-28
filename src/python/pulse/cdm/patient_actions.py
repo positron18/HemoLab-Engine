@@ -925,7 +925,7 @@ class SEHemorrhage(SEPatientAction):
         return self._compartment is not None
     def get_compartment(self):
         return self._compartment
-    def set_compartment(self, compartment: str):
+    def set_compartment(self, compartment: eHemorrhage_Compartment):
         self._compartment = compartment
     def invalidate_compartment(self):
         self._compartment = None

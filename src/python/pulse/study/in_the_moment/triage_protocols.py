@@ -349,11 +349,13 @@ class BCDSieveProtocol(TriageProtocol):
         if vitals["avpu"] == AVPU.Pain or vitals["avpu"] == AVPU.Unresponsive:
             tag.apply(TriageColor.Red, "The casualty is not responding to voice.")
 
-        if vitals["respiratory_rate_bpm"] > 23.0 or vitals["respiratory_rate_bpm"] < 12.0:
+        rr = round(vitals["respiratory_rate_bpm"])
+        if rr > 23.0 or rr < 12.0:
             tag.apply(TriageColor.Red, "The casualty has abnormal breathing rate.")
         tag.observation(f"The casualty has a respiration rate of {round(vitals['respiratory_rate_bpm'])} breaths per minute.")
 
-        if vitals["peripheral_pulse"] and vitals["heart_rate_bpm"] > 100:
+        hr = round(vitals["heart_rate_bpm"])
+        if (vitals["peripheral_pulse"] or vitals["central_pulse"]) and hr > 100:
             tag.apply(TriageColor.Red, "The casualty has a heart rate greater than 100.")
         else:
             tag.apply(TriageColor.Yellow, "The casualty has a heart rate at or below 100.")

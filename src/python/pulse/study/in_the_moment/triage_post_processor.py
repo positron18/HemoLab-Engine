@@ -1803,5 +1803,51 @@ def _find_conflicting_tags():
             _log.info(f"{i} has unique tags")
 
 
+def _compare():
+    # Inputs
+    time_of_interest = "15"
+    eval_file = Path("./test_results/itm/triage_study/example_casualties.json")
+    sme_csv = Path("./test_results/itm/triage_study/KyleTags.csv")
+
+    # Load both and compare tags at time of interest
+    with open(eval_file, 'r') as ef:
+        eval_study = json.load(ef)
+
+    start_errs = {}
+    salt_errs = {}
+    bcd_errs = {}
+    with open(sme_csv, mode='r', encoding='utf-8') as file:
+        csv_reader = csv.reader(file)
+        header = next(csv_reader)
+        start_idx = header.index("START")
+        salt_idx = header.index("SALT")
+        bcd_idx = header.index("BCD")
+        for row in csv_reader:
+            sme_case = row[0]
+            if sme_case in eval_study:
+                eval_case = eval_study[sme_case]["visits"][time_of_interest]["triage"]["tags"]
+                # START
+                sme_tag = row[start_idx]
+                case_tag = eval_case["start"]["color"]
+                if case_tag not in sme_tag:
+                    start_errs[sme_case]= {"sme": sme_tag, "eval": case_tag}
+                # SALT
+                sme_tag = row[salt_idx]
+                case_tag = eval_case["salt"]["color"]
+                if case_tag not in sme_tag:
+                    salt_errs[sme_case]= {"sme": sme_tag, "eval": case_tag}
+                # BCD
+                sme_tag = row[bcd_idx]
+                case_tag = eval_case["bcd_sieve"]["color"]
+                if case_tag not in sme_tag:
+                    bcd_errs[sme_case]= {"sme": sme_tag, "eval": case_tag}
+
+    print(f"START Disagreements {start_errs}")
+    print(f"SALT Disagreements {salt_errs}")
+    print(f"BCD Disagreements {bcd_errs}")
+
+
+
 if __name__ == "__main__":
+    _compare()
     main()

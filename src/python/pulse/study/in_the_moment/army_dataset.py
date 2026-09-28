@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import List
 
 from pulse.cdm.physiology import eHeartRhythm
-from pulse.cdm.scalars import FrequencyUnit, PressureUnit
+from pulse.cdm.scalars import FrequencyUnit, PressureUnit, VolumePerTimeUnit
 from pulse.cdm.utils.math_utils import percent_difference
 from pulse.study.in_the_moment.triage_dataset import TriageDataset, PulseData
 from pulse.study.in_the_moment.triage_protocols import AVPU
@@ -1004,47 +1004,52 @@ class ArmyDataset(TriageDataset):
                                                                                  max_output=injury["high"]))
             actions.append(ards)
 
-        def _create_hemorrhage(_injury: dict, _cmpt: str, min_input: float = 1.0, max_input: float = 6.0):
+        def _create_hemorrhage(_injury: dict, _cmpt: eHemorrhage_Compartment, min_input: float = 1.0, max_input: float = 6.0):
             h = SEHemorrhage()
             h.set_compartment(_cmpt)
-            h.set_type(eHemorrhage_Type.External)
-            if _injury["sev"]:
-                h.get_severity().set_value(_injury["sev"])
+            if _cmpt == eHemorrhage_Compartment.VenaCava:
+                h.set_type(eHemorrhage_Type.Internal)
+                # TODO This is hard coded for a 12-61 mL/min for a hemothorax hemorrhage
+                h.get_flow_rate().set_value(12+(_injury["ais"]-1)*9.8,VolumePerTimeUnit.mL_Per_min)
             else:
-                h.get_severity().set_value(_ais_2_pulse(value=_injury["ais"],
-                                                        min_input=min_input,
-                                                        max_input=max_input,
-                                                        min_output=_injury["low"],
-                                                        max_output=_injury["high"]))
+                h.set_type(eHemorrhage_Type.External)
+                if _injury["sev"]:
+                    h.get_severity().set_value(_injury["sev"])
+                else:
+                    h.get_severity().set_value(_ais_2_pulse(value=_injury["ais"],
+                                                            min_input=min_input,
+                                                            max_input=max_input,
+                                                            min_output=_injury["low"],
+                                                            max_output=_injury["high"]))
             return h
 
         injury = ledger["hemorrhage"]["left_arm"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.LeftArm.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.LeftArm))
         injury = ledger["hemorrhage"]["left_leg"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.LeftLeg.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.LeftLeg))
         injury = ledger["hemorrhage"]["liver"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Liver.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Liver))
         injury = ledger["hemorrhage"]["muscle"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Muscle.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Muscle))
         injury = ledger["hemorrhage"]["right_arm"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.RightArm.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.RightArm))
         injury = ledger["hemorrhage"]["right_leg"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.RightLeg.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.RightLeg))
         injury = ledger["hemorrhage"]["skin"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Skin.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Skin))
         injury = ledger["hemorrhage"]["spleen"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Spleen.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.Spleen))
         injury = ledger["hemorrhage"]["vena_cava"]
         if injury["ais"] > 0:
-            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.VenaCava.value))
+            actions.append(_create_hemorrhage(injury, eHemorrhage_Compartment.VenaCava))
 
         injury = ledger["pneumothorax"]["left_lung"]
         if injury["ais"] > 0:

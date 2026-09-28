@@ -283,6 +283,12 @@ class SEScenarioExecStatus(SEEngineInitializationStatus):
         self._runtime_error = other._runtime_error
         self._fatal_runtime_error = other._fatal_runtime_error
 
+    def rerun(self) -> None:
+        scenario_filename = self._scenario_filename
+        self.clear()
+        self._scenario_filename = scenario_filename
+        self._scenario_execution_state = eScenarioExecutionState.Waiting
+
     def has_scenario_filename(self) -> bool:
         return bool(self._scenario_filename)
     def get_scenario_filename(self) -> str:

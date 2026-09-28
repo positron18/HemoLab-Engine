@@ -131,6 +131,7 @@ def serialize_scenario_exec_status_to_bind(src: SEScenarioExecStatus, dst: Scena
     dst.RuntimeError = src.has_runtime_error()
     dst.FatalRuntimeError = src.has_fatal_runtime_error()
     dst.FinalSimulationTime_s = src.get_final_simulation_time_s()
+    dst.ScenarioExecutionState = src.get_scenario_execution_state().value
 
 def serialize_scenario_exec_status_to_string(src: SEScenarioExecStatus, fmt: eSerializationFormat) -> str:
     dst = ScenarioExecStatusData()

@@ -5,6 +5,7 @@ import argparse
 import copy
 import json
 import logging
+import shutil
 
 from datetime import datetime
 from enum import Enum
@@ -18,7 +19,7 @@ from pulse.cdm.engine import SEAdvanceTime, SESerializeState, SEEventChange, eEv
 from pulse.cdm.enums import eSwitch, eSerializationFormat
 from pulse.cdm.patient import eSex, SEPatient
 from pulse.cdm.physiology import eHeartRhythm
-from pulse.cdm.scenario import SEScenario, SEScenarioExecStatus
+from pulse.cdm.scenario import SEScenario, SEScenarioExecStatus, eScenarioExecutionState
 from pulse.cdm.scalars import FrequencyUnit, LengthUnit, TimeUnit
 from pulse.cdm.io.scenario import serialize_scenario_to_file, \
     serialize_scenario_exec_status_list_to_file, \
@@ -34,6 +35,9 @@ from pulse.study.in_the_moment.triage_protocols import AVPU, StartProtocol, Salt
 from pulse.study.in_the_moment.triage_scores import calculate_triss_score, calculate_news_score
 
 _log = logging.getLogger("pulse")
+
+_regen_scenarios = False # Assumes we have an exec status file already, and we only want to regenerate scenarios
+# This is intended to be used with reset_cases, could be expanded to support more functionality
 
 
 class Dataset(str, Enum):
@@ -184,6 +188,7 @@ class DeathCheckModule(PulseResultsProcessor):
         dead_vitals["brain_o2_pp_mmHg"] = 0.0
         dead_vitals["breathing"] = False
         dead_vitals["breathing_distressed"] = None
+        dead_vitals["central_pulse"] = False
         dead_vitals["healthy_capillary_refill_time"] = False
         dead_vitals["heart_rate_bpm"] = 0.0
         dead_vitals["heart_rhythm"] = eHeartRhythm.Asystole.name
@@ -418,7 +423,7 @@ class TriageStudy:
         # Scenarios will not be rerun if they are marked as complete in this json file
         # You will need to delete the exec_status.json file if you want to rerun scenarios already run
         # You could also edit exec_status to rerun particular scenarios
-        if not self._injury_exec_status_filename.exists():
+        if not self._injury_exec_status_filename.exists() or _regen_scenarios:
             _log.info("Creating Pulse scenarios\n")
             for i, data in self._triage_study.items():
                 spec = data["specification"]
@@ -503,8 +508,9 @@ class TriageStudy:
                 _log.info("")
 
             # Write out the exec status so we can run it
-            serialize_scenario_exec_status_list_to_file(injury_scenarios,
-                                                        str(self._injury_exec_status_filename))
+            if not _regen_scenarios:
+                serialize_scenario_exec_status_list_to_file(injury_scenarios,
+                                                            str(self._injury_exec_status_filename))
         # Now run those scenarios (this will be quick if its already been run)
         # executor.set_thread_count(1)
         executor.set_log_to_console(eSwitch.Off)  # Output can get pretty busy...
@@ -537,7 +543,7 @@ class TriageStudy:
             if not spec["pulse"]:
                 continue
 
-            #if i == 25:
+            #if i == 23:
             #    print("here")
             if self._tgt_id:
                 if i != self._tgt_id:
@@ -703,7 +709,16 @@ class TriageStudy:
         # Scenarios will not be rerun if they are marked as complete in this json file
         # You will need to delete the exec_status.json file if you want to rerun scenarios already run
         # You could also edit exec_status to rerun particular scenarios
-        if not self._intervention_exec_status_filename.exists():
+        intervention_scenario_files = set()
+        if not self._intervention_exec_status_filename.exists() or _regen_scenarios:
+            if _regen_scenarios:
+                # We need to possibly create and add new scenarios to be run
+                serialize_scenario_exec_status_list_from_file(str(self._intervention_exec_status_filename),
+                                                              intervention_scenarios)
+
+                for status in intervention_scenarios:
+                    intervention_scenario_files.add(status.get_scenario_filename())
+
             for i, casualty in self._triage_study.items():
                 if self._tgt_id:
                     if i != self._tgt_id:
@@ -747,10 +762,13 @@ class TriageStudy:
                         sce_path.mkdir(parents=True, exist_ok=True)
                         f = f"{sce_path}/{s_fn}"
                         serialize_scenario_to_file(s, f)
-                        # Add this scenario to our exec status
-                        e = SEScenarioExecStatus()
-                        e.set_scenario_filename(f)
-                        intervention_scenarios.append(e)
+                        # Currently we are only adding new scenarios to our exec list
+                        # If we really want to, we can also remove scenarios from our exec list in future work
+                        if f not in intervention_scenario_files:
+                            # Add this scenario to our exec status if it does not have it
+                            e = SEScenarioExecStatus()
+                            e.set_scenario_filename(f)
+                            intervention_scenarios.append(e)
 
             # Write out the exec status so we can run it
             serialize_scenario_exec_status_list_to_file(intervention_scenarios,
@@ -993,6 +1011,43 @@ def main():
                             intervention_duration_min=intervention_duration_min,
                             tgt_id=opts.id, skip_visited=opts.skip_visited, enforce_patient_bounds=opts.patient_bounds)
 
+def _reset_cases():
+    eval_name = "10000_casualties"
+    injury_type = "hemothorax"
+    rerun_cases = []
+
+    global _regen_scenarios
+    _regen_scenarios = True
+    eval_file = Path(f"./test_results/itm/triage_study/{eval_name}.json")
+    # Load both and compare tags at time of interest
+    with open(eval_file, 'r') as ef:
+        eval_study = json.load(ef)
+    for case, casualty in eval_study.items():
+        if not casualty["specification"]["pulse"]:
+            continue
+        for injury in casualty["specification"]["injuries"]:
+            if injury["type"] == injury_type:
+                rerun_cases.append(case)
+                break
+    _log.info(f"Rerunning {len(rerun_cases)} cases:\n{rerun_cases}")
+
+    def _clear_cases(status_file: str):
+        exec_status: List[SEScenarioExecStatus] = []
+        serialize_scenario_exec_status_list_from_file(str(status_file), exec_status)
+        for status in exec_status:
+            #status.set_fatal_runtime_error(False)
+            #status.set_scenario_execution_state(eScenarioExecutionState.Complete)
+            sce_file = Path(status.get_scenario_filename())
+            for rerun_case in rerun_cases:
+                if sce_file.parent.name == f"casualty_{rerun_case}":
+                    status.rerun()
+                    break
+        serialize_scenario_exec_status_list_to_file(exec_status, str(status_file))
+
+    _clear_cases(f"./test_results/itm/triage_study/{eval_name}/injuries/exec_status.json")
+    _clear_cases(f"./test_results/itm/triage_study/{eval_name}/interventions/exec_status.json")
+
 
 if __name__ == "__main__":
+    _reset_cases()
     main()
