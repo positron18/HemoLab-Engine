@@ -283,6 +283,10 @@ class ArmyDataset(TriageDataset):
                                        "cmpt": "left_lung", "severity": 4.0, "can_intervene": True},
                                       {"location": "thorax", "type": "hemorrhage", "sub_type": None,
                                        "cmpt": None, "severity": 3.0, "can_intervene": True}])
+            casualty_injuries.append([{"location": "thorax", "type": "hemothorax", "sub_type": None,
+                                       "cmpt": "left_lung", "severity": 2.0, "can_intervene": True},
+                                      {"location": "thorax", "type": "hemorrhage", "sub_type": None,
+                                       "cmpt": None, "severity": 3.0, "can_intervene": True}])
 
             casualties = {"age_yr": [], "state": []}
             for _ in range(len(casualty_injuries)):
@@ -749,7 +753,7 @@ class ArmyDataset(TriageDataset):
                   "tbi":  copy.deepcopy(page),
                   }
 
-        def _post(injury: str, cmpt: str = None, ais: int = 1, low: float = 0.0, high: float = 1.0, sev: float = None):
+        def _post(injury: str, cmpt: str = None, ais: int = 1, low: float = 0.0, high: float = 1.0, sev: float | None = None):
             if cmpt:
                 ledger[injury][cmpt]["ais"] = min(ledger[injury][cmpt]["ais"]+ais, 6)
                 ledger[injury][cmpt]["low"] = max(low, ledger[injury][cmpt]["low"])
@@ -830,7 +834,7 @@ class ArmyDataset(TriageDataset):
                     if t == "hemothorax":
 
                         _post(injury="stress", ais=ais, low=0.15, high=0.35)
-                        _post(injury="hemorrhage", cmpt="vena_cava", ais=ais, low=0.004, high=0.023)  # 12-61 mL/min
+                        _post(injury="hemorrhage", cmpt="muscle", ais=ais, low=0.02, high=0.10)  # 12-60 mL/min
                         if num == 1:
                             _post(injury="pneumothorax", cmpt=items["cmpts"][0], ais=ais, low=0.01, high=0.4)
                             continue
@@ -1010,7 +1014,12 @@ class ArmyDataset(TriageDataset):
             if _cmpt == eHemorrhage_Compartment.VenaCava:
                 h.set_type(eHemorrhage_Type.Internal)
                 # TODO This is hard coded for a 12-61 mL/min for a hemothorax hemorrhage
-                h.get_flow_rate().set_value(12+(_injury["ais"]-1)*9.8,VolumePerTimeUnit.mL_Per_min)
+                # h.get_flow_rate().set_value(12+(_injury["ais"]-1)*9.8,VolumePerTimeUnit.mL_Per_min)
+                h.get_severity().set_value(_ais_2_pulse(value=_injury["ais"],
+                                                        min_input=min_input,
+                                                        max_input=max_input,
+                                                        min_output=_injury["low"],
+                                                        max_output=_injury["high"]))
             else:
                 h.set_type(eHemorrhage_Type.External)
                 if _injury["sev"]:
@@ -1139,12 +1148,14 @@ class ArmyDataset(TriageDataset):
                         cmpt = pulse_injury["PatientAction"]["Hemorrhage"]["Compartment"]
                         if cmpt == "VenaCava":
                             continue # Don't modify these
+                        if cmpt == "Muscle":
+                            continue # Don't modify these
                         h = SEHemorrhage()
                         h.set_compartment(cmpt)
                         h.set_type(eHemorrhage_Type.External)
                         s = pulse_injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
                         h.get_severity().set_value(s * 0.95)
-                        h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.25}")
+                        h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.95}")
                         _log.info(f"Packing abdominal {cmpt} hemorrhage")
                         actions.append(h)
                 continue

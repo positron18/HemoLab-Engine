@@ -1012,7 +1012,7 @@ def main():
                             tgt_id=opts.id, skip_visited=opts.skip_visited, enforce_patient_bounds=opts.patient_bounds)
 
 def _reset_cases():
-    eval_name = "10000_casualties"
+    eval_name = "example_casualties"
     injury_type = "hemothorax"
     rerun_cases = []
 
@@ -1029,7 +1029,7 @@ def _reset_cases():
             if injury["type"] == injury_type:
                 rerun_cases.append(case)
                 break
-    _log.info(f"Rerunning {len(rerun_cases)} cases:\n{rerun_cases}")
+    print(f"Rerunning {len(rerun_cases)} cases:\n{rerun_cases}")
 
     def _clear_cases(status_file: str):
         exec_status: List[SEScenarioExecStatus] = []
@@ -1049,5 +1049,5 @@ def _reset_cases():
 
 
 if __name__ == "__main__":
-    _reset_cases()
+    #_reset_cases()
     main()

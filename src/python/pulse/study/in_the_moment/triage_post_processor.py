@@ -1329,7 +1329,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=None, #Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(
@@ -1341,7 +1341,7 @@ def main():
     parser.add_argument(
         "-ev10k", "--eval_10k_file",
         type=Path,
-        default=None, #Path("./test_results/itm/triage_study/10000_casualties.json"),
+        default=Path("./test_results/itm/triage_study/10000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
@@ -1849,5 +1849,5 @@ def _compare():
 
 
 if __name__ == "__main__":
-    _compare()
+    #_compare()
     main()
