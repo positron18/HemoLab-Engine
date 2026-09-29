@@ -19,7 +19,7 @@ from pulse.cdm.extracorporeal_membrane_oxygenation_device import \
 from pulse.cdm.extracorporeal_membrane_oxygenation_device_actions import \
     SEExtracorporealMembraneOxygenationDeviceConfiguration
 
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.scalars import ElectricPotentialUnit, FrequencyUnit, LengthUnit, MassUnit, PressureUnit, \
     TemperatureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit, VolumePerTimePressureUnit, MassPerVolumeUnit, \
     AmountPerVolumeUnit
@@ -515,7 +515,7 @@ def plot_sweep_results(csv_file_path):
 
 
 def Study_ECMOController():
-    print("Using Pulse Version " + version() + "-" + hash())
+    print("Using Pulse Version " + version() + "-" + git_hash())
 
     pulse = PulseEngine()
 

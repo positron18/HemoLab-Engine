@@ -12,20 +12,20 @@ for respiratory failure in adults"
 Protocol from the publication (3 stages, 10 min stabilization between each setting):
 
 1. ECMO Flow Reduction Trial (Fig 1):
-   - ECMO flow decreased from 100% → 80% → 60% → 40% of max
-   - Flow values: 5.8 → 4.6 → 3.5 → 2.4 L/min
+   - ECMO flow decreased from 100% -> 80% -> 60% -> 40% of max
+   - Flow values: 5.8 -> 4.6 -> 3.5 -> 2.4 L/min
    - FdO2 = 100%, Sweep gas = 10 L/min (kept at maximum)
    - Measured at: Right atrium, Pulmonary artery, Peripheral artery
    - Metrics: PO2, SO2, PCO2
 
 2. FdO2 Reduction Trial (Fig E2 - supplementary):
-   - FdO2 reduced from 100% → 90% → 80% → 70% → 60% → 50% → 40%
+   - FdO2 reduced from 100% -> 90% -> 80% -> 70% -> 60% -> 50% -> 40%
    - ECMO flow and sweep gas at maximum
    - Measured at: Right atrium, Pulmonary artery, Peripheral artery
    - Metrics: PO2, SO2, PCO2
 
 3. Sweep Gas Flow Reduction Trial (Fig 3):
-   - Sweep gas lowered: 10 → 8 → 6 → 4 → 2 L/min
+   - Sweep gas lowered: 10 -> 8 -> 6 -> 4 -> 2 L/min
    - ECMO flow and FdO2 at maximum
    - Measured: PaO2, PaCO2, sPAP (systolic pulmonary arterial pressure)
 
@@ -44,7 +44,7 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from plottable import Table, ColumnDefinition
 
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
@@ -132,7 +132,7 @@ STABILIZATION_TIME_PER_SETTING_S = 600  # 10 minutes per setting change
 
 # Pump flow levels from the study (Schmidt et al.)
 # Paper: "ECMO flow was gradually decreased from 100 to 80 to 60, and finally to 40%"
-# Each patient uses their own baseline flow from Table 1 (mean 5.8 ± 0.8 L/min)
+# Each patient uses their own baseline flow from Table 1 (mean 5.8 +/- 0.8 L/min)
 PUMP_FLOW_PERCENTAGES = [100, 80, 60, 40]  # Percentages as specified in the paper
 
 # Sweep gas flow levels from the study (L/min)
@@ -559,7 +559,7 @@ def create_patient_state(patient, data_requests, idx):
 
     # Compute shunt fraction: Qs/Qt = (CcO2 - CaO2) / (CcO2 - CvO2)
     denominator = cco2 - cvo2
-    if abs(denominator) < 0.01:  # CaO2PA ≈ CcO2, treat as Qs/Qt ≈ 1
+    if abs(denominator) < 0.01:  # CaO2PA ~= CcO2, treat as Qs/Qt ~= 1
         shunt_fraction = 1.0
     else:
         shunt_fraction = (cco2 - cao2) / denominator
@@ -583,7 +583,7 @@ def create_patient_state(patient, data_requests, idx):
 
         print(f"  Setting respiratory compliance: Total={total_compliance_mL_Per_cmH2O:.1f} mL/cmH2O "
               f"(VT={patient['vt_ml']:.0f}mL, Pplat={patient['pplat_cmh2o']:.0f}cmH2O, "
-              f"PEEP={patient['peep_cmh2o']:.0f}cmH2O, ΔP={driving_pressure:.0f}cmH2O)")
+              f"PEEP={patient['peep_cmh2o']:.0f}cmH2O, deltaP={driving_pressure:.0f}cmH2O)")
 
         resp_config = SERespiratoryMechanicsConfiguration()
         resp_mechanics = resp_config.get_settings()
@@ -640,10 +640,10 @@ def create_patient_state(patient, data_requests, idx):
 
     # Oxygen content and delivery - choose calculation method
     if USE_PUBLICATION_O2_FORMULAS:
-        # Publication formula: CaO2 = 1.36·Hb·SaO2 + 0.0031·PaO2 (mL O2/dL)
+        # Publication formula: CaO2 = 1.36*Hb*SaO2 + 0.0031*PaO2 (mL O2/dL)
         # where SaO2 is fraction (0-1), Hb in g/dL, PaO2 in mmHg
         final_cao2 = 1.36 * final_hb * (final_sao2 / 100.0) + 0.0031 * final_pao2
-        # Publication formula: DO2 = CO·CaO2·10 (mL/min)
+        # Publication formula: DO2 = CO*CaO2*10 (mL/min)
         # where CO in L/min, CaO2 in mL O2/dL
         final_do2 = final_co * final_cao2 * 10
         # For CvO2, use same formula with mixed venous values
@@ -1654,8 +1654,8 @@ def _create_comparison_table_image(csv_path, title, column_groups, output_filena
 
     # Add color legend
     legend_elements = [
-        Patch(facecolor='#90EE90', edgecolor='black', label='Error ≤10%'),
-        Patch(facecolor='#FFFF99', edgecolor='black', label='Error ≤30%'),
+        Patch(facecolor='#90EE90', edgecolor='black', label='Error <=10%'),
+        Patch(facecolor='#FFFF99', edgecolor='black', label='Error <=30%'),
         Patch(facecolor='#FF9999', edgecolor='black', label='Error >30%')
     ]
     fig.legend(handles=legend_elements, loc='lower center', ncol=3,
@@ -1898,7 +1898,7 @@ def step_2_run_protocols():
     # Setup data requests
     data_requests, idx = setup_data_requests()
 
-    # Build list of all protocol tasks (3 protocols × N patients)
+    # Build list of all protocol tasks (3 protocols x N patients)
     protocol_tasks = []
     for patient in patients:
         patient_id = patient['id']
@@ -2574,7 +2574,7 @@ def main():
     print("=" * 70)
     print("SCHMIDT ET AL. DIGITAL TWINS - ECMO MODEL VALIDATION")
     print("=" * 70)
-    print(f"Using Pulse Version {version()}-{hash()}")
+    print(f"Using Pulse Version {version()}-{git_hash()}")
     o2_method = "publication formula (CaO2=1.36*Hb*SaO2+0.0031*PaO2)" if USE_PUBLICATION_O2_FORMULAS else "Pulse direct output"
     print(f"O2 content calculation: {o2_method}")
 

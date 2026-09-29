@@ -1,13 +1,14 @@
 import sys
 import logging
 from enum import Enum
-from pulse.cdm.engine import eSerializationFormat, SEDataRequestManager, SEDataRequest
+from pulse.cdm.enums import eSerializationFormat
+from pulse.cdm.engine import SEDataRequestManager, SEDataRequest
 from pulse.cdm.engine import IEventHandler, SEEventChange, ILoggerForward, eEvent
 
 from pulse.cdm.patient import eSex, SEPatient, SEPatientConfiguration
 from pulse.cdm.patient_actions import SEHemorrhage, eHemorrhage_Compartment, SESubstanceInfusion, \
     SESubstanceCompoundInfusion
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.scalars import ElectricPotentialUnit, FrequencyUnit, LengthUnit, MassUnit, PressureUnit, \
     TemperatureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit, VolumePerTimePressureUnit, MassPerVolumeUnit, \
     AmountPerVolumeUnit

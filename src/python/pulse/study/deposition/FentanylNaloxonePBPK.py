@@ -331,10 +331,10 @@ def plot_calibration_fit(substance, data, fit, dose_ug, output_path):
 
         ax.plot(tt1, A * np.exp(-alpha * tau1),
                 color="tab:red", linestyle="--", linewidth=1.8, alpha=0.85,
-                label=f"Early phase   C={A:.2f}·exp(-{alpha:.4f} Δt)")
+                label=f"Early phase   C={A:.2f}*exp(-{alpha:.4f} dt)")
         ax.plot(tt2, B * np.exp(-beta * tau2),
                 color="tab:blue", linestyle="--", linewidth=1.8, alpha=0.85,
-                label=f"Late phase    C={B:.2f}·exp(-{beta:.4f} Δt)")
+                label=f"Late phase    C={B:.2f}*exp(-{beta:.4f} dt)")
 
     t_inf = fit["t_inflection_s"]
     c_inf = fit["c_inflection_ug_per_L"]
