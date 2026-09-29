@@ -454,8 +454,6 @@ The respiratory muscle driver pressure is dynamically adjusted based on pulmonar
 </table>
 <br>
 </center>
-<br>
-</center>
 @endhtmlonly
 <center>
 <i>@figuredef {pressures}. The driver pressure, or pressure source, that serves as an electrical analogue voltage source for the respiratory circuit is plotted along with the alveolar, intrapleural, and transpulmonary pressures.  The pressure source generates a subatmospheric intrapleural pressure that facilitates the inspiration and expiration phases of spontaneous breathing.</i>
@@ -814,8 +812,6 @@ Transpulmonary pressure is defined as the difference between the alveolar
 </table>
 <br>
 </center>
-<br>
-</center>
 @endhtmlonly
 <center>
 <i>@figuredef {Guyton_Lung_Pressures}. A plot showing the transpulmonary pressure obtained from the engine with 
@@ -844,8 +840,6 @@ hysteresis of the P-V curve.
     <td><a href="./plots/Respiratory/Guyton_Pulmonary_Compliance.jpg"><img src="./plots/Respiratory/Guyton_Pulmonary_Compliance.jpg" width="550"></a></td>
 </tr>
 </table>
-<br>
-</center>
 <br>
 </center>
 @endhtmlonly
@@ -1617,8 +1611,6 @@ Conscious respiration has any number of potential applications and is likely to 
 </table>
 <br>
 </center>
-<br>
-</center>
 @endhtmlonly
 <center>
 <i>@figuredef {Experimental_Cough_Flow}. The airflow curve of a simulated cough in engine generated from a conscious respiration with quick forced inhale and exhale in series. For comparison, the figure includes a plot reproduced from 
@@ -1774,7 +1766,7 @@ The pneumonia condition was validated against three scenarios; severe pneumonia 
 
 |	Condition	|	Notes	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Tidal Volume (mL)	|	Heart Rate (beats/min)	|	Systolic Pressure (mmHg)	|	Oxygen Saturation	|	PaO2 (mmHg)	|	PaCO2 (mmHg)	|	IERatio	|	Core Body Temperature  (Degrees C)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
-|	Pneumonia:  Left Lung Severity = 0.45 Right Lung Severity = 0	|	Severe Lobar Pneumonia in one lobe in the left lung. Current model does not include metabolic effects.	|	120	</span>|<span class="warning">	Increase,  Tachypnea, Dyspnea  > 20 @cite ebell2007predicting	</span>|<span class="success">	Decrease @cite bergeronSME	</span>|<span class="warning">	Increase,  Tachycardia, > 100 @cite ebell2007predicting	</span>|<span class="warning">	Decrease, < 90 mm Hg @cite fine1997prediction	</span>|<span class="warning">	Decrease , < 95% @cite majumdar2010oxygen	</span>|<span class="warning">	Decrease,  Hypoxemia @cite fine1997prediction < 60 mm Hg	</span>|<span class="danger">	Increase @cite bergeronSME	</span>|<span class="danger">	Decrease @cite bergeronSME	</span>|<span class="danger">	Increase,   > 37.8 C (100 F) @cite ebell2007predicting	</span>|
+|	Pneumonia:  Left Lung Severity = 0.45 Right Lung Severity = 0	|	Severe Lobar Pneumonia in one lobe in the left lung. Current model does not include metabolic effects.	|	120	|<span class="warning">	Increase,  Tachypnea, Dyspnea  > 20 @cite ebell2007predicting	</span>|<span class="success">	Decrease @cite bergeronSME	</span>|<span class="warning">	Increase,  Tachycardia, > 100 @cite ebell2007predicting	</span>|<span class="warning">	Decrease, < 90 mm Hg @cite fine1997prediction	</span>|<span class="warning">	Decrease , < 95% @cite majumdar2010oxygen	</span>|<span class="warning">	Decrease,  Hypoxemia @cite fine1997prediction < 60 mm Hg	</span>|<span class="danger">	Increase @cite bergeronSME	</span>|<span class="danger">	Decrease @cite bergeronSME	</span>|<span class="danger">	Increase,   > 37.8 C (100 F) @cite ebell2007predicting	</span>|
 
 <center><br>
 <i>@tabledef {sev_pneumonia2}. Validation matrix for severe lobar pneumonia concentrated in two lobes in the right lung. The table shows the engine output compared to validation data for respiratory and hemodynamic values.</i>
@@ -1782,7 +1774,7 @@ The pneumonia condition was validated against three scenarios; severe pneumonia 
 
 |	Condition	|	Notes	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Tidal Volume (mL)	|	Heart Rate (beats/min)	|	Systolic Pressure (mmHg)	|	Oxygen Saturation	|	PaO2 (mmHg)	|	PaCO2 (mmHg)	|	IERatio	|	Core Body Temperature  (Degrees C)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
-|	Pneumonia:  Left Lung Severity = 0 Right Lung Severity = 0.9	|	Severe lobar pneumonia in two lobes of the  right lung. Current model does not include metabolic effects.	|	120	</span>|<span class="warning">	Increase,  Tachypnea, Dypsnea  > 20 @cite ebell2007predicting	</span>|<span class="success">	Decrease @cite bergeronSME	</span>|<span class="success">	Increase,  Tachycardia, > 100 @cite ebell2007predicting	</span>|<span class="success">	Decrease, < 90 mm Hg @cite fine1997prediction	</span>|<span class="success">	Decrease , < 95% @cite majumdar2010oxygen	</span>|<span class="success">	Decrease,  Hypoxemia @cite fine1997prediction < 60 mm Hg	</span>|<span class="warning">	Increase @cite bergeronSME	</span>|<span class="danger">	Decrease @cite bergeronSME	</span>|<span class="danger">	Increase,   > 37.8 C (100 F) @cite ebell2007predicting	</span>|
+|	Pneumonia:  Left Lung Severity = 0 Right Lung Severity = 0.9	|	Severe lobar pneumonia in two lobes of the  right lung. Current model does not include metabolic effects.	|	120	|<span class="warning">	Increase,  Tachypnea, Dypsnea  > 20 @cite ebell2007predicting	</span>|<span class="success">	Decrease @cite bergeronSME	</span>|<span class="success">	Increase,  Tachycardia, > 100 @cite ebell2007predicting	</span>|<span class="success">	Decrease, < 90 mm Hg @cite fine1997prediction	</span>|<span class="success">	Decrease , < 95% @cite majumdar2010oxygen	</span>|<span class="success">	Decrease,  Hypoxemia @cite fine1997prediction < 60 mm Hg	</span>|<span class="warning">	Increase @cite bergeronSME	</span>|<span class="danger">	Decrease @cite bergeronSME	</span>|<span class="danger">	Increase,   > 37.8 C (100 F) @cite ebell2007predicting	</span>|
 
 <center><br>
 <i>@tabledef {mod_pneumonia2}. Validation matrix for moderate lobar pneumonia in both lungs. The table shows the engine output compared to validation data for respiratory and hemodynamic values.</i>
@@ -1831,8 +1823,6 @@ The bronchoconstriction action was validated with a scenario that applies varyin
 </table>
 <br>
 </center>
-<br>
-</center>
 @endhtmlonly
 <center>
 <i>@figuredef {BronchoConstrictionVaried}. Select outputs from the bronchoconstriction scenario.</i>
@@ -1872,8 +1862,6 @@ It is important to note nervous system responses of a conscious patient due to p
     <td colspan="2"><a href="./plots/Respiratory/TensionPneumothoraxOpenVariedLegend.jpg"><img src="./plots/Respiratory/TensionPneumothoraxOpenVariedLegend.jpg" width="1100"></a></td>
 </tr>
 </table>
-<br>
-</center>
 <br>
 </center>
 @endhtmlonly
