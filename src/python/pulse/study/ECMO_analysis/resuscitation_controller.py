@@ -655,4 +655,5 @@ def Study_ResuscitationController():
     plot_results(csv_file_name, timeline_tracker)
 
 
-Study_ResuscitationController()
+if __name__ == "__main__":
+    Study_ResuscitationController()

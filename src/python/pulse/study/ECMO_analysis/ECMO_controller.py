@@ -971,4 +971,5 @@ def Study_ECMOController():
     plot_sweep_results(sweep_csv_file_name)
 
 
-Study_ECMOController()
+if __name__ == "__main__":
+    Study_ECMOController()
