@@ -7,7 +7,7 @@ Set up your python environment from the install/bin directory of your Pulse buil
 
 ### Generating Casualties
 
-`python3 ../python/pulse/study/in_the_moment/triage_study_pipeline.py -ex -fp`
+`python3 ../python/pulse/study/in_the_moment/triage_study_pipeline.py -ex`
 `python3 ../python/pulse/study/in_the_moment/triage_study_pipeline.py -num=10000`
 
 This will generate a XXX_casualty.json file, where x is either `example` or the provided number, `10000`

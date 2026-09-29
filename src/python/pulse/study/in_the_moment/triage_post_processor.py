@@ -1329,7 +1329,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=None, #Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=None, # Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(
