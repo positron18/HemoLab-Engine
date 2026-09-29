@@ -465,7 +465,7 @@ The pharmacodynamic effects of the drugs were validated by comparing the effects
 <i>@tabledef {DrugsGasValidation} The validation results for gas-modeled drugs.</i>
 </center>
 
-|	Event	|	Notes	|	Action Occurance Time (s)	|	Sample Scenario Time (s)	|	Heart Rate (beats/min)	|	Systolic Pressure (mmHg)	|	Diastolic Pressure (mmHg)	|	Respiration Rate (breaths/min)	|	Tidal Volume (mL)	|	Oxygen Saturation	|
+|	Event	|	Notes	|	Action Occurrence Time (s)	|	Sample Scenario Time (s)	|	Heart Rate (beats/min)	|	Systolic Pressure (mmHg)	|	Diastolic Pressure (mmHg)	|	Respiration Rate (breaths/min)	|	Tidal Volume (mL)	|	Oxygen Saturation	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
 |	Administer Albuterol - 10ug	|	Drug Onset < 1 minute	|	30	|	200	|<span class="success">	25-50% Increase @cite gumbhir1998pharmacokinetic 	</span>|<span class="danger">	Slight Increase @cite gumbhir1998pharmacokinetic 	</span>|<span class="success">	Slight Increase @cite gumbhir1998pharmacokinetic 	</span>|<span class="success">	NC @cite gumbhir1998pharmacokinetic	</span>|<span class="success">	NC @cite gumbhir1998pharmacokinetic	</span>|<span class="success">	NC 	</span>|
 
@@ -474,7 +474,7 @@ The pharmacodynamic effects of the drugs were validated by comparing the effects
 <i>@tabledef {DrugsFurosemideValidation} The validation results for furosemide.</i>
 </center>
 
-|	Event	|	Notes	|	Action Occurance Time (s)	|	Sample Scenario Time (min)	|	Urine Production Rate (mL/min)	|	Chloride Excretion (mmol/min)	|	Sodium Excretion (mol/min)	|	Vascular Volume (mL)	|
+|	Event	|	Notes	|	Action Occurrence Time (s)	|	Sample Scenario Time (min)	|	Urine Production Rate (mL/min)	|	Chloride Excretion (mmol/min)	|	Sodium Excretion (mol/min)	|	Vascular Volume (mL)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
 |	Administer Furosemide - 40 mg	|	Drug Onset < 1 minute	|	30	|	450	|<span class="success">	300-400% Increase @cite lahav1992intermittent 	</span>|<span class="success">	300-400% Increase @cite lahav1992intermittent 	</span>|<span class="success">	300-400% Increase @cite lahav1992intermittent 	</span>|<span class="success">	Decrease (around 500-1000 mL) @cite hammarlund1985acute	</span>|
 
