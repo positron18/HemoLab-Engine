@@ -9,7 +9,7 @@ For work that uses or incorporates Pulse, please include the following citation:
 
 Below is a list of publications that focus on the development or significant use of the Pulse Physiology Engine. These works cover a range of topics, including interface design, model development, and integration with various applications.
 
-If you have a publication that you would like added to this list, please email <a href="mailto:comm@kitware.com">comm@kitware.com</a>.
+If you have a publication that you would like added to this list, please email <a href="mailto:kitware@kitware.com">kitware@kitware.com</a>.
 
 ## Pulse Development Team Publications
 
