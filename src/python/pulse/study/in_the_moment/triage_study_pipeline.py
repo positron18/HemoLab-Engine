@@ -77,7 +77,7 @@ class DeathCheckModule(PulseResultsProcessor):
         self._max_hr_bpm = max_hr_bpm
         self._at_max_hr = False
         self._start_max_hr_s = 0.
-        self.include_O2_deficits = False
+        self.include_O2_deficits = True
 
     @property
     def cause_of_death(self): return self._cause_of_death
@@ -105,7 +105,7 @@ class DeathCheckModule(PulseResultsProcessor):
                 self._cause_of_death = f"Death from cardiovascular collapse."
                 raise StopIteration(self._cause_of_death)
 
-            # A medic would not be able to tell declare these types of death on the battlefield
+            # Enable detailed death check or not
             if self.include_O2_deficits:
                 if event_change.event == eEvent.BrainOxygenDeficit:
                     if event_change.active:

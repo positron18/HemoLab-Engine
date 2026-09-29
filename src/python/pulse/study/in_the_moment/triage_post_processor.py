@@ -1085,47 +1085,54 @@ def mini_tag_table(run: dict, time_of_interest_min: str):
 
 def plot_tag_count_tables(tag_counts: dict, n: int, results_stem: str):
 
-    def _fmt(cnt: dict, protocol: str, finals: bool):
+    def _fmt(cnt: dict, protocol: str, row_key: str):
+        tr = ""
+        num = cnt[protocol][TriageColor.Green][row_key]
+        tr += f"<td {_align} {_green_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        num = cnt[protocol][TriageColor.Yellow][row_key]
+        tr += f"<td {_align} {_yellow_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        num = cnt[protocol][TriageColor.Red][row_key]
+        tr += f"<td {_align} {_red_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        num = cnt[protocol][TriageColor.Black][row_key]
+        tr += f"<td {_align} {_black_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        return tr
 
-        def _row(k: str) -> str:
-            tr = ""
-            num = cnt[protocol][TriageColor.Green][k]
-            tr += f"<td {_align} {_green_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
-            num = cnt[protocol][TriageColor.Yellow][k]
-            tr += f"<td {_align} {_yellow_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
-            num = cnt[protocol][TriageColor.Red][k]
-            tr += f"<td {_align} {_red_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
-            num = cnt[protocol][TriageColor.Black][k]
-            tr += f"<td {_align} {_black_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
-            return tr
-
-        if finals:
-            row = (f"<td {_align}><table border=\"0\" {_align}>"
-                   f"<tr><td {_align}><center>@15 min</center></td>{_row('visit')}</tr>"
-                   f"<tr><td {_align}><center>@60 min<br>No Interventions</center></td>{_row('final')}</tr>"
-                   f"<tr><td {_align}><center>@60 min<br>With Interventions</center></td>{_row('final_visited')}</tr>"
-                   f"</table></td>\n")
-            return row
-        return _row("visit")
-
-    def _tag_table(counts: dict, finals: bool=False):
+    def _tag_table(counts: dict, row: str="visit"):
         table = (f"<table border=\"1\" align=\"center\">"
                  f"<tr>"
                  f"<td {_align}>Start</td>"
-                 f"{_fmt(counts,'start', finals)}"
+                 f"{_fmt(counts,'start', row)}"
                  f"</tr>"
                  f"<tr>"
                  f"<td {_align}>Salt</td>"
-                 f"{_fmt(counts,'salt', finals)}"
+                 f"{_fmt(counts,'salt', row)}"
                  f"</tr>"
                  f"<tr>"
                  f"<td {_align}>BCD</td>"
-                 f"{_fmt(counts,'bcd_sieve', finals)}"
+                 f"{_fmt(counts,'bcd_sieve', row)}"
                  f"</tr>"
                  f"</table>")
         return table
 
-    create_report(f"{results_stem}_overall_tag_counts", [_tag_table(tag_counts["tags"], True)], [0], [f"Overall Tags (n={n})"])
+    def _time_tag_table(counts: dict):
+        table = (f"<table border=\"1\" align=\"center\">"
+                 f"<tr>"
+                 f"<td {_align}><center>@15 min</center></td>"
+                 f"<td {_align}><center>{_tag_table(counts, 'visit')}</center></td>"
+                 f"</tr>"
+                 f"<tr>"
+                 f"<td {_align}><center>@60 min<br>No Interventions</center></td>"
+                 f"<td {_align}><center>{_tag_table(counts, 'final')}</center></td>"
+                 f"</tr>"
+                 f"<tr>"
+                 f"<td {_align}><center>@60 min<br>With Interventions</center></td>"
+                 f"<td {_align}><center>{_tag_table(counts, 'final_visited')}</center></td>"
+                 f"</tr>"
+                 f"</table>")
+        return table
+
+    # create_report(f"{results_stem}_overall_tag_counts", [_tag_table(tag_counts["tags"])], [0], [f"Overall Tags (n={n})"])
+    create_report(f"{results_stem}_overall_tag_counts", [_time_tag_table(tag_counts["tags"])], [0], [f"Overall Tags (n={n})"])
 
     for ais in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]:
         ais_data = [_tag_table(tag_counts["ais"][ais])]
@@ -1329,7 +1336,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=None, # Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(
@@ -1341,7 +1348,7 @@ def main():
     parser.add_argument(
         "-ev10k", "--eval_10k_file",
         type=Path,
-        default=Path("./test_results/itm/triage_study/10000_casualties.json"),
+        default=None, #Path("./test_results/itm/triage_study/10000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
