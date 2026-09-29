@@ -306,7 +306,7 @@ Validation - Actions
 
 All drugs in the data library were validated qualitatively or with subject matter expert input. The bolus injection methodology was validated by comparing the PK and PD results to literature. See the sections below for more detail. 
 
-The succinycholine scenario shows a drug impacting the major engine systems. Succinycholine (@figureref {SuccinylcholineValidation}) initially drops the heart rate and blood pressure approximately 5-10%. As expected, the respiration drops to zero within 60-90 seconds to represent the paralysis associated with the neuromuscular blocker. The oxygen saturation drops slowly as the concentration of oxygen in the bloodstream drops, leading to hypoxia. Epinephrine is released in response to hypoxia, causing an increase in heart rate and blood pressure (@ref EndocrineMethodology). This is an example of the interdependent nature of the engine systems and the chain reaction drug administration can cause.
+The succinylcholine scenario shows a drug impacting the major engine systems. Succinycholine (@figureref {SuccinylcholineValidation}) initially drops the heart rate and blood pressure approximately 5-10%. As expected, the respiration drops to zero within 60-90 seconds to represent the paralysis associated with the neuromuscular blocker. The oxygen saturation drops slowly as the concentration of oxygen in the bloodstream drops, leading to hypoxia. Epinephrine is released in response to hypoxia, causing an increase in heart rate and blood pressure (@ref EndocrineMethodology). This is an example of the interdependent nature of the engine systems and the chain reaction drug administration can cause.
 
 <center>
 <table border="0">
@@ -404,7 +404,7 @@ The PK model was validated by comparing the plasma concentration calculated by t
 
 <a href="./plots/Drugs/Succinylcholine.jpg"><img src="./plots/Drugs/Succinylcholine.jpg" width="1100"></a>
 <center>
-<i>@figuredef {SuccinylcholinePK} The succinycholine pharmacokinetics were initially calculated from the values found in literature for the physical chemical properties. However, this were significantly adjusted to attempt to match the calculated plasma concentration to the experimental data found in @cite roy2002concentration.</i>
+<i>@figuredef {SuccinylcholinePK} The succinylcholine pharmacokinetics were initially calculated from the values found in literature for the physical chemical properties. However, this were significantly adjusted to attempt to match the calculated plasma concentration to the experimental data found in @cite roy2002concentration.</i>
 </center><br>
 
 The above results show that, in general, the model chosen for the engine produces good agreement between experimental and calculated data. However, it also reveals that for some drugs, this model does not appear to be valid. Future work will investigate the incorporation of vaporized substance methodologies, and additional partition coefficient calculations that may prove more accurate for specific drug types. Further statistical analysis will also be undertaken to assess the model performance rather than solely relying on a qualitative analysis.
