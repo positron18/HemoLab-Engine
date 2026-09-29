@@ -1707,18 +1707,18 @@ The actions and interventions associated with the %Respiratory System were valid
 |	ARDSModerateBothLungs	|	Moderate Acute Respiratory Distress Syndrome	|<span class="success">	9	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
 |	PneumoniaSevereLeftLobe	|	Severe Lobar Pneumonia in one lobe in the left lung	|<span class="success">	1	</span>|<span class="warning">	5	</span>|<span class="danger">	3	</span>|
 |	PneumoniaSevereRightLung	|	Severe Lobar Pneumonia in two lobes of right lung	|<span class="success">	5	</span>|<span class="warning">	2	</span>|<span class="danger">	2	</span>|
-|	PneumoniaModerateBothLungs	|	Moderate Lobar Pneumonia in both lungs	|<span class="success">	7	</span>|<span class="warning">	0	</span>|<span class="danger">	2	</span>|
+|	PneumoniaModerateBothLungs	|	Moderate Lobar Pneumonia in both lungs	|<span class="success">	6	</span>|<span class="warning">	0	</span>|<span class="danger">	3	</span>|
 |	PulmonaryFibrosisSevere	|	Severe Pulmonary Fibrosis	|<span class="success">	7	</span>|<span class="warning">	0	</span>|<span class="danger">	2	</span>|
-|	TensionPneumothoraxOpenVaried	|	Varied open pneumothorax severities and interventions	|<span class="success">	40	</span>|<span class="warning">	1	</span>|<span class="danger">	1	</span>|
-|	TensionPneumothoraxClosedVaried	|	Varied closed pneumothorax severities and interventions	|<span class="success">	32	</span>|<span class="warning">	1	</span>|<span class="danger">	2	</span>|
+|	TensionPneumothoraxOpenVaried	|	Varied open pneumothorax severities and interventions	|<span class="success">	45	</span>|<span class="warning">	1	</span>|<span class="danger">	2	</span>|
+|	TensionPneumothoraxClosedVaried	|	Varied closed pneumothorax severities and interventions	|<span class="success">	36	</span>|<span class="warning">	2	</span>|<span class="danger">	2	</span>|
 |	HemothoraxVaried	|	Varied hemothorax rates and interventions	|<span class="success">	39	</span>|<span class="warning">	3	</span>|<span class="danger">	0	</span>|
 |	AirwayObstructionVaried	|	Airway Obstruction with varying severities	|<span class="success">	26	</span>|<span class="warning">	0	</span>|<span class="danger">	4	</span>|
 |	Bronchoconstriction	|	Bronchoconstriction with varying severities	|<span class="success">	24	</span>|<span class="warning">	0	</span>|<span class="danger">	6	</span>|
 |	MainstemIntubation	|	Right and left mainstem intubation and correction (with Succs)	|<span class="success">	20	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
 |	EsophagealIntubation	|	Esophageal intubation and correction (with Succs)	|<span class="success">	10	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
-|	Dyspnea	|	Varied severities of respiratory apnea	|<span class="success">	11	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
+|	Dyspnea	|	Varied severities of respiratory apnea	|<span class="success">	22	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
 |	Supplemental Oxygen	|	Nasal cannula, simple mask, and non-rebreather mask	|<span class="success">	3	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
-|		|	Total	|<span class="success">	292	</span>|<span class="warning">	22	</span>|<span class="danger">	26	</span>|
+|		|	Total	|<span class="success">	311	</span>|<span class="warning">	23	</span>|<span class="danger">	28	</span>|
 
 @anchor respiratory-conditionvalidation
 Validation - Conditions

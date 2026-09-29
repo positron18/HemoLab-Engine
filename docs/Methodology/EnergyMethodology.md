@@ -301,11 +301,11 @@ The %Energy and %Environment systems were validated for four scenarios encompass
 </center>
 |	Scenario 	|	Description	|	Good	|	Decent	|	Bad	|
 |	---	|	---	|	---	|	---	|	---	|
-|	ColdWaterSubmersion	|	Patient is submerged in 10 C water for 1 hour. Removed for 10 minutes, and then actively heated for 20 minutes	|<span class="success">	11	</span>|<span class="warning">	12	</span>|<span class="danger">	1	</span>|
+|	ColdWaterSubmersion	|	Patient is submerged in 10 C water for 1 hour. Removed for 10 minutes, and then actively heated for 20 minutes	|<span class="success">	11	</span>|<span class="warning">	1	</span>|<span class="danger">	12	</span>|
 |	HighAltitude	|	Patient enters 4000 m elevation environment for 15 minutes	|<span class="success">	1	</span>|<span class="warning">	0	</span>|<span class="danger">	5	</span>|
 |	ExerciseStages	|	Exercise for six minutes at increasing intensity with 2 minutes of rest in between stages.	|<span class="success">	76	</span>|<span class="warning">	3	</span>|<span class="danger">	33	</span>|
 |	ExerciseVO2max	|	Exercise at high intensity (430 watts) to exhaustion.	|<span class="success">	1	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
-|		|	Total	|<span class="success">	89	</span>|<span class="warning">	15	</span>|<span class="danger">	39	</span>|
+|		|	Total	|<span class="success">	89	</span>|<span class="warning">	4	</span>|<span class="danger">	50	</span>|
 
 @anchor energy-exercise-validation
 ### Exercise
