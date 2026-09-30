@@ -2,15 +2,16 @@
 # See accompanying NOTICE file for details.
 
 from enum import Enum
-from pulse.cdm.engine import eSwitch
+from pulse.cdm.enums import eSwitch
 from pulse.cdm.scalars import SEScalar0To1, SEScalarArea, \
                               SEScalarHeatResistanceArea, SEScalarLengthPerTime, \
                               SEScalarMassPerVolume, MassPerVolumeUnit, SEScalarPower, \
                               SEScalarPressure, SEScalarTemperature, SEScalarVolume
-from pulse.cdm.substance import SESubstanceConcentration, \
+from pulse.cdm.substance import SESubstanceAerosol, \
                                 SESubstanceFraction
 
-class SEAppliedTemperature():
+
+class SEAppliedTemperature:
     __slots__ = ["_temperature", "_state",
                  "_surface_area", "_surface_area_fraction"]
 
@@ -131,7 +132,7 @@ class SEEnvironmentalConditions():
         self._ambient_aerosols = []
 
     def clear(self):
-        self._sex = eSurroundingType.NullSurrounding
+        self._surrounding_type = eSurroundingType.NullSurrounding
         if self._air_density is not None: self._air_density.invalidate()
         if self._air_velocity is not None: self._air_velocity.invalidate()
         if self._ambient_temperature is not None: self._ambient_temperature.invalidate()
@@ -280,11 +281,13 @@ class SEEnvironmentalConditions():
         for sf in self._ambient_aerosols:
             if sf.get_substance() is substance_name:
                 return sf
-        sf = SESubstanceConcentration()
-        sf.set_substance(substance_name)
-        sf.get_concentration().set_value(0, MassPerVolumeUnit.kg_Per_m3)
-        self._ambient_aerosols.append(sf)
-        return sf
+        sa = SESubstanceAerosol()
+        sa.set_substance(substance_name)
+        sa.get_bronchiole_modifier().set_value(0)
+        sa.get_concentration().set_value(0, MassPerVolumeUnit.kg_Per_m3)
+        sa.get_inflammation_coefficient().set_value(0)
+        self._ambient_aerosols.append(sa)
+        return sa
     def get_ambient_aerosols(self):
         return self._ambient_aerosols
     def remove_ambient_aerosol(self, substance_name: str):

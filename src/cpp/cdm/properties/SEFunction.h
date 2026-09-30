@@ -15,20 +15,20 @@ public:
   virtual void Clear(); //clear memory
   void Copy(const SEFunction& src);
 
-  bool WriteCSVFile(const std::string& filename) const;
-
   bool                          IsValid() const override;
   void                          Invalidate() override;
 
-  virtual size_t                        Length() const;
+  virtual size_t                Length() const;
   
-  double                                GetDependentValue(size_t index) const;
-  std::vector<double>&                  GetDependent();
-  virtual const CCompoundUnit*          GetDependentUnit() const {return nullptr;}
+  double                        GetDependentValue(size_t index) const;
+  std::vector<double>&          GetDependent();      
+  const std::vector<double>&    GetDependent() const;
 
-  double                                GetIndependentValue(size_t index) const;
-  std::vector<double>&                  GetIndependent();
-  virtual const CCompoundUnit*          GetIndependentUnit() const {return nullptr;}
+  double                        GetIndependentValue(size_t index) const;
+  std::vector<double>&          GetIndependent();
+  const std::vector<double>&    GetIndependent() const;
+  
+  bool WriteCSVFile(const std::string& filename) const;
 
 protected:
 

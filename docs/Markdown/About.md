@@ -4,17 +4,19 @@ About Pulse {#AboutPulse}
 The Pulse Physiology Engine can be used as a standalone application or integrated with simulators, sensor interfaces, and models of all fidelities.
 The platform includes a common data model for standard model and data definitions, a software interface for engine control, robust physics-based circuit and transport solvers, and a verification and validation suite. 
 The architecture was specifically designed to reduce model development time and increase the usability of the engine in simulations by creating a modular, extensible definition for human physiology. 
+
 Pulse provides the following benefits to its user community:
 
-  - Sound underlying physics: Clear, accurate, precise first principles conservation equations.
-  - Standardized data model: Easily understandable, widely usable ontologies and software interfaces.
-  - Extensible: Reusable, repeatable implementation to allow the addition of new capabilities and functionality.
-  - Modular: Interdependent, hierarchical models for varying fidelity and complexity.
-  - Interoperable: Seamless integration with various simulators, sensors, and software platforms, with easy cross-platform deployment on all standard operating systems (Windows, Mac, Linux, and ARM) and multiple languages (C++, C#, Java, Unity).
-  - Credible: Computational models transparently derived from evidence-based literature, analyzed with extensive verification and validation tools, ensuring reliable performance.
-  - Thorough documentation: In-depth, referenced descriptions of physiology methodology and software design.
-  - Open: Public repository managed by an experienced Kitware team with a permissible Apache 2.0 license, allowing users complete control without dependency on proprietary vendors, and facilitating multicenter and multidisciplinary collaborative development.
-  - Economical: Cost-sharing model supported by contributions from government and private entities, reducing financial barriers for users.
+  - <b>Sound underlying physics:</b> Clear, accurate, precise first principles conservation equations.
+  - <b>Standardized data model:</b> Easily understandable, widely usable ontologies and software interfaces.
+  - <b>Extensible:</b> Reusable, repeatable implementation to allow the addition of new capabilities and functionality.
+  - <b>Modular:</b> Interdependent, hierarchical models for varying fidelity and complexity.
+  - <b>Interoperable:</b> Seamless integration with various simulators, sensors, and software platforms, with easy cross-platform deployment on all standard operating systems (Windows, Mac, Linux, and ARM) and multiple languages (C++, C#, Java, Unity).
+  - <b>Credible:</b> Computational models transparently derived from evidence-based literature, analyzed with extensive verification and validation tools, ensuring reliable performance.
+  - <b>Thorough documentation:</b> In-depth, referenced descriptions of physiology methodology and software design.
+  - <b>Open:</b> Public repository managed by an experienced Kitware team with a permissible Apache 2.0 license, allowing users complete control without dependency on proprietary vendors, and facilitating multicenter and multidisciplinary collaborative development.
+  - <b>Economical:</b> Cost-sharing model supported by contributions from government and private entities, reducing financial barriers for users.
+  - <b>Sustained support:</b> Continuity through active maintenance, responsive technical support, and continued development by an experienced Kitware team.
 
 Pulse is comprised of numerical models representing the different body systems, feedback mechanisms and interactions between the systems, PK/PD, and medical equipment. 
 The major systems are modeled using zero-dimensional lumped-parameter circuit analogs (e.g., the cardiovascular circuit) with homeostatic feedback. 
@@ -23,7 +25,45 @@ The numerical models currently execute with a time step of 20 ms, which can be r
 
 Pulse has been developed through a combination of funding by many different government and private entities, and is a significantly improved and extended fork from the DoD-funded BioGears program.
 The Pulse repository is maintained by the Kitware team that includes the original core BioGears creators (see the <a href="_f_a_q.html">FAQ</a>). 
+
 Pulse has recently been incorporated into a number of commercial, research, and academic tools for medical simulation (see <a href="pulse-in-action.html">Pulse in action</a>)
+
+---------
+
+##### Systems and Methodology Reports
+
+Each system, device, and solver has a methodology report describing its models, assumptions, and validation:
+
+- @ref PatientMethodology
+- @ref SystemMethodology
+
+Organ Systems:
+- @ref CardiovascularMethodology
+- @ref EndocrineMethodology
+- @ref GastrointestinalMethodology
+- @ref NervousMethodology
+- @ref RenalMethodology
+- @ref RespiratoryMethodology
+- @ref TissueMethodology
+
+Functional Systems:
+- @ref BloodChemistryMethodology
+- @ref DrugsMethodology
+- @ref EnergyMethodology
+- @ref EnvironmentMethodology
+
+Devices:
+- @ref AnesthesiaMachineMethodology
+- @ref BagValveMaskMethodology
+- @ref ExtracorporealMembraneOxygenationMethodology
+- @ref InhalerMethodology
+- @ref MechanicalVentilatorMethodology
+- Electrocardiogram (%ECG) Methodology (see @ref CardiovascularMethodology)
+- Supplemental Oxygen Methodology (see @ref RespiratoryMethodology)
+
+Foundation:
+- @ref CircuitMethodology
+- @ref SubstanceTransportMethodology
 
 ---------
 
@@ -42,17 +82,17 @@ Below is a summary of our system and compartment level validation.
 
 |	Key	|
 |	---	|
-|<span class="success"> Good agreement: correct trends or <10% deviation from expected </span>|
-|<span class="warning"> Some deviation: correct trend and/or <30% deviation from expected </span>|
-|<span class="danger"> Poor agreement: incorrect trends or >30% deviation from expected </span>|
+|<span class="success"> Good agreement: correct trends, generally <10% deviation from expected </span>|
+|<span class="warning"> Fair agreement / Some deviation: correct trend, generally <30% deviation from expected </span>|
+|<span class="danger"> Poor agreement: incorrect trends, generally >30% deviation from expected </span>|
 
 ##### Standard Male Validation Summary
 
-@insert ./test_results/tables/StandardMaleValidationSummaryTable.md
+@insert ./validation/tables/Patients/StandardMaleValidationSummaryTable.md
 
 ##### Standard Female Validation Summary
 
-@insert ./test_results/tables/StandardFemaleValidationSummaryTable.md
+@insert ./validation/tables/Patients/StandardFemaleValidationSummaryTable.md
 
 ---------
 

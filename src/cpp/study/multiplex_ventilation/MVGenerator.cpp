@@ -147,8 +147,10 @@ namespace pulse::study::multiplex_ventilation
     MakeDirectory(Dir::Solo + "/csv/");
     auto engine = CreatePulseEngine();
     engine->GetLogger()->SetLogFile(Dir::Solo + "/log/" + baseName + ".log");
-    engine->SerializeFromFile("./states/StandardMale@0s.pbb");
-    MVEngine::TrackData(*engine->GetEngineTracker(), Dir::Solo + "/csv/" + baseName + ".csv");
+    SEDataRequestManager drMgr(engine->GetLogger());
+    drMgr.SetResultsFilename(Dir::Solo + "/csv/" + baseName + ".csv");
+    MVEngine::TrackData(drMgr);
+    engine->SerializeFromFile("./states/StandardMale@0s.json", &drMgr);
     engine->GetLogger()->LogToConsole(logToConsole);
     engine->GetLogger()->Info("Creating engine " + baseName);
 
@@ -258,7 +260,7 @@ namespace pulse::study::multiplex_ventilation
     auto AortaCO2 = engine->GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta)->GetSubstanceQuantity(*engine->GetSubstanceManager().GetSubstance("CarbonDioxide"));
 
     pData.set_airwayflow_l_per_min(engine->GetRespiratorySystem()->GetInspiratoryFlow(VolumePerTimeUnit::L_Per_min));
-    pData.set_airwaypressure_cmh2o(engine->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Airway)->GetPressure(PressureUnit::cmH2O));
+    pData.set_airwaypressure_cmh2o(engine->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::NasalCavity)->GetPressure(PressureUnit::cmH2O));
     pData.set_alveolararterialgradient_mmhg(engine->GetRespiratorySystem()->GetAlveolarArterialGradient(PressureUnit::mmHg));
     pData.set_arterialcarbondioxidepartialpressure_mmhg(AortaCO2->GetPartialPressure(PressureUnit::mmHg));
     pData.set_arterialoxygenpartialpressure_mmhg(AortaO2->GetPartialPressure(PressureUnit::mmHg));
@@ -270,7 +272,7 @@ namespace pulse::study::multiplex_ventilation
     pData.set_oxygensaturation(engine->GetBloodChemistrySystem()->GetOxygenSaturation());
     pData.set_oxygensaturationindex_mmhg(engine->GetRespiratorySystem()->GetOxygenSaturationIndex(PressureUnit::mmHg));
     pData.set_sfratio(engine->GetRespiratorySystem()->GetSaturationAndFractionOfInspiredOxygenRatio());
-    pData.set_shuntfraction(engine->GetBloodChemistrySystem()->GetShuntFraction());
+    pData.set_shuntfraction(engine->GetRespiratorySystem()->GetPhysiologicShuntFraction());
     pData.set_tidalvolume_ml(engine->GetRespiratorySystem()->GetTidalVolume(VolumeUnit::mL));
     pData.set_totallungvolume_ml(engine->GetRespiratorySystem()->GetTotalLungVolume(VolumeUnit::mL));
     engine->GetLogger()->Info("#################################################################################################\n\n");
@@ -298,7 +300,6 @@ namespace pulse::study::multiplex_ventilation
     {
       totalIterations++;
       eng.AdvanceModelTime(2, TimeUnit::s);
-      eng.GetEngineTracker()->TrackData(eng.GetSimulationTime(TimeUnit::s));
       currentSpO2 = eng.GetBloodChemistrySystem()->GetOxygenSaturation();
       if (currentSpO2 < 0.8 && currentSpO2 <= previousSpO2)
       {
@@ -356,11 +357,7 @@ namespace pulse::study::multiplex_ventilation
 
   bool MVGenerator::SerializeToString(pulse::study::bind::multiplex_ventilation::PatientStateListData& src, std::string& output, eSerializationFormat f) const
   {
-    google::protobuf::util::JsonPrintOptions printOpts;
-    printOpts.add_whitespace = true;
-    printOpts.preserve_proto_field_names = true;
-    printOpts.always_print_fields_with_no_presence = true;
-    if (!google::protobuf::util::MessageToJsonString(src, &output, printOpts).ok())
+    if (!google::protobuf::util::MessageToJsonString(src, &output, PBUtils::PrintOpts()).ok())
     {
       Error("Unable to serialize Patient list");
       return false;

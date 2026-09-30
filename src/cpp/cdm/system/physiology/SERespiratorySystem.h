@@ -13,7 +13,26 @@ enum class eLungCompartment
   LeftInferiorLobe,
   RightSuperiorLobe,
   RightMiddleLobe,
-  RightInferiorLobe
+  RightInferiorLobe,
+
+  RightSuperiorLobeApical,
+  RightSuperiorLobePosterior,
+  RightSuperiorLobeAnterior,
+  RightMiddleLobeLateral,
+  RightMiddleLobeMedial,
+  RightInferiorLobeSuperior,
+  RightInferiorLobeMedialBasal,
+  RightInferiorLobeAnteriorBasal,
+  RightInferiorLobeLateralBasal,
+  RightInferiorLobePosteriorBasal,  
+  LeftInferiorLobePosteriorBasal,
+  LeftInferiorLobeLateralBasal,
+  LeftInferiorLobeAnteromedialBasal,
+  LeftInferiorLobeSuperior,
+  LeftSuperiorLobeInferiorLingula,
+  LeftSuperiorLobeSuperiorLingula,
+  LeftSuperiorLobeAnterior,
+  LeftSuperiorLobeApicoposterior
 };
 extern CDM_DECL const std::string& eLungCompartment_Name(eLungCompartment cmpt);
 using LungImpairmentMap = std::map<eLungCompartment, SEScalar0To1*>;
@@ -45,6 +64,10 @@ public:
   virtual bool HasAlveolarDeadSpace() const;
   virtual SEScalarVolume& GetAlveolarDeadSpace();
   virtual double GetAlveolarDeadSpace(const VolumeUnit& unit) const;
+
+  virtual bool HasClinicalPhysiologicDeadSpaceTidalVolumeRatio() const;
+  virtual SEScalar& GetClinicalPhysiologicDeadSpaceTidalVolumeRatio();
+  virtual double GetClinicalPhysiologicDeadSpaceTidalVolumeRatio() const;
 
   virtual bool HasAnatomicDeadSpace() const;
   virtual SEScalarVolume& GetAnatomicDeadSpace();
@@ -174,6 +197,10 @@ public:
   virtual SEScalar& GetPhysiologicDeadSpaceTidalVolumeRatio();
   virtual double GetPhysiologicDeadSpaceTidalVolumeRatio() const;
 
+  virtual bool HasPhysiologicShuntFraction() const;
+  virtual SEScalar0To1& GetPhysiologicShuntFraction();
+  virtual double GetPhysiologicShuntFraction() const;
+
   virtual bool HasRespiratoryCompliance() const;
   virtual SEScalarVolumePerPressure& GetRespiratoryCompliance();
   virtual double GetRespiratoryCompliance(const VolumePerPressureUnit& unit) const;
@@ -284,11 +311,12 @@ public:
   virtual const SERespiratoryMechanics* GetMechanics() const;
 
 protected:
-  
+
   SEScalarPressure*                m_AirwayPressure;
   SEScalarPressure*                m_AlveolarArterialGradient;
   SEScalarVolume*                  m_AlveolarDeadSpace;
   SEScalarVolume*                  m_AnatomicDeadSpace;
+  SEScalar*                        m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio;
   SEScalarPressure*                m_HorowitzIndex;
   SEScalarVolumePerPressure*       m_ChestWallCompliance;
   SEScalarEnergy*                  m_ElasticWorkOfBreathing;
@@ -320,6 +348,7 @@ protected:
   SEScalarPressure*                m_PeakInspiratoryPressure;
   SEScalarVolume*                  m_PhysiologicDeadSpace;
   SEScalar*                        m_PhysiologicDeadSpaceTidalVolumeRatio;
+  SEScalar0To1*                    m_PhysiologicShuntFraction;
   SEScalarVolumePerPressure*       m_RespiratoryCompliance;
   SEScalarPressurePerVolume*       m_RespiratoryElastance;
   SEScalarVolume*                  m_RelativeTotalLungVolume;

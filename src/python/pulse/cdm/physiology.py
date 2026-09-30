@@ -2,16 +2,30 @@
 # See accompanying NOTICE file for details.
 
 from pulse.cdm.curve import SECurve
-from pulse.cdm.engine import eSwitch
-from pulse.cdm.scalars import SEScalarPressureTimePerVolume, SEScalarPressure, SEScalarTime, SEScalarUnsigned
+from pulse.cdm.enums import eSwitch
+from pulse.cdm.scalars import SEScalarPressureTimePerVolume, SEScalarPressure, SEScalarTime, SEScalarUnsigned, SEScalarVolumePerPressure, SEScalarFrequency, SEScalarVolume
 
 from enum import Enum
 
-class eDefaultType(Enum):
+class eDefaultType(int, Enum):
     Model = 0
     Zero = 1
 
-class eLungCompartment(Enum):
+
+class eHeartRhythm(int, Enum):
+    NormalSinus = 0
+    SinusBradycardia = 1
+    SinusTachycardia = 2
+    SinusPulselessElectricalActivity = 3
+    Asystole = 4
+    CoarseVentricularFibrillation = 5
+    FineVentricularFibrillation = 6
+    PulselessVentricularTachycardia = 7
+    StableVentricularTachycardia = 8
+    UnstableVentricularTachycardia = 9
+
+
+class eLungCompartment(int, Enum):
     LeftLung = 0
     RightLung = 1
     # Lobes
@@ -20,6 +34,26 @@ class eLungCompartment(Enum):
     RightSuperiorLobe = 4
     RightMiddleLobe = 5
     RightInferiorLobe = 6
+    # Expanded Respiratory
+    RightSuperiorLobeApical = 7
+    RightSuperiorLobePosterior = 8
+    RightSuperiorLobeAnterior = 9
+    RightMiddleLobeLateral = 10
+    RightMiddleLobeMedial = 11
+    RightInferiorLobeSuperior = 12
+    RightInferiorLobeMedialBasal = 13
+    RightInferiorLobeAnteriorBasal = 14
+    RightInferiorLobeLateralBasal = 15
+    RightInferiorLobePosteriorBasal = 16
+    LeftInferiorLobePosteriorBasal = 17
+    LeftInferiorLobeLateralBasal = 18
+    LeftInferiorLobeAnteromedialBasal = 19
+    LeftInferiorLobeSuperior = 20
+    LeftSuperiorLobeInferiorLingula = 21
+    LeftSuperiorLobeSuperiorLingula = 22
+    LeftSuperiorLobeAnterior = 23
+    LeftSuperiorLobeApicoposterior = 24
+
 
 
 class SECardiovascularMechanicsModifiers:
@@ -59,8 +93,8 @@ class SECardiovascularMechanicsModifiers:
         if self._stroke_volume_multiplier is not None: self._stroke_volume_multiplier.invalidate()
 
     def copy(self, src):
-        if not isinstance(SERespiratoryMechanics, src):
-            raise Exception("Provided argument must be a SERespiratoryMechanics")
+        if not isinstance(SECardiovascularMechanicsModifiers, src):
+            raise Exception("Provided argument must be a SECardiovascularMechanicsModifiers")
         self.clear()
         if src.has_arterial_compliance_multiplier() is not None: self.get_arterial_compliance_multiplier().set(src._arterial_compliance_multiplier)
         if src.has_arterial_resistance_multiplier() is not None: self.get_arterial_resistance_multiplier().set(src._arterial_resistance_multiplier)
@@ -142,6 +176,155 @@ class SECardiovascularMechanicsModifiers:
         if self._stroke_volume_multiplier is None:
             self._stroke_volume_multiplier = SEScalarUnsigned()
         return self._stroke_volume_multiplier
+
+
+class SECardiovascularMechanics:
+    __slots__ = ["_active",
+                 "_default_type",
+                 "_arterial_compliance",
+                 "_arterial_resistance", 
+                 "_pulmonary_compliance",
+                 "_pulmonary_resistance",
+                 "_systemic_resistance",
+                 "_systemic_compliance",
+                 "_venous_compliance",
+                 "_venous_resistance",
+                 "_heart_rate",
+                 "_left_heart_peak_elastance",
+                 "_right_heart_peak_elastance"]
+
+    def __init__(self):
+        self._active = eSwitch.NullSwitch
+        self._arterial_compliance = None
+        self._arterial_resistance = None
+        self._pulmonary_compliance = None
+        self._pulmonary_resistance = None
+        self._systemic_resistance = None
+        self._systemic_compliance = None
+        self._venous_compliance = None
+        self._venous_resistance = None
+        self._heart_rate = None
+        self._left_heart_peak_elastance = None
+        self._right_heart_peak_elastance = None
+
+    def clear(self):
+        self._active = eSwitch.NullSwitch
+        if self._arterial_compliance is not None: self._arterial_compliance.invalidate()
+        if self._arterial_resistance is not None: self._arterial_resistance.invalidate()
+        if self._pulmonary_compliance is not None: self._pulmonary_compliance.invalidate()
+        if self._pulmonary_resistance is not None: self._pulmonary_resistance.invalidate()
+        if self._systemic_resistance is not None: self._systemic_resistance.invalidate()
+        if self._systemic_compliance is not None: self._systemic_compliance.invalidate()
+        if self._venous_compliance is not None: self._venous_compliance.invalidate()
+        if self._venous_resistance is not None: self._venous_resistance.invalidate()
+        if self._heart_rate is not None: self._heart_rate.invalidate()
+        if self._left_heart_peak_elastance is not None: self._left_heart_peak_elastance.invalidate()
+        if self._right_heart_peak_elastance is not None: self._right_heart_peak_elastance.invalidate()
+
+    def copy(self, src):
+        if not isinstance(src, SECardiovascularMechanics):
+            raise Exception("Provided argument must be a SECardiovascularMechanics")
+        self.clear()
+        self._active = src._active
+        self._default_type = src._default_type
+        if src.has_arterial_compliance(): self.get_arterial_compliance().set(src._arterial_compliance)
+        if src.has_arterial_resistance(): self.get_arterial_resistance().set(src._arterial_resistance)
+        if src.has_pulmonary_compliance(): self.get_pulmonary_compliance().set(src._pulmonary_compliance)
+        if src.has_pulmonary_resistance(): self.get_pulmonary_resistance().set(src._pulmonary_resistance)
+        if src.has_systemic_resistance(): self.get_systemic_resistance().set(src._systemic_resistance)
+        if src.has_systemic_compliance(): self.get_systemic_compliance().set(src._systemic_compliance)
+        if src.has_venous_compliance(): self.get_venous_compliance().set(src._venous_compliance)
+        if src.has_venous_resistance(): self.get_venous_resistance().set(src._venous_resistance)
+        if src.has_heart_rate(): self.get_heart_rate().set(src._heart_rate)
+        if src.has_left_heart_peak_elastance(): self.get_left_heart_peak_elastance().set(src._left_heart_peak_elastance)
+        if src.has_right_heart_peak_elastance(): self.get_right_heart_peak_elastance().set(src._right_heart_peak_elastance)
+
+    def get_active(self):
+        return self._active
+    def set_active(self, src : eSwitch):
+        self._active = src
+
+    def get_default_type(self):
+        return self._default_type
+    def set_default_type(self, src : eDefaultType):
+        self._default_type = src
+
+    def has_arterial_compliance(self):
+        return False if self._arterial_compliance is None else self._arterial_compliance.is_valid()
+    def get_arterial_compliance(self):
+        if self._arterial_compliance is None:
+            self._arterial_compliance = SEScalarVolumePerPressure()
+        return self._arterial_compliance
+
+    def has_arterial_resistance(self):
+        return False if self._arterial_resistance is None else self._arterial_resistance.is_valid()
+    def get_arterial_resistance(self):
+        if self._arterial_resistance is None:
+            self._arterial_resistance = SEScalarPressureTimePerVolume()
+        return self._arterial_resistance
+
+    def has_pulmonary_compliance(self):
+        return False if self._pulmonary_compliance is None else self._pulmonary_compliance.is_valid()
+    def get_pulmonary_compliance(self):
+        if self._pulmonary_compliance is None:
+            self._pulmonary_compliance = SEScalarVolumePerPressure()
+        return self._pulmonary_compliance
+
+    def has_pulmonary_resistance(self):
+        return False if self._pulmonary_resistance is None else self._pulmonary_resistance.is_valid()
+    def get_pulmonary_resistance(self):
+        if self._pulmonary_resistance is None:
+            self._pulmonary_resistance = SEScalarPressureTimePerVolume()
+        return self._pulmonary_resistance
+
+    def has_systemic_resistance(self):
+        return False if self._systemic_resistance is None else self._systemic_resistance.is_valid()
+    def get_systemic_resistance(self):
+        if self._systemic_resistance is None:
+            self._systemic_resistance = SEScalarPressureTimePerVolume()
+        return self._systemic_resistance
+
+    def has_systemic_compliance(self):
+        return False if self._systemic_compliance is None else self._systemic_compliance.is_valid()
+    def get_systemic_compliance(self):
+        if self._systemic_compliance is None:
+            self._systemic_compliance = SEScalarVolumePerPressure()
+        return self._systemic_compliance
+
+    def has_venous_compliance(self):
+        return False if self._venous_compliance is None else self._venous_compliance.is_valid()
+    def get_venous_compliance(self):
+        if self._venous_compliance is None:
+            self._venous_compliance = SEScalarVolumePerPressure()
+        return self._venous_compliance
+
+    def has_venous_resistance(self):
+        return False if self._venous_resistance is None else self._venous_resistance.is_valid()
+    def get_venous_resistance(self):
+        if self._venous_resistance is None:
+            self._venous_resistance = SEScalarPressureTimePerVolume()
+        return self._venous_resistance
+
+    def has_heart_rate(self):
+        return False if self._heart_rate is None else self._heart_rate.is_valid()
+    def get_heart_rate(self):
+        if self._heart_rate is None:
+            self._heart_rate = SEScalarFrequency()
+        return self._heart_rate
+
+    def has_left_heart_peak_elastance(self):
+        return False if self._left_heart_peak_elastance is None else self._left_heart_peak_elastance.is_valid()
+    def get_left_heart_peak_elastance(self):
+        if self._left_heart_peak_elastance is None:
+            self._left_heart_peak_elastance = SEScalarPressurePerVolume()
+        return self._left_heart_peak_elastance
+
+    def has_right_heart_peak_elastance(self):
+        return False if self._right_heart_peak_elastance is None else self._right_heart_peak_elastance.is_valid()
+    def get_right_heart_peak_elastance(self):
+        if self._right_heart_peak_elastance is None:
+            self._right_heart_peak_elastance = SEScalarPressurePerVolume()
+        return self._right_heart_peak_elastance
 
 
 class SERespiratoryMechanics:
@@ -511,6 +694,6 @@ class SERespiratoryMechanicsModifiers:
     def get_volume_increment(self, cmpt: eLungCompartment):
         s = self._volume_increments.get(cmpt)
         if s is None:
-            s = SEScalarUnsigned()
+            s = SEScalarVolume()
             self._volume_increments[cmpt] = s
         return s

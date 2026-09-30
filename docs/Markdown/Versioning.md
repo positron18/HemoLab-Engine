@@ -1,4 +1,4 @@
-Version 4.3.0 {#version}
+Version 4.4.0 {#version}
 =============
 
 Our versioning follows the <a href="http://semver.org">Semantic Versioning 2.0.0</a> format.
@@ -12,6 +12,69 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
 ---
 
 ## Pulse Integration (Current new feature set)
+
+
+---
+
+## Pulse v4.4.0 (August 2026)
+
+- Software Architecture Improvements
+  - Update Eigen to 5.0.1
+  - Automated Validation Updates
+    - Improved organization for automated validation modules
+    - Moved hemorrhage model validation to an automated validation module
+    - Fix the need for duplicate data request files
+    - Support multiple md files for a validation xlsx
+    - Change argument from xlsx filename to the directory
+    - Changed enum based comparisons to a formula based comparison
+    - Custom validation bounds per property (default Good=10%, Fair=30%)
+    - Support referencing other sheet segments (within the same workbook) as an expected value
+    - Support defining patients in validation workbooks
+    - Support configuration json in validation workbooks
+    - Include comparison formula in expected value column of segment validation tables
+    - Shifting default to 3 significant digits for values in validation tables
+    - Add support for validating event and assessment values
+    - Add support to baseline the validation data associated with automated validation spreadsheets
+    - Create html validation tables that compare and easily show the baseline validation data to the validatoin of the current build
+    - Updated the validation proto definition to support all this
+    - Add support to validate a single patient via run script
+  - Improved Batch Study Support
+    - Threaded execution of a set of scenarios supported in all API languages, check out a HowTo-RunScenarios file
+    - Created Python based HowTo for running/analyzing large amounts of patients and insult/intervention combinations
+    - Added examples and support for post processing log files
+  - Automated C++ Data Request Tracking
+    - Users no longer need to track data themselves, tracking is now internal to the engine
+    - Refactored the C++ PhysiologyEngine interface to be consistent with Python/C#/Java
+      - Provide SEDataRequestManager on state loading and initialization
+
+- Physiology Model Improvements
+    - Added clinical shunt and dead space outputs using blood gas values instead of fluid mechanics properties
+    - Updated pulmonary shunting to distinguish between anatomic (with fluid mechanics changes) and physiologic
+        - Anatomic shunting updates a resistance, which effect the fluid mechanics
+        - Physiologic shunting updates the transport graph flows only, which does not effect the fluid mechanics
+    - Improved respiratory system resistance and compliance calculations, especially for heterogeneous insults
+    - Added new oxygen transport and utilization metrics to blood chemistry data
+    - Removed inflection point in CO2 saturation calculation for high dissolved CO2 values
+    - Fixed bug in upper airway resistance setting for mainstem intubation
+    - Added mechanical ventilator alarm settings and associated events
+    - Added an oscillating upper airway resistance pattern to the airway obstruction action for simulating secretions
+    - Tweaked closed tension pneumothorax model to allow for full lung collapse during positive pressure ventilation
+    - Added an optional mechanical dead space volume setting to the mechanical ventilation action
+    - Added a new Extracorporeal Membrane Oxygenation (ECMO) device model to replace the previous functionality
+        - Dual-circuit architecture (liquid and gas) with membrane oxygenator gas exchange via partial pressure gradient diffusion or direct rate modes
+        - Standard cannulation locations supporting both venovenous (VV) and venoarterial (VA) configurations with dynamic cardiovascular circuit integration
+        - Configurable pump flow, sweep gas (FdO2, flow, pressure), circuit element volumes/resistances, and integrated fluid administration
+    - Added a thermal burn action that applies a Lund-Browder TBSA-based injury driving tissue and metabolic responses
+    - Defibrillation waveform added
+      - Is applied when you change the rhythm. (You can change it to the same rhythm)
+      - The defib waveform is shown then back to cycling the chosen rhythm
+    - Improvements to temperature regulation, especially due to sweat
+    - Refactored respiratory compartments and volume distribution
+    - Added an optional bronchopulmonary segment cardiopulmonary model that resolves the conducting airways from the trachea through the lobar and segmental bronchi into the 18 anatomically named bronchopulmonary segments, each with its own bronchiole, alveolar dead space, and alveoli
+      - Heterogenous gas exchange taking into account regional effects
+      - New PrimaryBlastLungInjury patient action taking a severity per bronchopulmonary segment, so damage can be localized to the segments facing the blast
+
+---
 
 ## Pulse v4.3.1 (January 2025)
 

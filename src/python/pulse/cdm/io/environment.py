@@ -1,7 +1,7 @@
 # Distributed under the Apache License, Version 2.0.
 # See accompanying NOTICE file for details.
 
-from pulse.cdm.engine import eSerializationFormat
+from pulse.cdm.enums import eSerializationFormat
 from google.protobuf import json_format
 
 from pulse.cdm.environment import eSurroundingType, SEEnvironmentalConditions, \
@@ -10,9 +10,13 @@ from pulse.cdm.bind.Environment_pb2 import EnvironmentalConditionsData, \
                                            AppliedTemperatureData, \
                                            ActiveConditioningData
 
-from pulse.cdm.bind.Substance_pb2 import SubstanceFractionData, SubstanceConcentrationData
 
+from pulse.cdm.io.properties import serialize_histogram_fraction_vs_length_from_bind, \
+    serialize_histogram_fraction_vs_length_to_bind
 from pulse.cdm.io.scalars import *
+from pulse.cdm.io.substance import serialize_substance_fraction_to_bind, serialize_substance_aerosol_to_bind, \
+    serialize_substance_fraction_from_bind, serialize_substance_aerosol_from_bind
+
 
 def serialize_environmental_conditions_to_string(src: SEEnvironmentalConditions, fmt: eSerializationFormat):
     dst = EnvironmentalConditionsData()
@@ -58,15 +62,9 @@ def serialize_environmental_conditions_to_bind(src: SEEnvironmentalConditions, d
     if src.has_respiration_ambient_temperature():
         serialize_scalar_temperature_to_bind(src.get_respiration_ambient_temperature(), dst.RespirationAmbientTemperature)
     for aGas in src.get_ambient_gasses():
-        sf = SubstanceFractionData()
-        sf.Name = aGas.get_substance()
-        serialize_scalar_0to1_to_bind(aGas.get_fraction_amount(), sf.Amount)
-        dst.AmbientGas.append(sf)
+        dst.AmbientGas.append(serialize_substance_fraction_to_bind(aGas))
     for aAerosol in src.get_ambient_aerosols():
-        sc = SubstanceConcentrationData()
-        sc.Name = aAerosol.get_substance()
-        serialize_scalar_mass_per_volume_to_bind(aAerosol.get_concentration(), sc.Concentration)
-        dst.AmbientAerosol.append(sc)
+        dst.AmbientAerosol.append(serialize_substance_aerosol_to_bind(aAerosol))
 
 def serialize_environmental_conditions_from_bind(src: EnvironmentalConditionsData, dst: SEEnvironmentalConditions):
     dst.set_surrounding_type(eSurroundingType(src.SurroundingType))
@@ -91,9 +89,9 @@ def serialize_environmental_conditions_from_bind(src: EnvironmentalConditionsDat
     if src.HasField("RespirationAmbientTemperature"):
         serialize_scalar_temperature_from_bind(src.RespirationAmbientTemperature, dst.get_respiration_ambient_temperature())
     for aGas in src.AmbientGas:
-        serialize_scalar_0to1_from_bind(aGas.Amount, dst.get_ambient_gas(aGas.Name).get_fraction_amount())
+        serialize_substance_fraction_from_bind(aGas, dst.get_ambient_gas(aGas.Name))
     for aAerosol in src.AmbientAerosol:
-        serialize_scalar_mass_per_volume_from_bind(aAerosol.Concentration, dst.get_ambient_aerosol(aAerosol.Name).get_concentration())
+        serialize_substance_aerosol_from_bind(aAerosol, dst.get_ambient_aerosol(aAerosol.Name))
 
 def serialize_active_conditioning_to_bind(src: SEActiveConditioning, dst: ActiveConditioningData):
     if src.has_power():

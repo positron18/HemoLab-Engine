@@ -81,6 +81,12 @@ PULSEC_EXPORT void C_CALL Clear(PhysiologyEngineThunk * thunk)
 }
 
 extern "C"
+PULSEC_EXPORT bool C_CALL IsValidPatient(PhysiologyEngineThunk* thunk, const char* patient, int format)
+{
+  return thunk->IsValidPatient(patient, (eSerializationFormat)format);
+}
+
+extern "C"
 PULSEC_EXPORT bool C_CALL SerializeFromFile(PhysiologyEngineThunk * thunk, const char* filename, const char* data_requests, int data_requests_format)
 {
   return thunk->SerializeFromFile(filename==nullptr?"":filename, data_requests==nullptr?"":data_requests, (eSerializationFormat)data_requests_format);
@@ -156,14 +162,9 @@ PULSEC_EXPORT bool C_CALL PullLogMessages(PhysiologyEngineThunk* thunk, int form
 }
 
 extern "C"
-PULSEC_EXPORT void C_CALL KeepEventChanges(PhysiologyEngineThunk* thunk, bool keep)
+PULSEC_EXPORT bool C_CALL PullEventChanges(PhysiologyEngineThunk* thunk, int format, char** str_addr)
 {
-  thunk->KeepEventChanges(keep);
-}
-extern "C"
-PULSEC_EXPORT bool C_CALL PullEvents(PhysiologyEngineThunk* thunk, int format, char** str_addr)
-{
-  std::string event_changes = thunk->PullEvents((eSerializationFormat)format);
+  std::string event_changes = thunk->PullEventChanges((eSerializationFormat)format);
   if (event_changes.empty())
     return false;
   *str_addr = c_strdup(event_changes.c_str(), event_changes.length());

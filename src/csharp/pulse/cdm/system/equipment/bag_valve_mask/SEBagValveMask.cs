@@ -276,7 +276,8 @@ namespace Pulse.CDM
           return sc;
         }
       }
-      SESubstanceConcentration nsc = new SESubstanceConcentration(substance);
+      SESubstanceConcentration nsc = new SESubstanceConcentration();
+      nsc.SetSubstance(substance);
       concentration_inspired_aerosols.Add(nsc);
       return nsc;
     }

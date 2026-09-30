@@ -3,6 +3,7 @@
 
 #pragma once
 CDM_BIND_DECL2(PatientAction)
+CDM_BIND_DECL2(AcuteAnemia)
 CDM_BIND_DECL2(AcuteRespiratoryDistressSyndromeExacerbation)
 CDM_BIND_DECL2(AcuteStress)
 CDM_BIND_DECL2(AirwayObstruction)
@@ -10,6 +11,7 @@ CDM_BIND_DECL2(Arrhythmia)
 CDM_BIND_DECL2(AsthmaAttack)
 CDM_BIND_DECL2(BrainInjury)
 CDM_BIND_DECL2(Bronchoconstriction)
+CDM_BIND_DECL2(CardiovascularMechanicsConfiguration)
 CDM_BIND_DECL2(CardiovascularMechanicsModification)
 CDM_BIND_DECL2(ChestCompression)
 CDM_BIND_DECL2(ChestCompressionAutomated)
@@ -32,6 +34,7 @@ CDM_BIND_DECL2(NeedleDecompression)
 CDM_BIND_DECL2(PatientAssessmentRequest)
 CDM_BIND_DECL2(PericardialEffusion)
 CDM_BIND_DECL2(PneumoniaExacerbation)
+CDM_BIND_DECL2(PrimaryBlastLungInjury)
 CDM_BIND_DECL2(PulmonaryShuntExacerbation)
 CDM_BIND_DECL2(RespiratoryFatigue)
 CDM_BIND_DECL2(RespiratoryMechanicsConfiguration)
@@ -42,6 +45,7 @@ CDM_BIND_DECL2(SubstanceCompoundInfusion)
 CDM_BIND_DECL2(SubstanceInfusion)
 CDM_BIND_DECL2(SupplementalOxygen)
 CDM_BIND_DECL2(TensionPneumothorax)
+CDM_BIND_DECL2(ThermalBurn)
 CDM_BIND_DECL2(TubeThoracostomy)
 CDM_BIND_DECL2(Urinate)
 CDM_BIND_DECL2(UseInhaler)
@@ -57,6 +61,12 @@ public:
   static CDM_BIND::AnyPatientActionData* Unload(const SEPatientAction& action);
   static void Serialize(const CDM_BIND::PatientActionData& src, SEPatientAction& dst);
   static void Serialize(const SEPatientAction& src, CDM_BIND::PatientActionData& dst);
+
+  static void Load(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst);
+  static CDM_BIND::AcuteAnemiaData* Unload(const SEAcuteAnemia& src);
+  static void Serialize(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst);
+  static void Serialize(const SEAcuteAnemia& src, CDM_BIND::AcuteAnemiaData& dst);
+  static void Copy(const SEAcuteAnemia& src, SEAcuteAnemia& dst);
 
   static void Load(const CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData& src, SEAcuteRespiratoryDistressSyndromeExacerbation& dst);
   static CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData* Unload(const SEAcuteRespiratoryDistressSyndromeExacerbation& src);
@@ -99,6 +109,12 @@ public:
   static void Serialize(const CDM_BIND::BronchoconstrictionData& src, SEBronchoconstriction& dst);
   static void Serialize(const SEBronchoconstriction& src, CDM_BIND::BronchoconstrictionData& dst);
   static void Copy(const SEBronchoconstriction& src, SEBronchoconstriction& dst);
+
+  static void Load(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst);
+  static CDM_BIND::CardiovascularMechanicsConfigurationData* Unload(const SECardiovascularMechanicsConfiguration& src);
+  static void Serialize(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst);
+  static void Serialize(const SECardiovascularMechanicsConfiguration& src, CDM_BIND::CardiovascularMechanicsConfigurationData& dst);
+  static void Copy(const SECardiovascularMechanicsConfiguration& src, SECardiovascularMechanicsConfiguration& dst);
 
   static void Load(const CDM_BIND::CardiovascularMechanicsModificationData& src, SECardiovascularMechanicsModification& dst);
   static CDM_BIND::CardiovascularMechanicsModificationData* Unload(const SECardiovascularMechanicsModification& src);
@@ -232,6 +248,12 @@ public:
   static void Serialize(const SEPneumoniaExacerbation& src, CDM_BIND::PneumoniaExacerbationData& dst);
   static void Copy(const SEPneumoniaExacerbation& src, SEPneumoniaExacerbation& dst);
 
+  static void Load(const CDM_BIND::PrimaryBlastLungInjuryData& src, SEPrimaryBlastLungInjury& dst);
+  static CDM_BIND::PrimaryBlastLungInjuryData* Unload(const SEPrimaryBlastLungInjury& src);
+  static void Serialize(const CDM_BIND::PrimaryBlastLungInjuryData& src, SEPrimaryBlastLungInjury& dst);
+  static void Serialize(const SEPrimaryBlastLungInjury& src, CDM_BIND::PrimaryBlastLungInjuryData& dst);
+  static void Copy(const SEPrimaryBlastLungInjury& src, SEPrimaryBlastLungInjury& dst);
+
   static void Load(const CDM_BIND::PulmonaryShuntExacerbationData& src, SEPulmonaryShuntExacerbation& dst);
   static CDM_BIND::PulmonaryShuntExacerbationData* Unload(const SEPulmonaryShuntExacerbation& src);
   static void Serialize(const CDM_BIND::PulmonaryShuntExacerbationData& src, SEPulmonaryShuntExacerbation& dst);
@@ -285,6 +307,12 @@ public:
   static void Serialize(const CDM_BIND::TensionPneumothoraxData& src, SETensionPneumothorax& dst);
   static void Serialize(const SETensionPneumothorax& src, CDM_BIND::TensionPneumothoraxData& dst);
   static void Copy(const SETensionPneumothorax& src, SETensionPneumothorax& dst);
+
+  static void Load(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst);
+  static CDM_BIND::ThermalBurnData* Unload(const SEThermalBurn& src);
+  static void Serialize(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst);
+  static void Serialize(const SEThermalBurn& src, CDM_BIND::ThermalBurnData& dst);
+  static void Copy(const SEThermalBurn& src, SEThermalBurn& dst);
 
   static void Load(const CDM_BIND::TubeThoracostomyData& src, SETubeThoracostomy& dst);
   static CDM_BIND::TubeThoracostomyData* Unload(const SETubeThoracostomy& src);

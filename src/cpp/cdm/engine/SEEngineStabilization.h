@@ -12,6 +12,7 @@ class CDM_DECL SEEngineStabilization : public Loggable
 public:
 
   static constexpr char const* Resting = "Resting";
+  static constexpr char const* Feedback = "Feedback";
   static constexpr char const* AdvanceUntilStable = "AdvanceUntilStable";
 
   class Controller
@@ -42,9 +43,6 @@ public:
 
   virtual void CancelStabilization();
 
-  virtual void TrackStabilization(eSwitch state);
-  virtual bool IsTrackingStabilization();
-
   virtual bool HasStabilizationDuration();
   virtual SEScalarTime& GetStabilizationDuration();
 
@@ -52,7 +50,6 @@ protected:
 
   bool m_Cancelled;
   bool m_LogProgress;
-  eSwitch m_TrackingStabilization;
   std::stringstream m_ss;
 
   SEScalarTime* m_StabilizationDuration;

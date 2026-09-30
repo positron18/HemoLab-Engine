@@ -4,15 +4,14 @@
 from enum import Enum
 from pathlib import Path
 from copy import deepcopy
-from operator import attrgetter
 from typing import Dict, List, Optional, Set, Tuple, Union
 import logging
 import pandas as pd
 
-from pulse.cdm.scalars import SEScalar, SEScalarLength
+from pulse.cdm.engine import SEEventChange
 from pulse.cdm.utils.file_utils import get_dir_from_run_config
 from pulse.cdm.utils.csv_utils import read_csv_into_df
-from pulse.cdm.utils.logger import eActionEventCategory, LogActionEvent, parse_actions, parse_events
+from pulse.engine.PulseEngineResults import PulseLogAction, PulseLog
 
 
 _pulse_logger = logging.getLogger('pulse')
@@ -23,6 +22,8 @@ class eDimensionMode(Enum):
     Square = 1
     Legend = 2
     Unbound = 3
+
+
 class SEImageProperties():
     __slots__ = ["_dimension_mode", "_dim_dict", "_file_format", "_height_inch", "_width_inch", "_dpi"]
 
@@ -590,9 +591,9 @@ class SEPlotConfig():
         self._y2_bounds = None
 
 
-class SEPlotSource():
+class SEPlotSource:
     __slots__ = ["_csv_data", "_log_file", "_df", "_label", "_line_format",
-                 "_line_width", "_start_row", "_end_row", "_row_skip", "_actions_events"]
+                 "_line_width", "_start_row", "_end_row", "_row_skip", "_actions", "_events"]
 
     def __init__(self, csv_data: Optional[str]=None, log_file: Optional[str]=None, label: Optional[str]=None,
         line_format: Optional[str]=None, line_width: Optional[float]=None, start_row: Optional[int]=None,
@@ -607,8 +608,14 @@ class SEPlotSource():
         self._end_row = end_row
         self._row_skip = row_skip
 
-        self._actions_events = None
+        self._actions = None
+        self._events = None
         self._df = pd.DataFrame()
+
+    def get_name(self):
+        if self._csv_data:
+            return self._csv_data[self._csv_data.rfind('/')+1:self._csv_data.rfind('Results')]
+        return ""
 
     def get_csv_data(self) -> Union[str, None]:
         return self._csv_data
@@ -648,79 +655,104 @@ class SEPlotSource():
             if not self._log_file.is_file():
                 _pulse_logger.error(f"Could not find corresponding log file: {self._csv_data}")
                 return False
-        self._actions_events = parse_actions(self._log_file)
-        self._actions_events.extend(parse_events(self._log_file))
 
-        self._actions_events = sorted(self._actions_events, key=attrgetter('time'))
+        log = PulseLog([self._log_file])
+        self._actions = log.actions
+        self._events = log.events
 
         return True
-    def get_actions_events(self, plot_actions: bool=True, plot_events: bool=True,
-            allow_actions_with: Optional[List[str]]=None, allow_events_with: Optional[List[str]]=None,
-            omit_actions_with: Optional[List[str]]=None, omit_events_with: Optional[List[str]]=None,
-            count_limit: int=None
-    ) -> List[LogActionEvent]:
+
+    def get_actions(self,
+                    allow_actions_with: Optional[List[str]] = None,
+                    omit_actions_with: Optional[List[str]] = None,
+                    count_limit: int = None) -> dict:
         if allow_actions_with is None:
             allow_actions_with = list()
-        if allow_events_with is None:
-            allow_events_with = list()
         if omit_actions_with is None:
             omit_actions_with = list()
-        if omit_events_with is None:
-            omit_events_with = list()
 
-        filtered = []
-        ae_counts = {eActionEventCategory.ACTION: {}, eActionEventCategory.EVENT: {}}
-        for ae in self._actions_events:
-            if plot_actions and ae.category == eActionEventCategory.ACTION:
+        cnt = 0
+        filtered = {}
+        for time, actions in self._actions.items():
+            for a in actions:
                 if allow_actions_with:
                     keep = False
                     for o in allow_actions_with:
-                        if o in ae.text:
+                        if o in a.text:
                             keep = True
                             break
                 else:
                     keep = True
 
                 for o in omit_actions_with:
-                    if o in ae.text:
+                    if o in a.text:
                         keep = False
                         break
 
                 if keep:
-                    filtered.append(ae)
-                    if ae.name not in ae_counts[ae.category]:
-                        ae_counts[ae.category][ae.name] = 0
-                    ae_counts[ae.category][ae.name] += 1
-            elif plot_events and ae.category == eActionEventCategory.EVENT:
+                    if count_limit:
+                        if cnt < count_limit:
+                            cnt += 1
+                            if time not in filtered:
+                                filtered[time] = []
+                            filtered[time].append(a)
+                    else:
+                        cnt += 1
+                        if time not in filtered:
+                            filtered[time] = []
+                        filtered[time].append(a)
+
+        return filtered
+
+    def get_events(self,
+                   allow_events_with: Optional[List[str]] = None,
+                   omit_events_with: Optional[List[str]] = None,
+                   count_limit: int = None) -> dict:
+        if allow_events_with is None:
+            allow_events_with = list()
+        if omit_events_with is None:
+            omit_events_with = list()
+
+        cnt = 0
+        filtered = {}
+        for time, events in self._events.items():
+            for e in events:
                 if allow_events_with:
                     keep = False
                     for o in allow_events_with:
-                        if o in ae.text:
+                        if o in str(e):
                             keep = True
                             break
                 else:
                     keep = True
 
                 for o in omit_events_with:
-                    if o in ae.text:
+                    if o in str(e):
                         keep = False
                         break
-                if keep:
-                    filtered.append(ae)
-                    if ae.name not in ae_counts[ae.category]:
-                        ae_counts[ae.category][ae.name] = 0
-                    ae_counts[ae.category][ae.name] += 1
 
-        if count_limit is not None:
-            filtered = [ae for ae in filtered if not ae_counts[ae.category][ae.name] > count_limit]
+                if keep:
+                    if count_limit:
+                        cnt += 1
+                        if time not in filtered:
+                            filtered[time] = []
+                        filtered[time].append(e)
+                    else:
+                        cnt += 1
+                        if time not in filtered:
+                            filtered[time] = []
+                        filtered[time].append(e)
 
         return filtered
-    def set_actions_events(self, actions_events: List[LogActionEvent]) -> None:
-        self._actions_events = sorted(actions_events, key=attrgetter('time'))
+
+    def set_actions_events(self,
+                           actions: Dict[float, List[PulseLogAction]],
+                           events: Dict[float, List[SEEventChange]]) -> None:
+        self._actions = actions
+        self._events = events
+
     def has_actions_events(self) -> bool:
-        return self._actions_events is not None
-    def invalidate_log_file(self) -> None:
-        self._actions_events = None
+        return self._actions is not None and self._events is not None
 
     def get_data_frame(self) -> pd.DataFrame:
         if self._df.empty:
@@ -970,6 +1002,12 @@ class SEMultiHeaderSeriesPlotter(SEPlotter):
         self._series = list(series) if series else []
         self._validation_source = validation_source
 
+    def uses(self, sheet_name: str) -> bool:
+        for source in self._plot_sources:
+            if source.get_name() == sheet_name:
+                return True
+        return False
+
     def get_plot_sources(self) -> List[SEPlotSource]:
         return self._plot_sources
     def add_plot_source(self, plot_source: SEPlotSource) -> None:
@@ -1023,6 +1061,11 @@ class SEComparePlotter(SEPlotter):
         self._rms = dict(rms) if rms is not None else dict()
         self._plot_type = plot_type
 
+    def uses(self, sheet_name: str) -> bool:
+        if self._computed_source.get_name() == sheet_name:
+            return True
+        return False
+
     def get_plot_type(self) -> ePlotType:
         return self._plot_type
     def set_plot_type(self, ptype: ePlotType) -> None:
@@ -1066,22 +1109,28 @@ class SEComparePlotter(SEPlotter):
 
 
 class SEMonitorPlotter(SEPlotter):
-    __slots__ = ["_plot_source", "_plot_vitals", "_plot_ventilator", "_times_s", "_data_requested_file",
+    __slots__ = ["_plot_source", "_plot_vitals", "_plot_ventilator", "_plot_landing", "_plot_burn_chart", "_times_s", "_data_requested_file",
                  "_output_prefix"]
-
     def __init__(self, config: Optional[SEPlotConfig]=None, plot_source: Optional[SEPlotSource]=None,
-        plot_vitals: Optional[bool]=False, plot_ventilator: Optional[bool]=False,
+        plot_vitals: Optional[bool]=False, plot_ventilator: Optional[bool]=False, plot_landing: Optional[bool]=False,
         times_s: Optional[List[float]]=None, data_requested_file: Optional[Union[str, Path]] = None,
-        output_prefix: Optional[str]=""
+        output_prefix: Optional[str]="", plot_burn_chart: Optional[bool]=False
     ):
         super().__init__(config)
 
         self._plot_source = plot_source
         self._plot_vitals = plot_vitals
         self._plot_ventilator = plot_ventilator
+        self._plot_burn_chart = plot_burn_chart
+        self._plot_landing = plot_landing
         self._times_s = list(times_s) if times_s is not None else None
         self._data_requested_file = Path(data_requested_file) if data_requested_file is not None else None
         self._output_prefix = output_prefix
+
+    def uses(self, sheet_name: str = ""):
+        if self._plot_source.get_name() == sheet_name:
+            return True
+        return False
 
     def get_plot_source(self) -> Union[SEPlotSource, None]:
         return self._plot_source
@@ -1101,6 +1150,16 @@ class SEMonitorPlotter(SEPlotter):
         return self._plot_ventilator
     def set_plot_ventilator(self, p: bool) -> None:
         self._plot_ventilator = p
+
+    def get_plot_burn_chart(self) -> bool:
+        return self._plot_burn_chart
+    def set_plot_burn_chart(self, p: bool) -> None:
+        self._plot_burn_chart = p
+
+    def get_plot_landing(self) -> bool:
+        return self._plot_landing
+    def set_plot_landing(self, p: bool) -> None:
+        self._plot_landing = p
 
     def get_times_s(self) -> Union[List[float], None]:
         return self._times_s

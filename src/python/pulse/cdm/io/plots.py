@@ -3,7 +3,7 @@
 
 from pulse.cdm.plots import *
 from pulse.cdm.bind.Plots_pb2 import *
-from pulse.cdm.engine import eSerializationFormat
+from pulse.cdm.enums import eSerializationFormat
 from google.protobuf import json_format
 
 def serialize_plotter_list_from_file(filename: str, dst: [SEPlotter]):
@@ -367,6 +367,8 @@ def serialize_monitor_plotter_to_bind(src: SEMonitorPlotter, dst: MonitorPlotter
 
     dst.Vitals = src.get_plot_vitals()
     dst.Ventilator = src.get_plot_ventilator()
+    dst.BurnChart = src.get_plot_burn_chart()
+    dst.Landing = src.get_plot_landing()
 
     if src.has_times_s():
         dst.Times_s.extend(src.get_times_s())
@@ -392,6 +394,8 @@ def serialize_monitor_plotter_from_bind(
 
     dst.set_plot_vitals(src.Vitals)
     dst.set_plot_ventilator(src.Ventilator)
+    dst.set_plot_burn_chart(src.BurnChart)
+    dst.set_plot_landing(src.Landing)
 
     if src.HasField("Times"):
        dst.set_times_s(src.Times.Times_s)

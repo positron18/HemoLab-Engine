@@ -3,10 +3,15 @@
 
 import PyPulse
 
-class SEScalar():
+
+class ScalarException(Exception):
+    pass
+
+
+class SEScalar:
     __slots__ = ["_value"]
 
-    def __init__(self, value: float=None):
+    def __init__(self, value: float = None):
         if value is None:
             self._value = None
         else:
@@ -16,7 +21,7 @@ class SEScalar():
         if isinstance(scalar, SEScalar):
             self._value = scalar._value
         else:
-            raise Exception("Provided argument must be a SEScalar")
+            raise ScalarException("Provided argument must be a SEScalar")
 
     def is_valid(self):
         return self._value is not None
@@ -29,28 +34,40 @@ class SEScalar():
 
     def get_value(self):
         return self._value
+
     def set_value(self, value: float):
         self._value = value
+
     def invalidate(self):
         self._value = None
 
     def __repr__(self):
         return " {} """.format(self._value)
 
+
 class SEScalar0To1(SEScalar):
     def set_value(self, value: float):
-        if value>1.0 or value<0.0:
-            raise Exception("Scalar0To1 must be [0,1]")
+        if value > 1.0 or value < 0.0:
+            raise ScalarException("Scalar0To1 must be [0,1]")
         self._value = value
+
 
 class SEScalarNegative1To1(SEScalar):
     def set_value(self, value: float):
-        if value>1 or value<-1:
-            raise Exception("ScalarNegative1To1 must be [-1,1]")
+        if value > 1 or value < -1:
+            raise ScalarException("ScalarNegative1To1 must be [-1,1]")
         self._value = value
+
 
 class SEScalarQuantity(SEScalar):
     __slots__ = ["_units"]
+
+    def __init__(self, value: float = None, units: any = None):
+        super().__init__(value)
+        if units is None:
+            self.invalidate()
+        else:
+            self._units = units
 
     def is_valid(self):
         return self._value is not None and self._units is not None
@@ -65,7 +82,8 @@ class SEScalarQuantity(SEScalar):
     def __repr__(self):
         return "{}{}".format(self._value, self._units)
 
-class SEScalarUnit():
+
+class SEScalarUnit:
     __slots__ = ["_string"]
 
     def __init__(self, string: str):
@@ -76,6 +94,7 @@ class SEScalarUnit():
 
     def __repr__(self):
         return "({})".format(self._string)
+
     def __str__(self):
         return self._string
 
@@ -93,28 +112,31 @@ class AmountPerTimeUnit(SEScalarUnit):
             return AmountPerTimeUnit.umol_Per_min
         if string == AmountPerTimeUnit.mol_Per_day.get_string():
             return AmountPerTimeUnit.mol_Per_day
-        raise Exception(f"No AmountPerTimeUnit defined for {string}")
+        raise ScalarException(f"No AmountPerTimeUnit defined for {string}")
+
+    __slots__ = ["umol_Per_s", "mmol_Per_min", "pmol_Per_min", "umol_Per_min", "mol_Per_day"]
+
+
 AmountPerTimeUnit.umol_Per_s = AmountPerTimeUnit("umol/s")
 AmountPerTimeUnit.mmol_Per_min = AmountPerTimeUnit("mmol/min")
 AmountPerTimeUnit.pmol_Per_min = AmountPerTimeUnit("pmol/min")
 AmountPerTimeUnit.umol_Per_min = AmountPerTimeUnit("umol/min")
 AmountPerTimeUnit.mol_Per_day = AmountPerTimeUnit("mol/day")
+
+
 class SEScalarAmountPerTime(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:AmountPerTimeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: AmountPerTimeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarAmountPerTime):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarAmountPerTime")
+            raise ScalarException("Provided argument must be a SEScalarAmountPerTime")
 
-    def get_value(self, units: AmountPerTimeUnit=None):
+    def get_value(self, units: AmountPerTimeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -129,7 +151,7 @@ class SEScalarAmountPerTime(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a AmountPerTimeUnit")
+            raise ScalarException("Provided argument must be a AmountPerTimeUnit")
 
 
 class AmountPerVolumeUnit(SEScalarUnit):
@@ -137,6 +159,8 @@ class AmountPerVolumeUnit(SEScalarUnit):
     def from_string(string: str):
         if string == AmountPerVolumeUnit.mEq_Per_L.get_string():
             return AmountPerVolumeUnit.mEq_Per_L
+        if string == AmountPerVolumeUnit.mEq_Per_mL.get_string():
+            return AmountPerVolumeUnit.mEq_Per_mL
         if string == AmountPerVolumeUnit.mol_Per_L.get_string():
             return AmountPerVolumeUnit.mol_Per_L
         if string == AmountPerVolumeUnit.mol_Per_mL.get_string():
@@ -145,37 +169,55 @@ class AmountPerVolumeUnit(SEScalarUnit):
             return AmountPerVolumeUnit.mmol_Per_L
         if string == AmountPerVolumeUnit.mmol_Per_mL.get_string():
             return AmountPerVolumeUnit.mmol_Per_mL
+        if string == AmountPerVolumeUnit.umol_Per_L.get_string():
+            return AmountPerVolumeUnit.umol_Per_L
+        if string == AmountPerVolumeUnit.umol_Per_mL.get_string():
+            return AmountPerVolumeUnit.umol_Per_mL
         if string == AmountPerVolumeUnit.pmol_Per_L.get_string():
             return AmountPerVolumeUnit.pmol_Per_L
+        if string == AmountPerVolumeUnit.pmol_Per_mL.get_string():
+            return AmountPerVolumeUnit.pmol_Per_mL
         if string == AmountPerVolumeUnit.ct_Per_L.get_string():
             return AmountPerVolumeUnit.ct_Per_L
         if string == AmountPerVolumeUnit.ct_Per_uL.get_string():
             return AmountPerVolumeUnit.ct_Per_uL
-        raise Exception(f"No AmountPerVolumeUnit defined for {string}")
+        raise ScalarException(f"No AmountPerVolumeUnit defined for {string}")
+
+    __slots__ = ["mEq_Per_L", "mEq_Per_mL",
+                 "mol_Per_L", "mol_Per_mL",
+                 "mmol_Per_L", "mmol_Per_mL",
+                 "umol_Per_L", "umol_Per_mL",
+                 "pmol_Per_L", "pmol_Per_mL",
+                 "ct_Per_L", "ct_Per_uL"]
+
+ 
 AmountPerVolumeUnit.mEq_Per_L = AmountPerVolumeUnit("mEq/L")
+AmountPerVolumeUnit.mEq_Per_mL = AmountPerVolumeUnit("mEq/mL")
 AmountPerVolumeUnit.mol_Per_L = AmountPerVolumeUnit("mol/L")
 AmountPerVolumeUnit.mol_Per_mL = AmountPerVolumeUnit("mol/mL")
 AmountPerVolumeUnit.mmol_Per_L = AmountPerVolumeUnit("mmol/L")
 AmountPerVolumeUnit.mmol_Per_mL = AmountPerVolumeUnit("mmol/mL")
+AmountPerVolumeUnit.umol_Per_L = AmountPerVolumeUnit("umol/L")
+AmountPerVolumeUnit.umol_Per_mL = AmountPerVolumeUnit("umol/mL")
 AmountPerVolumeUnit.pmol_Per_L = AmountPerVolumeUnit("pmol/L")
+AmountPerVolumeUnit.pmol_Per_mL = AmountPerVolumeUnit("pmol/mL")
 AmountPerVolumeUnit.ct_Per_L = AmountPerVolumeUnit("ct/L")
 AmountPerVolumeUnit.ct_Per_uL = AmountPerVolumeUnit("ct/uL")
+
+
 class SEScalarAmountPerVolume(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:AmountPerVolumeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: AmountPerVolumeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarAmountPerVolume):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarAmountPerVolume")
+            raise ScalarException("Provided argument must be a SEScalarAmountPerVolume")
 
-    def get_value(self, units: AmountPerVolumeUnit=None):
+    def get_value(self, units: AmountPerVolumeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -190,7 +232,7 @@ class SEScalarAmountPerVolume(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a AmountPerVolumeUnit")
+            raise ScalarException("Provided argument must be a AmountPerVolumeUnit")
 
 
 class AreaUnit(SEScalarUnit):
@@ -200,25 +242,28 @@ class AreaUnit(SEScalarUnit):
             return AreaUnit.cm2
         if string == AreaUnit.m2.get_string():
             return AreaUnit.m2
-        raise Exception("No AreaUnit defined for " + string)
+        raise ScalarException("No AreaUnit defined for " + string)
+
+    __slots__ = ["cm2", "m2"]
+    
+    
 AreaUnit.cm2 = AreaUnit("cm^2")
 AreaUnit.m2 = AreaUnit("m^2")
+
+
 class SEScalarArea(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:AreaUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: AreaUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarArea):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarArea")
+            raise ScalarException("Provided argument must be a SEScalarArea")
 
-    def get_value(self, units: AreaUnit=None):
+    def get_value(self, units: AreaUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -233,7 +278,7 @@ class SEScalarArea(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a AreaUnit")
+            raise ScalarException("Provided argument must be a AreaUnit")
 
 
 class ElectricPotentialUnit(SEScalarUnit):
@@ -243,25 +288,28 @@ class ElectricPotentialUnit(SEScalarUnit):
             return ElectricPotentialUnit.V
         if string == ElectricPotentialUnit.mV.get_string():
             return ElectricPotentialUnit.mV
-        raise Exception("No ElectricPotentialUnit defined for " + string)
+        raise ScalarException("No ElectricPotentialUnit defined for " + string)
+
+    __slots__ = ["V", "mV"]
+    
+    
 ElectricPotentialUnit.V = ElectricPotentialUnit("V")
 ElectricPotentialUnit.mV = ElectricPotentialUnit("mV")
+
+
 class SEScalarElectricPotential(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:ElectricPotentialUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: ElectricPotentialUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarElectricPotential):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarElectricPotential")
+            raise ScalarException("Provided argument must be a SEScalarElectricPotential")
 
-    def get_value(self, units: ElectricPotentialUnit=None):
+    def get_value(self, units: ElectricPotentialUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -276,7 +324,8 @@ class SEScalarElectricPotential(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a ElectricPotentialUnit")
+            raise ScalarException("Provided argument must be a ElectricPotentialUnit")
+
 
 class EnergyUnit(SEScalarUnit):
     @staticmethod
@@ -289,25 +338,28 @@ class EnergyUnit(SEScalarUnit):
             return EnergyUnit.kJ
         if string == EnergyUnit.kcal.get_string():
             return EnergyUnit.kcal
-        raise Exception(f"No EnergyUnit defined for {string}")
+        raise ScalarException(f"No EnergyUnit defined for {string}")
+
+    __slots__ = ["J", "mJ", "kJ", "kcal"]
+    
+    
 EnergyUnit.J = EnergyUnit("J")
 EnergyUnit.mJ = EnergyUnit("mJ")
 EnergyUnit.kJ = EnergyUnit("kJ")
 EnergyUnit.kcal = EnergyUnit("kcal")
+
+
 class SEScalarEnergy(SEScalarQuantity):
 
     def __init__(self, value: float = None, units: EnergyUnit = None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarEnergy):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarEnergy")
+            raise ScalarException("Provided argument must be a SEScalarEnergy")
 
     def get_value(self, units: EnergyUnit = None):
         if self.is_valid() is False:
@@ -324,7 +376,7 @@ class SEScalarEnergy(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a EnergyUnit")
+            raise ScalarException("Provided argument must be a EnergyUnit")
 
 
 class EquivalentWeightPerVolumeUnit(SEScalarUnit):
@@ -338,25 +390,28 @@ class EquivalentWeightPerVolumeUnit(SEScalarUnit):
             return EquivalentWeightPerVolumeUnit.mEq_Per_L
         if string == EquivalentWeightPerVolumeUnit.mEq_Per_mL.get_string():
             return EquivalentWeightPerVolumeUnit.mEq_Per_mL
-        raise Exception("No EquivalentWeightPerVolumeUnit defined for " + string)
+        raise ScalarException("No EquivalentWeightPerVolumeUnit defined for " + string)
+
+    __slots__ = ["Eq_Per_L", "Eq_Per_mL", "mEq_Per_L", "mEq_Per_mL"]
+    
+    
 EquivalentWeightPerVolumeUnit.Eq_Per_L = EquivalentWeightPerVolumeUnit("Eq/L")
 EquivalentWeightPerVolumeUnit.Eq_Per_mL = EquivalentWeightPerVolumeUnit("Eq/mL")
 EquivalentWeightPerVolumeUnit.mEq_Per_L = EquivalentWeightPerVolumeUnit("mEq/L")
 EquivalentWeightPerVolumeUnit.mEq_Per_mL = EquivalentWeightPerVolumeUnit("mEq/mL")
+
+
 class SEScalarEquivalentWeightPerVolume(SEScalarQuantity):
 
     def __init__(self, value: float = None, units: EquivalentWeightPerVolumeUnit = None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarEquivalentWeightPerVolume):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarEquivalentWeightPerVolume")
+            raise ScalarException("Provided argument must be a SEScalarEquivalentWeightPerVolume")
 
     def get_value(self, units: EquivalentWeightPerVolumeUnit = None):
         if self.is_valid() is False:
@@ -373,7 +428,7 @@ class SEScalarEquivalentWeightPerVolume(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a EquivalentWeightPerVolumeUnit")
+            raise ScalarException("Provided argument must be a EquivalentWeightPerVolumeUnit")
 
 
 class ForceUnit(SEScalarUnit):
@@ -385,24 +440,27 @@ class ForceUnit(SEScalarUnit):
             return ForceUnit.lbf
         if string == ForceUnit.dyn.get_string():
             return ForceUnit.dyn
-        raise Exception("No ForceUnit defined for " + string)
+        raise ScalarException("No ForceUnit defined for " + string)
+
+    __slots__ = ["N", "lbf", "dyn"]
+    
+    
 ForceUnit.N = ForceUnit("N")
 ForceUnit.lbf = ForceUnit("lbf")
 ForceUnit.dyn = ForceUnit("dyn")
+
+
 class SEScalarForce(SEScalarQuantity):
 
     def __init__(self, value: float = None, units: ForceUnit = None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarForce):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarForce")
+            raise ScalarException("Provided argument must be a SEScalarForce")
 
     def get_value(self, units: ForceUnit = None):
         if self.is_valid() is False:
@@ -419,40 +477,41 @@ class SEScalarForce(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a ForceUnit")
+            raise ScalarException("Provided argument must be a ForceUnit")
 
 
 class FrequencyUnit(SEScalarUnit):
     @staticmethod
     def from_string(string: str):
-        if string == FrequencyUnit.Per_min.get_string():
+        if string == FrequencyUnit.Per_min.get_string() or string == "bpm":
             return FrequencyUnit.Per_min
         if string == FrequencyUnit.Per_s.get_string():
             return FrequencyUnit.Per_s
         if string == FrequencyUnit.Hz.get_string():
             return FrequencyUnit.Hz
-        raise Exception("No FrequencyUnit defined for " + string)
+        raise ScalarException("No FrequencyUnit defined for " + string)
+
+    __slots__ = ["Per_min", "Per_s", "Hz"]
 
 
 FrequencyUnit.Per_min = FrequencyUnit("1/min")
 FrequencyUnit.Per_s = FrequencyUnit("1/s")
 FrequencyUnit.Hz = FrequencyUnit("Hz")
+
+
 class SEScalarFrequency(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:FrequencyUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: FrequencyUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarFrequency):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarFrequency")
+            raise ScalarException("Provided argument must be a SEScalarFrequency")
 
-    def get_value(self, units: FrequencyUnit=None):
+    def get_value(self, units: FrequencyUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -467,7 +526,8 @@ class SEScalarFrequency(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a FrequencyUnit")
+            raise ScalarException("Provided argument must be a FrequencyUnit")
+
 
 class HeatCapacitancePerMassUnit(SEScalarUnit):
     @staticmethod
@@ -480,27 +540,30 @@ class HeatCapacitancePerMassUnit(SEScalarUnit):
             return HeatCapacitancePerMassUnit.kcal_Per_K_kg
         if string == HeatCapacitancePerMassUnit.kcal_Per_C_kg.get_string():
             return HeatCapacitancePerMassUnit.kcal_Per_C_kg
-        raise Exception(f"No HeatCapacitancePerMassUnit defined for {string}")
+        raise ScalarException(f"No HeatCapacitancePerMassUnit defined for {string}")
+
+    __slots__ = ["J_Per_K_kg", "kJ_Per_K_kg", "kcal_Per_K_kg", "kcal_Per_C_kg"]
+
+
 HeatCapacitancePerMassUnit.J_Per_K_kg = HeatCapacitancePerMassUnit("J/K kg")
 HeatCapacitancePerMassUnit.kJ_Per_K_kg = HeatCapacitancePerMassUnit("kJ/K kg")
 HeatCapacitancePerMassUnit.kcal_Per_K_kg = HeatCapacitancePerMassUnit("kcal/K kg")
 HeatCapacitancePerMassUnit.kcal_Per_C_kg = HeatCapacitancePerMassUnit("kcal/degC kg")
+
+
 class SEScalarHeatCapacitancePerMass(SEScalarQuantity):
 
-    def __init__(self, value: float=None, units: HeatCapacitancePerMassUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value, units)
+    def __init__(self, value: float = None, units: HeatCapacitancePerMassUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarHeatCapacitancePerMass):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarHeatCapacitancePerMass")
+            raise ScalarException("Provided argument must be a SEScalarHeatCapacitancePerMass")
 
-    def get_value(self, units: HeatCapacitancePerMassUnit=None):
+    def get_value(self, units: HeatCapacitancePerMassUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -515,7 +578,7 @@ class SEScalarHeatCapacitancePerMass(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a HeatCapacitancePerMassUnit")
+            raise ScalarException("Provided argument must be a HeatCapacitancePerMassUnit")
 
 
 class HeatConductanceUnit(SEScalarUnit):
@@ -529,27 +592,30 @@ class HeatConductanceUnit(SEScalarUnit):
             return HeatConductanceUnit.kcal_Per_K_s
         if string == HeatConductanceUnit.kcal_Per_C_s.get_string():
             return HeatConductanceUnit.kcal_Per_C_s
-        raise Exception(f"No HeatConductanceUnit defined for {string}")
+        raise ScalarException(f"No HeatConductanceUnit defined for {string}")
+
+    __slots__ = ["W_Per_K", "W_Per_C", "kcal_Per_K_s", "kcal_Per_C_s"]
+
+
 HeatConductanceUnit.W_Per_K = HeatConductanceUnit("W/K")
 HeatConductanceUnit.W_Per_C = HeatConductanceUnit("W/degC")
 HeatConductanceUnit.kcal_Per_K_s = HeatConductanceUnit("kcal/K s")
 HeatConductanceUnit.kcal_Per_C_s = HeatConductanceUnit("kcal/degC s")
+
+
 class SEScalarHeatConductance(SEScalarQuantity):
 
-    def __init__(self, value: float=None, units: HeatConductanceUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value, units)
+    def __init__(self, value: float = None, units: HeatConductanceUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarHeatConductance):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarHeatConductance")
+            raise ScalarException("Provided argument must be a SEScalarHeatConductance")
 
-    def get_value(self, units: HeatConductanceUnit=None):
+    def get_value(self, units: HeatConductanceUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -564,7 +630,8 @@ class SEScalarHeatConductance(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a HeatConductanceUnit")
+            raise ScalarException("Provided argument must be a HeatConductanceUnit")
+
 
 class HeatConductancePerAreaUnit(SEScalarUnit):
     @staticmethod
@@ -575,26 +642,29 @@ class HeatConductancePerAreaUnit(SEScalarUnit):
             return HeatConductancePerAreaUnit.W_Per_m2_C
         if string == HeatConductancePerAreaUnit.BTU_Per_hr_ft2_C.get_string():
             return HeatConductancePerAreaUnit.BTU_Per_hr_ft2_C
-        raise Exception(f"No HeatConductancePerAreaUnit defined for {string}")
+        raise ScalarException(f"No HeatConductancePerAreaUnit defined for {string}")
+
+    __slots__ = ["W_Per_m2_K", "W_Per_m2_C", "BTU_Per_hr_ft2_C"]
+
+
 HeatConductancePerAreaUnit.W_Per_m2_K = HeatConductancePerAreaUnit("W/m^2 K")
 HeatConductancePerAreaUnit.W_Per_m2_C = HeatConductancePerAreaUnit("W/m^2 degC")
 HeatConductancePerAreaUnit.BTU_Per_hr_ft2_C = HeatConductancePerAreaUnit("BTU/hr ft^2 degC")
+
+
 class SEScalarHeatConductancePerArea(SEScalarQuantity):
 
-    def __init__(self, value: float=None, units: HeatConductancePerAreaUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value, units)
+    def __init__(self, value: float = None, units: HeatConductancePerAreaUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarHeatConductancePerArea):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarHeatConductancePerArea")
+            raise ScalarException("Provided argument must be a SEScalarHeatConductancePerArea")
 
-    def get_value(self, units: HeatConductancePerAreaUnit=None):
+    def get_value(self, units: HeatConductancePerAreaUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -609,7 +679,8 @@ class SEScalarHeatConductancePerArea(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a HeatConductancePerAreaUnit")
+            raise ScalarException("Provided argument must be a HeatConductancePerAreaUnit")
+
 
 class HeatResistanceAreaUnit(SEScalarUnit):
     @staticmethod
@@ -622,27 +693,30 @@ class HeatResistanceAreaUnit(SEScalarUnit):
             return HeatResistanceAreaUnit.rValue
         if string == HeatResistanceAreaUnit.tog.get_string():
             return HeatResistanceAreaUnit.tog
-        raise Exception("No HeatResistanceAreaUnit defined for " + string)
+        raise ScalarException("No HeatResistanceAreaUnit defined for " + string)
+
+    __slots__ = ["rsi", "clo", "rValue", "tog"]
+
+
 HeatResistanceAreaUnit.rsi = HeatResistanceAreaUnit("rsi")
 HeatResistanceAreaUnit.clo = HeatResistanceAreaUnit("clo")
 HeatResistanceAreaUnit.rValue = HeatResistanceAreaUnit("rValue")
 HeatResistanceAreaUnit.tog = HeatResistanceAreaUnit("tog")
+
+
 class SEScalarHeatResistanceArea(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:HeatResistanceAreaUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: HeatResistanceAreaUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarHeatResistanceArea):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarHeatResistanceArea")
+            raise ScalarException("Provided argument must be a SEScalarHeatResistanceArea")
 
-    def get_value(self, units: HeatResistanceAreaUnit=None):
+    def get_value(self, units: HeatResistanceAreaUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -657,7 +731,8 @@ class SEScalarHeatResistanceArea(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a HeatResistanceAreaUnit")
+            raise ScalarException("Provided argument must be a HeatResistanceAreaUnit")
+
 
 class InversePressureUnit(SEScalarUnit):
     @staticmethod
@@ -670,27 +745,30 @@ class InversePressureUnit(SEScalarUnit):
             return InversePressureUnit.Inverse_cmH2O
         if string == InversePressureUnit.Inverse_atm.get_string():
             return InversePressureUnit.Inverse_atm
-        raise Exception("No InversePressureUnit defined for " + string)
+        raise ScalarException("No InversePressureUnit defined for " + string)
+
+    __slots__ = ["Inverse_Pa", "Inverse_mmHg", "Inverse_cmH2O", "Inverse_atm"]
+
+
 InversePressureUnit.Inverse_Pa = InversePressureUnit("1/Pa")
 InversePressureUnit.Inverse_mmHg = InversePressureUnit("1/mmHg")
 InversePressureUnit.Inverse_cmH2O = InversePressureUnit("1/cmH2O")
 InversePressureUnit.Inverse_atm = InversePressureUnit("1/atm")
+
+
 class SEScalarInversePressure(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:InversePressureUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: InversePressureUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarInversePressure):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarInversePressure")
+            raise ScalarException("Provided argument must be a SEScalarInversePressure")
 
-    def get_value(self, units: InversePressureUnit=None):
+    def get_value(self, units: InversePressureUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -705,7 +783,8 @@ class SEScalarInversePressure(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a InversePressureUnit")
+            raise ScalarException("Provided argument must be a InversePressureUnit")
+
 
 class LengthUnit(SEScalarUnit):
     @staticmethod
@@ -722,29 +801,32 @@ class LengthUnit(SEScalarUnit):
             return LengthUnit.inch
         if string == LengthUnit.ft.get_string():
             return LengthUnit.ft
-        raise Exception("No LengthUnit defined for " + string)
+        raise ScalarException("No LengthUnit defined for " + string)
+
+    __slots__ = ["m", "cm", "mm", "um", "inch", "ft"]
+
+
 LengthUnit.m = LengthUnit("m")
 LengthUnit.cm = LengthUnit("cm")
 LengthUnit.mm = LengthUnit("mm")
 LengthUnit.um = LengthUnit("um")
 LengthUnit.inch = LengthUnit("in")
 LengthUnit.ft = LengthUnit("ft")
+
+
 class SEScalarLength(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:LengthUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: LengthUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarLength):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarLength")
+            raise ScalarException("Provided argument must be a SEScalarLength")
 
-    def get_value(self, units: LengthUnit=None):
+    def get_value(self, units: LengthUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -759,7 +841,8 @@ class SEScalarLength(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a LengthUnit")
+            raise ScalarException("Provided argument must be a LengthUnit")
+
 
 class LengthPerTimeUnit(SEScalarUnit):
     @staticmethod
@@ -778,7 +861,11 @@ class LengthPerTimeUnit(SEScalarUnit):
             return LengthPerTimeUnit.ft_Per_min
         if string == LengthPerTimeUnit.km_Per_hr.get_string():
             return LengthPerTimeUnit.km_Per_hr
-        raise Exception("No LengthPerTimeUnit defined for " + string)
+        raise ScalarException("No LengthPerTimeUnit defined for " + string)
+
+    __slots__ = ["m_Per_s", "cm_Per_s", "m_Per_min", "cm_Per_min", "ft_Per_s", "ft_Per_min", "km_Per_hr"]
+
+
 LengthPerTimeUnit.m_Per_s = LengthPerTimeUnit("m/s")
 LengthPerTimeUnit.cm_Per_s = LengthPerTimeUnit("cm/s")
 LengthPerTimeUnit.m_Per_min = LengthPerTimeUnit("m/min")
@@ -786,22 +873,21 @@ LengthPerTimeUnit.cm_Per_min = LengthPerTimeUnit("cm/min")
 LengthPerTimeUnit.ft_Per_s = LengthPerTimeUnit("ft/s")
 LengthPerTimeUnit.ft_Per_min = LengthPerTimeUnit("ft/min")
 LengthPerTimeUnit.km_Per_hr = LengthPerTimeUnit("km/hr")
+
+
 class SEScalarLengthPerTime(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:LengthPerTimeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: LengthPerTimeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarLengthPerTime):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarLengthPerTime")
+            raise ScalarException("Provided argument must be a SEScalarLengthPerTime")
 
-    def get_value(self, units: LengthPerTimeUnit=None):
+    def get_value(self, units: LengthPerTimeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -816,7 +902,7 @@ class SEScalarLengthPerTime(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a LengthUnit")
+            raise ScalarException("Provided argument must be a LengthUnit")
 
 
 class MassUnit(SEScalarUnit):
@@ -832,28 +918,31 @@ class MassUnit(SEScalarUnit):
             return MassUnit.kg
         if string == MassUnit.lb.get_string():
             return MassUnit.lb
-        raise Exception("No MassUnit defined for " + string)
+        raise ScalarException("No MassUnit defined for " + string)
+
+    __slots__ = ["g", "ug", "mg", "kg", "lb"]
+
+
 MassUnit.g = MassUnit("g")
 MassUnit.ug = MassUnit("ug")
 MassUnit.mg = MassUnit("mg")
 MassUnit.kg = MassUnit("kg")
 MassUnit.lb = MassUnit("lb")
+
+
 class SEScalarMass(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:MassUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: MassUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarMass):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarMass")
+            raise ScalarException("Provided argument must be a SEScalarMass")
 
-    def get_value(self, units: MassUnit=None):
+    def get_value(self, units: MassUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -868,7 +957,8 @@ class SEScalarMass(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a MassUnit")
+            raise ScalarException("Provided argument must be a MassUnit")
+
 
 class MassPerAmountUnit(SEScalarUnit):
     @staticmethod
@@ -895,7 +985,12 @@ class MassPerAmountUnit(SEScalarUnit):
             return MassPerAmountUnit.ug_Per_ct
         if string == MassPerAmountUnit.pg_Per_ct.get_string():
             return MassPerAmountUnit.pg_Per_ct
-        raise Exception("No MassPerAmountUnit defined for " + string)
+        raise ScalarException("No MassPerAmountUnit defined for " + string)
+
+    __slots__ = ["g_Per_ct", "g_Per_mol", "g_Per_mmol", "g_Per_umol",
+                 "mg_Per_mol", "mg_Per_mmol", "kg_Per_mol", "ug_Per_mmol", "ug_Per_mol", "ug_Per_ct", "pg_Per_ct"]
+
+
 MassPerAmountUnit.g_Per_ct = MassPerAmountUnit("g/ct")
 MassPerAmountUnit.g_Per_mol = MassPerAmountUnit("g/mol")
 MassPerAmountUnit.g_Per_mmol = MassPerAmountUnit("g/mmol")
@@ -907,22 +1002,21 @@ MassPerAmountUnit.ug_Per_mmol = MassPerAmountUnit("ug/mmol")
 MassPerAmountUnit.ug_Per_mol = MassPerAmountUnit("ug/mol")
 MassPerAmountUnit.ug_Per_ct = MassPerAmountUnit("ug/ct")
 MassPerAmountUnit.pg_Per_ct = MassPerAmountUnit("pg/ct")
+
+
 class SEScalarMassPerAmount(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:MassPerAmountUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: MassPerAmountUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarMassPerAmount):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarMassPerAmount")
+            raise ScalarException("Provided argument must be a SEScalarMassPerAmount")
 
-    def get_value(self, units: MassPerAmountUnit=None):
+    def get_value(self, units: MassPerAmountUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -937,31 +1031,35 @@ class SEScalarMassPerAmount(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a MassPerAmountUnit")
+            raise ScalarException("Provided argument must be a MassPerAmountUnit")
+
 
 class MassPerAreaTimeUnit(SEScalarUnit):
     @staticmethod
     def from_string(string: str):
         if string == MassPerAreaTimeUnit.g_Per_cm2_s.get_string():
             return MassPerAreaTimeUnit.g_Per_cm2_s
-        raise Exception("No MassPerAreaTimeUnit defined for " + string)
+        raise ScalarException("No MassPerAreaTimeUnit defined for " + string)
+
+    __slots__ = ["g_Per_cm2_s"]
+
+
 MassPerAreaTimeUnit.g_Per_cm2_s = MassPerAreaTimeUnit("g/cm^2 s")
+
+
 class SEScalarMassPerAreaTime(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:MassPerAreaTimeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: MassPerAreaTimeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarMassPerAreaTime):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarMassPerAreaTime")
+            raise ScalarException("Provided argument must be a SEScalarMassPerAreaTime")
 
-    def get_value(self, units: MassPerAreaTimeUnit=None):
+    def get_value(self, units: MassPerAreaTimeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -976,7 +1074,8 @@ class SEScalarMassPerAreaTime(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a MassPerAreaTimeUnit")
+            raise ScalarException("Provided argument must be a MassPerAreaTimeUnit")
+
 
 class MassPerTimeUnit(SEScalarUnit):
     @staticmethod
@@ -997,7 +1096,11 @@ class MassPerTimeUnit(SEScalarUnit):
             return MassPerTimeUnit.kg_Per_s
         if string == MassPerTimeUnit.ug_Per_min.get_string():
             return MassPerTimeUnit.ug_Per_min
-        raise Exception("No MassPerTimeUnit defined for " + string)
+        raise ScalarException("No MassPerTimeUnit defined for " + string)
+
+    __slots__ = ["g_Per_s", "g_Per_min", "g_Per_day", "mg_Per_s", "mg_Per_min", "ug_Per_s", "kg_Per_s", "ug_Per_min"]
+
+
 MassPerTimeUnit.g_Per_s = MassPerTimeUnit("g/s")
 MassPerTimeUnit.g_Per_min = MassPerTimeUnit("g/min")
 MassPerTimeUnit.g_Per_day = MassPerTimeUnit("g/day")
@@ -1006,22 +1109,21 @@ MassPerTimeUnit.mg_Per_min = MassPerTimeUnit("mg/min")
 MassPerTimeUnit.ug_Per_s = MassPerTimeUnit("ug/s")
 MassPerTimeUnit.kg_Per_s = MassPerTimeUnit("kg/s")
 MassPerTimeUnit.ug_Per_min = MassPerTimeUnit("ug/min")
+
+
 class SEScalarMassPerTime(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:MassPerTimeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: MassPerTimeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarMassPerTime):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarMassPerTime")
+            raise ScalarException("Provided argument must be a SEScalarMassPerTime")
 
-    def get_value(self, units: MassPerTimeUnit=None):
+    def get_value(self, units: MassPerTimeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1036,7 +1138,8 @@ class SEScalarMassPerTime(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a MassPerTimeUnit")
+            raise ScalarException("Provided argument must be a MassPerTimeUnit")
+
 
 class MassPerVolumeUnit(SEScalarUnit):
     @staticmethod
@@ -1069,7 +1172,13 @@ class MassPerVolumeUnit(SEScalarUnit):
             return MassPerVolumeUnit.kg_Per_mL
         if string == MassPerVolumeUnit.kg_Per_L.get_string():
             return MassPerVolumeUnit.kg_Per_L
-        raise Exception("No MassPerVolumeUnit defined for " + string)
+        raise ScalarException("No MassPerVolumeUnit defined for " + string)
+
+    __slots__ = ["g_Per_dL", "g_Per_cm3", "g_Per_m3", "ug_Per_mL", "mg_Per_m3", "kg_Per_m3",
+                 "ug_Per_L", "g_Per_L", "g_Per_mL", "mg_Per_mL", "mg_Per_L", "mg_Per_dL",
+                 "kg_Per_mL", "kg_Per_L"]
+
+
 MassPerVolumeUnit.g_Per_dL = MassPerVolumeUnit("g/dL")
 MassPerVolumeUnit.g_Per_cm3 = MassPerVolumeUnit("g/cm^3")
 MassPerVolumeUnit.g_Per_m3 = MassPerVolumeUnit("g/m^3")
@@ -1084,22 +1193,21 @@ MassPerVolumeUnit.mg_Per_L = MassPerVolumeUnit("mg/L")
 MassPerVolumeUnit.mg_Per_dL = MassPerVolumeUnit("mg/dL")
 MassPerVolumeUnit.kg_Per_mL = MassPerVolumeUnit("kg/mL")
 MassPerVolumeUnit.kg_Per_L = MassPerVolumeUnit("kg/L")
+
+
 class SEScalarMassPerVolume(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:MassPerVolumeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: MassPerVolumeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarMassPerVolume):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarMassPerVolume")
+            raise ScalarException("Provided argument must be a SEScalarMassPerVolume")
 
-    def get_value(self, units: MassPerVolumeUnit=None):
+    def get_value(self, units: MassPerVolumeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1114,7 +1222,8 @@ class SEScalarMassPerVolume(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a MassPerVolumeUnit")
+            raise ScalarException("Provided argument must be a MassPerVolumeUnit")
+
 
 class OsmolalityUnit(SEScalarUnit):
     @staticmethod
@@ -1123,25 +1232,28 @@ class OsmolalityUnit(SEScalarUnit):
             return OsmolalityUnit.Osm_Per_kg
         if string == OsmolalityUnit.mOsm_Per_kg.get_string():
             return OsmolalityUnit.mOsm_Per_kg
-        raise Exception(f"No OsmolalityUnit defined for {string}")
+        raise ScalarException(f"No OsmolalityUnit defined for {string}")
+
+    __slots__ = ["Osm_Per_kg", "mOsm_Per_kg"]
+
+
 OsmolalityUnit.Osm_Per_kg = OsmolalityUnit("Osm/kg")
 OsmolalityUnit.mOsm_Per_kg = OsmolalityUnit("mOsm/kg")
+
+
 class SEScalarOsmolality(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:OsmolalityUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: OsmolalityUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarOsmolality):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarOsmolality")
+            raise ScalarException("Provided argument must be a SEScalarOsmolality")
 
-    def get_value(self, units: OsmolalityUnit=None):
+    def get_value(self, units: OsmolalityUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1156,7 +1268,8 @@ class SEScalarOsmolality(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a OsmolalityUnit")
+            raise ScalarException("Provided argument must be a OsmolalityUnit")
+
 
 class OsmolarityUnit(SEScalarUnit):
     @staticmethod
@@ -1165,25 +1278,28 @@ class OsmolarityUnit(SEScalarUnit):
             return OsmolarityUnit.Osm_Per_L
         if string == OsmolarityUnit.mOsm_Per_L.get_string():
             return OsmolarityUnit.mOsm_Per_L
-        raise Exception(f"No OsmolarityUnit defined for {string}")
+        raise ScalarException(f"No OsmolarityUnit defined for {string}")
+
+    __slots__ = ["Osm_Per_L", "mOsm_Per_L"]
+
+
 OsmolarityUnit.Osm_Per_L = OsmolarityUnit("Osm/L")
 OsmolarityUnit.mOsm_Per_L = OsmolarityUnit("mOsm/L")
+
+
 class SEScalarOsmolarity(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:OsmolarityUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: OsmolarityUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarOsmolarity):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarOsmolarity")
+            raise ScalarException("Provided argument must be a SEScalarOsmolarity")
 
-    def get_value(self, units: OsmolarityUnit=None):
+    def get_value(self, units: OsmolarityUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1198,7 +1314,8 @@ class SEScalarOsmolarity(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a OsmolarityUnit")
+            raise ScalarException("Provided argument must be a OsmolarityUnit")
+
 
 class PowerUnit(SEScalarUnit):
     @staticmethod
@@ -1215,29 +1332,32 @@ class PowerUnit(SEScalarUnit):
             return PowerUnit.J_Per_s
         if string == PowerUnit.BTU_Per_hr.get_string():
             return PowerUnit.BTU_Per_hr
-        raise Exception("No PowerUnit defined for " + string)
+        raise ScalarException("No PowerUnit defined for " + string)
+
+    __slots__ = ["W", "kcal_Per_s", "kcal_Per_hr", "kcal_Per_day", "J_Per_s", "BTU_Per_hr"]
+
+
 PowerUnit.W = PowerUnit("W")
 PowerUnit.kcal_Per_s = PowerUnit("kcal/s")
 PowerUnit.kcal_Per_hr = PowerUnit("kcal/hr")
 PowerUnit.kcal_Per_day = PowerUnit("kcal/day")
 PowerUnit.J_Per_s = PowerUnit("J/s")
 PowerUnit.BTU_Per_hr = PowerUnit("BTU/hr")
+
+
 class SEScalarPower(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:PowerUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: PowerUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarPower):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarPower")
+            raise ScalarException("Provided argument must be a SEScalarPower")
 
-    def get_value(self, units: PowerUnit=None):
+    def get_value(self, units: PowerUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1252,7 +1372,8 @@ class SEScalarPower(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a PowerUnit")
+            raise ScalarException("Provided argument must be a PowerUnit")
+
 
 class PressureUnit(SEScalarUnit):
     @staticmethod
@@ -1267,28 +1388,31 @@ class PressureUnit(SEScalarUnit):
             return PressureUnit.psi
         if string == PressureUnit.atm.get_string():
             return PressureUnit.atm
-        raise Exception("No PressureUnit defined for " + string)
+        raise ScalarException("No PressureUnit defined for " + string)
+
+    __slots__ = ["Pa", "mmHg", "cmH2O", "psi", "atm"]
+
+
 PressureUnit.Pa = PressureUnit("Pa")
 PressureUnit.mmHg = PressureUnit("mmHg")
 PressureUnit.cmH2O = PressureUnit("cmH2O")
 PressureUnit.psi = PressureUnit("psi")
 PressureUnit.atm = PressureUnit("atm")
+
+
 class SEScalarPressure(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:PressureUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: PressureUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarPressure):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarPressure")
+            raise ScalarException("Provided argument must be a SEScalarPressure")
 
-    def get_value(self, units: PressureUnit=None):
+    def get_value(self, units: PressureUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1303,7 +1427,8 @@ class SEScalarPressure(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a PressureUnit")
+            raise ScalarException("Provided argument must be a PressureUnit")
+
 
 class PressurePerVolumeUnit(SEScalarUnit):
     @staticmethod
@@ -1315,26 +1440,29 @@ class PressurePerVolumeUnit(SEScalarUnit):
         if string == PressurePerVolumeUnit.cmH2O_Per_L.get_string():
             return PressurePerVolumeUnit.cmH2O_Per_L
         else:
-            raise Exception("No PressurePerVolumeUnit defined for " + string)
+            raise ScalarException("No PressurePerVolumeUnit defined for " + string)
+
+    __slots__ = ["mmHg_Per_mL", "cmH2O_Per_mL", "cmH2O_Per_L"]
+
+
 PressurePerVolumeUnit.mmHg_Per_mL = PressurePerVolumeUnit("mmHg/mL")
 PressurePerVolumeUnit.cmH2O_Per_mL = PressurePerVolumeUnit("cmH2O/mL")
 PressurePerVolumeUnit.cmH2O_Per_L = PressurePerVolumeUnit("cmH2O/L")
+
+
 class SEScalarPressurePerVolume(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:PressurePerVolumeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: PressurePerVolumeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarPressurePerVolume):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarPressurePerVolume")
+            raise ScalarException("Provided argument must be a SEScalarPressurePerVolume")
 
-    def get_value(self, units: PressurePerVolumeUnit=None):
+    def get_value(self, units: PressurePerVolumeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1349,7 +1477,8 @@ class SEScalarPressurePerVolume(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a PressurePerVolumeUnit")
+            raise ScalarException("Provided argument must be a PressurePerVolumeUnit")
+
 
 class PressureTimePerVolumeUnit(SEScalarUnit):
     @staticmethod
@@ -1366,27 +1495,30 @@ class PressureTimePerVolumeUnit(SEScalarUnit):
             return PressureTimePerVolumeUnit.mmHg_min_Per_L
         if string == PressureTimePerVolumeUnit.Pa_s_Per_m3.get_string():
             return PressureTimePerVolumeUnit.Pa_s_Per_m3
-        raise Exception("No PressureTimePerVolumeUnit defined for " + string)
+        raise ScalarException("No PressureTimePerVolumeUnit defined for " + string)
+
+    __slots__ = ["cmH2O_s_Per_L", "cmH2O_s_Per_mL", "mmHg_s_Per_mL", "mmHg_min_Per_mL", "mmHg_min_Per_L", "Pa_s_Per_m3"]
+
+
 PressureTimePerVolumeUnit.cmH2O_s_Per_L = PressureTimePerVolumeUnit("cmH2O s/L")
 PressureTimePerVolumeUnit.cmH2O_s_Per_mL = PressureTimePerVolumeUnit("cmH2O s/mL")
 PressureTimePerVolumeUnit.mmHg_s_Per_mL = PressureTimePerVolumeUnit("mmHg s/mL")
 PressureTimePerVolumeUnit.mmHg_min_Per_mL = PressureTimePerVolumeUnit("mmHg min/mL")
 PressureTimePerVolumeUnit.mmHg_min_Per_L = PressureTimePerVolumeUnit("mmHg min/L")
 PressureTimePerVolumeUnit.Pa_s_Per_m3 = PressureTimePerVolumeUnit("Pa s/m^3")
+
+
 class SEScalarPressureTimePerVolume(SEScalarQuantity):
 
     def __init__(self, value: float = None, units: PressureTimePerVolumeUnit = None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarPressureTimePerVolume):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarPressureTimePerVolume")
+            raise ScalarException("Provided argument must be a SEScalarPressureTimePerVolume")
 
     def get_value(self, units: PressureTimePerVolumeUnit = None):
         if self.is_valid() is False:
@@ -1403,7 +1535,8 @@ class SEScalarPressureTimePerVolume(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a PressureTimePerVolumeUnit")
+            raise ScalarException("Provided argument must be a PressureTimePerVolumeUnit")
+
 
 class PressureTimePerVolumeAreaUnit(SEScalarUnit):
     @staticmethod
@@ -1414,24 +1547,27 @@ class PressureTimePerVolumeAreaUnit(SEScalarUnit):
             return PressureTimePerVolumeAreaUnit.mmHg_s_Per_mL_m2
         if string == PressureTimePerVolumeAreaUnit.dyn_s_Per_cm5_m2.get_string():
             return PressureTimePerVolumeAreaUnit.dyn_s_Per_cm5_m2
-        raise Exception(f"No PressureTimePerVolumeAreaUnit defined for {string}")
+        raise ScalarException(f"No PressureTimePerVolumeAreaUnit defined for {string}")
+
+    __slots__ = ["mmHg_min_Per_mL_m2", "mmHg_s_Per_mL_m2", "dyn_s_Per_cm5_m2"]
+
+
 PressureTimePerVolumeAreaUnit.mmHg_min_Per_mL_m2 = PressureTimePerVolumeAreaUnit("mmHg min/mL m^2")
 PressureTimePerVolumeAreaUnit.mmHg_s_Per_mL_m2 = PressureTimePerVolumeAreaUnit("mmHg s/mL m^2")
 PressureTimePerVolumeAreaUnit.dyn_s_Per_cm5_m2 = PressureTimePerVolumeAreaUnit("dyn s/cm^5 m^2")
+
+
 class SEScalarPressureTimePerVolumeArea(SEScalarQuantity):
 
     def __init__(self, value: float = None, units: PressureTimePerVolumeAreaUnit = None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarPressureTimePerVolumeArea):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarPressureTimePerVolumeArea")
+            raise ScalarException("Provided argument must be a SEScalarPressureTimePerVolumeArea")
 
     def get_value(self, units: PressureTimePerVolumeAreaUnit = None):
         if self.is_valid() is False:
@@ -1448,7 +1584,8 @@ class SEScalarPressureTimePerVolumeArea(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a PressureTimePerVolumeAreaUnit")
+            raise ScalarException("Provided argument must be a PressureTimePerVolumeAreaUnit")
+
 
 class TemperatureUnit(SEScalarUnit):
     @staticmethod
@@ -1461,27 +1598,30 @@ class TemperatureUnit(SEScalarUnit):
             return TemperatureUnit.K
         if string == TemperatureUnit.R.get_string():
             return TemperatureUnit.R
-        raise Exception("No TemperatureUnit defined for " + string)
+        raise ScalarException("No TemperatureUnit defined for " + string)
+
+    __slots__ = ["F", "C", "K", "R"]
+
+
 TemperatureUnit.F = TemperatureUnit("degF")
 TemperatureUnit.C = TemperatureUnit("degC")
 TemperatureUnit.K = TemperatureUnit("K")
 TemperatureUnit.R = TemperatureUnit("degR")
+
+
 class SEScalarTemperature(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:TemperatureUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: TemperatureUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarTemperature):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarTemperature")
+            raise ScalarException("Provided argument must be a SEScalarTemperature")
 
-    def get_value(self, units: TemperatureUnit=None):
+    def get_value(self, units: TemperatureUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1496,17 +1636,18 @@ class SEScalarTemperature(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a TemperatureUnit")
+            raise ScalarException("Provided argument must be a TemperatureUnit")
 
 
 class SEScalarUnsigned(SEScalar):
     def set_value(self, value: float):
         if value < 0.0:
-            raise Exception("ScalarUnsigned must be greater than or equal to 0")
+            raise ScalarException("ScalarUnsigned must be greater than or equal to 0")
         self._value = value
 
 
 class TimeUnit(SEScalarUnit):
+
     @staticmethod
     def from_string(string: str):
         if string == TimeUnit.s.get_string():
@@ -1519,28 +1660,31 @@ class TimeUnit(SEScalarUnit):
             return TimeUnit.day
         if string == TimeUnit.yr.get_string():
             return TimeUnit.yr
-        raise Exception("No TimeUnit defined for " + string)
+        raise ScalarException("No TimeUnit defined for " + string)
+
+    __slots__ = ["s", "min", "hr", "day", "yr"]
+
+
 TimeUnit.s = TimeUnit("s")
 TimeUnit.min = TimeUnit("min")
 TimeUnit.hr = TimeUnit("hr")
 TimeUnit.day = TimeUnit("day")
 TimeUnit.yr = TimeUnit("yr")
+
+
 class SEScalarTime(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:TimeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: TimeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarTime):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarTime")
+            raise ScalarException("Provided argument must be a SEScalarTime")
 
-    def get_value(self, units: TimeUnit=None):
+    def get_value(self, units: TimeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1555,7 +1699,8 @@ class SEScalarTime(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a TimeUnit")
+            raise ScalarException("Provided argument must be a TimeUnit")
+
 
 class VolumeUnit(SEScalarUnit):
     @staticmethod
@@ -1570,28 +1715,31 @@ class VolumeUnit(SEScalarUnit):
             return VolumeUnit.m3
         if string == VolumeUnit.uL.get_string():
             return VolumeUnit.uL
-        raise Exception("No VolumeUnit defined for " + string)
+        raise ScalarException("No VolumeUnit defined for " + string)
+
+    __slots__ = ["L", "mL", "dL", "uL", "m3"]
+
+
 VolumeUnit.L = VolumeUnit("L")
 VolumeUnit.mL = VolumeUnit("mL")
 VolumeUnit.dL = VolumeUnit("dL")
 VolumeUnit.uL = VolumeUnit("uL")
 VolumeUnit.m3 = VolumeUnit("m^3")
+
+
 class SEScalarVolume(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolume):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolume")
+            raise ScalarException("Provided argument must be a SEScalarVolume")
 
-    def get_value(self, units: VolumeUnit=None):
+    def get_value(self, units: VolumeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1606,7 +1754,8 @@ class SEScalarVolume(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumeUnit")
+            raise ScalarException("Provided argument must be a VolumeUnit")
+
 
 class VolumePerPressureUnit(SEScalarUnit):
     @staticmethod
@@ -1621,28 +1770,31 @@ class VolumePerPressureUnit(SEScalarUnit):
             return VolumePerPressureUnit.m3_Per_Pa
         if string == VolumePerPressureUnit.mL_Per_mmHg.get_string():
             return VolumePerPressureUnit.mL_Per_mmHg
-        raise Exception("No VolumePerPressureUnit defined for " + string)
+        raise ScalarException("No VolumePerPressureUnit defined for " + string)
+
+    __slots__ = ["L_Per_Pa", "L_Per_cmH2O", "mL_Per_cmH2O", "m3_Per_Pa", "mL_Per_mmHg"]
+
+
 VolumePerPressureUnit.L_Per_Pa = VolumePerPressureUnit("L/Pa")
 VolumePerPressureUnit.L_Per_cmH2O = VolumePerPressureUnit("L/cmH2O")
 VolumePerPressureUnit.mL_Per_cmH2O = VolumePerPressureUnit("mL/cmH2O")
 VolumePerPressureUnit.m3_Per_Pa = VolumePerPressureUnit("m^3/Pa")
 VolumePerPressureUnit.mL_Per_mmHg = VolumePerPressureUnit("mL/mmHg")
+
+
 class SEScalarVolumePerPressure(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumePerPressureUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumePerPressureUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolumePerPressure):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolumePerPressure")
+            raise ScalarException("Provided argument must be a SEScalarVolumePerPressure")
 
-    def get_value(self, units: VolumePerPressureUnit=None):
+    def get_value(self, units: VolumePerPressureUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1657,7 +1809,8 @@ class SEScalarVolumePerPressure(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumePerPressureUnit")
+            raise ScalarException("Provided argument must be a VolumePerPressureUnit")
+
 
 class VolumePerTimeUnit(SEScalarUnit):
     @staticmethod
@@ -1678,7 +1831,11 @@ class VolumePerTimeUnit(SEScalarUnit):
             return VolumePerTimeUnit.mL_Per_min
         if string == VolumePerTimeUnit.mL_Per_hr.get_string():
             return VolumePerTimeUnit.mL_Per_hr
-        raise Exception("No VolumePerTimeUnit defined for "+string)
+        raise ScalarException("No VolumePerTimeUnit defined for "+string)
+
+    __slots__ = ["L_Per_s", "L_Per_day", "mL_Per_s", "mL_Per_day", "L_Per_min", "m3_Per_s", "mL_Per_min", "mL_Per_hr"]
+
+
 VolumePerTimeUnit.L_Per_s = VolumePerTimeUnit("L/s")
 VolumePerTimeUnit.L_Per_day = VolumePerTimeUnit("L/day")
 VolumePerTimeUnit.mL_Per_s = VolumePerTimeUnit("mL/s")
@@ -1687,22 +1844,21 @@ VolumePerTimeUnit.L_Per_min = VolumePerTimeUnit("L/min")
 VolumePerTimeUnit.m3_Per_s = VolumePerTimeUnit("m^3/s")
 VolumePerTimeUnit.mL_Per_min = VolumePerTimeUnit("mL/min")
 VolumePerTimeUnit.mL_Per_hr = VolumePerTimeUnit("mL/hr")
+
+
 class SEScalarVolumePerTime(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumePerTimeUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumePerTimeUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolumePerTime):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolumePerTime")
+            raise ScalarException("Provided argument must be a SEScalarVolumePerTime")
 
-    def get_value(self, units: VolumePerTimeUnit=None):
+    def get_value(self, units: VolumePerTimeUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1717,7 +1873,8 @@ class SEScalarVolumePerTime(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumePerTimeUnit")
+            raise ScalarException("Provided argument must be a VolumePerTimeUnit")
+
 
 class VolumePerTimeAreaUnit(SEScalarUnit):
     @staticmethod
@@ -1728,26 +1885,29 @@ class VolumePerTimeAreaUnit(SEScalarUnit):
             return VolumePerTimeAreaUnit.mL_Per_s_m2
         if string == VolumePerTimeAreaUnit.L_Per_min_m2.get_string():
             return VolumePerTimeAreaUnit.L_Per_min_m2
-        raise Exception(f"No VolumePerTimeAreaUnit defined for {string}")
+        raise ScalarException(f"No VolumePerTimeAreaUnit defined for {string}")
+
+    __slots__ = ["mL_Per_min_m2", "mL_Per_s_m2", "L_Per_min_m2"]
+
+
 VolumePerTimeAreaUnit.mL_Per_min_m2 = VolumePerTimeAreaUnit("mL/min m^2")
 VolumePerTimeAreaUnit.mL_Per_s_m2 = VolumePerTimeAreaUnit("mL/s m^2")
 VolumePerTimeAreaUnit.L_Per_min_m2 = VolumePerTimeAreaUnit("L/min m^2")
+
+
 class SEScalarVolumePerTimeArea(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumePerTimeAreaUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumePerTimeAreaUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolumePerTimeArea):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolumePerTimeArea")
+            raise ScalarException("Provided argument must be a SEScalarVolumePerTimeArea")
 
-    def get_value(self, units: VolumePerTimeAreaUnit=None):
+    def get_value(self, units: VolumePerTimeAreaUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1762,7 +1922,8 @@ class SEScalarVolumePerTimeArea(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumePerTimeAreaUnit")
+            raise ScalarException("Provided argument must be a VolumePerTimeAreaUnit")
+
 
 class VolumePerTimeMassUnit(SEScalarUnit):
     @staticmethod
@@ -1777,28 +1938,31 @@ class VolumePerTimeMassUnit(SEScalarUnit):
             return VolumePerTimeMassUnit.mL_Per_s_kg
         if string == VolumePerTimeMassUnit.uL_Per_min_kg.get_string():
             return VolumePerTimeMassUnit.uL_Per_min_kg
-        raise Exception("No VolumePerTimeMassUnit defined for " + string)
+        raise ScalarException("No VolumePerTimeMassUnit defined for " + string)
+
+    __slots__ = ["L_Per_s_g", "mL_Per_s_g", "mL_Per_min_kg", "mL_Per_s_kg", "uL_Per_min_kg"]
+
+
 VolumePerTimeMassUnit.L_Per_s_g = VolumePerTimeMassUnit("L/s g")
 VolumePerTimeMassUnit.mL_Per_s_g = VolumePerTimeMassUnit("mL/s g")
 VolumePerTimeMassUnit.mL_Per_min_kg = VolumePerTimeMassUnit("mL/min kg")
 VolumePerTimeMassUnit.mL_Per_s_kg = VolumePerTimeMassUnit("mL/s kg")
 VolumePerTimeMassUnit.uL_Per_min_kg = VolumePerTimeMassUnit("uL/min kg")
+
+
 class SEScalarVolumePerTimeMass(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumePerTimeMassUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumePerTimeMassUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolumePerTimeMass):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolumePerTimeMass")
+            raise ScalarException("Provided argument must be a SEScalarVolumePerTimeMass")
 
-    def get_value(self, units: VolumePerTimeMassUnit=None):
+    def get_value(self, units: VolumePerTimeMassUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1813,7 +1977,8 @@ class SEScalarVolumePerTimeMass(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumePerTimeMassUnit")
+            raise ScalarException("Provided argument must be a VolumePerTimeMassUnit")
+
 
 class VolumePerTimePressureUnit(SEScalarUnit):
     @staticmethod
@@ -1826,27 +1991,30 @@ class VolumePerTimePressureUnit(SEScalarUnit):
             return VolumePerTimePressureUnit.L_Per_min_mmHg
         if string == VolumePerTimePressureUnit.mL_Per_min_mmHg.get_string():
             return VolumePerTimePressureUnit.mL_Per_min_mmHg
-        raise Exception("No VolumePerTimePressureUnit defined for " + string)
+        raise ScalarException("No VolumePerTimePressureUnit defined for " + string)
+
+    __slots__ = ["L_Per_s_mmHg", "mL_Per_s_mmHg", "L_Per_min_mmHg", "mL_Per_min_mmHg"]
+
+
 VolumePerTimePressureUnit.L_Per_s_mmHg = VolumePerTimePressureUnit("L/s mmHg")
 VolumePerTimePressureUnit.mL_Per_s_mmHg = VolumePerTimePressureUnit("mL/s mmHg")
 VolumePerTimePressureUnit.L_Per_min_mmHg = VolumePerTimePressureUnit("L/min mmHg")
 VolumePerTimePressureUnit.mL_Per_min_mmHg = VolumePerTimePressureUnit("mL/min mmHg")
+
+
 class SEScalarVolumePerTimePressure(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumePerTimePressureUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumePerTimePressureUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolumePerTimePressure):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolumePerTimePressure")
+            raise ScalarException("Provided argument must be a SEScalarVolumePerTimePressure")
 
-    def get_value(self, units: VolumePerTimePressureUnit=None):
+    def get_value(self, units: VolumePerTimePressureUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1861,7 +2029,8 @@ class SEScalarVolumePerTimePressure(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumePerTimePressureUnit")
+            raise ScalarException("Provided argument must be a VolumePerTimePressureUnit")
+
 
 class VolumePerTimePressureAreaUnit(SEScalarUnit):
     @staticmethod
@@ -1870,25 +2039,28 @@ class VolumePerTimePressureAreaUnit(SEScalarUnit):
             return VolumePerTimePressureAreaUnit.mL_Per_min_mmHg_m2
         if string == VolumePerTimePressureAreaUnit.mL_Per_s_mmHg_m2.get_string():
             return VolumePerTimePressureAreaUnit.mL_Per_s_mmHg_m2
-        raise Exception("No VolumePerTimePressureAreaUnit defined for " + string)
+        raise ScalarException("No VolumePerTimePressureAreaUnit defined for " + string)
+
+    __slots__ = ["mL_Per_min_mmHg_m2", "mL_Per_s_mmHg_m2"]
+
+
 VolumePerTimePressureAreaUnit.mL_Per_min_mmHg_m2 = VolumePerTimePressureAreaUnit("mL/min mmHg m^2")
 VolumePerTimePressureAreaUnit.mL_Per_s_mmHg_m2 = VolumePerTimePressureAreaUnit("mL/s mmHg m^2")
+
+
 class SEScalarVolumePerTimePressureArea(SEScalarQuantity):
 
-    def __init__(self, value:float=None, units:VolumePerTimePressureAreaUnit=None):
-        if value is None or units is None:
-            self.invalidate()
-        else:
-            self.set_value(value,units)
+    def __init__(self, value: float = None, units: VolumePerTimePressureAreaUnit = None):
+        super().__init__(value, units)
 
     def set(self, scalar):
         if isinstance(scalar, SEScalarVolumePerTimePressureArea):
             self._value = scalar._value
             self._units = scalar._units
         else:
-            raise Exception("Provided argument must be a SEScalarVolumePerTimePressureArea")
+            raise ScalarException("Provided argument must be a SEScalarVolumePerTimePressureArea")
 
-    def get_value(self, units: VolumePerTimePressureAreaUnit=None):
+    def get_value(self, units: VolumePerTimePressureAreaUnit = None):
         if self.is_valid() is False:
             return None
         if units is None:
@@ -1903,7 +2075,7 @@ class SEScalarVolumePerTimePressureArea(SEScalarQuantity):
             self._value = value
             self._units = units
         else:
-            raise Exception("Provided argument must be a VolumePerTimePressureAreaUnit")
+            raise ScalarException("Provided argument must be a VolumePerTimePressureAreaUnit")
 
 
 def get_unit(u: str):
@@ -1951,13 +2123,18 @@ def get_unit(u: str):
     for f in fns:
         try:
             return f(u)
-        except Exception as e:
+        except ScalarException:
             pass
 
-    raise Exception(f"Provided unit string could not be identified: {u}")
+    raise ScalarException(f"Provided unit string could not be identified: {u}")
 
-if __name__ == "__main__":
+
+def main():
     area = SEScalarArea()
     area.set_value(5, AreaUnit.m2)
     cm2 = area.get_value(AreaUnit.cm2)
-    print (cm2)
+    print(cm2)
+
+
+if __name__ == "__main__":
+    main()

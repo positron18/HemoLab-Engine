@@ -8,17 +8,18 @@ from pathlib import Path
 from typing import List, Optional, Union
 
 from pulse.cdm.utils.markdown import table
-from pulse.cdm.engine import eEngineInitializationState
+from pulse.cdm.utils.math_utils import format_float, format_percent
+from pulse.cdm.enums import eEngineInitializationState
 from pulse.cdm.scenario import eScenarioExecutionState, SEScenarioExecStatus
-from pulse.cdm.validation import SEPatientTimeSeriesValidation
-from pulse.pipelines.dataset.timeseries_dataset_reader import gen_patient_targets
+from pulse.cdm.validation import SEPatientTimeSeriesValidation, eValidationGrade, SETimeSeriesValidationTarget
+from pulse.pipelines.dataset.timeseries_dataset_reader import gen_patient_targets, EngineConfig
 from pulse.pipelines.validation.timeseries_validation import (
     validate, generate_validation_tables,
     gen_expected_str, gen_engine_val_str)
 from pulse.cdm.io.scenario import serialize_scenario_exec_status_list_from_file
 from pulse.cdm.io.validation import (
     serialize_patient_time_series_validation_to_file,
-    serialize_patient_time_series_validation_list_to_file)
+    serialize_patient_time_series_validation_list_to_file, serialize_patient_time_series_validation_from_file)
 
 
 _pulse_logger = logging.getLogger('pulse')
@@ -30,7 +31,7 @@ def timeseries_validation_pipeline(
         table_dir: Optional[Path] = None,
         out_file: Optional[Path] = None,
         assessment_files: Optional[list] = None
-) -> SEPatientTimeSeriesValidation:
+) -> SEPatientTimeSeriesValidation | None:
     """
     Processes given log and csv file through the timeseries validation
     pipeline.
@@ -43,10 +44,14 @@ def timeseries_validation_pipeline(
     :return: Evaluated targets
     """
 
-    patient_validation = gen_patient_targets(log_file=log_file)
+    config = EngineConfig.Standard
+    if EngineConfig.ExpandedLungs.name in str(log_file):
+        config = EngineConfig.ExpandedLungs
+
+    patient_validation = gen_patient_targets(log_file=log_file, config=config)
     if patient_validation is None:
         _pulse_logger.error("Unable to generate patient targets")
-        return False
+        return None
 
     validate(patient_validation=patient_validation,
              csv_filename=csv_file,
@@ -55,13 +60,13 @@ def timeseries_validation_pipeline(
 
     # Generate Tables (Optional)
     if table_dir is not None:
-        generate_validation_tables(target_map=patient_validation, table_dir=table_dir)
+        generate_validation_tables(target_map=patient_validation, table_dir=table_dir, config=config)
 
     # Write the evaluated validation out (Optional)
     if out_file is not None:
         _pulse_logger.info(f"Writing {out_file}")
         out_file.parent.mkdir(parents=True, exist_ok=True)
-        serialize_patient_time_series_validation_to_file(patient_validation, out_file)
+        serialize_patient_time_series_validation_to_file(patient_validation, str(out_file))
 
     return patient_validation
 
@@ -111,7 +116,7 @@ def bulk_timeseries_validation_pipeline(
             # Find all data files to validate
             log_file = filename_base.parent / f"{filename_base.name}.log"
             csv_file = filename_base.parent / f"{filename_base.name}.csv"
-            sce_out_file = filename_base.parent / f"{filename_base.name}.json" if serialize_per_file else None
+            tgt_file = filename_base.parent / f"{filename_base.name}-Validation.json" if serialize_per_file else None
             # Look for any assessment json files
             json_files = filename_base.parent.glob('*.json')
             assessment_files = [f for f in json_files if "@" in f.name and filename_base.name in f.name]
@@ -127,7 +132,7 @@ def bulk_timeseries_validation_pipeline(
                 log_file=log_file,
                 csv_file=csv_file,
                 table_dir=t_dir,
-                out_file=sce_out_file,
+                out_file=tgt_file,
                 assessment_files=assessment_files
             )
             all_tgts.append(tgts)
@@ -138,13 +143,34 @@ def bulk_timeseries_validation_pipeline(
         if out_file is not None:
             out_file.parent.mkdir(parents=True, exist_ok=True)
             _pulse_logger.info(f"Writing {out_file}")
-            serialize_patient_time_series_validation_list_to_file(all_tgts, out_file)
+            serialize_patient_time_series_validation_list_to_file(all_tgts, str(out_file))
     return all_tgts
 
 
-if __name__ == "__main__":
+def _get_baseline_target(tgt: SETimeSeriesValidationTarget, baseline_tgts: list) -> SETimeSeriesValidationTarget | None:
+    for baseline_tgt in baseline_tgts:
+        if baseline_tgt.get_header() == tgt.get_header() and \
+           baseline_tgt.get_evaluation_type() == tgt.get_evaluation_type():
+            return baseline_tgt
+    return None
+
+
+def _get_target_color(tgt: SETimeSeriesValidationTarget) -> str:
+    color = "\"white\""  # white
+    if tgt is None:
+        return color
+    if tgt.get_grade() == eValidationGrade.Good:
+        color = "\"lime\""  # green
+    elif tgt.get_grade() == eValidationGrade.Fair:
+        color = "\"yellow\""  # yellow
+    elif tgt.get_grade() == eValidationGrade.Bad:
+        color = "\"red\""  # red
+    return color
+
+
+def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     # Option to validate/generate tables for either the baseline/verification csv or the test_results
     parser = argparse.ArgumentParser(description="Process the full pipeline for timeseries validation")
@@ -169,7 +195,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "-t", "--table-dir",
         type=Path,
-        default=None,
+        default=Path("./validation/tables/Patients"),
         help="If provided, generate tables and write them in this directory."
     )
     parser.add_argument(
@@ -186,12 +212,14 @@ if __name__ == "__main__":
     if 'verification' == opts.input or 'test_results' == opts.input:
         mode = opts.input
         search = Path(mode + "/scenarios/validation/")
+        if mode == 'test_results':
+            serialize_per_file = True
+            if not opts.serialize_per_file:
+                _pulse_logger.info("Enabling the writing of calculated validation target files.")
 
         files = search.glob('*.log')
         for file in files:
             filename_base_paths.append(Path(str(file.parent)+'/'+file.stem))
-        if table_dir is None:
-            table_dir = Path("./test_results/tables")
     elif '.json' in opts.input:
         statuses = list()
         serialize_scenario_exec_status_list_from_file(opts.input, statuses)
@@ -208,11 +236,20 @@ if __name__ == "__main__":
         for category, value in SEScenarioExecStatus.summarize_exec_status_list(statuses).items():
             _pulse_logger.info(f"{category} Runs: {value}")
         if out_file is None:
-            out_file = Path(opts.input).parent / f"{Path(opts.input).stem}Targets.json"
+            out_file = Path(opts.input).parent / f"{Path(opts.input).stem}-Validation.json"
     else:
-        filename_base_paths.append(opts.input)
-        if out_file is None:
-            out_file = opts.input.parent / f"{opts.input.stem}Targets.json"
+        base_path = Path(opts.input)
+        if len(base_path.parts) > 1 and base_path.parent.exists():
+            filename_base_paths.append(base_path)
+            if out_file is None:
+                out_file = base_path.parent / f"{base_path.stem}-Validation.json"
+        else:  # See if this is a patient
+            base_path = f"./test_results/scenarios/validation/Patient-Validation-{opts.input}"
+            if Path(base_path+".log").exists():
+                serialize_per_file = True
+                if not opts.serialize_per_file:
+                    _pulse_logger.info("Enabling the writing of calculated validation target files.")
+                filename_base_paths.append(Path(base_path))
 
     all_validation = bulk_timeseries_validation_pipeline(
         filename_base_paths=filename_base_paths,
@@ -221,9 +258,9 @@ if __name__ == "__main__":
         serialize_per_file=serialize_per_file
     )
 
-    # Gather totals for each patient and create a table of validation statistics
-    fields = [0, 1, 2, 3, 4]
-    headings = ["Category", "< 10%", "< 30%", "> 30%", "Total"]
+    # Gather totals for each patient and create a Markdown table of validation statistics
+    fields = [0, 1, 2, 3, 4, 5]
+    headings = ["Category", "Good", "Fair", "Bad", "Not Validated", "Total"]
     align = []
     for i in range(len(fields)):
         align.append(('^', '^'))
@@ -232,74 +269,140 @@ if __name__ == "__main__":
         validation_red = 0
         validation_yellow = 0
         validation_green = 0
+        validation_none = 0
         for category, targets in validation.get_targets().items():
             green = 0
             yellow = 0
             red = 0
+            # A target with no grade was never evaluated (missing data, no target, unsupported
+            # type). Count it separately - lumping it into Bad overstated the failure count and
+            # disagreed with the markdown tables, which omit it, and the HTML, which paints it white.
+            ungraded = 0
             for target in targets:
-                if target.get_error_value() < 10:
+                grade = target.get_grade()
+                if grade == eValidationGrade.Good:
                     green += 1
-                elif target.get_error_value() < 30:
+                elif grade == eValidationGrade.Fair:
                     yellow += 1
-                else:
+                elif grade == eValidationGrade.Bad:
                     red += 1
+                else:
+                    ungraded += 1
             validation_red += red
             validation_yellow += yellow
             validation_green += green
-            total = green + yellow + red
+            validation_none += ungraded
+            total = green + yellow + red + ungraded
             data.append((f"{category}",
                          f'<span class="success">{green}</span>',
                          f'<span class="warning">{yellow}</span>',
                          f'<span class="danger">{red}</span>',
+                         f'{ungraded}',
                          f'{total}'))
-        validation_total = validation_red + validation_yellow + validation_green
+        validation_total = validation_red + validation_yellow + validation_green + validation_none
         data.append(("<b>Totals</b>",
                      f'<span class="success"><b>{validation_green}</b></span>',
                      f'<span class="warning"><b>{validation_yellow}</b></span>',
                      f'<span class="danger"><b>{validation_red}</b></span>',
+                     f'<b>{validation_none}</b>',
                      f'<b>{validation_total}</b>'))
         f = open(table_dir / f"{validation.get_patient().get_name()}ValidationSummaryTable.md", "w")
         table(f, data, fields, headings, align)
 
     # Only write a html file for test results
-    if opts.input == "test_results":
-        # Push Standard patients to the front
-        all_validation.insert(0, all_validation.pop(
-            [idx for idx, tgt in enumerate(all_validation) if tgt.get_patient().get_name() == "StandardFemale"][0]))
-        all_validation.insert(0, all_validation.pop(
-            [idx for idx, tgt in enumerate(all_validation) if tgt.get_patient().get_name() == "StandardMale"][0]))
+    if opts.input != "verification" and ".json" not in opts.input:
+        if "test_results" == opts.input:
+            names = [tgt.get_patient().get_name() for tgt in all_validation]
+            # Push Standard patients to the front
+            standards = ["ExpandedLungs-StandardFemale", "StandardFemale",
+                         "ExpandedLungs-StandardMale", "StandardMale"]
+            for standard in standards:
+                if standard in names:
+                    all_validation.insert(0, all_validation.pop(
+                        [idx for idx, tgt in enumerate(all_validation) if tgt.get_patient().get_name() == standard][0]))
         html_file = "./test_results/PatientValidation.html"
+        html_dir = Path("./validation/html/Patients")
+        baseline_dir = Path("./verification/scenarios/validation")
+        html_dir.mkdir(exist_ok=True, parents=True)
         _pulse_logger.info(f"Writing {html_file}")
         f = open(html_file, "w")
         f.write("<html>\n")
-        f.writelines("<body>\n")
-        f.write("<h1>Patient Validation</h1>\n")
+        f.write("<body>\n")
+        f.write("<details>\n")
+        f.write("<summary><font size=\"5\"><b>Patient Validation</b></font></summary>\n")
         for validation in all_validation:
+            patient_name = validation.get_patient().get_name()
+            f.write("<details>\n")
+            f.write(f"<summary>{validation.get_patient().get_name()}</summary><p>\n")
             f.write("<br>\n")
-            for type, tgts in validation.get_targets().items():
-                f.writelines("<table border=\"1\">\n")
-                f.write("<tr>")
-                f.write("<th> " + validation.get_patient().get_name() + " " + type + " Validation </th>")
-                f.write("<th> Expected Value </th>")
-                f.write("<th> Engine Value </th>")
-                f.write("<th> Percent Error </th>")
-                f.write("<th> Notes </th>")
-                f.write("</tr>\n")
+            # Try to find the baseline associated with this patient
+            # Baselines are named scenario-first (Patient-Validation-ExpandedLungs-<patient>),
+            # but the patient displays as <patient>-ExpandedLungs, so the suffix has to move.
+            expanded_suffix = f"-{EngineConfig.ExpandedLungs.name}"
+            if patient_name.endswith(expanded_suffix):
+                baseline_stem = f"Patient-Validation-{EngineConfig.ExpandedLungs.name}-" \
+                                f"{patient_name[:-len(expanded_suffix)]}"
+            else:
+                baseline_stem = f"Patient-Validation-{patient_name}"
+            baseline_validation_file = baseline_dir / f"{baseline_stem}-Validation.json"
+            if baseline_validation_file.exists():
+                baseline = SEPatientTimeSeriesValidation()
+                serialize_patient_time_series_validation_from_file(str(baseline_validation_file), baseline)
+            else:
+                baseline = None
+                _pulse_logger.error(f"Could not find baseline file {baseline_validation_file}")
+            html_table = ""
+            for t, tgts in validation.get_targets().items():
+                html_table += "<table border=\"1\">\n"
+                html_table += "<tr>"
+                html_table += "<th> " + patient_name + " " + t + " Validation </th>"
+                html_table += "<th> Expected Value </th>"
+                html_table += "<th> Engine Value </th>"
+                html_table += "<th> Percent Error </th>"
+                html_table += "<th> Notes </th>"
+                html_table += "<th> Baseline<br>Engine Value </th>"
+                html_table += "<th> Baseline<br>Percent Error </th>"
+                html_table += "</tr>\n"
                 for tgt in tgts:
-                    if tgt.get_error_value() <= 10.0:
-                        f.write("<tr bgcolor=\"#00FF00\">")
-                    elif tgt.get_error_value() <= 30.0:
-                        f.write("<tr bgcolor=\"#FFFF00\">")
-                    elif tgt.get_error_value() > 30.0:
-                        f.write("<tr bgcolor=\"#FF0000\">")
+                    color = _get_target_color(tgt)
+                    html_table += f"<tr bgcolor={color}>"
+                    html_table += f"<td>" + tgt.get_header() + "</td>"
+                    if not tgt.is_evaluated():
+                        # Never evaluated (missing data, no target). gen_expected_str raises for a
+                        # NotValidating target and format_float(None) renders a bare "%", so say so
+                        # explicitly. The row stays white via the ungraded path in _get_target_color.
+                        html_table += "<td> not validated </td>"
+                        html_table += f"<td>" + gen_engine_val_str(tgt) + "</td>"
+                        html_table += "<td> not validated </td>"
                     else:
-                        f.write("<tr bgcolor=\"#FFFFFF\">")
-                    f.write("<td>" + tgt.get_header() + "</td>")
-                    f.write("<td>" + gen_expected_str(tgt) + "</td>")
-                    f.write("<td>" + gen_engine_val_str(tgt) + "</td>")
-                    f.write(f"<td>{tgt.get_error_value():{tgt.get_table_formatting()}}</td>")
-                    f.write("<td>" + tgt.get_notes() + "</td></tr>\n")
-                f.write("</table><br>\n")
+                        html_table += f"<td>" + gen_expected_str(tgt) + "</td>"
+                        html_table += f"<td>" + gen_engine_val_str(tgt) + "</td>"
+                        html_table += f"<td>{format_percent(tgt.get_error_value())}%</td>"
+                    html_table += f"<td>" + tgt.get_notes() + "</td>"
+                    # baseline is None when no baseline file exists for this patient; fall through
+                    # to the "Missing" cells below rather than dereferencing it.
+                    baseline_tgt = None
+                    if baseline is not None:
+                        baseline_tgt = _get_baseline_target(tgt, baseline.get_targets().get(t, []))
+                    if baseline_tgt is None:
+                        html_table += f"<td bgcolor=\"white\"> Missing </td>"
+                        html_table += f"<td bgcolor=\"white\"> Is this new? </td>"
+                    else:
+                        color = _get_target_color(baseline_tgt)
+                        html_table += f"<td bgcolor={color}> {gen_engine_val_str(baseline_tgt)} </td>"
+                        html_table += f"<td bgcolor={color}> {format_percent(baseline_tgt.get_error_value())}% </td>"
+                    html_table += f"</tr>\n"
+                html_table += "</table><br>\n"
+            f.write(f"{html_table}</p></details>\n")  # End patient details
+            patient_html = html_dir / f"{patient_name}.html"
+            with open(patient_html, 'w') as h:
+                h.write(f"<html><body>\n{html_table}</body></html>\n")
+            _pulse_logger.info(f"Writing {patient_html}")
+        f.write("</p></details>\n")  # End header details
         f.write("</body>\n")
         f.write("</html>\n")
         f.close()
+
+
+if __name__ == "__main__":
+    main()

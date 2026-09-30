@@ -47,13 +47,13 @@ POP_PROTO_WARNINGS
 #include "cdm/system/environment/actions/SEThermalApplication.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineAction.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineConfiguration.h"
-#include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineOxygenWallPortPressureLoss.h"
-#include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineOxygenTankPressureLoss.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineExpiratoryValveLeak.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineExpiratoryValveObstruction.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineInspiratoryValveLeak.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineInspiratoryValveObstruction.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineMaskLeak.h"
+#include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineOxygenWallPortPressureLoss.h"
+#include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineOxygenTankPressureLoss.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineSodaLimeFailure.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineTubeCuffLeak.h"
 #include "cdm/system/equipment/anesthesia_machine/actions/SEAnesthesiaMachineVaporizerFailure.h"
@@ -64,6 +64,7 @@ POP_PROTO_WARNINGS
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h"
 #include "cdm/system/equipment/inhaler/actions/SEInhalerConfiguration.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorConfiguration.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorContinuousPositiveAirwayPressure.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorPressureControl.h"
@@ -71,6 +72,7 @@ POP_PROTO_WARNINGS
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorHold.h"
 #include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorLeak.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -78,6 +80,7 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SEAsthmaAttack.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SEBronchoconstriction.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
 #include "cdm/patient/actions/SEChestCompressionInstantaneous.h"
 #include "cdm/patient/actions/SEChestOcclusiveDressing.h"
@@ -98,8 +101,11 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SENeedleDecompression.h"
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 #include "cdm/patient/actions/SEPneumoniaExacerbation.h"
+#include "cdm/patient/actions/SEPrimaryBlastLungInjury.h"
 #include "cdm/patient/actions/SEPulmonaryShuntExacerbation.h"
 #include "cdm/patient/actions/SERespiratoryFatigue.h"
+#include "cdm/patient/actions/SERespiratoryMechanicsConfiguration.h"
+#include "cdm/patient/actions/SERespiratoryMechanicsModification.h"
 #include "cdm/patient/actions/SESupplementalOxygen.h"
 #include "cdm/patient/actions/SESubstanceBolus.h"
 #include "cdm/patient/actions/SESubstanceInfusion.h"
@@ -284,6 +290,9 @@ void PBEngine::Serialize(const SEEquipmentActionCollection& src, CDM_BIND::Actio
   if (src.HasBagValveMaskSqueeze())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_BagValveMaskSqueeze));
 
+  if (src.HasExtracorporealMembraneOxygenationDeviceConfiguration())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_ExtracorporealMembraneOxygenationDeviceConfiguration));
+
   if (src.HasInhalerConfiguration())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_InhalerConfiguration));
 
@@ -324,11 +333,12 @@ void PBEngine::Serialize(const SEPatientActionCollection& src, CDM_BIND::ActionL
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_BrainInjury));
   if (src.HasBronchoconstriction())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_Bronchoconstriction));
-
-  if (src.HasChestCompressionInstantaneous())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_ChestCompressionInstantaneous));
+  if (src.HasCardiovascularMechanicsModification())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_CardiovascularMechanicsModification));
   else if (src.HasChestCompressionAutomated())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_ChestCompressionAutomated));
+  if (src.HasChestCompressionInstantaneous())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_ChestCompressionInstantaneous));
   if (src.HasLeftChestOcclusiveDressing())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftChestOcclusiveDressing));
   if (src.HasRightChestOcclusiveDressing())
@@ -369,24 +379,18 @@ void PBEngine::Serialize(const SEPatientActionCollection& src, CDM_BIND::ActionL
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_PericardialEffusion));
   if (src.HasPneumoniaExacerbation())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_PneumoniaExacerbation));
+  if (src.HasPrimaryBlastLungInjury())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_PrimaryBlastLungInjury));
   if (src.HasPulmonaryShuntExacerbation())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_PulmonaryShuntExacerbation));
   if (src.HasRespiratoryFatigue())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RespiratoryFatigue));
+  if (src.HasRespiratoryMechanicsConfiguration())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RespiratoryMechanicsConfiguration));
+  if (src.HasRespiratoryMechanicsModification())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RespiratoryMechanicsModification));
   if (src.HasSupplementalOxygen())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_SupplementalOxygen));
-  if (src.HasLeftClosedTensionPneumothorax())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftClosedTensionPneumothorax));
-  if (src.HasLeftOpenTensionPneumothorax())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftOpenTensionPneumothorax));
-  if (src.HasRightClosedTensionPneumothorax())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RightClosedTensionPneumothorax));
-  if (src.GetRightOpenTensionPneumothorax())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RightOpenTensionPneumothorax));
-  if (src.HasLeftTubeThoracostomy())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftTubeThoracostomy));
-  if (src.HasRightTubeThoracostomy())
-    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RightTubeThoracostomy));
   for (auto b : src.m_SubstanceBoluses)
   {
     if(b->IsActive())
@@ -402,6 +406,18 @@ void PBEngine::Serialize(const SEPatientActionCollection& src, CDM_BIND::ActionL
     if(ci->IsActive())
       dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*ci));
   }
+  if (src.HasLeftClosedTensionPneumothorax())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftClosedTensionPneumothorax));
+  if (src.HasLeftOpenTensionPneumothorax())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftOpenTensionPneumothorax));
+  if (src.HasRightClosedTensionPneumothorax())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RightClosedTensionPneumothorax));
+  if (src.GetRightOpenTensionPneumothorax())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RightOpenTensionPneumothorax));
+  if (src.HasLeftTubeThoracostomy())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_LeftTubeThoracostomy));
+  if (src.HasRightTubeThoracostomy())
+    dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_RightTubeThoracostomy));
   if (src.HasUrinate())
     dst.mutable_anyaction()->AddAllocated(PBAction::Unload(*src.m_Urinate));
 }
@@ -423,6 +439,7 @@ void PBEngine::Serialize(const CDM_BIND::PatientConfigurationData& src, SEPatien
     PBEngine::Load(src.conditions(), dst.GetConditions(), subMgr);
 
   dst.SetDataRoot(src.dataroot());
+  dst.DisableBounds(src.disablebounds());
 }
 CDM_BIND::PatientConfigurationData* PBEngine::Unload(const SEPatientConfiguration& src)
 {
@@ -441,6 +458,7 @@ void PBEngine::Serialize(const SEPatientConfiguration& src, CDM_BIND::PatientCon
     dst.set_allocated_conditions(PBEngine::Unload(*src.GetConditions()));
 
   dst.set_dataroot(src.GetDataRoot());
+  dst.set_disablebounds(src.BoundsDisabled());
 }
 
 bool PBEngine::SerializeToString(const SEPatientConfiguration& src, std::string& output, eSerializationFormat m)
@@ -833,9 +851,6 @@ void PBEngine::Load(const CDM_BIND::DynamicStabilizationData& src, SEDynamicStab
 }
 void PBEngine::Serialize(const CDM_BIND::DynamicStabilizationData& src, SEDynamicStabilization& dst)
 {
-  if (src.trackingstabilization() != CDM_BIND::eSwitch::NullSwitch)
-    dst.TrackStabilization((eSwitch)src.trackingstabilization());
-
   for (auto itr : src.convergencecriteria())
   {
     SEDynamicStabilizationEngineConvergence* c = new SEDynamicStabilizationEngineConvergence(dst.GetLogger());
@@ -851,7 +866,7 @@ CDM_BIND::DynamicStabilizationData* PBEngine::Unload(const SEDynamicStabilizatio
 }
 void PBEngine::Serialize(const SEDynamicStabilization& src, CDM_BIND::DynamicStabilizationData& dst)
 {
-  dst.set_trackingstabilization((CDM_BIND::eSwitch)src.m_TrackingStabilization);
+  
   for (auto &c : src.m_ConvergenceCriteria)
   {
     CDM_BIND::DynamicStabilizationEngineConvergenceData* cData = PBEngine::Unload(*c.second);
@@ -916,8 +931,6 @@ void PBEngine::Load(const CDM_BIND::TimedStabilizationData& src, SETimedStabiliz
 }
 void PBEngine::Serialize(const CDM_BIND::TimedStabilizationData& src, SETimedStabilization& dst)
 {
-  if (src.trackingstabilization() != CDM_BIND::eSwitch::NullSwitch)
-    dst.TrackStabilization((eSwitch)src.trackingstabilization());
   for (auto itr : src.convergencecriteria())
   {
     SEScalarTime* time = new SEScalarTime();
@@ -933,7 +946,6 @@ CDM_BIND::TimedStabilizationData* PBEngine::Unload(const SETimedStabilization& s
 }
 void PBEngine::Serialize(const SETimedStabilization& src, CDM_BIND::TimedStabilizationData& dst)
 {
-  dst.set_trackingstabilization((CDM_BIND::eSwitch)src.m_TrackingStabilization);
   for (auto cc : src.m_ConvergenceCriteria)
   {
     if (cc.second == nullptr)

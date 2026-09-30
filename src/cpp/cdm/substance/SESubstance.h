@@ -3,6 +3,7 @@
 
 #pragma once
 class SESubstanceAerosolization;
+class SESubstanceBioavailability;
 class SESubstanceClearance;
 class SESubstancePharmacokinetics;
 class SESubstancePharmacodynamics;
@@ -58,11 +59,6 @@ public:
   virtual double GetMichaelisCoefficient() const;
 
   // Liquid-ish
-  virtual bool HasAerosolization() const;
-  virtual SESubstanceAerosolization& GetAerosolization();
-  virtual const SESubstanceAerosolization* GetAerosolization() const;
-  virtual void RemoveAerosolization();
-
   virtual bool HasBloodConcentration() const;
   virtual SEScalarMassPerVolume& GetBloodConcentration();
   virtual double GetBloodConcentration(const MassPerVolumeUnit& unit) const;
@@ -116,6 +112,16 @@ public:
   virtual SEScalarInversePressure& GetSolubilityCoefficient();
   virtual double GetSolubilityCoefficient(const InversePressureUnit& unit) const;
 
+  virtual bool HasAerosolization() const;
+  virtual SESubstanceAerosolization& GetAerosolization();
+  virtual const SESubstanceAerosolization* GetAerosolization() const;
+  virtual void RemoveAerosolization();
+
+  virtual bool HasBioavailability() const;
+  virtual SESubstanceBioavailability& GetBioavailability();
+  virtual const SESubstanceBioavailability* GetBioavailability() const;
+  virtual void RemoveBioavailability();
+
   virtual bool HasClearance() const;
   virtual SESubstanceClearance& GetClearance();
   virtual const SESubstanceClearance* GetClearance() const;
@@ -143,7 +149,6 @@ protected:
   SEScalarMassPerAreaTime*          m_MaximumDiffusionFlux;
   SEScalar*                         m_MichaelisCoefficient;
 
-  SESubstanceAerosolization*        m_Aerosolization;
   SEScalarMassPerVolume*            m_BloodConcentration;
   SEScalarMass*                     m_MassInBody;
   SEScalarMass*                     m_MassInBlood;
@@ -159,6 +164,8 @@ protected:
   SEScalar*                         m_RelativeDiffusionCoefficient;
   SEScalarInversePressure*          m_SolubilityCoefficient;
 
+  SESubstanceAerosolization*        m_Aerosolization;
+  SESubstanceBioavailability*       m_Bioavailability;
   SESubstanceClearance*             m_Clearance;
   SESubstancePharmacokinetics*      m_PK;
   SESubstancePharmacodynamics*      m_PD;

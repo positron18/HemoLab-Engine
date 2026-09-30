@@ -2,13 +2,8 @@
    See accompanying NOTICE file for details.*/
 package com.kitware.pulse.cdm.testing;
 
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileWriter;
-import java.io.BufferedReader;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.io.*;
+import java.util.*;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 
@@ -36,19 +31,32 @@ public class SETestDriver
     if(args.length > 0)
     {
       me.config = args[0];
-      if(args.length == 4)
+      Map<String, String> overrides = new HashMap<String, String>();
+      if(args.length == 2)
+      {
+        List<String> patientFiles = new ArrayList<String>();
+        // Currently we only support overriding patients via command line args
+        String[] patients = args[1].split(",");
+        // And we will post fix the .json file suffix to for the user
+        for(String patient : patients)
+        {
+          patientFiles.add(patient+".json");
+        }
+        overrides.put("Patients", args[1]);
+      }
+      else if(args.length == 4)
       {
         me.commitHash = args[1];
         me.environment = args[2];
         me.architecture = args[3];
       }
-      me.test();
+      me.test(overrides);
     }
     else
       Log.error("No configFile specified");
   }
   
-  public void test()
+  public void test(Map<String, String> overrides)
   {
     RunConfiguration rcfg = new RunConfiguration();
     
@@ -58,7 +66,7 @@ public class SETestDriver
       System.err.println("Config file "+configFile.getName()+" does not exist");
       return;
     }
-    this.cfg.processConfigFile(configFile, rcfg);
+    this.cfg.processConfigFile(configFile, rcfg, overrides);
     this.cfg.deleteExistingResults();
     
     int     availableThreads = Runtime.getRuntime().availableProcessors();

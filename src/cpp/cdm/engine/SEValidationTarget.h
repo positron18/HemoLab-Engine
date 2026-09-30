@@ -7,6 +7,9 @@
 #include "cdm/engine/SEDataRequest.h"
 #include "cdm/engine/SEEventManager.h"
 
+
+enum class eValidationGrade { Good=0, Fair, Bad };
+
 class CDM_DECL SEValidationTarget : public Loggable
 {
   friend class PBValidation;//friend the serialization class
@@ -27,28 +30,57 @@ public:
   std::string GetNotes() const { return m_Notes; }
   void SetNotes(const std::string& n) { m_Notes = n; }
 
-  double GetTargetMaximum() const { return m_TargetMaximum; }
-  double GetTargetMinimum() const { return m_TargetMinimum; }
-  double GetTarget() const { return m_Target; }
+  std::string GetTableFormatting() const { return m_TableFormatting; }
+  void SetTableFormatting(const std::string& f) { m_TableFormatting = f; }
+
+  double GetGoodPercentError() const { return m_GoodPercentError; }
+  void SetGoodPercentError(double e) { m_GoodPercentError = e; }
+
+  double GetFairPercentError() const { return m_FairPercentError; }
+  void SetFairPercentError(double e) { m_FairPercentError = e; }
+
+  bool GetComputedBool() const { return m_ComputedBool; }
+  void SetComputedBool(bool b) { m_ComputedBool = b; }
+
+  std::string GetComputedEnum() const { return m_ComputedEnum; }
+  void SetComputedEnum(const std::string& e) { m_ComputedEnum = e; }
+
+  double GetComputedValue() const { return m_ComputedValue; }
+  void SetComputedValue(double d) { m_ComputedValue = d; }
+
+  void   SetGrade(eValidationGrade g) { m_Grade = g; }
+  eValidationGrade GetGrade() const { return m_Grade; }
+
 
 protected:
   std::string                                m_Header;
   std::string                                m_Reference;
   std::string                                m_Notes;
+  std::string                                m_TableFormatting;
+  
+  double                                     m_GoodPercentError;
+  double                                     m_FairPercentError;
 
-  double                                     m_Target;
-  double                                     m_TargetMaximum;
-  double                                     m_TargetMinimum;
+  // Only 1 of these
+  bool                                       m_ComputedBool;
+  std::string                                m_ComputedEnum;
+  double                                     m_ComputedValue;
+
+  eValidationGrade                           m_Grade;
 };
 
 class CDM_DECL SESegmentValidationTarget : public SEValidationTarget
 {
   friend class PBValidation;//friend the serialization class
 public:
-  enum class eComparisonType { None=0, EqualToValue, EqualToSegment, GreaterThanValue, GreaterThanSegment,
-                               LessThanValue, LessThanSegment, TrendsToValue, TrendsToSegment, Range };
+  struct Evaluation
+  {
+    eValidationGrade Grade;
+    double           Error;
+    double           Compare;
+  };
   SESegmentValidationTarget();
-  virtual ~SESegmentValidationTarget() = default;
+  virtual ~SESegmentValidationTarget();
 
   static bool SerializeToString(const std::vector<const SESegmentValidationTarget*>& src, std::string& output, eSerializationFormat m, Logger* logger);
   static bool SerializeToFile(const std::vector<const SESegmentValidationTarget*>& src, const std::string& filename, Logger* logger);
@@ -56,32 +88,29 @@ public:
   static bool SerializeFromFile(const std::string& filename, std::vector<SESegmentValidationTarget*>& dst, Logger* logger);
 
   void Clear() override;
-  eComparisonType GetComparisonType() const { return m_ComparisonType; }
 
-  int    GetTargetSegment() const { return m_TargetSegment; }
+  std::string GetComparisonFormula() const { return m_ComparisonFormula; }
+  void SetComparisonFormula(const std::string& f) { m_ComparisonFormula = f; }
 
-  void   SetEqualToSegment(int segment);
-  void   SetEqualToValue(double d);
-  void   SetGreaterThanSegment(int segment);
-  void   SetGreaterThanValue(double d);
-  void   SetLessThanSegment(int segment);
-  void   SetLessThanValue(double d);
-  void   SetTrendsToSegment(int segment);
-  void   SetTrendsToValue(double d);
-  void   SetRange(double min, double max);
+  std::string GetExpressionJoin() const { return m_ExpressionJoin; }
+  void SetExpressionJoin(const std::string& e) { m_ExpressionJoin = e; }
+
+  // Not evaluating expressions here, so only adding a const getter here.
+  const std::map<std::string, Evaluation>& GetExpressions() const { return m_Expressions; }
 
 protected:
-  eComparisonType                            m_ComparisonType;
-  int                                        m_TargetSegment;
+  std::string m_ComparisonFormula;
+  std::string m_ExpressionJoin;
+  std::map<std::string, Evaluation> m_Expressions; // Key is a piece of the comparison formula
 };
 
 class CDM_DECL SETimeSeriesValidationTarget : public SEValidationTarget
 {
   friend class PBValidation;//friend the serialization class
 public:
-  enum class eComparisonType { None=0, EqualToValue, Range };
-  enum class eTargetType { Mean=0, Minimum, Maximum,
-    MeanPerIdealWeight_kg, MaxPerIdealWeight_kg, MinPerIdealWeight_kg };
+  enum class eComparisonType { None=0, TargetEnum, TargetValue, TargetRange };
+  enum class eEvaluationType { Mean=0, Minimum, Maximum,
+    MeanPerIdealWeight_kg, MaxPerIdealWeight_kg, MinPerIdealWeight_kg, Enumeration };
   SETimeSeriesValidationTarget();
   virtual ~SETimeSeriesValidationTarget() = default;
 
@@ -92,25 +121,48 @@ public:
   static bool SerializeFromString(const std::string& src, std::vector<SETimeSeriesValidationTarget*>& dst, eSerializationFormat m, Logger* logger);
   static bool SerializeFromFile(const std::string& filename, std::vector<SETimeSeriesValidationTarget*>& dst, Logger* logger);
 
-  eTargetType GetTargetType() const { return m_TargetType; }
   eComparisonType GetComparisonType() const { return m_ComparisonType; }
 
-  void   SetEqualTo(double d, eTargetType t);
-  void   SetRange(double min, double max, eTargetType t);
+  void SetAssessment(const std::string& a) { m_Assessment = a; }
+  std::string GetAssessment() const { return m_Assessment; }
+
+  void SetPatientSpecific(bool b) { m_PatientSpecific = b; }
+  bool GetPatientSpecific() const { return m_PatientSpecific; }
+
+  eEvaluationType GetEvaluationType() const { return m_EvaluationType; }
+
+  void SetTargetEnum(const std::string& s);
+  std::string GetTargetEnum() const { return m_TargetEnum; }
+
+  void   SetTargetValue(double d, eEvaluationType t);
+  double GetTargetValue() const { return m_TargetValue; }
+
+  void   SetTargetRange(double min, double max, eEvaluationType t);
+  double GetTargetMaximum() const { return m_TargetMaximum; }
+  double GetTargetMinimum() const { return m_TargetMinimum; }
+
+  double GetError() const { return m_Error; }
+  void SetError(double d) { m_Error = d; }
 
   // Maybe we want a different class to do the comparision
   // For now, I just put it in line here for the CircuitOptimizer
   bool ComputeError();
-  double GetError() const { return m_Error; }
-  double GetDataValue() const { return m_ComparisonValue; }
   std::vector<double>& GetData() { return m_Data; }
 
 protected:
-  eTargetType                                m_TargetType;
   eComparisonType                            m_ComparisonType;
 
-  // Not serializing
+  std::string                                m_Assessment;
+  bool                                       m_PatientSpecific;
+  eEvaluationType                            m_EvaluationType;
+
+  std::string                                m_TargetEnum;
+  double                                     m_TargetValue;
+  double                                     m_TargetMaximum;
+  double                                     m_TargetMinimum;
+
   double                                     m_Error;
+
+  // Not serializing
   std::vector<double>                        m_Data;
-  double                                     m_ComparisonValue;
 };

@@ -79,6 +79,9 @@ public:
   virtual SEElectroCardioGramWaveform& GetWaveform(eElectroCardioGram_WaveformLead, eElectroCardioGram_WaveformType);
   virtual const SEElectroCardioGramWaveform* GetWaveform(eElectroCardioGram_WaveformLead, eElectroCardioGram_WaveformType) const;
 
+  virtual void Defibrillate() { m_Defibrillating = true; }
+  virtual bool IsDefibrillating() const { return m_Defibrillating; }
+
   virtual eElectroCardioGram_WaveformType GetActiveType() { return m_ActiveType; }
   virtual void ClearCycles();
   virtual void PullCycleValues();
@@ -102,4 +105,5 @@ protected:
 
   eElectroCardioGram_WaveformType           m_ActiveType;
   std::vector<SEElectroCardioGramWaveform*> m_Waveforms;
+  bool m_Defibrillating;
 };

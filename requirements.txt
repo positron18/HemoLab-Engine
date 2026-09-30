@@ -2,4 +2,8 @@ numpy
 pandas
 matplotlib
 openpyxl
-pycel
+formulas
+
+dataframe_image
+scipy
+plottable

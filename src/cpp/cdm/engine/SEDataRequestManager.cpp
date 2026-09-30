@@ -11,11 +11,13 @@ SEDataRequestManager::SEDataRequestManager(Logger* logger) : Loggable(logger)
 {
   m_DefaultDecimalFormatting = nullptr;
   m_OverrideDecimalFormatting = nullptr;
+  m_ResultsFilename = "";
   m_SamplesPerSecond = 0; // Sample every time step
 }
 
 SEDataRequestManager::~SEDataRequestManager()
 {
+  m_ResultsFilename = "";
   m_SamplesPerSecond = 0; // Sample every time step
   DELETE_VECTOR(m_Requests);
   SAFE_DELETE(m_DefaultDecimalFormatting);
@@ -24,6 +26,7 @@ SEDataRequestManager::~SEDataRequestManager()
 
 void SEDataRequestManager::Clear()
 {
+  m_ResultsFilename = "";
   m_SamplesPerSecond = 0; // Sample every time step
   DELETE_VECTOR(m_Requests);
   SAFE_DELETE(m_DefaultDecimalFormatting);
@@ -178,8 +181,8 @@ SEDataRequest* SEDataRequestManager::FindDataRequest(const SEDataRequest& dr)
   case eDataRequest_Category::ECG:
     my_dr = FindECGDataRequest(dr.GetPropertyName());
     return my_dr;
-  case eDataRequest_Category::ECMO:
-    my_dr = FindECMODataRequest(dr.GetPropertyName());
+  case eDataRequest_Category::ExtracorporealMembraneOxygenationDevice:
+    my_dr = FindExtracorporealMembraneOxygenationDeviceDataRequest(dr.GetPropertyName());
     return my_dr;
   case eDataRequest_Category::Inhaler:
     my_dr = FindInhalerDataRequest(dr.GetPropertyName());
@@ -729,32 +732,32 @@ SEDataRequest* SEDataRequestManager::FindECGDataRequest(const std::string& prope
   return nullptr;
 }
 
-SEDataRequest& SEDataRequestManager::CreateECMODataRequest(const std::string& property, const SEDecimalFormat* dfault)
+SEDataRequest& SEDataRequestManager::CreateExtracorporealMembraneOxygenationDeviceDataRequest(const std::string& property, const SEDecimalFormat* dfault)
 {
-  SEDataRequest* dr = FindECMODataRequest(property);
+  SEDataRequest* dr = FindExtracorporealMembraneOxygenationDeviceDataRequest(property);
   if (dr != nullptr)
     return *dr;
-  dr = new SEDataRequest(eDataRequest_Category::ECMO, dfault);
+  dr = new SEDataRequest(eDataRequest_Category::ExtracorporealMembraneOxygenationDevice, dfault);
   m_Requests.push_back(dr);
   dr->SetPropertyName(property);
   return *dr;
 }
-SEDataRequest& SEDataRequestManager::CreateECMODataRequest(const std::string& property, const CCompoundUnit& unit, const SEDecimalFormat* dfault)
+SEDataRequest& SEDataRequestManager::CreateExtracorporealMembraneOxygenationDeviceDataRequest(const std::string& property, const CCompoundUnit& unit, const SEDecimalFormat* dfault)
 {
-  SEDataRequest* dr = FindECMODataRequest(property);
+  SEDataRequest* dr = FindExtracorporealMembraneOxygenationDeviceDataRequest(property);
   if (dr != nullptr)
     return *dr;
-  dr = new SEDataRequest(eDataRequest_Category::ECMO, dfault);
+  dr = new SEDataRequest(eDataRequest_Category::ExtracorporealMembraneOxygenationDevice, dfault);
   m_Requests.push_back(dr);
   dr->SetPropertyName(property);
   dr->SetUnit(unit);
   return *dr;
 }
-SEDataRequest* SEDataRequestManager::FindECMODataRequest(const std::string& property)
+SEDataRequest* SEDataRequestManager::FindExtracorporealMembraneOxygenationDeviceDataRequest(const std::string& property)
 {
   for (SEDataRequest* dr : m_Requests)
   {
-    if (dr->GetCategory() == eDataRequest_Category::ECMO &&
+    if (dr->GetCategory() == eDataRequest_Category::ExtracorporealMembraneOxygenationDevice &&
       dr->GetPropertyName() == property)
       return dr;
   }

@@ -36,13 +36,13 @@ While other ventilator virtual software and computational models exist @cite han
 
 ### Circuit
 
-The mechanical ventilator model consists of a pressure/flow source with tubes and valves for inspiration and expiration. The unidirectional valves are ideal and do not allow any backflow. Figure 1 shows the mechanical ventilator circuit. The compartments and transport graph mirrors the circuit. Substance values are set on the ventilator node/compartment, assuming infinite volume. The ventilator interacts with the existing respiratory circuit through a direct connection that allows air (gases and aerosols) to flow freely. A path connects the airway node of the respiratory system to the connection (mask or tube) node of the ventilator. When the machine is turned on, both individually defined circuits are combined into a single, closed-loop circuit that is solved as a single linear algebra matrix.
+The mechanical ventilator model consists of a pressure/flow source with tubes and valves for inspiration and expiration. The unidirectional valves are ideal and do not allow any backflow. @figureref {MechanicalVentilatorCircuit} shows the mechanical ventilator circuit. The compartments and transport graph mirrors the circuit. Substance values are set on the ventilator node/compartment, assuming infinite volume. The ventilator interacts with the existing respiratory circuit through a direct connection that allows air (gases and aerosols) to flow freely. A path connects the airway node of the respiratory system to the connection (mask or tube) node of the ventilator. When the machine is turned on, both individually defined circuits are combined into a single, closed-loop circuit that is solved as a single linear algebra matrix.
 
 @htmlonly
 <center><a href="./Images/MechanicalVentilator/MechanicalVentilatorCircuit.png"><img src="./Images/MechanicalVentilator/MechanicalVentilatorCircuit.png" style="width:75%;"></a></center>
 @endhtmlonly
 <center>
-<i>Figure 1. The Pulse 0-D mechanical ventilator fluid circuit diagram with an example pressure source waveform. Node objects hold volumes and pressures, while paths hold element definitions and flows.  The circuit employs a variable driver source (either pressure or flow), resistances, valves, and a compliance. The example driver waveform shown has a ramp waveform function for inspiration and square for expiration. The bracketed numbers and letters correspond to the enumerations previously listed in the Settings section.</i>
+<i>@figuredef {MechanicalVentilatorCircuit} The Pulse 0-D mechanical ventilator fluid circuit diagram with an example pressure source waveform. Node objects hold volumes and pressures, while paths hold element definitions and flows.  The circuit employs a variable driver source (either pressure or flow), resistances, valves, and a compliance. The example driver waveform shown has a ramp waveform function for inspiration and square for expiration. The bracketed numbers and letters correspond to the enumerations previously listed in the Settings section.</i>
 </center><br>
 
 ### Connecting to the Respiratory Circuit
@@ -115,19 +115,19 @@ The Mechanical Ventilator configuration parameters were defined to allow for set
 
 While the parameter list is meant to be all encompassing for all ventilator modes, some typical settings are required to be translated by the user or application.  For example, the respiration rate (<i>RR</i>) and I:E Ratio (<i>IE</i>)settings can be translated to an inspiratory period (<i>P<sub>ins</sub></i>) and expiratory period (<i>P<sub>exp</sub></i>) by:
 
+<center>
 \f[{P_{tot}}[s] = \frac{{60}}{{RR[bpm]}}\f]
-<center>
-<i>Equation 1.</i>
+<i>@equationdef {total_period}</i>
 </center><br> 
 
+<center>
 \f[{P_{ins}}[s] = \frac{{IE \cdot {P_{tot}}[s]}}{{1 + IE}}\f]
-<center>
-<i>Equation 2.</i>
+<i>@equationdef {inspiratory_period}</i>
 </center><br> 
 
-\f[{P_{exp}}[s] = {P_{tot}}[s] - {P_{ins}}[s]\f]
 <center>
-<i>Equation 3.</i>
+\f[{P_{exp}}[s] = {P_{tot}}[s] - {P_{ins}}[s]\f]
+<i>@equationdef {expiratory_period}</i>
 </center><br> 
 
 Where the I:E Ratio (<i>IE</i>) is defined by a fraction, for example 1:2 is 0.5 and 1:1 is 1.0.
@@ -167,7 +167,7 @@ The hold action can be set to be applied instantaneously, at the end of the expi
 
 ### Data Flow
 
-The mechanical ventilator model follows the same logic loop as all Pulse systems, as shown in Figure 2. The state at every time-step is determined through a three-step process: 1) a preprocess step determines the circuit element values based on feedback mechanisms and engine settings/actions, 2) a process step uses the generic circuit calculator and substance transporter to compute the entire state of the circuit and fill in all pertinent values, and 3) a postprocess step is used to advance time. 
+The mechanical ventilator model follows the same logic loop as all Pulse systems, as shown in @figureref {MechanicalVentilatorLogic}. The state at every time-step is determined through a three-step process: 1) a preprocess step determines the circuit element values based on feedback mechanisms and engine settings/actions, 2) a process step uses the generic circuit calculator and substance transporter to compute the entire state of the circuit and fill in all pertinent values, and 3) a postprocess step is used to advance time. 
 
 The software logic we implemented is meant to mimic the control software of real-world ventilators.  Feedback is read from locations within the ventilator circuit as if they are from actual sensors.  The data model was used to generate a data flow that is distilled down to simple conditionals. The model modifies the ventilator circuit elements each time-step based on the configuration settings and actions and the Pulse circuit solver and transporter handle the fluid mechanics and substance computations.
 
@@ -175,7 +175,7 @@ The software logic we implemented is meant to mimic the control software of real
 <center><a href="./Images/MechanicalVentilator/BreathFlowDiagram.png"><img src="./Images/MechanicalVentilator/BreathFlowDiagram.png" style="width:75%;"></a></center>
 @endhtmlonly
 <center>
-<i>Figure 2. We implemented a phased breath logic in the Pulse mechanical ventilator methodology. The bracketed numbers and letters correspond to the enumerations previously listed in the Settings section. Blue boxes signify transitions between the two phases that make up one full breath, white diamonds are conditionals, green boxes are the pressure/flow driver updates that occur each time-step, and grey boxes advance the simulation time to the next time-step. The ventilator can be stopped at any time-step during simulation.</i>
+<i>@figuredef {MechanicalVentilatorLogic} We implemented a phased breath logic in the Pulse mechanical ventilator methodology. The bracketed numbers and letters correspond to the enumerations previously listed in the Settings section. Blue boxes signify transitions between the two phases that make up one full breath, white diamonds are conditionals, green boxes are the pressure/flow driver updates that occur each time-step, and grey boxes advance the simulation time to the next time-step. The ventilator can be stopped at any time-step during simulation.</i>
 </center><br>
 
 @anchor ventilator-dependencies
@@ -185,10 +185,10 @@ The Mechanical Ventilator interacts with
 the %Respiratory System
 through a connection that delivers gases and aerosols into the
 %Respiratory System (see @ref RespiratoryMethodology). The two 
-systems are connected to each other through a path that connects the airway node of the
+systems are connected to each other through a path that connects the mouth and nasal cavity nodes of the
  %Respiratory System to the mask/endotracheal node (referred as Connection 
-in the circuit diagram) of the Mechanical Ventilator System. During spontaneous ventilation, the airway node of the
-%Respiratory System is connected to the atmosphere via the %Environment System. 
+in the circuit diagram) of the Mechanical Ventilator System. When the patient is intubated, the endotracheal tube delivers gas directly to the trachea node. During spontaneous ventilation, the mouth and nasal cavity nodes of the
+%Respiratory System are connected to the atmosphere via the %Environment System. 
 This serves as a ground node for the %Respiratory System. 
 
 When the Mechanical Ventilator is connected, a network of combined circuits that
@@ -220,7 +220,7 @@ To validate functionality of our virtual ventilator model, we compared Pulse sim
 <center><a href="./Images/MechanicalVentilator/PhysicalSetup.png"><img src="./Images/MechanicalVentilator/PhysicalSetup.png" style="width:40%;"></a></center>
 @endhtmlonly
 <center>
-<i>Figure 3. The physical breathing simulator setup for virtual mechanical ventilator model validation is shown on the left.  The ASL 5000<sup>TM</sup> lung simulator (Model 31 00 150, SN:2226) was connected with a network cable to a laptop running RespiSim(R) software (version 4.0.10520). A Drager Evita(R) Infinity(R) V500 ventilator (SN:ASBD-0072) was connected with tubing to the ASL 5000. The patient respiratory physiological parameters and ventilator settings used for both the breathing simulator setup and the Pulse simulation are shown in the tables on the right.</i>
+<i>@figuredef {MechanicalVentilatorValidationSetup} The physical breathing simulator setup for virtual mechanical ventilator model validation is shown on the left.  The ASL 5000<sup>TM</sup> lung simulator (Model 31 00 150, SN:2226) was connected with a network cable to a laptop running RespiSim(R) software (version 4.0.10520). A Drager Evita(R) Infinity(R) V500 ventilator (SN:ASBD-0072) was connected with tubing to the ASL 5000. The patient respiratory physiological parameters and ventilator settings used for both the breathing simulator setup and the Pulse simulation are shown in the tables on the right.</i>
 </center><br>
 
 The waveforms created by the virtual ventilator match well with the displayed physical ventilator monitor values. The important temporal features and patterns used by Respiratory Therapists to manage patients @cite dexter2020ventilator are present. However, the data shows that an extended inspiration time by the physical ventilator translates to higher TVs than come from our ideal, deterministic circuit model. Discrepancies with the TV outputs for the PC-AC and CPAP modes can be attributed to imperfections with real-world sampling, lags from sensor triggering, non-instantaneous driver transitions, and differences in assumptions about air humidification in the patient's lungs. This follows expectations from previous lung model bench tests showed major differences between mechanical ventilator devices in both general characteristics and technical reliability @cite l2014bench. Most notable are large variability in TV delivery.
@@ -228,18 +228,18 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 ### Healthy Patient
 
 <center>
-<i>Table 1. The healthy patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorHealthyPatientSettings} The healthy patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy-Patient-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy-Patient-Settings.md
 
 #### VC-AC Mode
 
 <center>
-<i>Table 2. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorHealthyVCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_VC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_VC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -253,7 +253,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_VC-AC_Total_Lung_Volume.png"></a></td>
@@ -277,22 +277,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 5. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation1} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 3. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorHealthyVCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_VC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_VC_AC-Validation.md
 
 #### PC-AC Mode
 
 <center>
-<i>Table 4. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorHealthyPCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_PC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_PC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -306,7 +306,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_PC-AC_Total_Lung_Volume.png"></a></td>
@@ -330,22 +330,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 6. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation2} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 5. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorHealthyPCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_PC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_PC_AC-Validation.md
 
 #### CPAP Mode
 
 <center>
-<i>Table 6. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorHealthyCPAPSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_CPAP-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_CPAP-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -359,7 +359,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Healthy_CPAP_Total_Lung_Volume.png"></a></td>
@@ -383,30 +383,30 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 7. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation3} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 7. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorHealthyCPAPValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Healthy_CPAP-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Healthy_CPAP-Validation.md
 
 ### Restrictive Patient
 
 <center>
-<i>Table 8. The restrictive patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorRestrictivePatientSettings} The restrictive patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive-Patient-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive-Patient-Settings.md
 
 #### VC-AC Mode
 
 <center>
-<i>Table 9. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorRestrictiveVCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_VC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_VC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -420,7 +420,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_VC-AC_Total_Lung_Volume.png"></a></td>
@@ -444,22 +444,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 8. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation4} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 10. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorRestrictiveVCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_VC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_VC_AC-Validation.md
 
 #### PC-AC Mode
 
 <center>
-<i>Table 11. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorRestrictivePCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_PC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_PC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -473,7 +473,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_PC-AC_Total_Lung_Volume.png"></a></td>
@@ -497,22 +497,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 9. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation5} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 12. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorRestrictivePCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_PC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_PC_AC-Validation.md
 
 #### CPAP Mode
 
 <center>
-<i>Table 13. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorRestrictiveCPAPSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_CPAP-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_CPAP-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -526,7 +526,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Restrictive_CPAP_Total_Lung_Volume.png"></a></td>
@@ -550,30 +550,30 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 10. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation6} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 14. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorRestrictiveCPAPValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Restrictive_CPAP-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Restrictive_CPAP-Validation.md
 
 ### Obstructive Patient
 
 <center>
-<i>Table 15. The obstructive patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorObstructivePatientSettings} The obstructive patient respiratory physiological parameters used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive-Patient-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive-Patient-Settings.md
 
 #### VC-AC Mode
 
 <center>
-<i>Table 2. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorObstructiveVCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_VC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_VC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -587,7 +587,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_VC-AC_Total_Lung_Volume.png"></a></td>
@@ -611,22 +611,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 11. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation7} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 16. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorObstructiveVCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_VC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_VC_AC-Validation.md
 
 #### PC-AC Mode
 
 <center>
-<i>Table 17. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorObstructivePCACSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_PC_AC-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_PC_AC-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -640,7 +640,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_PC-AC_Total_Lung_Volume.png"></a></td>
@@ -664,22 +664,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 12. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation8} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 18. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorObstructivePCACValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_PC_AC-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_PC_AC-Validation.md
 
 #### CPAP Mode
 
 <center>
-<i>Table 19. The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
+<i>@tabledef {VentilatorObstructiveCPAPSettings} The ventilator settings used for both the breathing simulator setup and the Pulse simulation.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_CPAP-Ventilator-Settings.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_CPAP-Ventilator-Settings.md
 
 @htmlonly
 <table style="width: 100%">
@@ -693,7 +693,7 @@ The waveforms created by the virtual ventilator match well with the displayed ph
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_AirwayPressure.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_AirwayPressure.png"></a></td>
         </tr>
         <tr>
-          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_InspiratoryFlow.png.jpg"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_InspiratoryFlow.png"></a></td>
+          <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_InspiratoryFlow.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_InspiratoryFlow.png"></a></td>
         </tr>
         <tr>
           <td><a href="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_Total_Lung_Volume.png"><img src="./plots/MechanicalVentilator/ventilator_analysis/Obstructive_CPAP_Total_Lung_Volume.png"></a></td>
@@ -717,22 +717,22 @@ The waveforms created by the virtual ventilator match well with the displayed ph
 </table>
 @endhtmlonly
 <center>
-<i>Figure 13. A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
+<i>@figuredef {MechanicalVentilatorValidation9} A comparison of waveforms and loops from the breathing simulator (left) and the Pulse simulation (right).</i>
 </center><br>
 
 <center>
-<i>Table 20. A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
+<i>@tabledef {VentilatorObstructiveCPAPValidation} A comparison of the breathing simulator ground truth values and the Pulse simulation results.</i>
 </center><br>
 
-@insert ./test_results/tables/MechanicalVentilator-Obstructive_CPAP-Validation.md
+@insert ./validation/tables/MechanicalVentilator-Obstructive_CPAP-Validation.md
 
 
 @anchor ventilator-validation-diseases
-@insert ./validation/markdown/MechanicalVentilator.md
+@insert ./validation/markdown/MechanicalVentilator/MechanicalVentilator.md
 
 
-@anchor cstars
-@insert ./validation/markdown/CSTARS.md
+@anchor enroutecare
+@insert ./validation/markdown/EnRouteCare/EnRouteCare.md
 
 
 @anchor ventilator-conclusion

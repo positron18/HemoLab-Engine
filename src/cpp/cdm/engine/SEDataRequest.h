@@ -10,16 +10,16 @@ class SEDataRequestManager;
 enum class eDataRequest_Category {
   Patient = 0, Physiology, Environment, Action,
   GasCompartment, LiquidCompartment, ThermalCompartment, TissueCompartment,
-  Substance, AnesthesiaMachine, BagValveMask, ECG, ECMO, Inhaler, MechanicalVentilator
+  Substance, AnesthesiaMachine, BagValveMask, ECG, ExtracorporealMembraneOxygenationDevice, Inhaler, MechanicalVentilator
 };
 extern CDM_DECL const std::string& eDataRequest_Category_Name(eDataRequest_Category m);
 
 class CDM_DECL SEDataRequest : public SEDecimalFormat
 {
   friend class PBEngine;//friend the serialization class
-  friend class SEEngineTracker;
-  friend class SEDataRequestScalar;
   friend class SEDataRequestManager;
+  friend class SEDataRequestScalar;
+  friend class SEEngineTracker;
 protected:
   SEDataRequest(const SEDataRequest& dr);
   SEDataRequest(eDataRequest_Category category, const SEDecimalFormat* dfault = nullptr);

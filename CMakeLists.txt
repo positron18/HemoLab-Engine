@@ -1,6 +1,6 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.31)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_CXX_EXTENSIONS False)
 if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
@@ -20,6 +20,9 @@ if(POLICY CMP0094)# For finding python
 endif()
 if(POLICY CMP0177)# For normalizing install paths
   cmake_policy(SET CMP0177 NEW)
+endif()
+if(POLICY CMP0022)# For interface library linkings
+  cmake_policy(SET CMP0022 NEW)
 endif()
 
 if(NOT CMAKE_INSTALL_PREFIX OR CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
@@ -43,7 +46,7 @@ set(CMAKE_DEBUG_POSTFIX "d")
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-project(Pulse VERSION 4.3.2 LANGUAGES C CXX)
+project(Pulse VERSION 4.4.0 LANGUAGES C CXX)
 include(GNUInstallDirs)
 
 function(remove_cmake_variables)
@@ -92,6 +95,11 @@ option(Pulse_PYTHON_API "Build Python API and utils for data generation and test
 option(Pulse_GEN_DATA "Generate Pulse data. Requires JAVA and PYTHON API" ON)
 option(Pulse_DEPENDENT_BUILD "Pulse is being built as part of a different superbuild" OFF)
 option(Pulse_MSVC_STATIC_RUNTIME "Link static runtime libraries" OFF)
+
+# Datasets in our repository
+option(Pulse_DATASET_MHSRS2025 "If enabled, will unzip files to ./install/bin/test_results/itm/mhsrs2025_triage_study" OFF)
+option(Pulse_DATASET_SPRINGER2026 "If enabled, will unzip files to ./install/bin/test_results/itm/mhsrs2025_triage_study" OFF)
+
 # This dir inteded for use during cross compiling, provide the directory to the generated bindings from a native pulse build
 # This will be in a <build>/Innerbuild/src/schema
 set(Pulse_NATIVE_BUILD_DIR "" CACHE PATH "For crosscompiling, provide the root folder of a native build with protobuf bindings")
@@ -325,6 +333,13 @@ include(AddExecutable)# Extras to do when creating an executable
 #-----------------------------------------------------------------------------
 
 find_package(Eigen3 REQUIRED)
+# Grab the include directory
+# link_libraries(Pulse PRIVATE Eigen3::Eigen)
+# Is adding Eigen to the PulseTargets.cmake when it should not
+# So let's just use target_link_directories instead
+get_property(Eigen3_INCLUDE TARGET Eigen3::Eigen
+             PROPERTY INTERFACE_INCLUDE_DIRECTORIES)
+message(STATUS "Using Eigen from ${Eigen3_INCLUDE}")
 
 # Tell protobuf-config.cmake to try to be compatible with FindProtobuf.cmake;
 # this makes it easier for us to work with either one
@@ -387,7 +402,6 @@ configure_file(${CMAKE_SOURCE_DIR}/bin/run.config.in "${CMAKE_INSTALL_PREFIX}/bi
 configure_file(${CMAKE_SOURCE_DIR}/docs/Doxygen/full.doxy.in ${CMAKE_INSTALL_PREFIX}/bin/docs/full.doxy @ONLY)
 configure_file(${CMAKE_SOURCE_DIR}/docs/Doxygen/report.doxy.in ${CMAKE_INSTALL_PREFIX}/bin/docs/report.doxy @ONLY)
 
-
 #-----------------------------------------------------------------------------
 # This variable controls the prefix used to generate the following files:
 #  PulseConfigVersion.cmake
@@ -411,6 +425,11 @@ else()
 endif()
 
 configure_file(cmake/PulseBuildInformation.cpp.in ${CMAKE_BINARY_DIR}/src/cpp/PulseBuildInformation.cpp)
+
+string(TIMESTAMP build_year "%Y")
+string(TIMESTAMP build_date "%Y-%m-%d")
+configure_file(${CMAKE_SOURCE_DIR}/docs/Doxygen/footer.html.in ${CMAKE_INSTALL_PREFIX}/bin/docs/footer.html @ONLY)
+configure_file(${CMAKE_SOURCE_DIR}/docs/Doxygen/footer_minimum.html.in ${CMAKE_INSTALL_PREFIX}/bin/docs/footer_minimum.html @ONLY)
 
 #------------------------------------------------------------------------------
 # Configure PulseConfigVersion.cmake common to build and install tree

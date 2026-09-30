@@ -65,18 +65,20 @@ namespace pulse
     // Initialize
     void TuneCircuit();
     /**/void TunePaths(double systemicResistanceScale, double systemicComplianceScale, double aortaResistanceScale, double aortaComplianceScale, double rightHeartResistanceScale, double venaCavaComplianceScale);
-    /**/void TuneTissue(double time_s, DataTrack& track, std::ofstream& circuitFile);
 
     //Condition Methods
     void ChronicRenalStenosis();
-    void ChronicAnemia();
     void ChronicHeartFailure();
     void ChronicPericardialEffusion();
+
+    //Condition/Action Methods
+    void ApplyAnemia(double reductionFactor);
 
     // PreProcess:
     void HeartDriver();
     /**/void AdjustVascularTone();
     /****/void MetabolicToneResponse();
+    /****/void CutaneousVasomotorResponse();
     /**/void BeginDriverCycle();
     /****/void RecordAndResetCardiacCycle();//Could be called out of order by arrythma
     /**/void CalculateHeartElastance();
@@ -106,6 +108,7 @@ namespace pulse
     bool   m_FullyCompressedHeart;
     double m_StabilizedHeartRateBaseline_Per_min; // store for moving between arrhytmias
     double m_StabilizedMeanArterialPressureBaseline_mmHg; // store for moving between arrhytmias
+    double m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg;
     double m_CurrentDriverCycleTime_s;
     double m_DriverCyclePeriod_s;
     double m_LeftHeartElastanceModifier;// from Heart Failure and such
@@ -125,7 +128,7 @@ namespace pulse
     SETemporalInterpolator* m_HeartComplianceModifier;
     SETemporalInterpolator* m_AortaComplianceModifier;
     SETemporalInterpolator* m_VenaCavaComplianceModifier;
-    SETemporalInterpolator* m_RespiratoryComplianceModifier;
+    SETemporalInterpolator* m_PulmonaryComplianceModifier;
     SETemporalInterpolator* m_SystemicVascularResistanceModifier;
     SETemporalInterpolator* m_SystemicVascularComplianceModifier;
     //CPR
@@ -144,6 +147,7 @@ namespace pulse
     double m_CardiacCycleRightHeartPressureLow_mmHg; // The current low for this cycle - Reset at the start of systole
     double m_CardiacCycleRightHeartPressureHigh_mmHg; // The current high for this cycle - Reset at the start of systole
     double m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg;
+    double m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg;
     double m_CardiacCycleStrokeVolume_mL; // Total volume of the left heart flow for the current cardiac cycle
     double m_PeripheralVolumeHigh_mL; // Max cycle volume in arms and legs
     double m_PeripheralVolumeLow_mL; // Min cycle volume in arms and legs
@@ -153,6 +157,7 @@ namespace pulse
 
     SERunningAverage* m_CardiacCycleArterialPressure_mmHg;
     SERunningAverage* m_CardiacCycleArterialCO2PartialPressure_mmHg;
+    SERunningAverage* m_CardiacCycleArterialO2PartialPressure_mmHg;
     SERunningAverage* m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg;
     SERunningAverage* m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s;
     SERunningAverage* m_CardiacCyclePulmonaryShuntFlow_mL_Per_s;
@@ -227,6 +232,7 @@ namespace pulse
     SELiquidCompartment*             m_AbdominalCavity;
     SELiquidCompartment*             m_Aorta;
     SELiquidSubstanceQuantity*       m_AortaCO2;
+    SELiquidSubstanceQuantity*       m_AortaO2;
     SELiquidCompartment*             m_Brain;
     SELiquidCompartment*             m_Ground;
     SELiquidCompartment*             m_LeftArm;
@@ -254,7 +260,7 @@ namespace pulse
     std::vector<SEFluidCircuitPath*> m_AortaResistancePaths;
     std::vector<SEFluidCircuitPath*> m_VenaCavaCompliancePaths;
     std::vector<SEFluidCircuitPath*> m_VenaCavaResistancePaths;
-    std::vector<SEFluidCircuitPath*> m_RespiratoryCompliancePaths;
+    std::vector<SEFluidCircuitPath*> m_PulmonaryCompliancePaths;
     std::vector<SEFluidCircuitPath*> m_PulmonaryResistancePaths;
     std::vector<SEFluidCircuitPath*> m_SystemicCompliancePaths;
     std::vector<SEFluidCircuitPath*> m_SystemicResistancePaths;

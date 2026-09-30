@@ -21,6 +21,7 @@ public:
   virtual ~SEGasCompartmentGraph() {}
 
   void AddGraph(SEGasCompartmentGraph& graph);
+  void RemoveGraph(SEGasCompartmentGraph& graph);
 
 protected:
   void BalanceByIntensive() override;

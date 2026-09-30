@@ -16,8 +16,11 @@
 #include "cdm/patient/SEPatient.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/engine/SEEventManager.h"
+#include "cdm/compartment/SECompartment.h"
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
+#include "cdm/compartment/fluid/SEGasCompartment.h"
 #include "cdm/compartment/substances/SELiquidSubstanceQuantity.h"
+#include "cdm/compartment/substances/SEGasSubstanceQuantity.h"
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarAmountPerVolume.h"
 #include "cdm/properties/SEScalarEquivalentWeightPerVolume.h"
@@ -57,10 +60,17 @@ namespace pulse
     m_AortaHCO3 = nullptr;
     m_BrainO2 = nullptr;
     m_MyocardiumO2 = nullptr;
+    m_PulmonaryArteries = nullptr;
     m_PulmonaryArteriesO2 = nullptr;
     m_PulmonaryArteriesCO2 = nullptr;
+    m_PulmonaryVeins = nullptr;
     m_PulmonaryVeinsO2 = nullptr;
     m_PulmonaryVeinsCO2 = nullptr;
+    m_LeftPulmonaryCapillaries = nullptr;
+    m_LeftPulmonaryCapillariesO2 = nullptr;
+    m_RightPulmonaryCapillaries = nullptr;
+    m_RightPulmonaryCapillariesO2 = nullptr;
+    m_PulmonaryCapillariesLeaves.clear();
     m_RightArm = nullptr;
     m_RightArmCO = nullptr;
     m_RightArmO2 = nullptr;
@@ -69,6 +79,7 @@ namespace pulse
     m_VenaCavaCO2 = nullptr;
     m_ArterialOxygen_mmHg->Invalidate();
     m_ArterialCarbonDioxide_mmHg->Invalidate();
+    m_Alveoli = nullptr;
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -89,6 +100,16 @@ namespace pulse
     GetWhiteBloodCellCount().SetValue(7000, AmountPerVolumeUnit::ct_Per_uL);
     GetPhosphate().SetValue(1.1, AmountPerVolumeUnit::mmol_Per_L);
     GetStrongIonDifference().SetValue(40.5, AmountPerVolumeUnit::mmol_Per_L);
+
+    GetAnatomicShuntFraction().SetValue(0);
+    GetClinicalShuntFraction().SetValue(0);
+
+    GetArterialOxygenContent().SetValue(0);
+    GetMixedVenousOxygenContent().SetValue(0);
+    GetArteriovenousOxygenDifference().SetValue(0);
+    GetOxygenDelivery().SetValue(0, VolumePerTimeUnit::mL_Per_min);
+    GetClinicalOxygenConsumption().SetValue(0, VolumePerTimeUnit::mL_Per_min);
+    GetOxygenDeliveryToOxygenConsumptionRatio().SetValue(0);
 
     m_ArterialOxygen_mmHg->Sample(m_AortaO2->GetPartialPressure(PressureUnit::mmHg));
     m_ArterialCarbonDioxide_mmHg->Sample(m_AortaCO2->GetPartialPressure(PressureUnit::mmHg));
@@ -116,10 +137,10 @@ namespace pulse
     m_AortaO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_AortaCO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
     m_AortaHCO3 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetHCO3());
-    if(m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::Off)
+    if(m_data.GetConfiguration().UseComputationalLifeExpansion() == eSwitch::Off)
       m_BrainO2 = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Brain)->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     else
-      m_BrainO2 = m_data.GetCompartments().GetLiquidCompartment(pulse::ExpandedVascularCompartment::Intracranial)->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
+      m_BrainO2 = m_data.GetCompartments().GetLiquidCompartment(pulse::ComputationalLifeVascularCompartment::Intracranial)->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
 
     m_MyocardiumO2 = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Myocardium)->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_RightArm = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightArm);
@@ -128,13 +149,31 @@ namespace pulse
     m_VenaCavaO2 = m_VenaCava->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_VenaCavaCO2 = m_VenaCava->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
 
-    SELiquidCompartment* pulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::PulmonaryArteries);
-    m_PulmonaryArteriesO2 = pulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
-    m_PulmonaryArteriesCO2 = pulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
+    m_PulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::PulmonaryArteries);
+    m_PulmonaryArteriesO2 = m_PulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
+    m_PulmonaryArteriesCO2 = m_PulmonaryArteries->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
 
-    SELiquidCompartment* pulmonaryVeins = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::PulmonaryVeins);
-    m_PulmonaryVeinsO2 = pulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
-    m_PulmonaryVeinsCO2 = pulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
+    m_PulmonaryVeins = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::PulmonaryVeins);
+    m_PulmonaryVeinsO2 = m_PulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
+    m_PulmonaryVeinsCO2 = m_PulmonaryVeins->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
+
+    m_LeftPulmonaryCapillaries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftPulmonaryCapillaries);
+    m_LeftPulmonaryCapillariesO2 = m_LeftPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
+    m_RightPulmonaryCapillaries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightPulmonaryCapillaries);
+    m_RightPulmonaryCapillariesO2 = m_RightPulmonaryCapillaries->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
+
+    // Collect leaf pulmonary capillary compartments. In the simple lung model each side
+    // is its own leaf; in the expanded lungs model each side aggregates sub-lobe capillaries.
+    m_PulmonaryCapillariesLeaves.clear();
+    for (SELiquidCompartment* side : { m_LeftPulmonaryCapillaries, m_RightPulmonaryCapillaries })
+    {
+      if (side->HasChildren())
+        SECompartment::FindLeaves(*side, m_PulmonaryCapillariesLeaves);
+      else
+        m_PulmonaryCapillariesLeaves.push_back(side);
+    }
+
+    m_Alveoli = m_data.GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Alveoli);
   }
 
   void BloodChemistryModel::AtSteadyState()
@@ -167,6 +206,13 @@ namespace pulse
     //Push the compartment values of O2 and CO2 partial pressures on the corresponding system data.
     GetOxygenSaturation().Set(m_AortaO2->GetSaturation());
     GetCarbonDioxideSaturation().Set(m_AortaCO2->GetSaturation());
+    // Carbon monoxide is only in the system once it has been introduced, report its aortic saturation when it is
+    if (m_data.GetSubstances().IsActive(m_data.GetSubstances().GetCO()))
+    {
+      SELiquidSubstanceQuantity* aortaCO = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetCO());
+      if (aortaCO != nullptr && aortaCO->HasSaturation())
+        GetCarbonMonoxideSaturation().Set(aortaCO->GetSaturation());
+    }
     
     if (m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
     {
@@ -196,8 +242,8 @@ namespace pulse
     if (m_RightArmCO != nullptr)
       totalHBCO_g = (m_data.GetSubstances().GetSubstanceMass(m_data.GetSubstances().GetHbCO(), m_data.GetCompartments().GetVascularLeafCompartments(), MassUnit::g) / m_data.GetSubstances().GetHbCO().GetMolarMass(MassPerAmountUnit::g_Per_mol)) * m_data.GetSubstances().GetHb().GetMolarMass(MassPerAmountUnit::g_Per_mol);
 
-    double totalHemoglobinO2Hemoglobin_g = totalHb_g + totalHbO2_g + totalHbCO2_g + totalHBO2CO2_g + totalHBCO_g;
-    GetHemoglobinContent().SetValue(totalHemoglobinO2Hemoglobin_g, MassUnit::g);
+    double totalHemoglobin_g = totalHb_g + totalHbO2_g + totalHbCO2_g + totalHBO2CO2_g + totalHBCO_g;
+    GetHemoglobinContent().SetValue(totalHemoglobin_g, MassUnit::g);
 
     // Calculate Blood Cell Counts
     double RedBloodCellCount_ct = GetHemoglobinContent(MassUnit::ug) / m_HbPerRedBloodCell_ug_Per_ct;
@@ -239,8 +285,56 @@ namespace pulse
     {
       shunt = shuntFlow_mL_Per_min / totalFlow_mL_Per_min;
     }
-    shunt = MIN(shunt, 1.0);
-    GetShuntFraction().SetValue(shunt);
+    shunt = LIMIT(shunt, 0.0, 1.0);
+    GetAnatomicShuntFraction().SetValue(shunt);
+
+    // Calculate the Clinical Shunt Fraction (Qs/Qt) based on the pulmonary compartments oxygen content
+    // CcO2 in the shunt equation is the IDEAL end-capillary O2 content: blood equilibrated with well
+    // ventilated alveoli. Any blood that leaves the lungs with less O2 than that (true shunt, collapsed
+    // or poorly ventilated units) shows up as shunt. We approximate the ideal content with the best
+    // oxygenated gas-exchange compartment, which generalizes the original MAX-of-sides rule to the
+    // expanded lungs model (one capillary per sub-lobe).
+    SESubstance& O2 = m_data.GetSubstances().GetO2();
+    SESubstance& HbO2 = m_data.GetSubstances().GetHbO2();
+    SESubstance& HbO2CO2 = m_data.GetSubstances().GetHbO2CO2();
+
+    // Compute CcO2 - Ideal Pulmonary Capillary O2 Content (best oxygenated leaf capillary)
+    double capillaryO2Content_mmol_Per_L = 0.0;
+    for (SELiquidCompartment* leaf : m_PulmonaryCapillariesLeaves)
+    {
+      double o2_mmol_Per_L = leaf->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+      double hbO2_mmol_Per_L = leaf->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+      double hbO2CO2_mmol_Per_L = leaf->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+      double leafCcO2_mmol_Per_L = o2_mmol_Per_L + 4.0 * hbO2_mmol_Per_L + 4.0 * hbO2CO2_mmol_Per_L;
+      capillaryO2Content_mmol_Per_L = MAX(capillaryO2Content_mmol_Per_L, leafCcO2_mmol_Per_L);
+    }
+
+    // Get pulmonary arteries O2 quantities
+    double pulmonaryArteriesO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryArteriesHbO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryArteriesHbO2CO2_mmol_Per_L = m_PulmonaryArteries->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+
+    // Get pulmonary veins O2 quantities
+    double pulmonaryVeinsO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(O2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryVeinsHbO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(HbO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double pulmonaryVeinsHbO2CO2_mmol_Per_L = m_PulmonaryVeins->GetSubstanceQuantity(HbO2CO2)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    // Compute CaO2 - Arterial O2 Content (from pulmonary veins)
+    double arterialO2Content_mmol_Per_L = pulmonaryVeinsO2_mmol_Per_L + 4.0 * pulmonaryVeinsHbO2_mmol_Per_L + 4.0 * pulmonaryVeinsHbO2CO2_mmol_Per_L;
+    // Compute CvO2 - Venous O2 Content (from pulmonary arteries)
+    double venousO2Content_mmol_Per_L = pulmonaryArteriesO2_mmol_Per_L + 4.0 * pulmonaryArteriesHbO2_mmol_Per_L + 4.0 * pulmonaryArteriesHbO2CO2_mmol_Per_L;
+
+    // Compute Clinical Shunt Fraction (Qs/Qt)
+    double clinicalShuntFraction = 
+      (capillaryO2Content_mmol_Per_L - arterialO2Content_mmol_Per_L) / 
+      (capillaryO2Content_mmol_Per_L - venousO2Content_mmol_Per_L);
+    clinicalShuntFraction = LIMIT(clinicalShuntFraction, 0.0, 1.0);
+
+    //Dampen the change to prevent oscillations
+    double previousClinicalShuntFraction = GetClinicalShuntFraction().GetValue();
+    double dampenFraction_perSec = 0.01 * 50.0;
+    clinicalShuntFraction = GeneralMath::Damper(clinicalShuntFraction, previousClinicalShuntFraction, dampenFraction_perSec, m_data.GetTimeStep_s());
+
+    GetClinicalShuntFraction().SetValue(clinicalShuntFraction);
 
     CheckBloodSubstanceLevels();
 
@@ -260,7 +354,7 @@ namespace pulse
     GetBloodUreaNitrogenConcentration().SetValue(m_data.GetSubstances().GetUrea().GetBloodConcentration(MassPerVolumeUnit::ug_Per_mL) / 2.14, MassPerVolumeUnit::ug_Per_mL);
     double albuminConcentration_ug_Per_mL = m_data.GetSubstances().GetAlbumin().GetBloodConcentration(MassPerVolumeUnit::ug_Per_mL);
     m_data.GetSubstances().GetGlobulin().GetBloodConcentration().SetValue(albuminConcentration_ug_Per_mL * 1.6 - albuminConcentration_ug_Per_mL, MassPerVolumeUnit::ug_Per_mL);
-    double HemoglobinConcentration = totalHemoglobinO2Hemoglobin_g / TotalBloodVolume_mL;
+    double HemoglobinConcentration = totalHemoglobin_g / TotalBloodVolume_mL;
     m_data.GetSubstances().GetHb().GetBloodConcentration().SetValue(HemoglobinConcentration, MassPerVolumeUnit::g_Per_mL);
     GetTotalProteinConcentration().SetValue(albuminConcentration_ug_Per_mL * 1.6, MassPerVolumeUnit::ug_Per_mL);
     // 1.6 comes from reading http://www.drkaslow.com/html/proteins_-_albumin-_globulins-_etc.html
@@ -293,6 +387,45 @@ namespace pulse
       m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetGlucose())->GetMolarity(),
       m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetUrea())->GetMolarity(), 
       GetPlasmaOsmolarity());
+
+
+    // mL O2 (STPD) per mmol O2 from the O2 density, keeping these outputs on the same volume basis as OxygenConsumptionRate
+    double mmol_To_mL = m_data.GetSubstances().GetO2().GetMolarMass(MassPerAmountUnit::g_Per_mmol) / m_data.GetSubstances().GetO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
+
+    double aortaO2_mmol_Per_L = m_AortaO2->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double aortaHbO2_mmol_Per_L = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double aortaHbO2CO2_mmol_Per_L = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    //CaO2
+    arterialO2Content_mmol_Per_L = aortaO2_mmol_Per_L + 4.0 * aortaHbO2_mmol_Per_L + 4.0 * aortaHbO2CO2_mmol_Per_L;
+    double arterialO2Content_mL_Per_dL = arterialO2Content_mmol_Per_L * mmol_To_mL / 10.0;
+
+    double venaCavaO2_mmol_Per_L = m_VenaCavaO2->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double venaCavaHbO2_mmol_Per_L = m_VenaCava->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    double venaCavaHbO2CO2_mmol_Per_L = m_VenaCava->GetSubstanceQuantity(m_data.GetSubstances().GetHbO2CO2())->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    //CvO2
+    venousO2Content_mmol_Per_L = venaCavaO2_mmol_Per_L + 4.0 * venaCavaHbO2_mmol_Per_L + 4.0 * venaCavaHbO2CO2_mmol_Per_L;
+    double venousO2Content_mL_Per_dL = venousO2Content_mmol_Per_L * mmol_To_mL / 10.0;
+
+    //CO
+    double cardiacOutput_L_Per_min = m_data.GetCardiovascular().GetCardiacOutput(VolumePerTimeUnit::L_Per_min);
+    double cardiacOutput_dL_Per_min = cardiacOutput_L_Per_min * 10.0;
+
+    // a-vO2 diff (mL O2 / dL blood)
+    double arteriovenousO2Difference_mL_Per_dL = arterialO2Content_mL_Per_dL - venousO2Content_mL_Per_dL;
+
+    // VO2 = CO x (CaO2 - CvO2)
+    double O2Consumption_mL_Per_min = cardiacOutput_dL_Per_min * arteriovenousO2Difference_mL_Per_dL;
+    // DO2 = CO x CaO2
+    double O2Delivery_mL_Per_min = cardiacOutput_dL_Per_min * arterialO2Content_mL_Per_dL;
+    // DO2/VO2 ratio (unitless)
+    double O2DeliveryToO2ConsumptionRatio = O2Delivery_mL_Per_min / O2Consumption_mL_Per_min;
+
+    GetArterialOxygenContent().SetValue(arterialO2Content_mL_Per_dL * 0.01); //Make unitless
+    GetMixedVenousOxygenContent().SetValue(venousO2Content_mL_Per_dL * 0.01); //Make unitless
+    GetArteriovenousOxygenDifference().SetValue(arteriovenousO2Difference_mL_Per_dL * 0.01); //Make unitless
+    GetOxygenDelivery().SetValue(O2Delivery_mL_Per_min, VolumePerTimeUnit::mL_Per_min);
+    GetClinicalOxygenConsumption().SetValue(O2Consumption_mL_Per_min, VolumePerTimeUnit::mL_Per_min);
+    GetOxygenDeliveryToOxygenConsumptionRatio().SetValue(O2DeliveryToO2ConsumptionRatio);
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -336,25 +469,25 @@ namespace pulse
         double hypercapniaFlag = 60.0; // \cite Guyton11thEd p.531 
         if (arterialCarbonDioxide_mmHg >= hypercapniaFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, true);
 
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Hypercapnia) && arterialCarbonDioxide_mmHg < (hypercapniaFlag - 3))
         {
           /// This event is triggered if the patient was hypercapnic and is now considered to be recovered.
-          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypercapnia, false);
         }
 
         // hypoxia check
         double hypoxiaFlag = 65.0; //Arterial O2 Partial Pressure in mmHg \cite Pierson2000Pathophysiology
         if (arterialOxygen_mmHg <= hypoxiaFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hypoxia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypoxia, true);
         }
         else if (arterialOxygen_mmHg > (hypoxiaFlag + 3))
         {
           /// The patient is no longer considered to be hypoxic.
-          m_data.GetEvents().SetEvent(eEvent::Hypoxia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypoxia, false);
         }
 
         // hyperoxemia check
@@ -362,18 +495,18 @@ namespace pulse
         double hyperoxemiaSevereFlag = 200.0; //Arterial O2 Partial Pressure in mmHg
         if (arterialOxygen_mmHg > hyperoxemiaSevereFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, true);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false);
         }
         else if (arterialOxygen_mmHg > hyperoxemiaModerateFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, true);
         }
         else if (arterialOxygen_mmHg < hyperoxemiaModerateFlag - 3)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHyperoxemia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHyperoxemia, false);
         }
 
         // hypocapnia check
@@ -381,18 +514,18 @@ namespace pulse
         double hypocapniaSevereFlag = 15.0; //Arterial CO2 Partial Pressure in mmHg
         if (arterialOxygen_mmHg < hypocapniaSevereFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, true);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false);
         }
         else if (arterialOxygen_mmHg < hypocapniaModerateFlag)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, true);
         }
         else if (arterialOxygen_mmHg > hypocapniaModerateFlag + 3)
         {
-          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::SevereHypocapnia, false);
+          m_data.GetEvents().SetEvent(eEvent::ModerateHypocapnia, false);
         }
 
         // sodium check
@@ -404,66 +537,66 @@ namespace pulse
         if (sodiumMolarity_mEq_Per_L < 135.0 || ///\cite rondon2017hyponatremia
           (m_data.GetEvents().IsEventActive(eEvent::Hyponatremia) && sodiumMolarity_mEq_Per_L < 135.0 + buffer_mEq_Per_L))
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, true);
+          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false);
         }
         else if (sodiumMolarity_mEq_Per_L > 145.0 || ///\cite Lewis2023Hypernatremia
           (m_data.GetEvents().IsEventActive(eEvent::Hypernatremia) && sodiumMolarity_mEq_Per_L > 145.0 - buffer_mEq_Per_L))
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false);
+          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, true);
         }
         else
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyponatremia, false);
+          m_data.GetEvents().SetEvent(eEvent::Hypernatremia, false);
         }
 
         double bloodGlucoseConcentration_mg_Per_dL = m_data.GetSubstances().GetGlucose().GetBloodConcentration(MassPerVolumeUnit::mg_Per_dL);
         if (bloodGlucoseConcentration_mg_Per_dL > 180.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, true, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, true);
+          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false);
         }
         else if (bloodGlucoseConcentration_mg_Per_dL < 70.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false, m_data.GetSimulationTime());
-          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false);
+          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Hyperglycemia) && bloodGlucoseConcentration_mg_Per_dL < 178.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hyperglycemia, false);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Hypoglycemia) && bloodGlucoseConcentration_mg_Per_dL >  72.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Hypoglycemia, false);
         }
 
         if (bloodGlucoseConcentration_mg_Per_dL > 250.0 && m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis))
         {
-          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Ketoacidosis) && !m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis))
         {
-          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::Ketoacidosis) && bloodGlucoseConcentration_mg_Per_dL < 240.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Ketoacidosis, false);
         }
 
         double bloodLactateConcentration_mg_Per_dL = m_data.GetSubstances().GetLactate().GetBloodConcentration(MassPerVolumeUnit::mg_Per_dL);
         if (bloodLactateConcentration_mg_Per_dL > 36.04 && m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis)) // > 4 mmol/L
         {
-          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, true);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::LacticAcidosis) && !m_data.GetEvents().IsEventActive(eEvent::MetabolicAcidosis))
         {
-          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false);
         }
         else if (m_data.GetEvents().IsEventActive(eEvent::LacticAcidosis) && bloodLactateConcentration_mg_Per_dL < 35.04)
         {
-          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::LacticAcidosis, false);
         }
       }
 
@@ -480,36 +613,36 @@ namespace pulse
       // and from data presented in @cite purins2012brain and @cite doppenberg1998determination.
       if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) < 19.0) // We are using the mean from dhawan
       {
-        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, true);
 
         // If the O2 tension is below a critical threshold, the damage occurs more quickly
         if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) < 10.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, true);
         }
         else if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) > 12.0)
         {
           /// The brain is not in a critical oxygen deficit.
-          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false);
         }
       }
       else if (m_BrainO2->GetPartialPressure(PressureUnit::mmHg) > 25.0)
       {
         /// The brain is getting oxygen.
-        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::BrainOxygenDeficit, false);
         // The critical deficit event is also set to false just in case there is an unrealistically rapid transition in oxygen partial pressure.
-        m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CriticalBrainOxygenDeficit, false);
       }
 
       //Myocardium Oxygen Check
       if (m_MyocardiumO2->GetPartialPressure(PressureUnit::mmHg) < 5)
       {
-        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, true);
       }
       else if (m_MyocardiumO2->GetPartialPressure(PressureUnit::mmHg) > 8)
       {
         /// The brain is getting oxygen.
-        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::MyocardiumOxygenDeficit, false);
       }
     }
   }

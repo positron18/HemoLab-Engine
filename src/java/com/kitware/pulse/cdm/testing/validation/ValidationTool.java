@@ -1603,9 +1603,9 @@ public abstract class ValidationTool
       TimeSeriesValidationTargetData.Builder pvd = vtList.addTimeSeriesValidationTargetBuilder();
       ValidationTargetData.Builder vtd = pvd.getValidationTargetBuilder();
       vtd.setHeader(vRow.header+"-"+vRow.dType.toString());
-      pvd.setEqualToValue(vRow.refValue);
-      pvd.setComputedValue(vRow.result);
+      vtd.setValue(vRow.result);
       pvd.setError(vRow.resultError);
+      pvd.setTargetValue(vRow.refValue);
       pvd.setPatientSpecific(vRow.patientSpecific);
       
     }

@@ -31,7 +31,7 @@ An example of a basic scenario file is shown below.
       {"DecimalFormat":{"Precision":2}, "Category":"Physiology",  "PropertyName":"RespirationRate",                   "Unit":"1/min"},
       {"DecimalFormat":{"Precision":1}, "Category":"Physiology",  "PropertyName":"SkinTemperature",                   "Unit":"degC"},
       
-      {"DecimalFormat":{}             , "Category":"GasCompartment", "CompartmentName":"Carina", "SubstanceName":"Oxygen", "PropertyName":"PartialPressure", "Unit":"cmH2O"},
+      {"DecimalFormat":{}             , "Category":"GasCompartment", "CompartmentName":"Trachea", "SubstanceName":"Oxygen", "PropertyName":"PartialPressure", "Unit":"cmH2O"},
     ]},
     
   "AnyAction": [{
@@ -441,6 +441,8 @@ System level data from a piece of equipment
 { "Category":"BagValveMask", "PropertyName":"FilterVolume", "Unit":"mL" },
 
 { "Category":"ECG", PropertyName:"Lead3ElectricPotential", "Unit":"1/min" },
+
+{ "Category":"ExtracorporealMembraneOxygenationDevice", "PropertyName":"BloodFlow", "Unit":"mL/s" },
 
 { "Category":"Inhaler", "PropertyName":"MeteredDose", "Unit":"ug" },
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1052,6 +1054,7 @@ Types : Off, Esophageal, LeftMainstem, RightMainstem, Tracheal, Oropharyngeal, N
 ##### Mechanical Ventilation 
 @copybrief MechanicalVentilationData <br>
 You may provide Pressure and/or Flow. <br>
+You may optionally provide a MechanicalDeadSpaceVolume. <br>
 If you do not provide GasFractions, the environment gas fractions will be used. <br>
 If you do provide Gas Fractions, they must add up to 1.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1060,6 +1063,7 @@ If you do provide Gas Fractions, they must add up to 1.
     "MechanicalVentilation": { "State":"On",
       "Flow": { "ScalarVolumePerTime": { "Value":1.0, "Unit":"mL/s" } },
       "Pressure": { "ScalarPressure": { "Value":10.0, "Unit":"cmH2O" } },
+      "MechanicalDeadSpaceVolume": { "ScalarVolume": { "Value":10.0, "Unit":"mL" } },
       "GasFraction": { "Name":"Oxygen",
         "Amount": { "Scalar0To1": { "Value":0.3 } } },
       "GasFraction": { "Name":"CarbonDioxide",
@@ -1650,6 +1654,34 @@ FATAL: Cannot have bvm, mechanical ventilator, and anesthesia machine on at the 
         "SqueezePressure": { "ScalarPressure": { "Value": 15.0, "Unit": "cmH2O" } },
         "ExpiratoryPeriod": { "ScalarTime": { "Value": 4.0, "Unit": "s" } }, 
         "InspiratoryPeriod": { "ScalarTime": { "Value": 6.0, "Unit": "s" } }
+    }
+  }
+}]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- - -
+
+### Extracorporeal Membrane Oxygenation Device
+
+##### ECMO Configuration 
+@copybrief ExtracorporealMembraneOxygenationDeviceConfigurationData <br>
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"AnyAction": [{
+  "EquipmentAction": {
+    "ExtracorporealMembraneOxygenationDeviceConfiguration": {
+      "ExtracorporealMembraneOxygenationDeviceAction": { "EquipmentAction": { "Action": {
+            "Comment": "Attach VV ECMO with femoral drainage and jugular return" }}},
+      "MergeType": "Append",
+      "Settings": {
+        "InletLocation": "LeftFemoralVein",
+        "OutletLocation": "InternalJugular",
+        "PumpFlow": { "ScalarVolumePerTime": { "Value": 3.0, "Unit": "L/min" } },
+        "FractionOfSweepGasOxygen": { "Scalar0To1": { "Value": 1.0 } },
+        "OxygenMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 5.0, "Unit": "mL/min mmHg" } },
+        "CarbonDioxideMembraneDiffusingCapacity": { "ScalarVolumePerTimePressure": { "Value": 10.0, "Unit": "mL/min mmHg" } },
+        "SweepGasPressure": { "ScalarPressure": { "Value": 0.0, "Unit": "mmHg" } },
+        "SweepGasFlow": { "ScalarVolumePerTime": { "Value": 1.0, "Unit": "L/min" } }
+      }
     }
   }
 }]

@@ -17,15 +17,15 @@ import "pulse/cdm/bind/Properties.proto";
 
 message EngineInitializationStatusData
 {
-  eEngineInitializationState                           InitializationState              = 2;/**<<@brief Why was the engine unable to initialize. */
-  string                                               CSVFilename                      = 3;/**<<@brief Optional csv file location. */
-  string                                               LogFilename                      = 4;/**<<@brief Optional log file location. */
-  double                                               StabilizationTime_s              = 5;/**<<@brief How long did stabilization take, 0 if a state was loaded. */
+  eEngineInitializationState                           InitializationState                      = 1;/**<<@brief Why was the engine unable to initialize. */
+  string                                               CSVFilename                              = 2;/**<<@brief Optional csv file location. */
+  string                                               LogFilename                              = 3;/**<<@brief Optional log file location. */
+  double                                               StabilizationTime_s                      = 4;/**<<@brief How long did stabilization take, 0 if a state was loaded. */
 }
 
 message EngineInitializationStatusListData
 {
-  repeated EngineInitializationStatusData              EngineInitializationStatus       = 1;
+  repeated EngineInitializationStatusData              EngineInitializationStatus               = 1;
 }
 
 message DecimalFormatData
@@ -38,112 +38,113 @@ enum eType
   SignificantDigits = 3;
 }
 
-  eType                                                Type                             = 1;
-  uint32                                               Precision                        = 2;
+  eType                                                Type                                     = 1;
+  uint32                                               Precision                                = 2;
 }
 
 message DataRequestData
 {
   enum eCategory
   {
-    Patient              = 0;
-    Physiology           = 1;
-    Environment          = 2;
-    Action               = 3;
-    GasCompartment       = 4;
-    LiquidCompartment    = 5;
-    ThermalCompartment   = 6;
-    TissueCompartment    = 7;
-    Substance            = 8;
-    AnesthesiaMachine    = 9;
-    BagValveMask         = 10;
-    ECG                  = 11;
-    ECMO                 = 12;
-    Inhaler              = 13;
-    MechanicalVentilator = 14;
+    Patient                                 = 0;
+    Physiology                              = 1;
+    Environment                             = 2;
+    Action                                  = 3;
+    GasCompartment                          = 4;
+    LiquidCompartment                       = 5;
+    ThermalCompartment                      = 6;
+    TissueCompartment                       = 7;
+    Substance                               = 8;
+    AnesthesiaMachine                       = 9;
+    BagValveMask                            = 10;
+    ECG                                     = 11;
+    ExtracorporealMembraneOxygenationDevice = 12;
+    Inhaler                                 = 13;
+    MechanicalVentilator                    = 14;
   }
 
-  DecimalFormatData                                     DecimalFormat                   = 1;/**<<@brief If writing to a file, specify the decimal formatting */
-  eCategory                                             Category                        = 2;/**<<@brief A category assocated with the Name */
-  string                                                ActionName                      = 3;/**<<@brief The action name the property is on */
-  string                                                CompartmentName                 = 4;/**<<@brief The compartment name the property could be associated with */
-  string                                                SubstanceName                   = 5;/**<<@brief The substance name the property could be associated with */
-  string                                                PropertyName                    = 6;/**<<@brief The name of the property requested */
-  string                                                Unit                            = 7;/**<<@brief If writing to a file, the unit the data will be in. */
+  DecimalFormatData                                     DecimalFormat                           = 1;/**<<@brief If writing to a file, specify the decimal formatting */
+  eCategory                                             Category                                = 2;/**<<@brief A category assocated with the Name */
+  string                                                ActionName                              = 3;/**<<@brief The action name the property is on */
+  string                                                CompartmentName                         = 4;/**<<@brief The compartment name the property could be associated with */
+  string                                                SubstanceName                           = 5;/**<<@brief The substance name the property could be associated with */
+  string                                                PropertyName                            = 6;/**<<@brief The name of the property requested */
+  string                                                Unit                                    = 7;/**<<@brief If writing to a file, the unit the data will be in. */
 }
 message DataRequestManagerData
 {
-  string                                                ResultsFilename                 = 1;
-  double                                                SamplesPerSecond                = 2;
-  DecimalFormatData                                     DefaultDecimalFormatting        = 3;
-  DecimalFormatData                                     OverrideDecimalFormatting       = 4;
-  repeated DataRequestData                              DataRequest                     = 5;
+  string                                                ResultsFilename                         = 1;
+  double                                                SamplesPerSecond                        = 2;
+  DecimalFormatData                                     DefaultDecimalFormatting                = 3;
+  DecimalFormatData                                     OverrideDecimalFormatting               = 4;
+  repeated DataRequestData                              DataRequest                             = 5;
 }
 
 message DataRequestListData
 {
-  repeated DataRequestData                              DataRequest                     = 1;
+  repeated DataRequestData                              DataRequest                             = 1;
 }
 
 // Premilinary structure for passing data from an external engine to the requesting client
 message DataRequestedData
 {
-  int32                                                 ID                              = 1;/**<< @brief A unique id associated with this engine, required when using pools. */
-  bool                                                  IsActive                        = 2;
-  repeated EventChangeData                              EventChange                     = 3;
-  LogMessagesData                                       LogMessages                     = 4;
+  int32                                                 ID                                      = 1;/**<< @brief A unique id associated with this engine, required when using pools. */
+  bool                                                  IsActive                                = 2;
+  repeated EventChangeData                              EventChange                             = 3;
+  LogMessagesData                                       LogMessages                             = 4;
 
   message SegmentData
   {
-    int32                                               ID                              = 1;
-    double                                              SimTime_s                       = 2;
-    repeated double                                     Value                           = 3;
+    int32                                               ID                                      = 1;
+    double                                              SimTime_s                               = 2;
+    repeated double                                     Value                                   = 3;
   }
 
 
-  repeated string                                       Headers                         = 5;
-  repeated SegmentData                                  Segment                         = 6;
+  repeated string                                       Headers                                 = 5;
+  repeated SegmentData                                  Segment                                 = 6;
 }
 message DataRequestedListData
 {
-  repeated DataRequestedData                            DataRequested                   = 1;
+  repeated DataRequestedData                            DataRequested                           = 1;
 }
 
 message AnyConditionData
 {
   oneof Condition
   {
-    AnyPatientConditionData                             PatientCondition                = 1;
-    AnyEnvironmentConditionData                         EnvironmentCondition            = 2;
+    AnyPatientConditionData                             PatientCondition                        = 1;
+    AnyEnvironmentConditionData                         EnvironmentCondition                    = 2;
   }
 }
 message ConditionListData
 {
-  repeated AnyConditionData                             AnyCondition                    = 1;
+  repeated AnyConditionData                             AnyCondition                            = 1;
 }
 
 message AnyActionData
 {
   oneof Action
   {
-    AdvanceTimeData                                     AdvanceTime                     = 1;
-    AdvanceUntilStableData                              AdvanceUntilStable              = 2;
-    SerializeStateData                                  SerializeState                  = 3;
-    SerializeRequestedData                              SerializeRequested              = 4;
-    OverridesData                                       Overrides                       = 5;
-    AnyPatientActionData                                PatientAction                   = 6;
-    AnyEnvironmentActionData                            EnvironmentAction               = 7;
-    AnyEquipmentActionData                              EquipmentAction                 = 8;
+    AdvanceTimeData                                     AdvanceTime                             = 1;
+    AdvanceUntilStableData                              AdvanceUntilStable                      = 2;
+    SerializeStateData                                  SerializeState                          = 3;
+    SerializeRequestedData                              SerializeRequested                      = 4;
+    OverridesData                                       Overrides                               = 5;
+    LiquidCompartmentsSubstanceModificationData         LiquidCompartmentsSubstanceModification = 6;
+    AnyPatientActionData                                PatientAction                           = 7;
+    AnyEnvironmentActionData                            EnvironmentAction                       = 8;
+    AnyEquipmentActionData                              EquipmentAction                         = 9;
   }
 }
 message ActionListData
 {
-  repeated AnyActionData                                AnyAction                       = 1;
+  repeated AnyActionData                                AnyAction                               = 1;
 }
 
 message ActionMapData
 {
-  map<int32, ActionListData>                            ActionMap                       = 1;
+  map<int32, ActionListData>                            ActionMap                               = 1;
 }
 
 // message DataSetsData // This could hold all on disk data sets (Stabilization Criteria, Substances, Stabilization, Nutrition, Environments, ECG, patients, etc.)
@@ -151,68 +152,67 @@ message ActionMapData
 
 message PatientConfigurationData
 {
-  string                                                DataRoot                        = 1;
+  string                                                DataRoot                                = 1;
   oneof PatientType
   {
-    PatientData                                         Patient                         = 2;
-    string                                              PatientFile                     = 3;
+    PatientData                                         Patient                                 = 2;
+    string                                              PatientFile                             = 3;
   }
-  ConditionListData                                     Conditions                      = 4;
+  ConditionListData                                     Conditions                              = 4;
+  bool                                                  DisableBounds                           = 5;/**<< @brief Disable patient parameter bounds checks. No guarantees of model validity. */ 
 }
 
 message EngineInitializationData
 {
-  int32                                                 ID                              = 1;/**<< @brief A unique id associated with this engine, required when using pools. */
+  int32                                                 ID                                      = 1;/**<< @brief A unique id associated with this engine, required when using pools. */
   oneof StartType
   {
-    PatientConfigurationData                            PatientConfiguration            = 2;/**<< @brief Create an engine using a patient configuration. */
-    string                                              StateFilename                   = 3;/**<< @brief Create an engine using a patient state file. */
-    string                                              State                           = 4;/**<< @brief Create an engine using a patient state.*/
+    PatientConfigurationData                            PatientConfiguration                    = 2;/**<< @brief Create an engine using a patient configuration. */
+    string                                              StateFilename                           = 3;/**<< @brief Create an engine using a patient state file. */
+    string                                              State                                   = 4;/**<< @brief Create an engine using a patient state.*/
   }
-  DataRequestManagerData                                DataRequestManager              = 5;/**<< @brief Data Requests to use for this engine*/
-  string                                                LogFilename                     = 6;/**<< @brief Log file to create for engine. */
-  bool                                                  KeepLogMessages                 = 7;/**<< @brief Keep log messages from engine, used when building DataRequested objects. */
-  bool                                                  KeepEventChanges                = 8;/**<< @brief Keep event changes from engine, used when building DataRequested objects. */
+  DataRequestManagerData                                DataRequestManager                      = 5;/**<< @brief Data Requests to use for this engine*/
+  string                                                LogFilename                             = 6;/**<< @brief Log file to create for engine. */
+  bool                                                  KeepLogMessages                         = 7;/**<< @brief Keep log messages from engine, used when building DataRequested objects. */
+  bool                                                  KeepEventChanges                        = 8;/**<< @brief Keep event changes from engine, used when building DataRequested objects. */
 }
 
 message EngineInitializationListData
 {
-  repeated EngineInitializationData                     EngineInitialization            = 1;/**<< @brief Create an engine for each provided configuration. */
+  repeated EngineInitializationData                     EngineInitialization                    = 1;/**<< @brief Create an engine for each provided configuration. */
 }
 
 /** @brief Static timed stabilization lengths */
 message TimedStabilizationData
 {
-  eSwitch                                               TrackingStabilization           = 1;/**<< @brief Track data requests to the output file (if provided) during stabilization. */
-  map<string,ScalarTimeData>                            ConvergenceCriteria             = 2;/**<< @brief */
+  map<string,ScalarTimeData>                            ConvergenceCriteria                     = 1;/**<< @brief */
 }
 
 /** @brief A properties target percent difference allowed */
 message DynamicStabilizationPropertyConvergenceData
 {
-  DataRequestData                                       DataRequest                     = 1;/**<< @brief */
-  double                                                PercentDifference               = 2;/**<< @brief */
+  DataRequestData                                       DataRequest                             = 1;/**<< @brief */
+  double                                                PercentDifference                       = 2;/**<< @brief */
 }
 /** @brief A properties convergence timing */
 message DynamicStabilizationEngineConvergenceData
 {
-  ScalarTimeData                                        ConvergenceTime                 = 1;/**<< @brief */
-  ScalarTimeData                                        MinimumReactionTime             = 2;/**<< @brief */
-  ScalarTimeData                                        MaximumAllowedStabilizationTime = 3;/**<< @brief */
-  repeated DynamicStabilizationPropertyConvergenceData  PropertyConvergence             = 4;/**<< @brief */
+  ScalarTimeData                                        ConvergenceTime                         = 1;/**<< @brief */
+  ScalarTimeData                                        MinimumReactionTime                     = 2;/**<< @brief */
+  ScalarTimeData                                        MaximumAllowedStabilizationTime         = 3;/**<< @brief */
+  repeated DynamicStabilizationPropertyConvergenceData  PropertyConvergence                     = 4;/**<< @brief */
 }
 /** @brief Dynamic stabilization parameters */
 message DynamicStabilizationData
 {
-  eSwitch                                               TrackingStabilization           = 1;/**<< @brief Track data requests to the output file (if provided) during stabilization. */
-  map<string,DynamicStabilizationEngineConvergenceData> ConvergenceCriteria             = 2;/**<< @brief */
+  map<string,DynamicStabilizationEngineConvergenceData> ConvergenceCriteria                     = 1;/**<< @brief */
 }
 
 message LogMessagesData
 {
-  repeated string                                       DebugMessages                   = 1;
-  repeated string                                       InfogMessages                   = 2;
-  repeated string                                       WarningMessages                 = 3;
-  repeated string                                       ErrorMessages                   = 4;
-  repeated string                                       FatalMessages                   = 5;
+  repeated string                                       DebugMessages                           = 1;
+  repeated string                                       InfogMessages                           = 2;
+  repeated string                                       WarningMessages                         = 3;
+  repeated string                                       ErrorMessages                           = 4;
+  repeated string                                       FatalMessages                           = 5;
 }

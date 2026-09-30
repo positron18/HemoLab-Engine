@@ -15,12 +15,40 @@ void PBValidation::Serialize(const CDM_BIND::ValidationTargetData& src, SEValida
   dst.m_Header = src.header();
   dst.m_Reference = src.reference();
   dst.m_Notes = src.notes();
+  dst.m_TableFormatting = src.tableformatting();
+
+  dst.SetGoodPercentError(src.goodpercenterror());
+  dst.SetFairPercentError(src.fairpercenterror());
+
+  switch (src.Computed_case())
+  {
+  case CDM_BIND::ValidationTargetData::ComputedCase::kBool:
+    dst.SetComputedBool(src.bool_());
+  case CDM_BIND::ValidationTargetData::ComputedCase::kEnum:
+    dst.SetComputedEnum(src.enum_());
+    break;
+  case CDM_BIND::ValidationTargetData::ComputedCase::kValue:
+    dst.SetComputedValue(src.value());
+  }
+
+  if (src.has_grade())
+    dst.SetGrade(eValidationGrade(src.grade()));
 }
 void PBValidation::Serialize(const SEValidationTarget& src, CDM_BIND::ValidationTargetData& dst)
 {
   dst.set_header(src.m_Header);
   dst.set_reference(src.m_Reference);
   dst.set_notes(src.m_Notes);
+  dst.set_tableformatting(src.m_TableFormatting);
+
+  dst.set_bool_(src.GetComputedBool());
+  dst.set_enum_(src.GetComputedEnum());
+  dst.set_value(src.GetComputedValue());
+
+  dst.set_goodpercenterror(src.GetGoodPercentError());
+  dst.set_fairpercenterror(src.GetFairPercentError());
+
+  dst.set_grade((CDM_BIND::eValidationGrade)src.GetGrade());
 }
 void PBValidation::Load(const CDM_BIND::SegmentValidationTargetData& src, SESegmentValidationTarget& dst)
 {
@@ -30,39 +58,10 @@ void PBValidation::Load(const CDM_BIND::SegmentValidationTargetData& src, SESegm
 void PBValidation::Serialize(const CDM_BIND::SegmentValidationTargetData& src, SESegmentValidationTarget& dst)
 {
   PBValidation::Serialize(src.validationtarget(), dst);
-  switch (src.Expected_case())
-  {
-  case CDM_BIND::SegmentValidationTargetData::kEqualToSegment:
-    dst.SetEqualToValue(src.equaltosegment());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kEqualToValue:
-    dst.SetEqualToValue(src.equaltovalue());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kGreaterThanSegment:
-    dst.SetGreaterThanSegment(src.greaterthansegment());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kGreaterThanValue:
-    dst.SetGreaterThanValue(src.greaterthanvalue());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kLessThanSegment:
-    dst.SetLessThanSegment(src.lessthansegment());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kLessThanValue:
-    dst.SetLessThanValue(src.lessthanvalue());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kTrendsToSegment:
-    dst.SetTrendsToSegment(src.trendstosegment());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kTrendsToValue:
-    dst.SetTrendsToValue(src.trendstovalue());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::kRange:
-    dst.SetRange(src.range().minimum(), src.range().maximum());
-    break;
-  case CDM_BIND::SegmentValidationTargetData::EXPECTED_NOT_SET:
-    dst.Warning("ValidationTarget expected not set");
-    break;
-  }
+  dst.SetComparisonFormula(src.comparisonformula());
+  dst.SetExpressionJoin(src.expressionjoin());
+
+  // TODO Expressions
 }
 CDM_BIND::SegmentValidationTargetData* PBValidation::Unload(const SESegmentValidationTarget& src)
 {
@@ -73,39 +72,10 @@ CDM_BIND::SegmentValidationTargetData* PBValidation::Unload(const SESegmentValid
 void PBValidation::Serialize(const SESegmentValidationTarget& src, CDM_BIND::SegmentValidationTargetData& dst)
 {
   PBValidation::Serialize(src, *dst.mutable_validationtarget());
+  dst.set_comparisonformula(src.GetComparisonFormula());
+  dst.set_expressionjoin(src.GetExpressionJoin());
 
-  switch (src.m_ComparisonType)
-  {
-  case SESegmentValidationTarget::eComparisonType::EqualToSegment:
-    dst.set_equaltosegment((int)src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::EqualToValue:
-    dst.set_equaltovalue(src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::GreaterThanSegment:
-    dst.set_greaterthansegment((int)src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::GreaterThanValue:
-    dst.set_greaterthanvalue(src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::LessThanSegment:
-    dst.set_lessthansegment((int)src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::LessThanValue:
-    dst.set_lessthanvalue(src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::TrendsToSegment:
-    dst.set_trendstosegment((int)src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::TrendsToValue:
-    dst.set_trendstovalue(src.m_Target);
-    break;
-  case SESegmentValidationTarget::eComparisonType::Range:
-    dst.mutable_range()->set_minimum(src.m_TargetMinimum);
-    dst.mutable_range()->set_maximum(src.m_TargetMaximum);
-    break;
-  default: break;
-  }
+  // TODO Expressions
 }
 void PBValidation::Load(const CDM_BIND::SegmentValidationSegmentData& src, std::vector<SESegmentValidationTarget*>& dst)
 {
@@ -175,16 +145,26 @@ void PBValidation::Load(const CDM_BIND::TimeSeriesValidationTargetData& src, SET
 void PBValidation::Serialize(const CDM_BIND::TimeSeriesValidationTargetData& src, SETimeSeriesValidationTarget& dst)
 {
   PBValidation::Serialize(src.validationtarget(), dst);
+
+  dst.SetAssessment(src.assessment());
+  dst.SetPatientSpecific(src.patientspecific());
+
+  // This will set EvaluationType
   switch (src.Expected_case())
   {
-  case CDM_BIND::TimeSeriesValidationTargetData::kEqualToValue:
-    dst.SetEqualTo(src.equaltovalue(), (SETimeSeriesValidationTarget::eTargetType)src.type());
+  case CDM_BIND::TimeSeriesValidationTargetData::kTargetEnum:
+    dst.SetTargetEnum(src.targetenum());
     break;
-  case CDM_BIND::TimeSeriesValidationTargetData::kRange:
-    dst.SetRange(src.range().minimum(), src.range().maximum(), (SETimeSeriesValidationTarget::eTargetType)src.type());
+  case CDM_BIND::TimeSeriesValidationTargetData::kTargetValue:
+    dst.SetTargetValue(src.targetvalue(), (SETimeSeriesValidationTarget::eEvaluationType)src.evaluationtype());
+    break;
+  case CDM_BIND::TimeSeriesValidationTargetData::kTargetRange:
+    dst.SetTargetRange(src.targetrange().minimum(), src.targetrange().maximum(), (SETimeSeriesValidationTarget::eEvaluationType)src.evaluationtype());
     break;
   default: break;
   }
+
+  dst.SetError(src.error());
 }
 CDM_BIND::TimeSeriesValidationTargetData* PBValidation::Unload(const SETimeSeriesValidationTarget& src)
 {
@@ -195,20 +175,29 @@ CDM_BIND::TimeSeriesValidationTargetData* PBValidation::Unload(const SETimeSerie
 void PBValidation::Serialize(const SETimeSeriesValidationTarget& src, CDM_BIND::TimeSeriesValidationTargetData& dst)
 {
   PBValidation::Serialize(src, *dst.mutable_validationtarget());
-  dst.set_type((CDM_BIND::TimeSeriesValidationTargetData_eType)src.m_TargetType);
+
+  dst.set_assessment(src.m_Assessment);
+  dst.set_patientspecific(src.m_PatientSpecific);
+  dst.set_evaluationtype((CDM_BIND::TimeSeriesValidationTargetData_eEvaluationType)src.m_EvaluationType);
+
   switch (src.m_ComparisonType)
   {
-  case SETimeSeriesValidationTarget::eComparisonType::EqualToValue:
-    dst.set_equaltovalue(src.m_Target);
+  case SETimeSeriesValidationTarget::eComparisonType::TargetEnum:
+    dst.set_targetenum(src.m_TargetEnum);
     break;
-  case SETimeSeriesValidationTarget::eComparisonType::Range:
-    dst.mutable_range()->set_minimum(src.m_TargetMinimum);
-    dst.mutable_range()->set_maximum(src.m_TargetMaximum);
+  case SETimeSeriesValidationTarget::eComparisonType::TargetValue:
+    dst.set_targetvalue(src.m_TargetValue);
+    break;
+  case SETimeSeriesValidationTarget::eComparisonType::TargetRange:
+    dst.mutable_targetrange()->set_minimum(src.m_TargetMinimum);
+    dst.mutable_targetrange()->set_maximum(src.m_TargetMaximum);
     break;
   case SETimeSeriesValidationTarget::eComparisonType::None:
     src.Warning("TimeSeriesValidationTarget "+src.GetHeader()+" does not have a comparision type");
     break;
   }
+
+  dst.set_error(src.GetError());
 }
 void PBValidation::Load(const CDM_BIND::TimeSeriesValidationTargetListData& src, std::vector<SETimeSeriesValidationTarget*>& dst)
 {

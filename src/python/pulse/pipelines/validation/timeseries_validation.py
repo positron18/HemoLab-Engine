@@ -8,15 +8,17 @@ import json
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Optional
 
 import PyPulse
-from pulse.cdm.validation import SETimeSeriesValidationTarget, SEPatientTimeSeriesValidation
+from pulse.cdm.validation import SEPatientTimeSeriesValidation, cite_references, generate_percentage_span
 from pulse.cdm.utils.csv_utils import read_csv_into_df
+from pulse.cdm.utils.math_utils import format_float
 from pulse.cdm.utils.markdown import table
-from pulse.cdm.utils.math_utils import generate_percentage_span, percent_tolerance
+from pulse.cdm.utils.math_utils import percent_tolerance
+from pulse.cdm.validation import SETimeSeriesValidationTarget
 from pulse.cdm.io.validation import serialize_patient_time_series_validation_to_file
-
+from pulse.pipelines.dataset.timeseries_dataset_reader import EngineConfig
 
 _pulse_logger = logging.getLogger('pulse')
 
@@ -33,7 +35,7 @@ def validate(
     :param patient_validation: Validation targets to validate. Will
         be modified with results.
     :param csv_filename: Path to csv results file.
-    :param assessment_files: List of Paths to assesment json files.
+    :param assessment_files: List of Paths to assessment json files.
     :param output_file: (Optional) If provided, serialize
         results to this location.
     """
@@ -77,7 +79,7 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
     """
     tgt_header = tgt.get_header()
     compare_type = tgt.get_comparison_type()
-    target_type = tgt.get_target_type()
+    target_type = tgt.get_evaluation_type()
 
     if compare_type == SETimeSeriesValidationTarget.eComparisonType.NotValidating:
         return
@@ -154,41 +156,44 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
         else:
             # Normalize series based on target type
             if (
-               target_type == SETimeSeriesValidationTarget.eTargetType.MeanPerIdealWeight_kg or
-               target_type == SETimeSeriesValidationTarget.eTargetType.MinPerIdealWeight_kg or
-               target_type == SETimeSeriesValidationTarget.eTargetType.MaxPerIdealWeight_kg
+               target_type == SETimeSeriesValidationTarget.eEvaluationType.MeanPerIdealWeight_kg or
+               target_type == SETimeSeriesValidationTarget.eEvaluationType.MinPerIdealWeight_kg or
+               target_type == SETimeSeriesValidationTarget.eEvaluationType.MaxPerIdealWeight_kg
             ):
                 ideal_weight_kg_series = _get_header("Patient-IdealBodyWeight(kg)")
                 header_series = header_series.div(ideal_weight_kg_series)
 
             # Compute requested comparison value
             if (
-                target_type == SETimeSeriesValidationTarget.eTargetType.Minimum or
-                target_type == SETimeSeriesValidationTarget.eTargetType.MinPerIdealWeight_kg
+                target_type == SETimeSeriesValidationTarget.eEvaluationType.Minimum or
+                target_type == SETimeSeriesValidationTarget.eEvaluationType.MinPerIdealWeight_kg
             ):
-                comparison_value = header_series.min()
+                comparison_value = float(header_series.min())
             elif (
-                target_type == SETimeSeriesValidationTarget.eTargetType.Maximum or
-                target_type == SETimeSeriesValidationTarget.eTargetType.MaxPerIdealWeight_kg
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.Maximum or
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.MaxPerIdealWeight_kg
             ):
-                comparison_value = header_series.max()
+                comparison_value = float(header_series.max())
             elif (
-                target_type == SETimeSeriesValidationTarget.eTargetType.Mean or
-                target_type == SETimeSeriesValidationTarget.eTargetType.MeanPerIdealWeight_kg
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.Mean or
+                    target_type == SETimeSeriesValidationTarget.eEvaluationType.MeanPerIdealWeight_kg
             ):
-                comparison_value = header_series.mean() if not header_series.empty else np.nan
+                comparison_value = float(header_series.mean()) if not header_series.empty else np.nan
             else:
                 raise ValueError(f"Unknown target type: {target_type}")
 
-    error = None
     tgt.set_computed_value(comparison_value)
     if isinstance(comparison_value, str):
         if tgt.get_target() != comparison_value:
             error = np.nan
         else:
             error = 0.
-
-    else:
+    elif isinstance(comparison_value, bool):
+        if tgt.get_target() != comparison_value:
+            error = np.nan
+        else:
+            error = 0.
+    elif isinstance(comparison_value, float) or isinstance(comparison_value, int):
         if np.isnan(comparison_value):
             _pulse_logger.error(f"Comparison value for {tgt_header} is nan")
 
@@ -208,10 +213,17 @@ def evaluate(tgt: SETimeSeriesValidationTarget, results: pd.DataFrame, assessmen
         elif comparison_value < tgt_min:
             error = min_error
         else:
-            raise ValueError("Unable to determine error")
+            # Bounds we cannot order against the value (e.g. a NaN target range). Leave the target
+            # ungraded rather than aborting the whole run over one malformed row.
+            _pulse_logger.error(f"Unable to determine error for {tgt_header}: "
+                                f"target [{tgt_min}, {tgt_max}], engine {comparison_value}")
+            return
 
-    # Close enough
-    if abs(error) < 1E-15:
+    else:
+        raise NotImplementedError("What type is this?")
+
+    # Close enough - use the caller's tolerance rather than a hard-coded one, so this matches
+    if abs(error) < epsilon:
         error = 0.
     tgt.set_error_value(error)
 
@@ -222,16 +234,17 @@ def gen_expected_str(tgt: SETimeSeriesValidationTarget) -> str:
 
     :param tgt: The validation target.
 
-    :raises ValueError: Unknown comparision type.
+    :raises ValueError: Unknown comparison type.
 
     :returns: Expected value string.
     """
     compare_type = tgt.get_comparison_type()
-    value_precision = tgt.get_table_formatting()
+    formatting = tgt.get_table_formatting()
     if compare_type == SETimeSeriesValidationTarget.eComparisonType.EqualToValue:
-        expected_str = f"{tgt.get_target():{value_precision}}"
+        expected_str = f"{format_float(tgt.get_target(), formatting)}"
     elif compare_type == SETimeSeriesValidationTarget.eComparisonType.Range:
-        expected_str = f"[{tgt.get_target_minimum():{value_precision}},{tgt.get_target_maximum():{value_precision}}]"
+        expected_str = (f"[{format_float(tgt.get_target_minimum(), formatting)},"
+                        f" {format_float(tgt.get_target_maximum(), formatting)}]")
     elif compare_type == SETimeSeriesValidationTarget.eComparisonType.EqualToEnum:
         expected_str = f"{tgt.get_target()}"
     else:
@@ -239,10 +252,7 @@ def gen_expected_str(tgt: SETimeSeriesValidationTarget) -> str:
 
     # Add any references
     if tgt.get_reference():
-        references = [ref.strip() for ref in tgt.get_reference().replace("\n", "").split(",")]
-        for ref in references:
-            if not ref.startswith('['):
-                expected_str += f" @cite {ref}"
+        expected_str += cite_references(tgt.get_reference())
 
     if not expected_str:
         return "&nbsp;"
@@ -258,27 +268,35 @@ def gen_engine_val_str(tgt: SETimeSeriesValidationTarget) -> str:
 
     :returns: Engine value string.
     """
-    target_type = tgt.get_target_type()
-    value_precision = tgt.get_table_formatting()
-    engine_val_str = f"{target_type.name.replace('_kg', '(kg)')} of " \
-                     f"{tgt.get_computed_value():{value_precision}}"
+    computed_value = tgt.get_computed_value()
+    if computed_value is None:
+        return "&nbsp;"
+
+    target_type = tgt.get_evaluation_type()
+    if target_type == SETimeSeriesValidationTarget.eEvaluationType.Enumeration:
+        engine_val_str = computed_value
+    else:
+        formatting = tgt.get_table_formatting()
+        engine_val_str = f"{target_type.name.replace('_kg', '(kg)')} of " \
+                         f"{format_float(computed_value, formatting)}"
 
     if not engine_val_str:
         return "&nbsp;"
 
     return engine_val_str
 
+
 def generate_validation_tables(
     target_map: SEPatientTimeSeriesValidation,
     table_dir: Path,
-    percent_precision: int=1
+    config: EngineConfig
 ) -> None:
     """
     Generates validation tables for given target map.
 
     :param target_map: Validation targets.
     :param table_dir: Tables will be saved to this directory.
-    :param percent_precision: Error percentages will be displayed with this precision.
+    :param config: Engine Configuration used for this patient
 
     :raises ValueError: Unknown comparison type
     :raises ValueError: Unknown patient (patient has no name so table file cannot be named)
@@ -289,6 +307,8 @@ def generate_validation_tables(
 
     table_dir.mkdir(parents=True, exist_ok=True)
     patient_name = target_map.get_patient().get_name()
+    if config == EngineConfig.ExpandedLungs:
+        patient_name = patient_name + EngineConfig.ExpandedLungs.name
     if not patient_name:
         # Shouldn't really happen as dataset reader sets to patient filename if one doesn't exist
         raise ValueError("Unknown patient found, cannot write table as I don't know what to name it.")
@@ -301,15 +321,25 @@ def generate_validation_tables(
 
         table_data = []
         for tgt in tgts:
-            # Not validated
+            # Not validated - still show the row so the target is visible here, in the HTML and in
+            # the summary counts alike. Silently dropping it made a missing target easy to miss.
             if not tgt.is_evaluated():
+                table_data.append([
+                    tgt.get_header(),
+                    "not validated",
+                    gen_engine_val_str(tgt),
+                    "not validated",
+                    notes if (notes := tgt.get_notes()) else "&nbsp;"
+                ])
                 continue
 
+            success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
+            warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
             table_data.append([
                 tgt.get_header(),
                 gen_expected_str(tgt),
                 gen_engine_val_str(tgt),
-                generate_percentage_span(tgt.get_error_value(), percent_precision),
+                generate_percentage_span(tgt.get_error_value(), success, warning),
                 notes if (notes := tgt.get_notes()) else "&nbsp;"
             ])
 

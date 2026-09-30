@@ -10,24 +10,32 @@ from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
 from typing import Dict, List, Tuple
 
-from pulse.cdm.validation import SESegmentValidationTarget, SESegmentValidationSegment
+from pulse.pipelines.dataset.utils import generate_data_request
+from pulse.pipelines.dataset.patient_sheet_reader import process_patient_sheet
+from pulse.cdm.enums import eSerializationFormat
 from pulse.cdm.scenario import SEScenario
 from pulse.cdm.utils.file_utils import get_validation_dir
+from pulse.cdm.validation import SESegmentValidationTarget, SESegmentValidationSegment
 from pulse.cdm.io.validation import serialize_segment_validation_segment_list_to_file
-from pulse.pipelines.dataset.utils import generate_data_request
+from pulse.engine.PulseConfiguration import PulseConfiguration
+from pulse.engine.io.PulseConfiguration import serialize_pulse_configuration_from_string
 
 _pulse_logger = logging.getLogger('pulse')
 
 
-def gen_scenarios_and_targets(xls_file: Path, output_dir: Path, results_dir: Path, name_only: bool = False) -> [str]:
-    _pulse_logger.info(f"Generating data from {xls_file}")
-
+def gen_scenarios_and_targets(xls_file: Path, output_dir: Path, results_dir: Path, sheet_name: str = "") -> [str]:
+    _pulse_logger.info(f"Generating scenarios and targets from {xls_file} to {output_dir}")
     # Iterate through each sheet in the file, generating a scenario for each
     workbook = load_workbook(filename=xls_file, data_only=True)
     scenario_ids = list()
-    if not name_only:
-        for s in workbook.sheetnames:
-            if s == "Notes":
+    for s in workbook.sheetnames:
+        if s == "Notes":
+            continue
+        if s == "Patients":
+            if not process_patient_sheet(workbook[s], Path(f"./patients/{xls_file.stem}")):
+                _pulse_logger.error(f"Unable to read patient sheet")
+        else:
+            if sheet_name and s != sheet_name:
                 continue
             if not process_sheet(workbook[s], output_dir, results_dir, scenario_ids):
                 _pulse_logger.error(f"Unable to read {s} sheet")
@@ -36,6 +44,8 @@ def gen_scenarios_and_targets(xls_file: Path, output_dir: Path, results_dir: Pat
 
 # Read xlsx sheet and generate corresponding scenario file and validation target files
 def process_sheet(sheet: Worksheet, output_dir: Path, results_dir: Path, scenario_ids: List) -> bool:
+    _pulse_logger.info(f"Processing sheet: {sheet.title}")
+
     class Stage(Enum):
         IDScenario = 0
         InitialSegment = 1
@@ -106,7 +116,9 @@ def process_sheet(sheet: Worksheet, output_dir: Path, results_dir: Path, scenari
                 if "segment" in h2c:
                     seg.set_segment_id(int(r[h2c["segment"]]))
             if "segment" in h2c and int(r[h2c["segment"]]) != seg.get_segment_id():
-                _pulse_logger.warning(f'Ignoring change in segment ID without new header. Found {r[h2c["segment"]]} under segment {seg.get_segment_id()}')
+                _pulse_logger.warning(f'Ignoring change in segment ID without new header. '
+                                      f'Found {r[h2c["segment"]]} under segment {seg.get_segment_id()} '
+                                      f'in sheet {scenario_id}')
             seg.set_notes("\n".join([seg.get_notes(), r[h2c["narrative"]] if "narrative" in h2c and isinstance(r[h2c["narrative"]], str) else ""]).strip())
 
         elif stage == Stage.DataRequests:
@@ -127,6 +139,12 @@ def process_sheet(sheet: Worksheet, output_dir: Path, results_dir: Path, scenari
 
             if "data request files" in h2c and isinstance(r[h2c["data request files"]], str):
                 scenario.get_data_request_files().append(r[h2c["data request files"]].strip() + ".json")
+
+            if "configuration" in h2c and isinstance(r[h2c["configuration"]], str):
+                print("Reading configuration")
+                #config = PulseConfiguration()
+                #serialize_pulse_configuration_from_string(r[h2c["configuration"]], config, eSerializationFormat.JSON)
+
         # Segment ID, note, and actions
         elif stage == Stage.Segment:
             # Header row
@@ -150,7 +168,9 @@ def process_sheet(sheet: Worksheet, output_dir: Path, results_dir: Path, scenari
                 if "segment" in h2c:
                     seg.set_segment_id(int(r[h2c["segment"]]))
             if "segment" in h2c and int(r[h2c["segment"]]) != seg.get_segment_id():
-                _pulse_logger.warning(f'Ignoring change in segment ID without new header. Found {r[h2c["segment"]]} under segment {seg.get_segment_id()}')
+                _pulse_logger.warning(f'Ignoring change in segment ID without new header. '
+                                      f'Found {r[h2c["segment"]]} under segment {seg.get_segment_id()} '
+                                      f'in sheet {scenario_id}')
             # Append notes to existing segment notes, joined with new lines
             seg.set_notes("\n".join([seg.get_notes(), r[h2c["narrative"]] if "narrative" in h2c and isinstance(r[h2c["narrative"]], str) else ""]).strip())
             # Append any actions to this segment
@@ -169,44 +189,31 @@ def process_sheet(sheet: Worksheet, output_dir: Path, results_dir: Path, scenari
                 continue
 
             if "request type" in h2c and r[h2c["request type"]] is not None:
-                dr = generate_data_request(
-                    request_type=r[h2c["request type"]] if "request type" in h2c and isinstance(r[h2c["request type"]], str) else "",
-                    property_name=r[h2c["property name"]] if "property name" in h2c and isinstance(r[h2c["property name"]], str) else "",
-                    unit_str=r[h2c["unit"]] if "unit" in h2c and isinstance(r[h2c["unit"]], str) else "",
-                    precision=None,
-                )
+                if r[h2c["request type"]] == "Assessment":
+                    header = f"Assessment-{r[h2c['property name']]}"
+                elif r[h2c["request type"]] == "Event":
+                    header = f"Event-{r[h2c['property name']]}"
+                else:
+                    dr = generate_data_request(
+                        request_type=r[h2c["request type"]] if "request type" in h2c and isinstance(r[h2c["request type"]], str) else "",
+                        property_name=r[h2c["property name"]] if "property name" in h2c and isinstance(r[h2c["property name"]], str) else "",
+                        unit_str=r[h2c["unit"]] if "unit" in h2c and isinstance(r[h2c["unit"]], str) else "",
+                        precision=None,
+                    )
+                    header = dr.to_string()
                 val_tgt = SESegmentValidationTarget()
-                val_tgt.set_header(dr.to_string())
+                val_tgt.set_header(header)
                 if isinstance(r[h2c["reference"]], str):
                     val_tgt.set_reference(r[h2c["reference"]])
-                type_str = r[h2c["comparison type"]].strip().lower()
-                comparison_str = r[h2c["comparison segment/value"]]
-                if type_str == "equaltosegment":
-                    val_tgt.set_equal_to_segment(int(comparison_str))
-                elif type_str == "equaltovalue":
-                    val_tgt.set_equal_to_value(float(comparison_str))
-                elif type_str == "greaterthansegment":
-                    val_tgt.set_greater_than_segment(int(comparison_str))
-                elif type_str == "greaterthanvalue":
-                    val_tgt.set_greater_than_value(float(comparison_str))
-                elif type_str == "lessthansegment":
-                    val_tgt.set_less_than_segment(int(comparison_str))
-                elif type_str == "lessthanvalue":
-                    val_tgt.set_less_than_value(float(comparison_str))
-                elif type_str == "trendstosegment":
-                    val_tgt.set_trends_to_segment(int(comparison_str))
-                elif type_str == "trendstovalue":
-                    val_tgt.set_trends_to_value(float(comparison_str))
-                elif type_str == "range":
-                    range_list = [float(val.strip()) for val in comparison_str[1:-1].split(",")]
-                    val_tgt.set_range(range_list[0], range_list[1])
-                elif type_str == "notvalidating":
-                    pass
-                elif type_str == "tbd":
-                    _pulse_logger.warning("Found tbd target")
-                else:
-                    raise ValueError(f"Unable to identify comparison type: {type_str}")
-
+                if isinstance(r[h2c["comparison formula"]], str):
+                    val_tgt.set_comparison_formula(r[h2c["comparison formula"]].strip())
+                threshold_str = r[h2c["threshold"]]
+                if threshold_str:
+                    for threshold in threshold_str.split(","):
+                        if "Good" in threshold:
+                            val_tgt.set_good_percent_error(float(threshold[threshold.find("Good") + 5:]))
+                        elif "Fair" in threshold:
+                            val_tgt.set_fair_percent_error(float(threshold[threshold.find("Fair") + 5:]))
                 if "narrative" in h2c:
                     val_tgt.set_notes(r[h2c["narrative"]] if isinstance(r[h2c["narrative"]], str) else "")
 
@@ -218,7 +225,6 @@ def process_sheet(sheet: Worksheet, output_dir: Path, results_dir: Path, scenari
         segments.append(seg)
 
     scenario.get_data_request_manager().set_data_requests(drs)
-    full_results_dir = str(results_dir) + '/'
     full_results_filename = results_dir / f"{scenario_id}Results.csv"
     # Provide a directory to create a csv file with Results, but log files without
     scenario.get_data_request_manager().set_results_filename(full_results_filename.as_posix())
@@ -273,7 +279,12 @@ def write_scenario(scenario: SEScenario, segments: List[SESegmentValidationSegme
     all_actions_str += ']}'
     all_actions = []
     if all_actions_str != '{"AnyAction": []}':
-        all_actions = json.loads(all_actions_str)["AnyAction"]
+        try:
+          all_actions = json.loads(all_actions_str)["AnyAction"]
+        except Exception as e:
+          _pulse_logger.error(f"Unable to parse actions:{e}\n{all_actions_str}")
+          # TODO 
+          return "Error"
 
     # Load conditions into dict
     all_conditions_str = '{"AnyCondition": ['
@@ -353,7 +364,7 @@ def write_scenario(scenario: SEScenario, segments: List[SESegmentValidationSegme
     return json.dumps(out_dict, indent=2)
 
 
-if __name__ == "__main__":
+def main():
     logging.basicConfig(level=logging.DEBUG, format='%(levelname)s: %(message)s')
 
     xls_file = None
@@ -370,3 +381,7 @@ if __name__ == "__main__":
             sys.exit(1)
 
     _ = gen_scenarios_and_targets(xls_file)
+
+
+if __name__ == "__main__":
+    main()

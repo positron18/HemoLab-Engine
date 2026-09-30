@@ -2,25 +2,31 @@ add_executable_ex(HowToDriver
   EngineHowTo.cpp
   EngineHowTo.h
   HowTo-ACLS.cpp
+  HowTo-Aerosol.cpp
   HowTo-AirwayObstruction.cpp
+  HowTo-Anemia.cpp
   HowTo-AnesthesiaMachine.cpp
   HowTo-Arrhythmia.cpp
   HowTo-Asthma.cpp
   HowTo-BagValveMask.cpp
   HowTo-BolusDrug.cpp
   HowTo-BrainInjury.cpp
+  HowTo-CardiovascularMechanics.cpp
   HowTo-CardiovascularModification.cpp
+  HowTo-ChestMovement.cpp
   HowTo-CombatMultitrauma.cpp
   HowTo-ConsumeNutrients.cpp
   HowTo-COPD.cpp
   HowTo-COVID19Ventilated.cpp
   HowTo-CPR.cpp
   HowTo-CreateAPatient.cpp
+  HowTo-DeathCheck.cpp
   HowTo-Dehydration.cpp
-  HowTo-ECMO.cpp
+  HowTo-ExtracorporealMembraneOxygenationDevice.cpp
   HowTo-EngineUse.cpp
   HowTo-EnvironmentChange.cpp
   HowTo-Exercise.cpp
+  HowTo-ExpandedRespiratory.cpp
   HowTo-ExpandedVasculature.cpp
   HowTo-Hemorrhage.cpp
   HowTo-Hemothorax.cpp
@@ -32,7 +38,7 @@ add_executable_ex(HowToDriver
   HowTo-PulseEnginePool.cpp
   HowTo-RespiratoryMechanics.cpp
   HowTo-RespiratoryModification.cpp
-  HowTo-RunScenario.cpp
+  HowTo-RunScenarios.cpp
   HowTo-RunToStable.cpp
   HowTo-RunThreaded.cpp
   HowTo-RunThreaded.h
@@ -43,6 +49,7 @@ add_executable_ex(HowToDriver
   HowTo-Smoke.cpp
   HowTo-TensionPneumothorax.cpp
   HowTo-TestSystemCapability.cpp
+  HowTo-ThermalBurn.cpp
   HowTo-VentilationMechanics.cpp
   HowTo-VentilatorFeedbackLoop.cpp
 )

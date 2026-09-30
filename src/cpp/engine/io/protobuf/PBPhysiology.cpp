@@ -58,6 +58,7 @@ namespace pulse
     dst.m_FullyCompressedHeart = src.fullycompressedheart();
     dst.m_StabilizedHeartRateBaseline_Per_min = src.stabilizedheartratebaseline_per_min();
     dst.m_StabilizedMeanArterialPressureBaseline_mmHg = src.stabilizedmeanarterialpressurebaseline_mmhg();
+    dst.m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = src.stabilizedmeanpulmonaryarterialpressurebaseline_mmhg();
 
     dst.m_CurrentDriverCycleTime_s = src.currentdrivercycletime_s();
     dst.m_DriverCyclePeriod_s = src.drivercycleperiod_s();
@@ -78,7 +79,7 @@ namespace pulse
     PBProperty::Load(src.heartcompliancemodifier(), *dst.m_HeartComplianceModifier);
     PBProperty::Load(src.aortacompliancemodifier(), *dst.m_AortaComplianceModifier);
     PBProperty::Load(src.venacavacompliancemodifier(), *dst.m_VenaCavaComplianceModifier);
-    PBProperty::Load(src.pulmonarycompliancemodifier(), *dst.m_RespiratoryComplianceModifier);
+    PBProperty::Load(src.pulmonarycompliancemodifier(), *dst.m_PulmonaryComplianceModifier);
     PBProperty::Load(src.systemicvascularresistancemodifier(), *dst.m_SystemicVascularResistanceModifier);
     PBProperty::Load(src.systemicvascularcompliancemodifier(), *dst.m_SystemicVascularComplianceModifier);
 
@@ -130,6 +131,7 @@ namespace pulse
     dst.set_fullycompressedheart(src.m_FullyCompressedHeart);
     dst.set_stabilizedheartratebaseline_per_min(src.m_StabilizedHeartRateBaseline_Per_min);
     dst.set_stabilizedmeanarterialpressurebaseline_mmhg(src.m_StabilizedMeanArterialPressureBaseline_mmHg);
+    dst.set_stabilizedmeanpulmonaryarterialpressurebaseline_mmhg(src.m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg);
     dst.set_currentdrivercycletime_s(src.m_CurrentDriverCycleTime_s);
     dst.set_drivercycleperiod_s(src.m_DriverCyclePeriod_s);
     dst.set_leftheartelastance_mmhg_per_ml(src.m_LeftHeartElastance_mmHg_Per_mL);
@@ -149,7 +151,7 @@ namespace pulse
     dst.set_allocated_heartcompliancemodifier(PBProperty::Unload(*src.m_HeartComplianceModifier));
     dst.set_allocated_aortacompliancemodifier(PBProperty::Unload(*src.m_AortaComplianceModifier));
     dst.set_allocated_venacavacompliancemodifier(PBProperty::Unload(*src.m_VenaCavaComplianceModifier));
-    dst.set_allocated_pulmonarycompliancemodifier(PBProperty::Unload(*src.m_RespiratoryComplianceModifier));
+    dst.set_allocated_pulmonarycompliancemodifier(PBProperty::Unload(*src.m_PulmonaryComplianceModifier));
     dst.set_allocated_systemicvascularresistancemodifier(PBProperty::Unload(*src.m_SystemicVascularResistanceModifier));
     dst.set_allocated_systemicvascularcompliancemodifier(PBProperty::Unload(*src.m_SystemicVascularComplianceModifier));
 
@@ -317,16 +319,13 @@ namespace pulse
   {
     ::PBPhysiology::Serialize(src.common(), dst);
     // We assume state have to be after all stabilization
-    dst.m_BaroreceptorFeedbackStatus = src.baroreceptorfeedbackstatus();
-    dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
-    dst.m_ArterialOxygenBaseline_mmHg = src.arterialoxygenbaseline_mmhg();
-    dst.m_ArterialCarbonDioxideBaseline_mmHg = src.arterialcarbondioxidebaseline_mmhg();
-    dst.m_BaroreceptorActiveTime_s = src.baroreceptoractivetime_s();
     dst.m_BaroreceptorEffectivenessParameter = src.baroreceptoreffectivenessparameter();
-    dst.m_BaroreceptorSaturationTime_s = src.baroreceptorsaturationtime_s();
-    dst.m_LastMeanArterialPressure_mmHg = src.lastmeanarterialpressure_mmhg();
+    dst.m_BaroreceptorSaturationStatus = src.baroreceptorsaturationstatus();
     dst.m_PreviousBloodVolume_mL = src.previousbloodvolume_ml();
-    dst.m_PreviousHeartRhythm = (eHeartRhythm)src.previousheartrhythm();
+    dst.m_TargetHeartRate_Per_min = src.targetheartrate_per_min();
+    dst.m_TargetMeanArterialCarbonDioxidePressure_mmHg = src.targetmeanarterialcarbondioxidepressure_mmhg();
+    dst.m_TargetMeanArterialOxygenPressure_mmHg = src.targetmeanarterialoxygenpressure_mmhg();
+    dst.m_TargetMeanArterialPressure_mmHg = src.targetmeanarterialpressure_mmhg();
   }
   PULSE_BIND::NervousData* PBPhysiology::Unload(const NervousModel& src)
   {
@@ -337,16 +336,13 @@ namespace pulse
   void PBPhysiology::Serialize(const NervousModel& src, PULSE_BIND::NervousData& dst)
   {
     ::PBPhysiology::Serialize(src, *dst.mutable_common());
-    dst.set_baroreceptorfeedbackstatus(src.m_BaroreceptorFeedbackStatus);
-    dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
-    dst.set_arterialoxygenbaseline_mmhg(src.m_ArterialOxygenBaseline_mmHg);
-    dst.set_arterialcarbondioxidebaseline_mmhg(src.m_ArterialCarbonDioxideBaseline_mmHg);
-    dst.set_baroreceptoractivetime_s(src.m_BaroreceptorActiveTime_s);
     dst.set_baroreceptoreffectivenessparameter(src.m_BaroreceptorEffectivenessParameter);
-    dst.set_baroreceptorsaturationtime_s(src.m_BaroreceptorSaturationTime_s);
-    dst.set_lastmeanarterialpressure_mmhg(src.m_LastMeanArterialPressure_mmHg);
+    dst.set_baroreceptorsaturationstatus(src.m_BaroreceptorSaturationStatus);
     dst.set_previousbloodvolume_ml(src.m_PreviousBloodVolume_mL);
-    dst.set_previousheartrhythm((CDM_BIND::eHeartRhythm)src.m_PreviousHeartRhythm);
+    dst.set_targetheartrate_per_min(src.m_TargetHeartRate_Per_min);
+    dst.set_targetmeanarterialoxygenpressure_mmhg(src.m_TargetMeanArterialOxygenPressure_mmHg);
+    dst.set_targetmeanarterialcarbondioxidepressure_mmhg(src.m_TargetMeanArterialCarbonDioxidePressure_mmHg);
+    dst.set_targetmeanarterialpressure_mmhg(src.m_TargetMeanArterialPressure_mmHg);
   }
 
   void PBPhysiology::Load(const PULSE_BIND::RenalData& src, RenalModel& dst)
@@ -423,6 +419,16 @@ namespace pulse
     dst.m_MaximalAlveolarPressure_cmH2O = src.maximalalveolarpressure_cmh2o();
     PBProperty::Load(src.bloodphrunningaverage(), *dst.m_BloodPHRunningAverage);
     PBProperty::Load(src.meanairwaypressure_cmh2o(), *dst.m_MeanAirwayPressure_cmH2O);
+    PBProperty::Load(src.mixedexpiredco2runningaverage_mmhg(), *dst.m_MixedExpiredCO2RunningAverage_mmHg);
+
+    dst.m_PreviousLeftLungPressureDiff_cmH2O = src.previousleftlungpressurediff_cmh2o();
+    dst.m_PreviousRightLungPressureDiff_cmH2O = src.previousrightlungpressurediff_cmh2o();
+    dst.m_PreviousLeftLungVolume_L = src.previousleftlungvolume_l();
+    dst.m_PreviousRightLungVolume_L = src.previousrightlungvolume_l();
+    dst.m_PreviousLeftPleuralPressureDiff_cmH2O = src.previousleftpleuralpressurediff_cmh2o();
+    dst.m_PreviousRightPleuralPressureDiff_cmH2O = src.previousrightpleuralpressurediff_cmh2o();
+    dst.m_PreviousLeftPleuralVolume_L = src.previousleftpleuralvolume_l();
+    dst.m_PreviousRightPleuralVolume_L = src.previousrightpleuralvolume_l();
 
     for(int i=0; i<src.alveolivolumeincrement_l_size(); i++)
       dst.m_AlveoliVolumeIncrement_L.push_back(src.alveolivolumeincrement_l()[i]);
@@ -430,7 +436,8 @@ namespace pulse
       dst.m_TopBreathAcinarZoneVolumes_L.push_back(src.topbreathacinarzonevolumes_l()[i]);
     for (int i=0; i<src.bottombreathacinarzonevolumes_l_size(); i++)
       dst.m_BottomBreathAcinarZoneVolumes_L.push_back(src.bottombreathacinarzonevolumes_l()[i]);
-    dst.m_PreviousPleuralVolume_L = src.previouspleuralvolume_l();
+    for (int i = 0; i < src.previousshuntscalingfactor_size(); i++)
+      dst.m_PreviousShuntScalingFactor.push_back(src.previousshuntscalingfactor()[i]);
 
     dst.m_ArterialO2PartialPressure_mmHg = src.arterialo2partialpressure_mmhg();
     dst.m_ArterialCO2PartialPressure_mmHg = src.arterialco2partialpressure_mmhg();
@@ -468,6 +475,10 @@ namespace pulse
 
     dst.m_RespiratoryComplianceOverride_L_Per_cmH2O = src.respiratorycomplianceoverride_l_per_cmh2o();
     dst.m_RespiratoryResistanceOverride_cmH2O_s_Per_L = src.respiratoryresistanceoverride_cmh2o_s_per_l();
+
+    dst.GetTotalRespiratoryModelCompliance().SetValue(src.totalrespiratorymodelcompliance_l_per_cmh2o(), VolumePerPressureUnit::L_Per_cmH2O);
+    dst.GetTotalRespiratoryModelInspiratoryResistance().SetValue(src.totalrespiratorymodelinspiratoryresistance_cmh2o_s_per_l(), PressureTimePerVolumeUnit::cmH2O_s_Per_L);
+    dst.GetTotalRespiratoryModelExpiratoryResistance().SetValue(src.totalrespiratorymodelexpiratoryresistance_cmh2o_s_per_l(), PressureTimePerVolumeUnit::cmH2O_s_Per_L);
   }
   PULSE_BIND::RespiratoryData* PBPhysiology::Unload(const RespiratoryModel& src)
   {
@@ -494,6 +505,16 @@ namespace pulse
     dst.set_maximalalveolarpressure_cmh2o(src.m_MaximalAlveolarPressure_cmH2O);
     dst.set_allocated_bloodphrunningaverage(PBProperty::Unload(*src.m_BloodPHRunningAverage));
     dst.set_allocated_meanairwaypressure_cmh2o(PBProperty::Unload(*src.m_MeanAirwayPressure_cmH2O));
+    dst.set_allocated_mixedexpiredco2runningaverage_mmhg(PBProperty::Unload(*src.m_MixedExpiredCO2RunningAverage_mmHg));
+
+    dst.set_previousleftlungpressurediff_cmh2o(src.m_PreviousLeftLungPressureDiff_cmH2O);
+    dst.set_previousrightlungpressurediff_cmh2o(src.m_PreviousRightLungPressureDiff_cmH2O);
+    dst.set_previousleftlungvolume_l(src.m_PreviousLeftLungVolume_L);
+    dst.set_previousrightlungvolume_l(src.m_PreviousRightLungVolume_L);
+    dst.set_previousleftpleuralpressurediff_cmh2o(src.m_PreviousLeftPleuralPressureDiff_cmH2O);
+    dst.set_previousrightpleuralpressurediff_cmh2o(src.m_PreviousRightPleuralPressureDiff_cmH2O);
+    dst.set_previousleftpleuralvolume_l(src.m_PreviousLeftPleuralVolume_L);
+    dst.set_previousrightpleuralvolume_l(src.m_PreviousRightPleuralVolume_L);
 
     for(double d : src.m_AlveoliVolumeIncrement_L)
       dst.mutable_alveolivolumeincrement_l()->Add(d);
@@ -501,7 +522,8 @@ namespace pulse
       dst.mutable_topbreathacinarzonevolumes_l()->Add(d);
     for (double d : src.m_BottomBreathAcinarZoneVolumes_L)
       dst.mutable_bottombreathacinarzonevolumes_l()->Add(d);
-    dst.set_previouspleuralvolume_l(src.m_PreviousPleuralVolume_L);
+    for (double d : src.m_PreviousShuntScalingFactor)
+      dst.mutable_previousshuntscalingfactor()->Add(d);
 
     dst.set_arterialo2partialpressure_mmhg(src.m_ArterialO2PartialPressure_mmHg);
     dst.set_arterialco2partialpressure_mmhg(src.m_ArterialCO2PartialPressure_mmHg);
@@ -539,6 +561,14 @@ namespace pulse
 
     dst.set_respiratorycomplianceoverride_l_per_cmh2o(src.m_RespiratoryComplianceOverride_L_Per_cmH2O);
     dst.set_respiratoryresistanceoverride_cmh2o_s_per_l(src.m_RespiratoryResistanceOverride_cmH2O_s_Per_L);
+
+    // TODO jbw Currently not set with expanded lungs
+    if (src.HasTotalRespiratoryModelCompliance())
+      dst.set_totalrespiratorymodelcompliance_l_per_cmh2o(src.GetTotalRespiratoryModelCompliance(VolumePerPressureUnit::L_Per_cmH2O));
+    if (src.HasTotalRespiratoryModelInspiratoryResistance())
+      dst.set_totalrespiratorymodelinspiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelInspiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
+    if (src.HasTotalRespiratoryModelExpiratoryResistance())
+      dst.set_totalrespiratorymodelexpiratoryresistance_cmh2o_s_per_l(src.GetTotalRespiratoryModelExpiratoryResistance(PressureTimePerVolumeUnit::cmH2O_s_Per_L));
   }
 
   void PBPhysiology::Load(const PULSE_BIND::TissueData& src, TissueModel& dst)

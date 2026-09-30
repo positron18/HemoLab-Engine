@@ -9,14 +9,13 @@ from pulse.cdm.scalars import SEScalar, SEScalar0To1, SEScalarArea, SEScalarFreq
 from pulse.cdm.engine import SEConditionManager
 
 
-
 class eSex(Enum):
     Male = 0
     Female = 1
 
 
 class SEPatientConfiguration():
-    __slots__ = ["_patient", "_patient_file", "_condition_manager", "_data_root_dir"]
+    __slots__ = ["_patient", "_patient_file", "_condition_manager", "_data_root_dir", "_disable_bounds"]
 
     def __init__(self):
         self.clear()
@@ -26,6 +25,7 @@ class SEPatientConfiguration():
         self._patient_file = None
         self._condition_manager = None
         self._data_root_dir = "./"
+        self._disable_bounds = False
 
     def is_valid(self):
         if not self.has_patient() and not self.has_patient_file():
@@ -44,7 +44,7 @@ class SEPatientConfiguration():
             self._patient = SEPatient()
         return self._patient
     def set_patient(self, patient):
-        if not isinstance(SEPatient, patient):
+        if not isinstance(patient, SEPatient):
             raise Exception("Provided argument must be a SEPatient")
         self._patient = patient
 
@@ -63,6 +63,11 @@ class SEPatientConfiguration():
         return self._condition_manager
     def invalidate_conditions(self):
         self._condition_manager = None
+
+    def bounds_disabled(self):
+        return self._disable_bounds
+    def disable_bounds(self, b: bool):
+        self._disable_bounds = b
 
 
 class SEPatient():

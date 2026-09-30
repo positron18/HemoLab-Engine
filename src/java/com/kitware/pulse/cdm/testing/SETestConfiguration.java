@@ -44,8 +44,13 @@ public class SETestConfiguration
 
   protected Map<SETestJob,String> job2groups = new HashMap<>();
   protected Map<String,List<String>> groups = new LinkedHashMap<>();
-
+  
   public void processConfigFile(File configFile, RunConfiguration cfg)
+  {
+    processConfigFile(configFile, cfg, new HashMap<String,String>());
+  }
+
+  public void processConfigFile(File configFile, RunConfiguration cfg, Map<String,String> overrides)
   {
     String scenarioDir = cfg.getScenarioDirectory();
     String baselineDir = cfg.getVerificationDirectory();
@@ -63,6 +68,14 @@ public class SETestConfiguration
     this.jobs.clear();
 
     String currentGroup = this.testName;
+    
+    // Apply overrides here. Will implement as needed
+    // Remember to ignore values in file below as we parse (can be used processing the jobs part of the config)
+    if (overrides.containsKey("Patients"))
+    {
+      this.patientFiles = overrides.get("Patients");
+      Log.info("Running using the following patients due to provided override: " + this.patientFiles);
+    }
 
     // Parse the config file
     // TODO, make sure all \ are converted to /
@@ -108,7 +121,11 @@ public class SETestConfiguration
         if(key.equalsIgnoreCase("Threads"))
         { this.numThreads = Integer.parseInt(value); continue; }
         if(key.equalsIgnoreCase("Patients"))
-        { this.patientFiles = value; continue; }
+        { 
+          if (!overrides.containsKey("Patients"))
+            this.patientFiles = value;
+          continue;
+        }
         if(key.equalsIgnoreCase("UseStates"))
         {
           if(value.equalsIgnoreCase("true"))
@@ -285,13 +302,17 @@ public class SETestConfiguration
           }
         }
       }
-
+      
       if(this.patientFiles!=null)
       {
-        // Need to copy all the jobs and speficy a particular patient file
+        // Need to copy all the jobs and specify a particular patient file
         List<String> patientFileNames;
 
         if(patientFiles.equalsIgnoreCase("all"))
+          // By default, let's not do all patient files recursively
+          // Validation spreadsheets will generate patient files in directories here
+          patientFileNames = FileUtils.findFiles("./patients", sce_ext, false);
+        else if(patientFiles.equalsIgnoreCase("all-recursive"))
           patientFileNames = FileUtils.findFiles("./patients", sce_ext, true);
         else
         {

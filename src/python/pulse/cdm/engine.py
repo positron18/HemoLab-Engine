@@ -6,50 +6,11 @@ from dataclasses import dataclass
 from abc import ABC, abstractmethod
 from typing import List, Optional, Union
 
-from pulse.cdm.scalars import SEScalarTime, SEScalarUnit, TimeUnit
+from pulse.cdm.enums import eEngineInitializationState
+from pulse.cdm.scalars import SEScalarTime, SEScalarUnit, TimeUnit, SEScalarMass
 
 
-class eEngineInitializationState(Enum):
-    Uninitialized = 0
-    FailedState = 1
-    FailedPatientSetup = 2
-    FailedStabilization = 3
-    Initialized = 4
-
-
-class eSerializationFormat(Enum):
-    JSON = 0
-    BINARY = 1
-    VERBOSE_JSON = 2
-    TEXT = 3
-
-
-class eSide(Enum):
-    NullSide = 0
-    Left = 1
-    Right = 2
-
-
-class eGate(Enum):
-    NullGate = 0
-    Open = 1
-    Closed = 2
-
-
-class eSwitch(Enum):
-    NullSwitch = 0
-    Off = 1
-    On = 2
-
-
-class eCharge(Enum):
-    NullCharge = 0
-    Negative = 1
-    Neutral = 2
-    Positive = 3
-
-
-class eEvent(Enum):
+class eEvent(int, Enum):
     Antidiuresis = 0
     Bradycardia = 1
     Bradypnea = 2
@@ -102,38 +63,68 @@ class eEvent(Enum):
     Tachycardia = 49
     Tachypnea = 50
 
-    # Equipment
-    AnesthesiaMachineOxygenBottleOneExhausted = 1000
-    AnesthesiaMachineOxygenBottleTwoExhausted = 1001
-    AnesthesiaMachineReliefValveActive = 1002
-    MechanicalVentilatorReliefValveActive = 1003
-    SupplementalOxygenBottleExhausted = 1004
-    NonRebreatherMaskOxygenBagEmpty = 1005
+    # Supplemental Oxygen
+    SupplementalOxygenBottleExhausted = 1000
+    NonRebreatherMaskOxygenBagEmpty = 1001
+
+    # Anesthesia Machine
+    AnesthesiaMachineOxygenBottleOneExhausted = 2000
+    AnesthesiaMachineOxygenBottleTwoExhausted = 2001
+    AnesthesiaMachineReliefValveActive = 2002
+
+    # Mechanical Ventilator
+    MechanicalVentilatorReliefValveActive = 3000
+    # Mechanical Ventilator Alarms
+    ApneaTimeAlarmTriggered = 3001
+    AutoPositiveEndExpiratoryPressureAlarmTriggered = 3002
+    CircuitLeakAlarmTriggered = 3003
+    HighEndTidalCarbonDioxideAlarmTriggered = 3004
+    HighMinuteVentilationAlarmTriggered = 3005
+    HighOxygenSaturationAlarmTriggered = 3006
+    HighPositiveEndExpiratoryPressureAlarmTriggered = 3007
+    HighPressureAlarmTriggered = 3008
+    HighRespiratoryRateAlarmTriggered = 3009
+    HighTidalVolumeAlarmTriggered = 3010
+    LowEndTidalCarbonDioxideAlarmTriggered = 3011
+    LowMinuteVentilationAlarmTriggered = 3012
+    LowOxygenSaturationAlarmTriggered = 3013
+    LowPositiveEndExpiratoryPressureAlarmTriggered = 3014
+    LowPressureAlarmTriggered = 3015
+    LowTidalVolumeAlarmTriggered = 3016
+    OxygenSupplyFailureAlarmTriggered = 3017
+
+    @staticmethod
+    def from_str(s: str):
+        if s in eEvent.__members__:
+            return eEvent[s]
+        else:
+            raise ValueError(f"'{s}' is not a valid {eEvent.__name__}")
 
 
 class SEEventChange:
-    __slots__ = ["event", "active", "sim_time"]
+    __slots__ = ["event", "active", "duration_s"]
 
     def __init__(
         self,
-        event: Optional[eEvent]=None,
-        active: Optional[bool]=None,
-        sim_time_s: Optional[float]=None
+        event: eEvent,
+        active: bool,
+        duration_s: float = 0.
     ):
         self.event = event
         self.active = active
-        self.sim_time = SEScalarTime(sim_time_s, TimeUnit.s) if sim_time_s is not None else SEScalarTime()
+        self.duration_s = duration_s
+
+    def __str__(self) -> str:
+        return "{} is {}".format(self.event, "Active" if self.active else "Inactive")
 
     def __repr__(self) -> str:
-        return_text = ("{} is {}").format(self.event, "Active" if self.active else "Inactive")
-        if self.sim_time.is_valid():
-            return_text += (" @ {}").format(self.sim_time)
+        return_text = self.__str__()
         return return_text
 
+
 class IEventHandler:
-    def __init__(self, active_events_only=False):
-        self._active = active_events_only
-    def handle_event(self, change: SEEventChange):
+
+    def handle_event(self, event: eEvent, active: bool):
         pass
 
 
@@ -197,12 +188,11 @@ class SEAdvanceUntilStable(SEAction):
 
     def __init__(self) -> None:
         super().__init__()
-        self._criteria = ""
+        self._criteria = "AdvanceUntilStable"
 
     def clear(self) -> None:
         super().clear()
-        if self._criteria is not None:
-            self.invalidate_criteria()
+        self._criteria = "AdvanceUntilStable"
 
     def is_valid(self) -> bool:
         return self.has_criteria()
@@ -219,6 +209,51 @@ class SEAdvanceUntilStable(SEAction):
     def __repr__(self) -> str:
         return ("Advance Until Stable\n"
                 "  Criteria: {}").format(self._criteria)
+
+
+class SECompartmentsSubstanceModifier:
+    __slots__ = ["compartment", "substance", "mass_increment"]
+
+    def __init__(self) -> None:
+        self.compartment = ""
+        self.substance = ""
+        self.mass_increment = SEScalarMass()
+
+
+class SELiquidCompartmentsSubstanceModification(SEAction):
+    __slots__ = ["_modifiers"]
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._modifiers = list()
+
+    def clear(self) -> None:
+        self.__init__()
+        self._modifiers.clear()
+
+    def is_valid(self) -> bool:
+        for m in self._modifiers:
+            if len(m.compartment) > 0 and len(m.substance) > 0:
+                # Look for any valid modifier
+                if m.mass_increment.is_valid():
+                    return True
+        return False
+
+    def get_modifier(self, cmpt: str, sub: str) -> SECompartmentsSubstanceModifier:
+        for m in self._modifiers:
+            if m.compartment == cmpt and m.substance == sub:
+                return m
+        m = SECompartmentsSubstanceModifier()
+        m.compartment = cmpt
+        m.substance = sub
+        self._modifiers.append(m)
+        return m
+
+    def __repr__(self) -> str:
+        string = ""
+        for m in self._modifiers:
+            string += f"Cmpt: {m.compartment} Sub:{m.substance} MassIncrement: {m.mass_increment}\n"
+        return string
 
 
 class SECondition(ABC):
@@ -255,8 +290,13 @@ class SECondition(ABC):
     def is_active(self):
         pass
 
+
 from pulse.cdm.environment_conditions import SEInitialEnvironmentalConditions
-from pulse.cdm.patient_conditions import *
+from pulse.cdm.patient_conditions import (SEAcuteRespiratoryDistressSyndrome, SEChronicAnemia, SEChronicHeartFailure,
+                                          SEChronicObstructivePulmonaryDisease, SEChronicPericardialEffusion,
+                                          SEChronicRenalStenosis, SEChronicVentricularSystolicDysfunction,
+                                          SEDehydration, SEImpairedAlveolarExchange, SEPneumonia, SEPulmonaryFibrosis,
+                                          SEPulmonaryShunt, SESepsis)
 
 class SEConditionManager():
     __slots__ = ["_ards", "_anemia", "_copd", "_cvsd", "_impaired_alveolar_exchange",
@@ -437,7 +477,7 @@ class eDecimalFormat_type(Enum):
     SignificantDigits = 3
 
 
-class SEDecimalFormat():
+class SEDecimalFormat:
     __slots__ = ["_precision", "_notation"]
 
     def __init__(self, precision: Optional[int]=None, notation: Optional[eDecimalFormat_type]=None) -> None:
@@ -477,9 +517,10 @@ class eDataRequest_category(Enum):
     AnesthesiaMachine = 9
     BagValveMask = 10
     ECG = 11
-    ECMO = 12
+    ExtracorporealMembraneOxygenationDevice = 12
     Inhaler = 13
     MechanicalVentilator = 14
+
 
 class SEDataRequest(SEDecimalFormat):
     __slots__ = ['_category', '_action_name', '_compartment_name', '_substance_name', '_property_name', '_unit']
@@ -529,8 +570,8 @@ class SEDataRequest(SEDecimalFormat):
             out_string = "BagValveMask-"
         elif self._category == eDataRequest_category.ECG:
             out_string = "ECG-"
-        elif self._category == eDataRequest_category.ECMO:
-            out_string = "ECMO-"
+        elif self._category == eDataRequest_category.ExtracorporealMembraneOxygenationDevice:
+            out_string = "ExtracorporealMembraneOxygenationDevice-"
         elif self._category == eDataRequest_category.Inhaler:
             out_string = "Inhaler-"
         elif self._category == eDataRequest_category.MechanicalVentilator:
@@ -623,8 +664,8 @@ class SEDataRequest(SEDecimalFormat):
     def create_anesthesia_machine_request(cls, property:str, unit:SEScalarUnit=None):
         return cls(eDataRequest_category.AnesthesiaMachine, property=property,  unit=unit)
     @classmethod
-    def create_ecmo_request(cls, property:str, unit:SEScalarUnit=None):
-        return cls(eDataRequest_category.ECMO, property=property,  unit=unit)
+    def create_extracorporeal_membrane_oxygenation_device_request(cls, property:str, unit:SEScalarUnit=None):
+        return cls(eDataRequest_category.ExtracorporealMembraneOxygenationDevice, property=property,  unit=unit)
     @classmethod
     def create_inhaler_request(cls, property:str, unit:SEScalarUnit=None):
         return cls(eDataRequest_category.Inhaler, property=property,  unit=unit)
@@ -657,7 +698,7 @@ class SEDataRequest(SEDecimalFormat):
         return self._unit
 
 
-class SEDataRequested: # Event and Log support
+class SEDataRequested:  # Event and Log support
     __slots__ = ['_id', '_is_active', '_headers', '_header_idxs', '_segments']
 
     @dataclass

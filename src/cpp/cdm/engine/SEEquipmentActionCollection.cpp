@@ -25,8 +25,8 @@
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskAutomated.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h"
-#include "cdm/system/equipment/ecmo/SEECMO.h"
-#include "cdm/system/equipment/ecmo/actions/SEECMOConfiguration.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/SEExtracorporealMembraneOxygenationDevice.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h"
 #include "cdm/system/equipment/inhaler/SEInhaler.h"
 #include "cdm/system/equipment/inhaler/actions/SEInhalerConfiguration.h"
 #include "cdm/system/equipment/mechanical_ventilator/SEMechanicalVentilator.h"
@@ -46,7 +46,7 @@ SEEquipmentActionCollection::SEEquipmentActionCollection(SESubstanceManager& sub
 {
   m_AnesthesiaMachineConfiguration = nullptr;
   m_BagValveMaskConfiguration = nullptr;
-  m_ECMOConfiguration = nullptr;
+  m_ExtracorporealMembraneOxygenationDeviceConfiguration = nullptr;
   m_InhalerConfiguration = nullptr;
   m_MechanicalVentilatorConfiguration = nullptr;
 
@@ -83,7 +83,7 @@ void SEEquipmentActionCollection::Clear()
 {
   // State
   RemoveAnesthesiaMachineConfiguration();
-  RemoveECMOConfiguration();
+  RemoveExtracorporealMembraneOxygenationDeviceConfiguration();
   RemoveInhalerConfiguration();
   RemoveMechanicalVentilatorConfiguration();
   RemoveBagValveMaskConfiguration();
@@ -158,20 +158,40 @@ bool SEEquipmentActionCollection::ProcessAction(const SEEquipmentAction& action)
       return true;
     }
 
+    // The intake of ventilator modes is a bit different than all other actions.
+    // Since we provide the ability for modes to supply and merge ventilator settings
+    // We will treat the mode and the settings separatly, both with the ability to merge
+    // But we will need to merge them independently, since engine settings are a function of both the mode and the provided settings
+    // So we will merge the mode first, which will clear and copy the settings into the collection mode action,
+    // which will then be merged into the collection configuration when the mode is converted to settings
+    // Note merging only occurs if we are already in that mode
+
     const SEMechanicalVentilatorContinuousPositiveAirwayPressure* cpap = dynamic_cast<const SEMechanicalVentilatorContinuousPositiveAirwayPressure*>(&action);
     if (cpap != nullptr)
     {
-      GetMechanicalVentilatorContinuousPositiveAirwayPressure().Copy(*cpap, m_SubMgr, true);
+      eMergeType mt = cpap->GetMergeType();
+      bool existingCPAP = HasMechanicalVentilatorContinuousPositiveAirwayPressure();
+      if (existingCPAP)
+        GetMechanicalVentilatorContinuousPositiveAirwayPressure().MergeMode(*cpap, m_SubMgr, mt);
+      else
+        GetMechanicalVentilatorContinuousPositiveAirwayPressure().Copy(*cpap, m_SubMgr, true);
       m_MechanicalVentilatorContinuousPositiveAirwayPressure->Activate();
       if (!m_MechanicalVentilatorContinuousPositiveAirwayPressure->IsActive())
         RemoveMechanicalVentilatorContinuousPositiveAirwayPressure();
+      else
       {
-        RemoveMechanicalVentilatorPressureControl();
-        RemoveMechanicalVentilatorVolumeControl();
+        if (!existingCPAP)
+        {
+          // You can only merge::append if you are in the same mode
+          if (mt == eMergeType::Append)
+            Warning("Can only Append a mode to the same mode. Replacing all existing settings.");
+          mt = eMergeType::Replace;
+          RemoveMechanicalVentilatorVolumeControl();
+          RemoveMechanicalVentilatorPressureControl();
+        }
         // Convert to a SEMechanicalVentilatorConfiguration
-        GetMechanicalVentilatorConfiguration().Clear();
-        GetMechanicalVentilatorConfiguration().SetMergeType(eMergeType::Replace);
-        if (!GetMechanicalVentilatorContinuousPositiveAirwayPressure().ToSettings(GetMechanicalVentilatorConfiguration().GetSettings(), m_SubMgr))
+        GetMechanicalVentilatorConfiguration().SetMergeType(mt);
+        if (!GetMechanicalVentilatorContinuousPositiveAirwayPressure().ToSettings(GetMechanicalVentilatorConfiguration().GetSettings(), m_SubMgr, mt))
         {
           RemoveMechanicalVentilatorContinuousPositiveAirwayPressure();
           GetMechanicalVentilatorConfiguration().Clear();
@@ -186,17 +206,29 @@ bool SEEquipmentActionCollection::ProcessAction(const SEEquipmentAction& action)
     const SEMechanicalVentilatorPressureControl* pc = dynamic_cast<const SEMechanicalVentilatorPressureControl*>(&action);
     if (pc != nullptr)
     {
-      GetMechanicalVentilatorPressureControl().Copy(*pc, m_SubMgr, true);
+      eMergeType mt = pc->GetMergeType();
+      bool existingPC = HasMechanicalVentilatorPressureControl();
+      if (existingPC)
+        GetMechanicalVentilatorPressureControl().MergeMode(*pc, m_SubMgr, mt);
+      else
+        GetMechanicalVentilatorPressureControl().Copy(*pc, m_SubMgr, true);
       m_MechanicalVentilatorPressureControl->Activate();
       if (!m_MechanicalVentilatorPressureControl->IsActive())
         RemoveMechanicalVentilatorPressureControl();
+      else
       {
-        RemoveMechanicalVentilatorContinuousPositiveAirwayPressure();
-        RemoveMechanicalVentilatorVolumeControl();
+        if (!existingPC)
+        {
+          // You can only merge::append if you are in the same mode
+          if (mt == eMergeType::Append)
+            Warning("Can only Append a mode to the same mode. Replacing all existing settings.");
+          mt = eMergeType::Replace;
+          RemoveMechanicalVentilatorVolumeControl();
+          RemoveMechanicalVentilatorContinuousPositiveAirwayPressure();
+        }
         // Convert to a SEMechanicalVentilatorConfiguration
-        GetMechanicalVentilatorConfiguration().Clear();
-        GetMechanicalVentilatorConfiguration().SetMergeType(eMergeType::Replace);
-        if (!GetMechanicalVentilatorPressureControl().ToSettings(GetMechanicalVentilatorConfiguration().GetSettings(), m_SubMgr))
+        GetMechanicalVentilatorConfiguration().SetMergeType(mt);
+        if (!GetMechanicalVentilatorPressureControl().ToSettings(GetMechanicalVentilatorConfiguration().GetSettings(), m_SubMgr, mt))
         {
           RemoveMechanicalVentilatorPressureControl();
           GetMechanicalVentilatorConfiguration().Clear();
@@ -211,17 +243,29 @@ bool SEEquipmentActionCollection::ProcessAction(const SEEquipmentAction& action)
     const SEMechanicalVentilatorVolumeControl* vc = dynamic_cast<const SEMechanicalVentilatorVolumeControl*>(&action);
     if (vc != nullptr)
     {
-      GetMechanicalVentilatorVolumeControl().Copy(*vc, m_SubMgr, true);
+      eMergeType mt = vc->GetMergeType();
+      bool existingVC = HasMechanicalVentilatorVolumeControl();
+      if (existingVC)
+        GetMechanicalVentilatorVolumeControl().MergeMode(*vc, m_SubMgr, mt);
+      else
+        GetMechanicalVentilatorVolumeControl().Copy(*vc, m_SubMgr, true);
       m_MechanicalVentilatorVolumeControl->Activate();
       if (!m_MechanicalVentilatorVolumeControl->IsActive())
         RemoveMechanicalVentilatorVolumeControl();
+      else
       {
-        RemoveMechanicalVentilatorContinuousPositiveAirwayPressure();
-        RemoveMechanicalVentilatorPressureControl();
+        if (!existingVC)
+        {
+          // You can only merge::append if you are in the same mode
+          if (mt == eMergeType::Append)
+            Warning("Can only Append a mode to the same mode. Replacing all existing settings.");
+          mt = eMergeType::Replace;
+          RemoveMechanicalVentilatorPressureControl();
+          RemoveMechanicalVentilatorContinuousPositiveAirwayPressure();
+        }
         // Convert to a SEMechanicalVentilatorConfiguration
-        GetMechanicalVentilatorConfiguration().Clear();
-        GetMechanicalVentilatorConfiguration().SetMergeType(eMergeType::Replace);
-        if (!GetMechanicalVentilatorVolumeControl().ToSettings(GetMechanicalVentilatorConfiguration().GetSettings(), m_SubMgr))
+        GetMechanicalVentilatorConfiguration().SetMergeType(mt);
+        if (!GetMechanicalVentilatorVolumeControl().ToSettings(GetMechanicalVentilatorConfiguration().GetSettings(), m_SubMgr, mt))
         {
           RemoveMechanicalVentilatorVolumeControl();
           GetMechanicalVentilatorConfiguration().Clear();
@@ -446,16 +490,16 @@ bool SEEquipmentActionCollection::ProcessAction(const SEEquipmentAction& action)
     }
   }
 
-  const SEECMOAction* ea = dynamic_cast<const SEECMOAction*>(&action);
+  const SEExtracorporealMembraneOxygenationDeviceAction* ea = dynamic_cast<const SEExtracorporealMembraneOxygenationDeviceAction*>(&action);
   if (ea != nullptr)
   {
-    const SEECMOConfiguration* config = dynamic_cast<const SEECMOConfiguration*>(&action);
+    const SEExtracorporealMembraneOxygenationDeviceConfiguration* config = dynamic_cast<const SEExtracorporealMembraneOxygenationDeviceConfiguration*>(&action);
     if (config != nullptr)
     {
-      GetECMOConfiguration().Copy(*config, m_SubMgr, true);
-      m_ECMOConfiguration->Activate();
-      if (!m_ECMOConfiguration->IsActive())
-        RemoveECMOConfiguration();
+      GetExtracorporealMembraneOxygenationDeviceConfiguration().Copy(*config, m_SubMgr, true);
+      m_ExtracorporealMembraneOxygenationDeviceConfiguration->Activate();
+      if (!m_ExtracorporealMembraneOxygenationDeviceConfiguration->IsActive())
+        RemoveExtracorporealMembraneOxygenationDeviceConfiguration();
       return true;
     }
   }
@@ -823,24 +867,24 @@ void SEEquipmentActionCollection::RemoveBagValveMaskSqueeze()
     m_BagValveMaskSqueeze->Deactivate();
 }
 
-bool SEEquipmentActionCollection::HasECMOConfiguration() const
+bool SEEquipmentActionCollection::HasExtracorporealMembraneOxygenationDeviceConfiguration() const
 {
-  return m_ECMOConfiguration == nullptr ? false : m_ECMOConfiguration->IsActive();
+  return m_ExtracorporealMembraneOxygenationDeviceConfiguration == nullptr ? false : m_ExtracorporealMembraneOxygenationDeviceConfiguration->IsActive();
 }
-SEECMOConfiguration& SEEquipmentActionCollection::GetECMOConfiguration()
+SEExtracorporealMembraneOxygenationDeviceConfiguration& SEEquipmentActionCollection::GetExtracorporealMembraneOxygenationDeviceConfiguration()
 {
-  if (m_ECMOConfiguration == nullptr)
-    m_ECMOConfiguration = new SEECMOConfiguration(GetLogger());
-  return *m_ECMOConfiguration;
+  if (m_ExtracorporealMembraneOxygenationDeviceConfiguration == nullptr)
+    m_ExtracorporealMembraneOxygenationDeviceConfiguration = new SEExtracorporealMembraneOxygenationDeviceConfiguration(GetLogger());
+  return *m_ExtracorporealMembraneOxygenationDeviceConfiguration;
 }
-const SEECMOConfiguration* SEEquipmentActionCollection::GetECMOConfiguration() const
+const SEExtracorporealMembraneOxygenationDeviceConfiguration* SEEquipmentActionCollection::GetExtracorporealMembraneOxygenationDeviceConfiguration() const
 {
-  return m_ECMOConfiguration;
+  return m_ExtracorporealMembraneOxygenationDeviceConfiguration;
 }
-void SEEquipmentActionCollection::RemoveECMOConfiguration()
+void SEEquipmentActionCollection::RemoveExtracorporealMembraneOxygenationDeviceConfiguration()
 {
-  if (m_ECMOConfiguration)
-    m_ECMOConfiguration->Deactivate();
+  if (m_ExtracorporealMembraneOxygenationDeviceConfiguration)
+    m_ExtracorporealMembraneOxygenationDeviceConfiguration->Deactivate();
 }
 
 bool SEEquipmentActionCollection::HasInhalerConfiguration() const
@@ -1021,8 +1065,8 @@ void SEEquipmentActionCollection::GetAllActions(std::vector<const SEAction*>& ac
   if (HasBagValveMaskSqueeze())
     actions.push_back(GetBagValveMaskSqueeze());
 
-  if (HasECMOConfiguration())
-    actions.push_back(GetECMOConfiguration());
+  if (HasExtracorporealMembraneOxygenationDeviceConfiguration())
+    actions.push_back(GetExtracorporealMembraneOxygenationDeviceConfiguration());
 
   if(HasInhalerConfiguration())
     actions.push_back(GetInhalerConfiguration());
@@ -1079,8 +1123,8 @@ const SEScalar* SEEquipmentActionCollection::GetScalar(const std::string& action
   if (actionName == "BagValveMaskSqueeze")
     return GetBagValveMaskSqueeze().GetScalar(property);
 
-  if (actionName == "ECMOConfiguration")
-    return GetECMOConfiguration().GetScalar(property);
+  if (actionName == "ExtracorporealMembraneOxygenationDeviceConfiguration")
+    return GetExtracorporealMembraneOxygenationDeviceConfiguration().GetScalar(property);
 
   if (actionName == "InhalerConfiguration")
     return GetInhalerConfiguration().GetScalar(property);

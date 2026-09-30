@@ -56,7 +56,7 @@ namespace pulse { namespace human_adult_whole_body
     subMgr.LoadSubstanceDirectory("./");
     pc.GetSaturationCalculator().Setup();
     pc.m_Config->Initialize("./", &subMgr);
-    pc.m_Config->EnableRenal(eSwitch::On);
+    pc.m_Config->UseExpandedKidneys(eSwitch::On);
     pc.m_Config->EnableTissue(eSwitch::Off);
     pc.CreateCircuitsAndCompartments();
     // Renal needs these tissue compartments
@@ -189,7 +189,7 @@ namespace pulse { namespace human_adult_whole_body
     subMgr.LoadSubstanceDirectory("./");
     pc.GetSaturationCalculator().Setup();
     pc.m_Config->Initialize("./", &subMgr);
-    pc.m_Config->EnableRenal(eSwitch::On);
+    pc.m_Config->UseExpandedKidneys(eSwitch::On);
     pc.m_Config->EnableTissue(eSwitch::Off);
     pc.CreateCircuitsAndCompartments();
     // Renal needs these tissue compartments
@@ -268,8 +268,6 @@ namespace pulse { namespace human_adult_whole_body
     double venaCavaPressure_mmHg = 4.0;
     double maxSteadyCycles = 1.0 / deltaT_s * 30.0; // must be steady for 30 second
     double convergencePercentage = 0.01; // within 1%
-    SEScalarTime eventTime;
-    eventTime.SetValue(0, TimeUnit::s);
 
     //initialize pressure
     RightAortaSourcePath.GetPressureSourceBaseline().SetValue(aortaPressure_mmHg, PressureUnit::mmHg);
@@ -326,7 +324,7 @@ namespace pulse { namespace human_adult_whole_body
       for (unsigned int i = 0; i < 3e6; i++)
       {
         //Flag beginning of cardiac cycle - this will make it just use the current value instead of a running average
-        pc.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, eventTime);
+        pc.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
 
         GFRSteady = false;
         RBFSteady = false;
@@ -505,7 +503,7 @@ namespace pulse { namespace human_adult_whole_body
     subMgr.LoadSubstanceDirectory("./");
     pc.GetSaturationCalculator().Setup();
     pc.m_Config->Initialize("./", &subMgr);
-    pc.m_Config->EnableRenal(eSwitch::On);
+    pc.m_Config->UseExpandedKidneys(eSwitch::On);
     pc.m_Config->EnableTissue(eSwitch::Off);
     pc.CreateCircuitsAndCompartments();
     // Renal needs these tissue compartments

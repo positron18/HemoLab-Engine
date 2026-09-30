@@ -13,13 +13,15 @@
  * An instance of an engine where the interface is define in stl and base data types.
  * This interface is a thunk layer using serialized cdm objects to drive a Pulse engine.
  */
-class CDM_DECL PhysiologyEngineThunk : public LoggerForward, public SEEventHandler
+class CDM_DECL PhysiologyEngineThunk : public LoggerForward
 {
 public:
   PhysiologyEngineThunk(const std::string& dataDir = "./");
   virtual ~PhysiologyEngineThunk();
 
   virtual void Clear();
+
+  virtual bool IsValidPatient(std::string const& patient, eSerializationFormat format) = 0;
 
   //virtual void SetConfigurationOverride(std::string const& config)=0; // Not Implemented
 
@@ -40,11 +42,9 @@ public:
   std::string PullLogMessages(eSerializationFormat format);
   void SetLoggerForward(LoggerForward* lf) { m_ForwardLogs = lf; }
 
-  void KeepEventChanges(bool keep);
-  std::string PullEvents(eSerializationFormat format);
-  std::string PullActiveEvents(eSerializationFormat format);
+  std::string PullEventChanges(eSerializationFormat format);// All events where duration_s==0
+  std::string PullActiveEvents(eSerializationFormat format);// All events where active==true
   std::string GetPatientAssessment(int type, eSerializationFormat format);
-  void SetEventHandler(SEEventHandler* eh) { m_ForwardEvents = eh; }
 
   bool ProcessActions(std::string const& actions, eSerializationFormat format);
   std::string PullActiveActions(eSerializationFormat format);
@@ -62,26 +62,22 @@ public:
   void ForwardError(const std::string& msg) override;
   void ForwardFatal(const std::string& msg) override;
 
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override;
-
 protected:
   virtual void AllocateEngine() = 0;
-  virtual void SetupDefaultDataRequests();
-  virtual bool SetupRequests();
+  virtual void SetupDefaultDataRequests(SEDataRequestManager& drMgr);
 
-  std::unique_ptr<PhysiologyEngine> m_engine;
-  SESubstanceManager* m_subMgr = nullptr;
+  std::unique_ptr<PhysiologyEngine> m_Engine;
+  SESubstanceManager* m_SubMgr = nullptr;
+  std::string m_DataDir="./";
 
-  bool m_keepLogMsgs = false;
-  bool m_keepEventChanges = false;
+  std::vector<SEEventChange> m_EventChanges;
+  std::vector<SEEventChange> m_ActiveEvents;
+
+  bool m_KeepLogMsgs = false;
   LoggerForward* m_ForwardLogs=nullptr;
-  SEEventHandler* m_ForwardEvents=nullptr;
+  LogMessages m_LogMsgs;
 
-  LogMessages m_logMsgs;
-  std::string m_dataDir="./";
-  std::vector<const SEEventChange*> m_events;
-  std::vector<const SEActiveEvent*> m_activeEvents;
-  size_t m_length=0;
-  double* m_requestedData = nullptr;
-  std::vector<double> m_requestedValues;
+  size_t m_RequestedDataLength=0;
+  double* m_RequestedData = nullptr;
+  std::vector<double> m_RequestedValues;
 };

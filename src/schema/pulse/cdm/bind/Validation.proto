@@ -8,8 +8,17 @@ import "pulse/cdm/bind/Plots.proto";
 import "pulse/cdm/bind/Patient.proto";
 import "pulse/cdm/bind/Properties.proto";
 
+
 // This encapsulates a row from our System/Patient validation spreedsheet
 // It also encapsulates a segment property cell from a scenario validation spreedsheet
+
+enum eValidationGrade
+{
+  Good  = 0;
+  Fair  = 1;
+  Bad   = 2;
+}
+  
 
 message ValidationTargetData
 {
@@ -17,31 +26,38 @@ message ValidationTargetData
   string                                                Reference                       = 2;
   string                                                Notes                           = 3;
   string                                                TableFormatting                 = 4;/**<< @brief Specification string for floating point formatting of computed values in tables */
-
+  double                                                GoodPercentError                = 5;/**<< @brief We meet Good validation if Error is <= this percent, typically 10% */
+  double                                                FairPercentError                = 6;/**<< @brief We meet Fair validation if Error is <= this percent, typically 30%, anything over is considered Poor validation */
+  oneof Computed
+  {
+    bool   Bool  = 7;
+    string Enum  = 8;
+    double Value = 9;
+  }
+  optional eValidationGrade                             Grade                           = 10;
 }
 
+message SegmentValidationTargetEvaluationData
+{
+  eValidationGrade Grade  = 1;
+  oneof Percent
+  {
+    double         Error  = 2;
+    double         Change = 3;
+  }
+}
 message SegmentValidationTargetData
 {
-
+  
   ValidationTargetData                                  ValidationTarget                = 1;
-  oneof Expected
-  {
-    double                                              EqualToValue                    = 2;
-    int32                                               EqualToSegment                  = 3;
-    double                                              GreaterThanValue                = 4;
-    int32                                               GreaterThanSegment              = 5;
-    double                                              LessThanValue                   = 6;
-    int32                                               LessThanSegment                 = 7;
-    double                                              TrendsToValue                   = 8;
-    int32                                               TrendsToSegment                 = 9;
-    RangeData                                           Range                           = 10;
-  }
-  optional double                                       ComputedValue                   = 11;
-  optional double                                       Error                           = 12;
+  string                                                ComparisonFormula               = 2;/**<< @brief a formula to solve, that can include values from other segment, to compute the target value */
+  string                                                ExpressionJoin                  = 3;/**<< @brief Multiple expressions are either all and'ed together or all or'ed together */
+  
+  // A target is a property, such as HeartRate, and it can have multiple expressions for evaluation of the computed value
+  map<string, SegmentValidationTargetEvaluationData>    Expression                      = 4;/**<< @brief The individual expressions in the ComparisonFormula separated by [and,or] logic operators */
 }
 message SegmentValidationSegmentData
 {
-
   int32                                                 Segment                         = 1;
   string                                                Notes                           = 2;
   repeated SegmentValidationTargetData                  SegmentValidationTarget         = 3;
@@ -70,7 +86,7 @@ message SegmentValidationPipelineConfigurationData
 
 message TimeSeriesValidationTargetData
 {
-  enum eType
+  enum eEvaluationType
   {
     Mean     = 0;
     Minimum  = 1;
@@ -78,18 +94,22 @@ message TimeSeriesValidationTargetData
     MeanPerIdealWeight_kg = 3;
     MinPerIdealWeight_kg = 4;
     MaxPerIdealWeight_kg = 5;
+    Enumeration = 6;
   }
   ValidationTargetData                                  ValidationTarget                = 1;
-  bool                                                  PatientSpecific                 = 2;/**<< @brief Should the target value change due to patient properties, if false, the expected value is only valid for standard patients. */
-  eType                                                 Type                            = 3;
+  string                                                Assessment                      = 2;
+  bool                                                  PatientSpecific                 = 3;/**<< @brief Should the target value change due to patient properties, if false, the expected value is only valid for standard patients. */
+  eEvaluationType                                       EvaluationType                  = 4;
+  
   oneof Expected
   {
-    double                                              EqualToValue                    = 4;
-    RangeData                                           Range                           = 5;
+    //eSwitch                                           TargetEvent                     = ?;// TODO Support for an Event trigger? I don't think we need this in time series, but this is where it would go if the need arrives....
+    string                                              TargetEnum                      = 5;
+    double                                              TargetValue                     = 6;
+    RangeData                                           TargetRange                     = 7;
   }
-
-  optional double                                       ComputedValue                   = 6;
-  optional double                                       Error                           = 7;
+  // These targets are not formulas, but a specific, so they are a single measure of the target value (segments can have multiple)
+  double                                                Error                           = 8;
 }
 message TimeSeriesValidationTargetListData
 {

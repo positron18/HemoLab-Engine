@@ -80,12 +80,10 @@ namespace pulse
           sc.Error("  Compartment Partial Pressure invalid for : " + cs.subCO2Q->GetCompartmentName() + ", Substance : CarbonDioxide");
         double CO2PartialPressureGuess_mmHg = partialPressure.GetValue(PressureUnit::mmHg);
 
-        //calculate a scaling factor for the CO2 saturation curve based on total CO2
-        //scaling factor is linear such that when CO2 mM is 27, factor is .2; when CO2 mM is 29, factor is 1
-        //scaling factor is bounded between 0.1 and 1.0
-        double totalCO2_mM = co2_mM / .05;
-        double CO2_scaling_factor = .4 * totalCO2_mM - 10.6;
-        CO2_scaling_factor = LIMIT(CO2_scaling_factor, 0.1, 1.0);
+        // Scaling factor for the CO2 saturation curve: linear ramp in PCO2 (0.1 floor below ~42.6 mmHg, 1.0 at 46.2 mmHg).
+        // Kept in partial pressure, not dissolved molarity, so it does not shift with the CO2 density.
+        double CO2_scaling_factor = 0.2511 * CO2PartialPressureGuess_mmHg - 10.6;
+        CO2_scaling_factor = MAX(CO2_scaling_factor, 0.1);
 
         sc.CalculateHemoglobinSaturations(cs, O2PartialPressureGuess_mmHg, CO2PartialPressureGuess_mmHg, pH, sc.m_temperature_C, sc.m_hematocrit, OxygenSaturation, CarbonDioxideSaturation, CO2_scaling_factor);
         logTerm = log10(bicarb_mM / co2_mM);
@@ -249,10 +247,10 @@ namespace pulse
     double tempTerm = 0.0;
     if (O2_pp_mmHg > 0.)
       tempTerm = MH * boundO2_mM / O2_pp_mmHg;
-    // Convert Henry's law coeficient from [mL_gas / (mL_blood * mmHg)] to [mmol_gas / (L_blood * mmHg)]
-    // Molar volume of an ideal gas at NTP is 24.04 L_Per_mol = 41.597 mmol_Per_L.
-    // k mL_gas / (mL_blood * mmHg) * 1000 mL_blood / L_blood * L_gas / 1000 mL_gas * 41.597 mmol_gas / Lgas
-    double kCO_mmol_Per_L_mmHg = m_CO->GetSolubilityCoefficient(InversePressureUnit::Inverse_mmHg) * 41.597;
+    // Convert Henry's law coeficient from [mL_gas / (mL_blood * mmHg)] to [mmol_gas / (L_blood * mmHg)] using the
+    // gas molar density from the substance, so it stays consistent with Balance(PartialPressure), which uses the same density.
+    double gasMolarDensity_mmol_Per_L = m_CO->GetDensity(MassPerVolumeUnit::g_Per_L) / m_CO->GetMolarMass(MassPerAmountUnit::g_Per_mmol);
+    double kCO_mmol_Per_L_mmHg = m_CO->GetSolubilityCoefficient(InversePressureUnit::Inverse_mmHg) * gasMolarDensity_mmol_Per_L;
 
     double CO_pp_mmHg = totalCO_mM / (tempTerm + kCO_mmol_Per_L_mmHg);
     double boundCO_mM = (totalCO_mM - kCO_mmol_Per_L_mmHg * CO_pp_mmHg);
@@ -558,9 +556,10 @@ namespace pulse
     if (!(solver.fnorm < fnormCheck))
     {
 #ifdef VERBOSE
+      std::stringstream ss;
       ss << "SaturationCalculator::CalculateBloodGasDistribution: Eigen solution out of tolerance. Switch to secondary. ";
       ss << "fnorm: " << solver.fnorm;
-      ss << ". compartment = " << m_cmpt->GetName();
+      ss << ". compartment = " << cmpt.GetName();
       Error(ss);
 #endif
       solverSolution = false;

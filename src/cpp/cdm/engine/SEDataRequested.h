@@ -54,7 +54,7 @@ public:
   virtual bool KeepEventChanges() const { return m_KeepEventChanges; }
   virtual void KeepEventChanges(bool b) { m_KeepEventChanges = b; }
 
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override;
+  void HandleEvent(eEvent type, bool active) override;
 
 protected:
   int                                   m_ID;

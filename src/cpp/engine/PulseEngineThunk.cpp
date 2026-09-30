@@ -6,31 +6,41 @@
 #include "engine/human_adult/whole_body/Engine.h"
 #include "engine/human_adult/hemodynamics/Engine.h"
 #include "engine/human_adult/ventilation_mechanics/Engine.h"
+#include "cdm/patient/SEPatient.h"
 
 PulseEngineThunk::PulseEngineThunk(eModelType t, const std::string& dataDir) : PhysiologyEngineThunk(dataDir)
 {
-  m_type = t;
+  m_Type = t;
   AllocateEngine();
-  m_engine->GetLogger()->LogToConsole(false);
-  m_engine->GetLogger()->AddForward(this);
-  m_cfg = new PulseConfiguration(m_engine->GetLogger());
+  m_Engine->GetLogger()->LogToConsole(false);
+  m_Engine->GetLogger()->AddForward(this);
+  m_Config = new PulseConfiguration(m_Engine->GetLogger());
 }
 PulseEngineThunk::~PulseEngineThunk()
 {
-  delete m_cfg;
+  delete m_Config;
+}
+
+bool PulseEngineThunk::IsValidPatient(std::string const& patient, eSerializationFormat format)
+{
+  SEPatient p(m_Engine->GetLogger());
+  if (!p.SerializeFromString(patient, format))
+    return false;
+  // All engines as of now use this patient check
+  return pulse::human_adult_whole_body::SetupPatient(p);
 }
 
 bool PulseEngineThunk::SetConfigurationOverride(std::string const& cfg, eSerializationFormat format)
 {
   if (cfg.empty())
-    return m_engine->SetConfigurationOverride(nullptr);
+    return m_Engine->SetConfigurationOverride(nullptr);
 
-  if (!m_cfg->SerializeFromString(cfg, format, *m_subMgr))
+  if (!m_Config->SerializeFromString(cfg, format, *m_SubMgr))
   {
-    m_engine->GetLogger()->Error("Unable to load engine configuration string");
+    m_Engine->GetLogger()->Error("Unable to load engine configuration string");
     return false;
   }
-  return m_engine->SetConfigurationOverride(m_cfg);
+  return m_Engine->SetConfigurationOverride(m_Config);
 }
 
 bool PulseEngineThunk::ExecuteScenario(std::string const& sceExecOpts, eSerializationFormat format, Logger* logger)
@@ -45,7 +55,7 @@ bool PulseEngineThunk::ExecuteScenario(std::string const& sceExecOpts, eSerializ
 
 void PulseEngineThunk::AllocateEngine()
 {
-  m_engine = CreatePulseEngine(m_type);
+  m_Engine = CreatePulseEngine(m_Type);
 }
 
 std::unique_ptr<PhysiologyEngine> CreatePulseEngine(eModelType type, Logger* logger)

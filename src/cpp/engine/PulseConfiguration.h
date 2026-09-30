@@ -25,14 +25,15 @@ public:
   virtual ~PulseConfiguration();
 
   virtual void Clear();
-  void Merge(const PulseConfiguration&, SESubstanceManager& subMgr);
+  void Merge(const PulseConfiguration&, SESubstanceManager& subMgr, bool logDifferences=false);
   virtual void Initialize(const std::string& dataDir = "", SESubstanceManager* subMgr = nullptr);
+
+  static void LogDifferences(const PulseConfiguration& orig_cfg, const PulseConfiguration& new_cfg);
 
   bool SerializeToString(std::string& output, eSerializationFormat m) const;
   bool SerializeToFile(const std::string& filename) const;
   bool SerializeFromString(const std::string& src, eSerializationFormat m, SESubstanceManager& subMgr);
   bool SerializeFromFile(const std::string& filename, SESubstanceManager& subMgr);
-
 
   virtual bool HasTimeStep() const;
   virtual SEScalarTime& GetTimeStep();
@@ -56,6 +57,9 @@ public:
   virtual const SEDynamicStabilization* GetDynamicStabilization() const;
   virtual void RemoveDynamicStabilization();
 
+  virtual void TrackStabilization(eSwitch s) { m_TrackStabilization = s; }
+  virtual bool IsTrackingStabilization() const { return m_TrackStabilization == eSwitch::On; }
+
   virtual bool HasOverrides() const;
   virtual SEScalarProperties& GetOverrides();
   virtual const SEScalarProperties& GetOverrides() const;
@@ -64,11 +68,13 @@ public:
   virtual SEScalarProperties& GetModifiers();
   virtual const SEScalarProperties& GetModifiers() const;
 protected:
+  virtual void InitializeCardiovascularModifiers();
 
   SEScalarTime*                 m_TimeStep;
   eSwitch                       m_AllowDynamicTimeStep;
   SETimedStabilization*         m_TimedStabilization;
   SEDynamicStabilization*       m_DynamicStabilization;
+  eSwitch                       m_TrackStabilization;
 
   SEScalarProperties            m_Overrides;
   SEScalarProperties            m_Modifiers;
@@ -126,8 +132,8 @@ public:
   virtual SEScalar& GetStandardPulmonaryCapillaryCoverage();
   virtual double GetStandardPulmonaryCapillaryCoverage() const;
 
-  virtual eSwitch UseExpandedVasculature() const { return m_UseExpandedVasculature; }
-  virtual void UseExpandedVasculature(eSwitch s);
+  virtual eSwitch UseComputationalLifeExpansion() const { return m_UseComputationalLifeExpansion; }
+  virtual void UseComputationalLifeExpansion(eSwitch s);
   
   virtual eSwitch TuneCardiovascularCircuit() const { return m_TuneCardiovascularCircuit; }
   virtual void TuneCardiovascularCircuit(eSwitch s) { m_TuneCardiovascularCircuit = s; }
@@ -142,7 +148,7 @@ protected:
   SEScalarPressurePerVolume* m_RightHeartElastanceMaximum;
   SEScalarPressurePerVolume* m_RightHeartElastanceMinimum;
   SEScalar*                  m_StandardPulmonaryCapillaryCoverage;
-  eSwitch                    m_UseExpandedVasculature;
+  eSwitch                    m_UseComputationalLifeExpansion;
   eSwitch                    m_TuneCardiovascularCircuit;
   std::string                m_CardiovascularTuningFile;
 
@@ -212,9 +218,6 @@ protected:
   /** Constants */
   ////////////////
 public:
-  virtual bool HasOxygenMetabolicConstant() const;
-  virtual SEScalar& GetOxygenMetabolicConstant();
-  virtual double GetOxygenMetabolicConstant() const;
 
   virtual bool HasStefanBoltzmann() const;
   virtual SEScalarPowerPerAreaTemperatureToTheFourth& GetStefanBoltzmann();
@@ -224,7 +227,6 @@ public:
   virtual SEScalarHeatCapacitancePerAmount& GetUniversalGasConstant();
   virtual double GetUniversalGasConstant(const HeatCapacitancePerAmountUnit& unit) const;
 protected:
-  SEScalar* m_OxygenMetabolicConstant;
   SEScalarPowerPerAreaTemperatureToTheFourth* m_StefanBoltzmann;
   SEScalarHeatCapacitancePerAmount* m_UniversalGasConstant;
 
@@ -256,17 +258,13 @@ public:
   virtual SEScalarHeatCapacitancePerMass& GetBodySpecificHeat();
   virtual double GetBodySpecificHeat(const HeatCapacitancePerMassUnit& unit) const;
 
-  virtual bool HasCarbonDioxideProductionFromOxygenConsumptionConstant() const;
-  virtual SEScalar& GetCarbonDioxideProductionFromOxygenConsumptionConstant();
-  virtual double GetCarbonDioxideProductionFromOxygenConsumptionConstant() const;
+  virtual bool HasThermoneutralCoreTemperatureHigh() const;
+  virtual SEScalarTemperature& GetThermoneutralCoreTemperatureHigh();
+  virtual double GetThermoneutralCoreTemperatureHigh(const TemperatureUnit& unit) const;
 
-  virtual bool HasCoreTemperatureHigh() const;
-  virtual SEScalarTemperature& GetCoreTemperatureHigh();
-  virtual double GetCoreTemperatureHigh(const TemperatureUnit& unit) const;
-
-  virtual bool HasCoreTemperatureLow() const;
-  virtual SEScalarTemperature& GetCoreTemperatureLow();
-  virtual double GetCoreTemperatureLow(const TemperatureUnit& unit) const;
+  virtual bool HasThermoneutralCoreTemperatureLow() const;
+  virtual SEScalarTemperature& GetThermoneutralCoreTemperatureLow();
+  virtual double GetThermoneutralCoreTemperatureLow(const TemperatureUnit& unit) const;
 
   virtual bool HasDeltaCoreTemperatureLow() const;
   virtual SEScalarTemperature& GetDeltaCoreTemperatureLow();
@@ -284,27 +282,24 @@ public:
   virtual SEScalarEnergyPerMass& GetVaporizationEnergy();
   virtual double GetVaporizationEnergy(const EnergyPerMassUnit& unit) const;
 
-  virtual bool HasVaporSpecificHeat() const;
-  virtual SEScalarHeatCapacitancePerMass& GetVaporSpecificHeat();
-  virtual double GetVaporSpecificHeat(const HeatCapacitancePerMassUnit& unit) const;
+  virtual bool HasMaximumSweatRate() const;
+  virtual SEScalarMassPerTime& GetMaximumSweatRate();
+  virtual double GetMaximumSweatRate(const MassPerTimeUnit& unit) const;
+
 protected:
   SEScalarHeatCapacitancePerMass* m_BodySpecificHeat;
-  SEScalar* m_CarbonDioxideProductionFromOxygenConsumptionConstant;
-  SEScalarTemperature* m_CoreTemperatureLow;
-  SEScalarTemperature* m_CoreTemperatureHigh;
+  SEScalarTemperature* m_ThermoneutralCoreTemperatureLow;
+  SEScalarTemperature* m_ThermoneutralCoreTemperatureHigh;
   SEScalarTemperature* m_DeltaCoreTemperatureLow;
   SEScalarEnergyPerAmount* m_EnergyPerATP;
   SEScalarHeatConductance* m_SweatHeatTransfer;
   SEScalarEnergyPerMass* m_VaporizationEnergy;
-  SEScalarHeatCapacitancePerMass* m_VaporSpecificHeat;
+  SEScalarMassPerTime* m_MaximumSweatRate;
 
   //////////////////
   /** Environment */
   //////////////////
 public:
-  virtual bool HasAirDensity() const;
-  virtual SEScalarMassPerVolume& GetAirDensity();
-  virtual double GetAirDensity(const MassPerVolumeUnit& unit) const;
 
   virtual bool HasAirSpecificHeat() const;
   virtual SEScalarHeatCapacitancePerMass& GetAirSpecificHeat();
@@ -326,7 +321,6 @@ public:
   virtual SEScalarMassPerVolume& GetWaterDensity();
   virtual double GetWaterDensity(const MassPerVolumeUnit& unit) const;
 protected:
-  SEScalarMassPerVolume* m_AirDensity;
   SEScalarHeatCapacitancePerMass* m_AirSpecificHeat;
   SEScalarMassPerAmount* m_MolarMassOfDryAir;
   SEScalarMassPerAmount* m_MolarMassOfWaterVapor;
@@ -447,10 +441,6 @@ public:
   virtual SEScalar& GetNormalizedComplianceParasympatheticSlope();
   virtual double GetNormalizedComplianceParasympatheticSlope() const;
 
-  virtual bool HasPupilDiameterBaseline() const;
-  virtual SEScalarLength& GetPupilDiameterBaseline();
-  virtual double GetPupilDiameterBaseline(const LengthUnit& unit) const;
-
   virtual bool HasResponseSlope() const;
   virtual SEScalar& GetResponseSlope();
   virtual double GetResponseSlope() const;
@@ -478,7 +468,6 @@ protected:
   SEScalar*       m_NormalizedResistanceSympatheticSlope;
   SEScalar*       m_NormalizedComplianceIntercept;
   SEScalar*       m_NormalizedComplianceParasympatheticSlope;
-  SEScalarLength* m_PupilDiameterBaseline;
   SEScalar*       m_ResponseSlope;
   SEScalarTime*   m_SystemicResistanceDistributedTimeDelay;
   SEScalarTime*   m_VenousComplianceDistributedTimeDelay;
@@ -487,8 +476,8 @@ protected:
   /** Renal */
   ////////////
 public:
-  virtual bool IsRenalEnabled() const { return m_RenalEnabled == eSwitch::On; }
-  virtual void EnableRenal(eSwitch s) { m_RenalEnabled = (s == eSwitch::NullSwitch) ? eSwitch::On : s; }
+  virtual eSwitch UseExpandedKidneys() const { return m_UseExpandedKidneys; }
+  virtual void UseExpandedKidneys(eSwitch s);
 
   virtual bool HasPlasmaSodiumConcentrationSetPoint() const;
   virtual SEScalarMassPerVolume& GetPlasmaSodiumConcentrationSetPoint();
@@ -538,10 +527,8 @@ public:
   virtual SEScalarVolumePerTimePressureArea& GetRightTubularReabsorptionFluidPermeabilityBaseline();
   virtual double GetRightTubularReabsorptionFluidPermeabilityBaseline(const VolumePerTimePressureAreaUnit& unit) const;
 
-  virtual bool HasTargetSodiumDelivery();
-  virtual SEScalarMassPerTime& GetTargetSodiumDelivery();
 protected:
-  eSwitch                              m_RenalEnabled;
+  eSwitch m_UseExpandedKidneys;
 
   SEScalarMassPerVolume* m_PlasmaSodiumConcentrationSetPoint;
   SEScalarMassPerVolume* m_PeritubularPotassiumConcentrationSetPoint;
@@ -559,13 +546,13 @@ protected:
   SEScalarPressureTimePerVolume* m_MaximumAfferentResistance;
   SEScalarPressureTimePerVolume* m_MinimumAfferentResistance;
 
-  SEScalarMassPerTime* m_TargetSodiumDelivery;
-
-
   //////////////////
   /** Respiratory */
   //////////////////
 public:
+  virtual eSwitch UseExpandedLungs() const { return m_UseExpandedLungs; }
+  virtual void UseExpandedLungs(eSwitch s);
+
   virtual bool HasCentralControllerCO2PressureSetPoint() const;
   virtual SEScalarPressure& GetCentralControllerCO2PressureSetPoint();
   virtual double GetCentralControllerCO2PressureSetPoint(const PressureUnit& unit) const;
@@ -574,14 +561,13 @@ public:
   virtual SEScalar& GetCentralVentilatoryControllerGain();
   virtual double GetCentralVentilatoryControllerGain() const;
 
-  virtual bool HasMinimumAllowableInpiratoryAndExpiratoryPeriod() const;
-  virtual SEScalarTime& GetMinimumAllowableInpiratoryAndExpiratoryPeriod();
-  virtual double GetMinimumAllowableInpiratoryAndExpiratoryPeriod(const TimeUnit& unit) const;
+  virtual bool HasMinimumAllowableInspiratoryAndExpiratoryPeriod() const;
+  virtual SEScalarTime& GetMinimumAllowableInspiratoryAndExpiratoryPeriod();
+  virtual double GetMinimumAllowableInspiratoryAndExpiratoryPeriod(const TimeUnit& unit) const;
 
   virtual bool HasMinimumAllowableTidalVolume() const;
   virtual SEScalarVolume& GetMinimumAllowableTidalVolume();
   virtual double GetMinimumAllowableTidalVolume(const VolumeUnit& unit) const;
-
 
   virtual bool HasPeripheralControllerCO2PressureSetPoint() const;
   virtual SEScalarPressure& GetPeripheralControllerCO2PressureSetPoint();
@@ -603,20 +589,17 @@ public:
   virtual SEScalarPressure& GetVentilatoryOcclusionPressure();
   virtual double GetVentilatoryOcclusionPressure(const PressureUnit& unit) const;
 
-  virtual eSwitch UseExpandedRespiratory() const { return m_UseExpandedRespiratory; }
-  virtual void UseExpandedRespiratory(eSwitch s);
-
 protected:
+  eSwitch                 m_UseExpandedLungs;
   SEScalarPressure*       m_CentralControllerCO2PressureSetPoint;
   SEScalar*               m_CentralVentilatoryControllerGain;
-  SEScalarTime*           m_MinimumAllowableInpiratoryAndExpiratoryPeriod;
+  SEScalarTime*           m_MinimumAllowableInspiratoryAndExpiratoryPeriod;
   SEScalarVolume*         m_MinimumAllowableTidalVolume;
   SEScalarPressure*       m_PeripheralControllerCO2PressureSetPoint;
   SEScalar*               m_PeripheralVentilatoryControllerGain;
   SEScalarVolumePerTime*  m_PulmonaryVentilationRateMaximum;
   SEScalarVolume*         m_VentilationTidalVolumeIntercept;
   SEScalarPressure*       m_VentilatoryOcclusionPressure;
-  eSwitch                 m_UseExpandedRespiratory;
 
   /////////////
   /** Tissue */

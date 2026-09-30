@@ -42,7 +42,7 @@ public class ScenarioTestDriver implements SETestDriver.Executor
       }
       catch(InvalidProtocolBufferException ex2)
       {
-        Log.error("Unable to read scenario"+job.scenarioDirectory+"/"+job.name);
+        Log.error("Unable to read scenario "+job.scenarioDirectory+"/"+job.name);
         Log.error(ex2.getMessage());
         return false;
       }
@@ -79,6 +79,7 @@ public class ScenarioTestDriver implements SETestDriver.Executor
       	pFile = "./states/"+pFile+"@0s.json";
       	builder.clearPatientConfiguration();
       	builder.setEngineStateFile(pFile);
+      	Log.info("Overriding patient file with state file: "+pFile);
     }
     builder.setName(scenarioName);
     pBuilder.getConfigurationBuilder();
@@ -93,10 +94,13 @@ public class ScenarioTestDriver implements SETestDriver.Executor
       return false;
     }
 
-    job.execOpts.setLogToConsole(eSwitch.Off);
+    job.execOpts.setLogToConsole(eSwitch.On);
     job.execOpts.setScenarioContent(json);
     job.execOpts.setLogPrepend(job.name);
-    job.execOpts.getDataRequestFilesSearch().add(job.scenarioDirectory+"/"+job.name);
+    String fullSceDir = job.scenarioDirectory+"/"+job.name;
+    if(fullSceDir.endsWith(".json"))
+      fullSceDir = fullSceDir.substring(0,fullSceDir.lastIndexOf("/")+1);
+    job.execOpts.getDataRequestFilesSearch().add(fullSceDir);
     //System.out.println(json);
     job.execOpts.execute();
     Log.info("Completed running "+job.name);

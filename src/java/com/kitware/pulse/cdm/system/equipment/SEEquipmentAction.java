@@ -8,7 +8,7 @@ import com.kitware.pulse.cdm.bind.Actions.EquipmentActionData;
 import com.kitware.pulse.cdm.bind.EquipmentActions.AnyEquipmentActionData;
 import com.kitware.pulse.cdm.system.equipment.anesthesia_machine.actions.*;
 import com.kitware.pulse.cdm.system.equipment.bag_valve_mask.actions.*;
-import com.kitware.pulse.cdm.system.equipment.ecmo.actions.*;
+import com.kitware.pulse.cdm.system.equipment.extracorporeal_membrane_oxygenation_device.actions.*;
 import com.kitware.pulse.cdm.system.equipment.inhaler.actions.*;
 import com.kitware.pulse.cdm.system.equipment.mechanical_ventilator.actions.*;
 import com.kitware.pulse.utilities.Log;
@@ -151,10 +151,10 @@ public abstract class SEEquipmentAction extends SEAction
       SEBagValveMaskSqueeze.load(c.getBagValveMaskSqueeze(), dst);
       return dst;
     }
-    case ECMOCONFIGURATION:
+    case EXTRACORPOREALMEMBRANEOXYGENATIONDEVICECONFIGURATION:
     {
-      SEECMOConfiguration dst = new SEECMOConfiguration();
-      SEECMOConfiguration.load(c.getECMOConfiguration(), dst);
+      SEExtracorporealMembraneOxygenationDeviceConfiguration dst = new SEExtracorporealMembraneOxygenationDeviceConfiguration();
+      SEExtracorporealMembraneOxygenationDeviceConfiguration.load(c.getExtracorporealMembraneOxygenationDeviceConfiguration(), dst);
       return dst;
     }
     case INHALERCONFIGURATION:
@@ -307,11 +307,11 @@ public abstract class SEEquipmentAction extends SEAction
       return null;
     }
     
-    if (c instanceof SEECMOAction)
+    if (c instanceof SEExtracorporealMembraneOxygenationDeviceAction)
     {
-      if (c instanceof SEECMOConfiguration)
+      if (c instanceof SEExtracorporealMembraneOxygenationDeviceConfiguration)
       {
-        dst.setECMOConfiguration(SEECMOConfiguration.unload((SEECMOConfiguration) c));
+        dst.setExtracorporealMembraneOxygenationDeviceConfiguration(SEExtracorporealMembraneOxygenationDeviceConfiguration.unload((SEExtracorporealMembraneOxygenationDeviceConfiguration) c));
         return dst.build();
       }
       Log.error("Unsupported Inhaler Action type " + c);

@@ -22,6 +22,20 @@ void SESubstanceConcentration::Clear()
   INVALIDATE_PROPERTY(m_Concentration);
 }
 
+bool SESubstanceConcentration::IsValid() const
+{
+  if (!HasConcentration())
+    return false;
+  return true;
+}
+
+const SEScalar* SESubstanceConcentration::GetScalar(const std::string& name)
+{
+  if (name.compare("Concentration") == 0)
+    return &GetConcentration();
+  return nullptr;
+}
+
 bool SESubstanceConcentration::HasConcentration() const
 {
   return (m_Concentration==nullptr)?false:m_Concentration->IsValid();
@@ -46,9 +60,4 @@ double SESubstanceConcentration::GetConcentration(const MassPerVolumeUnit& unit)
 const SESubstance& SESubstanceConcentration::GetSubstance() const
 {
   return m_Substance;
-}
-
-std::string SESubstanceConcentration::ToString() const
-{
-  return m_Substance.GetName() + " Concentration: " + (HasConcentration() ? m_Concentration->ToString() : "NaN");
 }

@@ -21,6 +21,7 @@ public:
   SEFluidCircuitPath& CreatePath(SEFluidCircuitNode& src, SEFluidCircuitNode& tgt, const std::string& name);
 
   void AddCircuit(SEFluidCircuit& circuit);
+  void RemoveCircuit(SEFluidCircuit& circuit);
 
 protected:
   SECircuitManager& m_Mgr;

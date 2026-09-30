@@ -32,6 +32,17 @@ def serialize_acute_respiratory_distress_syndrome_exacerbation_from_bind(src: Ac
 
 #################################################################
 
+def serialize_acute_anemia_to_bind(src: SEAcuteAnemia, dst: AcuteAnemiaData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    if src.has_reduction_factor():
+        serialize_scalar_0to1_to_bind(src.get_reduction_factor(), dst.ReductionFactor)
+
+def serialize_acute_anemia_from_bind(src: AcuteAnemiaData, dst: SEAcuteAnemia):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_acute_anemia_from_bind not implemented")
+
+#################################################################
+
 def serialize_acute_stress_to_bind(src: SEAcuteStress, dst: AcuteStressData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
     if src.has_severity():
@@ -47,6 +58,7 @@ def serialize_airway_obstruction_to_bind(src: SEAirwayObstruction, dst: AirwayOb
     serialize_patient_action_to_bind(src, dst.PatientAction)
     if src.has_severity():
         serialize_scalar_0to1_to_bind(src.get_severity(), dst.Severity)
+    dst.ResistanceType = src.get_resistance_type().value
 
 def serialize_airway_obstruction_from_bind(src:AirwayObstructionData, dst: SEAirwayObstruction):
     serialize_patient_action_from_bind(src.PatientAction, dst)
@@ -56,6 +68,7 @@ def serialize_airway_obstruction_from_bind(src:AirwayObstructionData, dst: SEAir
 
 def serialize_arrhythmia_to_bind(src: SEArrhythmia, dst: ArrhythmiaData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
+    dst.Defibrillation = src.get_defibrillation().value
     dst.Rhythm = src.get_rhythm().value
 
 def serialize_arrhythmia_from_bind(src: ArrhythmiaData, dst: SEArrhythmia):
@@ -294,7 +307,10 @@ def serialize_exercise_from_bind(src: ExerciseData, dst: SEExercise):
 def serialize_hemorrhage_to_bind(src: SEHemorrhage, dst: HemorrhageData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
     dst.Type = src.get_type().value
-    dst.Compartment = src.get_compartment().value
+    if isinstance(src.get_compartment(), Enum):
+        dst.Compartment = src.get_compartment().value
+    else:
+        dst.Compartment = src.get_compartment()
     if src.has_flow_rate():
         serialize_scalar_volume_per_time_to_bind(src.get_flow_rate(), dst.FlowRate)
     if src.has_severity():
@@ -349,6 +365,8 @@ def serialize_mechanical_ventilation_to_bind(src: SEMechanicalVentilation, dst: 
         serialize_scalar_pressure_to_bind(src.get_pressure(), dst.Pressure)
     if src.has_flow():
         serialize_scalar_volume_per_time_to_bind(src.get_flow(), dst.Flow)
+    if src.has_mechanicaldeadspacevolume():
+        serialize_scalar_volume_to_bind(src.get_mechanicaldeadspacevolume(), dst.MechanicalDeadSpaceVolume)
     dst.State = src.get_state().value
 
 def serialize_needle_decompression_from_bind(src:MechanicalVentilationData, dst: SEMechanicalVentilation):
@@ -389,6 +407,19 @@ def serialize_pneumonia_exacerbation_to_bind(src:SEPneumoniaExacerbation, dst: P
         serialize_scalar_0to1_to_bind(s, i.Severity)
 
 def serialize_pneumonia_exacerbation_from_bind(src:PneumoniaExacerbationData, dst: SEPneumoniaExacerbation ):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_patient_action_from_bind not implemented")
+
+#################################################################
+
+def serialize_primary_blast_lung_injury_to_bind(src:SEPrimaryBlastLungInjury, dst: PrimaryBlastLungInjuryData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    for c,s in src._severities.items():
+        i = dst.Severity.add()
+        i.Compartment = c.value
+        serialize_scalar_0to1_to_bind(s, i.Severity)
+
+def serialize_primary_blast_lung_injury_from_bind(src:PrimaryBlastLungInjuryData, dst: SEPrimaryBlastLungInjury ):
     serialize_patient_action_from_bind(src.PatientAction, dst)
     raise Exception("serialize_patient_action_from_bind not implemented")
 
@@ -518,6 +549,25 @@ def serialize_tension_pneumothorax_to_bind(src: SETensionPneumothorax, dst: Tens
 def serialize_tension_pneumothorax_from_bind(src: TensionPneumothoraxData, dst: SETensionPneumothorax):
     serialize_patient_action_from_bind(src.PatientAction, dst)
     raise Exception("serialize_patient_action_from_bind not implemented")
+
+#################################################################
+
+def serialize_thermal_burn_to_bind(src: SEThermalBurn, dst: ThermalBurnData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    for cmpt, wound in src.get_wounds().items():
+        if wound.is_valid():
+            w = dst.Wounds.add()
+            w.Compartment = cmpt.value
+            if wound.has_surface_area_fraction():
+                serialize_scalar_0to1_to_bind(wound.get_surface_area_fraction(), w.SurfaceAreaFraction)
+            elif wound.has_surface_area():
+                serialize_scalar_area_to_bind(wound.get_surface_area(), w.SurfaceArea)
+            if wound.has_severity():
+                serialize_scalar_0to1_to_bind(wound.get_severity(), w.Severity)
+
+def serialize_thermal_burn_from_bind(src: ThermalBurnData, dst: SEThermalBurn):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_thermal_burn_from_bind not implemented")
 
 #################################################################
 

@@ -11,6 +11,12 @@ namespace Pulse.CDM
     /** Create a new action based on the binding object, load that data into the new action, and return said action */
     public static SEPatientAction Load(pulse.cdm.bind.AnyPatientActionData any/*, SESubstanceManager subMgr*/)
     {
+      if (any.AcuteAnemia != null)
+      {
+        SEAcuteAnemia aa = new SEAcuteAnemia();
+        Serialize(any.AcuteAnemia, aa);
+        return aa;
+      }
       if (any.AcuteRespiratoryDistressSyndromeExacerbation != null)
       {
         SEAcuteRespiratoryDistressSyndromeExacerbation ards = new SEAcuteRespiratoryDistressSyndromeExacerbation();
@@ -143,6 +149,12 @@ namespace Pulse.CDM
         Serialize(any.PneumoniaExacerbation, lp);
         return lp;
       }
+      if (any.PrimaryBlastLungInjury != null)
+      {
+        SEPrimaryBlastLungInjury pbli = new SEPrimaryBlastLungInjury();
+        Serialize(any.PrimaryBlastLungInjury, pbli);
+        return pbli;
+      }
       if (any.MechanicalVentilation != null)
       {
         SEMechanicalVentilation mv = new SEMechanicalVentilation();
@@ -215,6 +227,12 @@ namespace Pulse.CDM
         Serialize(any.TensionPneumothorax, tp);
         return tp;
       }
+      if (any.ThermalBurn != null)
+      {
+        SEThermalBurn tb = new SEThermalBurn();
+        Serialize(any.ThermalBurn, tb);
+        return tb;
+      }
       if (any.TubeThoracostomy != null)
       {
         SETubeThoracostomy tt = new SETubeThoracostomy();
@@ -234,6 +252,11 @@ namespace Pulse.CDM
     {
       pulse.cdm.bind.AnyPatientActionData any = new pulse.cdm.bind.AnyPatientActionData();
 
+      if (action.GetType().IsAssignableFrom(typeof(SEAcuteAnemia)))
+      {
+        any.AcuteAnemia = Unload((SEAcuteAnemia)action);
+        return any;
+      }
       if (action.GetType().IsAssignableFrom(typeof(SEAcuteRespiratoryDistressSyndromeExacerbation)))
       {
         any.AcuteRespiratoryDistressSyndromeExacerbation = Unload((SEAcuteRespiratoryDistressSyndromeExacerbation)action);
@@ -344,6 +367,11 @@ namespace Pulse.CDM
         any.PneumoniaExacerbation = Unload((SEPneumoniaExacerbation)action);
         return any;
       }
+      if (action.GetType().IsAssignableFrom(typeof(SEPrimaryBlastLungInjury)))
+      {
+        any.PrimaryBlastLungInjury = Unload((SEPrimaryBlastLungInjury)action);
+        return any;
+      }
       if (action.GetType().IsAssignableFrom(typeof(SEMechanicalVentilation)))
       {
         any.MechanicalVentilation = Unload((SEMechanicalVentilation)action);
@@ -402,6 +430,11 @@ namespace Pulse.CDM
       if (action.GetType().IsAssignableFrom(typeof(SETensionPneumothorax)))
       {
         any.TensionPneumothorax = Unload((SETensionPneumothorax)action);
+        return any;
+      }
+      if (action.GetType().IsAssignableFrom(typeof(SEThermalBurn)))
+      {
+        any.ThermalBurn = Unload((SEThermalBurn)action);
         return any;
       }
       if (action.GetType().IsAssignableFrom(typeof(SETubeThoracostomy)))
@@ -464,6 +497,33 @@ namespace Pulse.CDM
     }
     #endregion
 
+    #region SEAcuteAnemia
+    public static void Load(pulse.cdm.bind.AcuteAnemiaData src, SEAcuteAnemia dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.AcuteAnemiaData src, SEAcuteAnemia dst)
+    {
+      if (src.PatientAction != null)
+        Serialize(src.PatientAction, dst);
+      if (src.ReductionFactor != null)
+        PBProperty.Load(src.ReductionFactor, dst.GetReductionFactor());
+    }
+    public static pulse.cdm.bind.AcuteAnemiaData Unload(SEAcuteAnemia src)
+    {
+      pulse.cdm.bind.AcuteAnemiaData dst = new pulse.cdm.bind.AcuteAnemiaData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEAcuteAnemia src, pulse.cdm.bind.AcuteAnemiaData dst)
+    {
+      dst.PatientAction = new pulse.cdm.bind.PatientActionData();
+      Serialize(src, dst.PatientAction);
+      if (src.HasReductionFactor())
+        dst.ReductionFactor = PBProperty.Unload(src.GetReductionFactor());
+    }
+    #endregion
+
     #region SEAcuteStress
     public static void Load(pulse.cdm.bind.AcuteStressData src, SEAcuteStress dst)
     {
@@ -502,6 +562,7 @@ namespace Pulse.CDM
         Serialize(src.PatientAction, dst);
       if (src.Severity != null)
         PBProperty.Load(src.Severity, dst.GetSeverity());
+      dst.SetResistanceType((eAirwayObstruction_ResistanceType)(int)src.ResistanceType);
     }
     public static pulse.cdm.bind.AirwayObstructionData Unload(SEAirwayObstruction src)
     {
@@ -515,6 +576,7 @@ namespace Pulse.CDM
       Serialize(src, dst.PatientAction);
       if (src.HasSeverity())
         dst.Severity = PBProperty.Unload(src.GetSeverity());
+      dst.ResistanceType = (pulse.cdm.bind.AirwayObstructionData.Types.eResistanceType)(int)src.GetResistanceType();
     }
     #endregion
 
@@ -527,6 +589,7 @@ namespace Pulse.CDM
     {
       if (src.PatientAction != null)
         Serialize(src.PatientAction, dst);
+      dst.SetDefibrillation((eDefibrillate)(int)src.Defibrillation);
       dst.SetRhythm((eHeartRhythm)(int)src.Rhythm);
     }
     public static pulse.cdm.bind.ArrhythmiaData Unload(SEArrhythmia src)
@@ -539,6 +602,7 @@ namespace Pulse.CDM
     {
       dst.PatientAction = new pulse.cdm.bind.PatientActionData();
       Serialize(src, dst.PatientAction);
+      dst.Defibrillation = (pulse.cdm.bind.eDefibrillate)(int)src.GetDefibrillation();
       dst.Rhythm = (pulse.cdm.bind.eHeartRhythm)(int)src.GetRhythm();
     }
     #endregion
@@ -1243,6 +1307,8 @@ namespace Pulse.CDM
         PBProperty.Load(src.Flow, dst.GetFlow());
       if (src.Pressure != null)
         PBProperty.Load(src.Pressure, dst.GetPressure());
+      if (src.MechanicalDeadSpaceVolume != null)
+        PBProperty.Load(src.MechanicalDeadSpaceVolume, dst.GetMechanicalDeadSpaceVolume());
       foreach (pulse.cdm.bind.SubstanceFractionData sf in src.GasFraction)
       {
         PBProperty.Load(sf.Amount, dst.GetGasFraction(sf.Name).GetFractionAmount());
@@ -1267,6 +1333,8 @@ namespace Pulse.CDM
         dst.Flow = PBProperty.Unload(src.GetFlow());
       if (src.HasPressure())
         dst.Pressure = PBProperty.Unload(src.GetPressure());
+      if (src.HasMechanicalDeadSpaceVolume())
+        dst.MechanicalDeadSpaceVolume = PBProperty.Unload(src.GetMechanicalDeadSpaceVolume());
       foreach (SESubstanceFraction aGas in src.GetGasFractions())
       {
         pulse.cdm.bind.SubstanceFractionData sf = new pulse.cdm.bind.SubstanceFractionData();
@@ -1358,6 +1426,38 @@ namespace Pulse.CDM
       return dst;
     }
     public static void Serialize(SEPneumoniaExacerbation src, pulse.cdm.bind.PneumoniaExacerbationData dst)
+    {
+      dst.PatientAction = new pulse.cdm.bind.PatientActionData();
+      Serialize(src, dst.PatientAction);
+      foreach (var s in src.GetSeverities())
+      {
+        LungImpairmentData d = new LungImpairmentData();
+        d.Compartment = (pulse.cdm.bind.eLungCompartment)s.Key;
+        d.Severity = PBProperty.Unload(s.Value);
+        dst.Severity.Add(d);
+      }
+    }
+    #endregion
+
+    #region SEPrimaryBlastLungInjury
+    public static void Load(pulse.cdm.bind.PrimaryBlastLungInjuryData src, SEPrimaryBlastLungInjury dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.PrimaryBlastLungInjuryData src, SEPrimaryBlastLungInjury dst)
+    {
+      if (src.PatientAction != null)
+        Serialize(src.PatientAction, dst);
+      foreach (var s in src.Severity)
+        PBProperty.Load(s.Severity, dst.GetSeverity((eLungCompartment)s.Compartment));
+    }
+    public static pulse.cdm.bind.PrimaryBlastLungInjuryData Unload(SEPrimaryBlastLungInjury src)
+    {
+      pulse.cdm.bind.PrimaryBlastLungInjuryData dst = new pulse.cdm.bind.PrimaryBlastLungInjuryData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEPrimaryBlastLungInjury src, pulse.cdm.bind.PrimaryBlastLungInjuryData dst)
     {
       dst.PatientAction = new pulse.cdm.bind.PatientActionData();
       Serialize(src, dst.PatientAction);
@@ -1668,6 +1768,54 @@ namespace Pulse.CDM
       dst.Side = (pulse.cdm.bind.eSide)(int)src.GetSide();
       if (src.HasSeverity())
         dst.Severity = PBProperty.Unload(src.GetSeverity());
+    }
+    #endregion
+
+    #region SEThermalBurn
+    public static void Load(pulse.cdm.bind.ThermalBurnData src, SEThermalBurn dst)
+    {
+      Serialize(src, dst);
+    }
+    public static void Serialize(pulse.cdm.bind.ThermalBurnData src, SEThermalBurn dst)
+    {
+      if (src.PatientAction != null)
+        Serialize(src.PatientAction, dst);
+      foreach (var woundData in src.Wounds)
+      {
+        SEBurnWound wound = dst.GetWound((eThermalBurn_Compartment)(int)woundData.Compartment);
+        if (woundData.SurfaceAreaFraction != null)
+          PBProperty.Load(woundData.SurfaceAreaFraction, wound.GetSurfaceAreaFraction());
+        else if (woundData.SurfaceArea != null)
+          PBProperty.Load(woundData.SurfaceArea, wound.GetSurfaceArea());
+        if (woundData.Severity != null)
+          PBProperty.Load(woundData.Severity, wound.GetSeverity());
+      }
+    }
+    public static pulse.cdm.bind.ThermalBurnData Unload(SEThermalBurn src)
+    {
+      pulse.cdm.bind.ThermalBurnData dst = new pulse.cdm.bind.ThermalBurnData();
+      Serialize(src, dst);
+      return dst;
+    }
+    public static void Serialize(SEThermalBurn src, pulse.cdm.bind.ThermalBurnData dst)
+    {
+      dst.PatientAction = new pulse.cdm.bind.PatientActionData();
+      Serialize(src, dst.PatientAction);
+      foreach (var entry in src.GetWounds())
+      {
+        if (entry.Value.IsValid())
+        {
+          var woundData = new pulse.cdm.bind.ThermalBurnData.Types.BurnWoundData();
+          woundData.Compartment = (pulse.cdm.bind.ThermalBurnData.Types.eCompartment)(int)entry.Key;
+          if (entry.Value.HasSurfaceAreaFraction())
+            woundData.SurfaceAreaFraction = PBProperty.Unload(entry.Value.GetSurfaceAreaFraction());
+          else if (entry.Value.HasSurfaceArea())
+            woundData.SurfaceArea = PBProperty.Unload(entry.Value.GetSurfaceArea());
+          if (entry.Value.HasSeverity())
+            woundData.Severity = PBProperty.Unload(entry.Value.GetSeverity());
+          dst.Wounds.Add(woundData);
+        }
+      }
     }
     #endregion
 

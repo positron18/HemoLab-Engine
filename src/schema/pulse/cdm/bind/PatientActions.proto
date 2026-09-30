@@ -17,42 +17,46 @@ message AnyPatientActionData
   oneof Action
   {
     PatientAssessmentRequestData                       Assessment                                     = 1;
-    AcuteRespiratoryDistressSyndromeExacerbationData   AcuteRespiratoryDistressSyndromeExacerbation   = 2;
-    AcuteStressData                                    AcuteStress                                    = 3;
-    AirwayObstructionData                              AirwayObstruction                              = 4;
-    ArrhythmiaData                                     Arrhythmia                                     = 5;
-    AsthmaAttackData                                   AsthmaAttack                                   = 6;
-    BrainInjuryData                                    BrainInjury                                    = 7;
-    BronchoconstrictionData                            Bronchoconstriction                            = 8;
-    CardiovascularMechanicsModificationData            CardiovascularMechanicsModification            = 9;
-    ChestCompressionData                               ChestCompression                               = 10;
-    ChestCompressionAutomatedData                      ChestCompressionAutomated                      = 11;
-    ChestCompressionInstantaneousData                  ChestCompressionInstantaneous                  = 12;
-    ChestOcclusiveDressingData                         ChestOcclusiveDressing                         = 13;
-    ChronicObstructivePulmonaryDiseaseExacerbationData ChronicObstructivePulmonaryDiseaseExacerbation = 14;
-    ConsciousRespirationData                           ConsciousRespiration                           = 15;
-    ConsumeNutrientsData                               ConsumeNutrients                               = 16;
-    DyspneaData                                        Dyspnea                                        = 17;
-    ExerciseData                                       Exercise                                       = 18;
-    HemorrhageData                                     Hemorrhage                                     = 19;
-    HemothoraxData                                     Hemothorax                                     = 20;
-    ImpairedAlveolarExchangeExacerbationData           ImpairedAlveolarExchangeExacerbation           = 21;
-    IntubationData                                     Intubation                                     = 22;
-    MechanicalVentilationData                          MechanicalVentilation                          = 23;
-    NeedleDecompressionData                            NeedleDecompression                            = 24;
-    PericardialEffusionData                            PericardialEffusion                            = 25;
-    PneumoniaExacerbationData                          PneumoniaExacerbation                          = 26;
-    PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 27;
-    RespiratoryFatigueData                             RespiratoryFatigue                             = 28;
-    RespiratoryMechanicsConfigurationData              RespiratoryMechanicsConfiguration              = 29;
-    RespiratoryMechanicsModificationData               RespiratoryMechanicsModification               = 30;
-    SubstanceBolusData                                 SubstanceBolus                                 = 31;
-    SubstanceCompoundInfusionData                      SubstanceCompoundInfusion                      = 32;
-    SubstanceInfusionData                              SubstanceInfusion                              = 33;
-    SupplementalOxygenData                             SupplementalOxygen                             = 34;
-    TensionPneumothoraxData                            TensionPneumothorax                            = 35;
-    TubeThoracostomyData                               TubeThoracostomy                               = 36;
-    UrinateData                                        Urinate                                        = 37;
+    AcuteAnemiaData                                    AcuteAnemia                                    = 2;
+    AcuteRespiratoryDistressSyndromeExacerbationData   AcuteRespiratoryDistressSyndromeExacerbation   = 3;
+    AcuteStressData                                    AcuteStress                                    = 4;
+    AirwayObstructionData                              AirwayObstruction                              = 5;
+    ArrhythmiaData                                     Arrhythmia                                     = 6;
+    AsthmaAttackData                                   AsthmaAttack                                   = 7;
+    BrainInjuryData                                    BrainInjury                                    = 8;
+    BronchoconstrictionData                            Bronchoconstriction                            = 9;
+    CardiovascularMechanicsConfigurationData           CardiovascularMechanicsConfiguration           = 10;
+    CardiovascularMechanicsModificationData            CardiovascularMechanicsModification            = 11;
+    ChestCompressionData                               ChestCompression                               = 12;
+    ChestCompressionAutomatedData                      ChestCompressionAutomated                      = 13;
+    ChestCompressionInstantaneousData                  ChestCompressionInstantaneous                  = 14;
+    ChestOcclusiveDressingData                         ChestOcclusiveDressing                         = 15;
+    ChronicObstructivePulmonaryDiseaseExacerbationData ChronicObstructivePulmonaryDiseaseExacerbation = 16;
+    ConsciousRespirationData                           ConsciousRespiration                           = 17;
+    ConsumeNutrientsData                               ConsumeNutrients                               = 18;
+    DyspneaData                                        Dyspnea                                        = 19;
+    ExerciseData                                       Exercise                                       = 20;
+    HemorrhageData                                     Hemorrhage                                     = 21;
+    HemothoraxData                                     Hemothorax                                     = 22;
+    ImpairedAlveolarExchangeExacerbationData           ImpairedAlveolarExchangeExacerbation           = 23;
+    IntubationData                                     Intubation                                     = 24;
+    MechanicalVentilationData                          MechanicalVentilation                          = 25;
+    NeedleDecompressionData                            NeedleDecompression                            = 26;
+    PericardialEffusionData                            PericardialEffusion                            = 27;
+    PrimaryBlastLungInjuryData                         PrimaryBlastLungInjury                         = 28;
+    PneumoniaExacerbationData                          PneumoniaExacerbation                          = 29;
+    PulmonaryShuntExacerbationData                     PulmonaryShuntExacerbation                     = 30;
+    RespiratoryFatigueData                             RespiratoryFatigue                             = 31;
+    RespiratoryMechanicsConfigurationData              RespiratoryMechanicsConfiguration              = 32;
+    RespiratoryMechanicsModificationData               RespiratoryMechanicsModification               = 33;
+    SubstanceBolusData                                 SubstanceBolus                                 = 34;
+    SubstanceCompoundInfusionData                      SubstanceCompoundInfusion                      = 35;
+    SubstanceInfusionData                              SubstanceInfusion                              = 36;
+    SupplementalOxygenData                             SupplementalOxygen                             = 37;
+    TensionPneumothoraxData                            TensionPneumothorax                            = 38;
+    ThermalBurnData                                    ThermalBurn                                    = 39;
+    TubeThoracostomyData                               TubeThoracostomy                               = 40;
+    UrinateData                                        Urinate                                        = 41;
   }
 }
 
@@ -73,6 +77,13 @@ message AcuteRespiratoryDistressSyndromeExacerbationData
   repeated LungImpairmentData               Severity                        = 2;/**<<@brief A list of impairment severities for the lung compartments*/
 }
 
+/** @brief Acute anemia is a rapid decrease in hemoglobin levels causing reduced oxygen carrying capacity. */
+message AcuteAnemiaData
+{
+  PatientActionData                         PatientAction                   = 1;
+  Scalar0To1Data                            ReductionFactor                 = 2;/**<<@brief The fraction to reduce the amount of hemoglobin by. Scale of 0 being none, 1 being complete reduction. */
+}
+
 /** @brief Fight or flight.  The body prepares to defend itself. */
 message AcuteStressData
 {
@@ -83,8 +94,21 @@ message AcuteStressData
 /** @brief A blockage of the Airway leading to no respiration/air flow in or out of the body. */
 message AirwayObstructionData
 {
+  enum eResistanceType
+  {
+    Constant    = 0;/**<<@brief Obstruction provides a constant resistance. */
+    Oscillating = 1;/**<<@brief Obstruction provides an oscillating resistance. Indicating blockage due to presence of secretions resulting in intermittent expiratory flow through the obstruction. */
+  }
   PatientActionData                         PatientAction                   = 1;
   Scalar0To1Data                            Severity                        = 2;/**<<@brief Scale of affect, 0 being none, 1 being the highest possible. */
+  eResistanceType                           ResistanceType                  = 3;/**<<@brief Resistance model to use. */
+}
+
+enum eDefibrillate
+{
+  NoShock        = 0; /**<< @brief No defibrillation */ 
+  Synchronized   = 1; /**<< @brief Synchronized defibrillation.   */
+  Unsynchronized = 2; /**<< @brief Unsynchronized defibrillation.  */
 }
 
 /** @brief An arrhythmia is a problem with the rate or rhythm of your heartbeat.
@@ -93,6 +117,7 @@ message ArrhythmiaData
 {
   PatientActionData                         PatientAction                   = 1;
   eHeartRhythm                              Rhythm                          = 2;/**<<@brief @ref eHeartRhythmTable */
+  eDefibrillate                             Defibrillation                  = 3;/**<<@brief @ref eDefibrillate */
 }
 
 /** @brief A common inflammatory disease of the airways where air flow into the lungs is partially obstructed.
@@ -126,6 +151,18 @@ message BronchoconstrictionData
   Scalar0To1Data                            Severity                        = 2;/**<<@brief Scale of affect, 0 being none, 1 being the highest possible. */
 }
 
+/** @brief Configure the %Cardiovascular mechanics. */
+message CardiovascularMechanicsConfigurationData
+{
+  PatientActionData                         PatientAction                   = 1;
+  oneof Option
+  {
+    CardiovascularMechanicsData             Settings                        = 2;/**<< @brief A CardiovascularMechanics object with properties to set in the system object. */
+    string                                  SettingsFile                    = 3;/**<< @brief File containing a CardiovascularMechanics object with properties to set in the system object. */
+  }
+  eMergeType                                MergeType                       = 5;/**<< @brief How to apply provided configuration to internal data model. */
+}
+
 /** @brief Modify the %Cardiovascular mechanics. */
 message CardiovascularMechanicsModificationData
 {
@@ -133,7 +170,7 @@ message CardiovascularMechanicsModificationData
   oneof Option
   {
     CardiovascularMechanicsModifiersData    Modifiers                       = 2;/**<< @brief A CardiovascularMechanicsModification object with properties to set in the system object. */
-    string                                  ModifiersFile                   = 3;/**<< @brief File containing a RespiratoryMechanics object with properties to set in the system object. */
+    string                                  ModifiersFile                   = 3;/**<< @brief File containing a CardiovascularMechanics object with properties to set in the system object. */
   }
   bool                                      Incremental                     = 4;/**<< @brief When off (Default) the engine will Restabilize a new homeostasis state. Use true if you are incrementally driving modification with very small modifiers and the engine will not stabilize.*/
 }
@@ -371,8 +408,9 @@ message MechanicalVentilationData
   eSwitch                                   State                           = 2;/**<<@brief Turns action processing off and on*/
   ScalarVolumePerTimeData                   Flow                            = 3;/**<<@brief Flow produced */
   ScalarPressureData                        Pressure                        = 4;/**<<@brief Pressure produced */
-  repeated SubstanceFractionData            GasFraction                     = 5;/**<<@brief Break down of the gases in the equipment, fractions must add up to 1 */
-  repeated SubstanceConcentrationData       Aerosol                         = 6;/**<<@brief Break down of the aerosolized solid/liquid substances in the equipment. */
+  ScalarVolumeData                          MechanicalDeadSpaceVolume       = 5;/**<<@brief volume of gas rebreathed from the mechanical parts of the circuit */
+  repeated SubstanceFractionData            GasFraction                     = 6;/**<<@brief Break down of the gases in the equipment, fractions must add up to 1 */
+  repeated SubstanceConcentrationData       Aerosol                         = 7;/**<<@brief Break down of the aerosolized solid/liquid substances in the equipment */
 }
 
 /** @brief A 14-16G intravenous caninula is inserted into the second rib-space in the mid-clavcular line. The needle is advanced until air can be aspirated into a connecting syringe. The needle is withdrawn and the caninula is left to allow air flow out of the pleural space. This effectively converts the closed pneumothorax into an open pneumothorax. */
@@ -397,6 +435,12 @@ message PneumoniaExacerbationData
   repeated LungImpairmentData               Severity                        = 2;/**<< @brief A list of impairment severities for the lung compartments*/
 }
 
+/** @brief Acute lung injury from blast over-pressure on the thorax. */
+message PrimaryBlastLungInjuryData
+{
+  PatientActionData                         PatientAction                   = 1;
+  repeated LungImpairmentData               Severity                        = 2;/**<< @brief A list of impairment severities for the lung compartments*/
+}
 
 /** @brief Pulmonary shunt is when the alveoli of the lungs are perfused with blood as normal, but ventilation (the supply of air) fails to supply the perfused region */
 message PulmonaryShuntExacerbationData
@@ -514,6 +558,60 @@ message TubeThoracostomyData
   PatientActionData                         PatientAction                   = 1;
   eSide                                     Side                            = 2;/**<<@brief @ref eSideTable*/
   ScalarVolumePerTimeData                   FlowRate                        = 3;/**<<@brief OPTIONAL Suction flow rate. */
+}
+
+/** @brief A thermal burn injury to the body surface.
+    @details Thermal burns are characterized by location (Lund-Browder chart compartments),
+    affected area (as fraction of total body surface area or absolute area),
+    and severity (0.3=Superficial/1st, 0.6=Partial-Thickness/2nd, 0.9=Full-Thickness/3rd). */
+message ThermalBurnData
+{
+  /** @brief Body surface compartments based on the Lund-Browder chart for burn assessment. */
+  enum eCompartment
+  {
+    None                                                              = 0; /**<< @brief Not provided */
+    Head                                                              = 1; /**<< @brief Head (including face and scalp) */
+    Neck                                                              = 2; /**<< @brief Neck */
+    AnteriorTrunk                                                     = 3; /**<< @brief Anterior trunk (chest and abdomen) */
+    PosteriorTrunk                                                    = 4; /**<< @brief Posterior trunk (back) */
+    RightUpperArm                                                     = 5; /**<< @brief Right upper arm */
+    LeftUpperArm                                                      = 6; /**<< @brief Left upper arm */
+    RightLowerArm                                                     = 7; /**<< @brief Right lower arm */
+    LeftLowerArm                                                      = 8; /**<< @brief Left lower arm */
+    RightHand                                                         = 9; /**<< @brief Right hand */
+    LeftHand                                                          = 10;/**<< @brief Left hand */
+    RightButtock                                                      = 11;/**<< @brief Right buttock */
+    LeftButtock                                                       = 12;/**<< @brief Left buttock */
+    Genitalia                                                         = 13;/**<< @brief Genitalia/Perineum */
+    RightThigh                                                        = 14;/**<< @brief Right thigh */
+    LeftThigh                                                         = 15;/**<< @brief Left thigh */
+    RightLeg                                                          = 16;/**<< @brief Right lower leg */
+    LeftLeg                                                           = 17;/**<< @brief Left lower leg */
+    RightFoot                                                         = 18;/**<< @brief Right foot */
+    LeftFoot                                                          = 19;/**<< @brief Left foot */
+  }
+
+  /** @brief Burn wound data for a specific body surface compartment. */
+  message BurnWoundData
+  {
+    eCompartment       Compartment                                    = 1; /**<< @brief The body surface compartment affected by the burn. */
+    oneof AreaMode
+    {
+      Scalar0To1Data   SurfaceAreaFraction                            = 2; /**<< @brief Fraction of total body surface area affected (0 to 1). */
+      ScalarAreaData   SurfaceArea                                    = 3; /**<< @brief Absolute surface area affected. */
+    }
+    Scalar0To1Data     Severity                                       = 4; /**<< @brief Burn severity: 0.3=Superficial/1st degree, 0.6=Partial-Thickness/2nd degree, 0.9=Full-Thickness/3rd degree. */
+  }
+
+  /** The intended usage of this action is:
+   *    - TotalBodySurfaceArea is only set by the engine (user cannot set)
+   *    - TotalWeightedSeverity is only set by the engine (user cannot set)
+   */
+
+  PatientActionData                         PatientAction                   = 1;
+  repeated BurnWoundData                    Wounds                          = 2;/**<<@brief A list of burn wounds for each affected body surface compartment*/
+  Scalar0To1Data                            TotalBodySurfaceArea            = 3;/**<<@brief *Output Only* Total body surface area affected by burns (computed by engine). */
+  Scalar0To1Data                            TotalWeightedSeverity           = 4;/**<<@brief *Output Only* Area-weighted average severity of burns (TBSA * severity, computed by engine). */
 }
 
 /** @brief Empty the bladder of its contents */

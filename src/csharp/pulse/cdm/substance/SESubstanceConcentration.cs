@@ -6,37 +6,19 @@ namespace Pulse.CDM
   public class SESubstanceConcentration
   {
     protected SEScalarMassPerVolume concentration;
-    protected string substance;
+    protected string substance = "";
 
-    public SESubstanceConcentration(string s)
+    public SESubstanceConcentration()
     {
-      substance = s ?? throw new System.ArgumentException("Must provide a valid substance");
+
     }
 
-    public void Reset()
+    public void Clear()
     {
+      substance = "";
       if (concentration != null)
         concentration.Invalidate();
     }
-
-    //public static void load(SubstanceConcentrationData src, SESubstanceConcentration dst)
-    //{
-    //  dst.reset();
-    //  if(src.hasConcentration())
-    //    SEScalarMassPerVolume.load(src.getConcentration(), dst.getConcentration());
-    //}
-    //public static SubstanceConcentrationData unload(SESubstanceConcentration src)
-    //{
-    //  SubstanceConcentrationData.Builder dst = SubstanceConcentrationData.newBuilder();
-    //  SESubstanceConcentration.unload(src,dst);
-    //  return dst.build();
-    //}
-    //protected static void unload(SESubstanceConcentration src, SubstanceConcentrationData.Builder dst)
-    //{
-    //  dst.setName(src.substance.getName());
-    //  if(src.hasConcentration())
-    //    dst.setConcentration(SEScalarMassPerVolume.unload(src.concentration)); 
-    //}
 
     public SEScalarMassPerVolume GetConcentration()
     {
@@ -47,10 +29,8 @@ namespace Pulse.CDM
     public bool HasConcentration() { return concentration == null ? false : concentration.IsValid(); }
 
     public bool HasSubstance() { return substance != null; }
-    public string GetSubstance()
-    {
-      return substance;
-    }
+    public string GetSubstance() { return substance; }
+    public void SetSubstance(string s) { substance = s; }
 
     public new string ToString()
     {

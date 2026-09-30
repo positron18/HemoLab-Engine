@@ -1,0 +1,380 @@
+{
+  "Plots" :
+  {
+    "PlotConfig": { "OutputPathOverride": "./docs/html/plots/ECMO/" },
+    "Plotter" :
+    [
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "ECMO VV Validation",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/VVResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "VV_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "VV_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "VV_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "VV_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "VV_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "VV_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "VV_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "VV_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "VV_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "VV_HorowitzIndex", "YHeader": [ "HorowitzIndex(mmHg)" ] },
+            { "OutputFilename": "VV_MechanicalVentilator-PlateauPressure", "YHeader": [ "MechanicalVentilator-PlateauPressure(cmH2O)" ] },
+            { "OutputFilename": "VV_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "ECMO Validation Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/VVResults.csv" },
+          "Vitals": true, "Ventilator": true, "Landing": true, "OutputPrefix": "VV-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/VVResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "ECMO VA Validation",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/VAResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "VA_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "VA_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "VA_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "VA_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "VA_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "VA_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "VA_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "VA_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "VA_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "VA_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "VA_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "ECMO Validation Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/VAResults.csv" },
+          "Vitals": true, "Ventilator": false, "Landing": true, "OutputPrefix": "VA-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/VAResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "ECMO et al Pump Flow Validation",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_PumpFlowResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_PumpFlow_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "ECMO Validation Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_PumpFlowResults.csv" },
+          "Vitals": true, "Ventilator": true, "Landing": true, "OutputPrefix": "SchmidtEtAl_PumpFlow-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_PumpFlowResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "ECMO et al Sweep Gas Flow Validation",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_SweepGasFlowResults.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_SweepGasFlow_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "ECMO Validation Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_SweepGasFlowResults.csv" },
+          "Vitals": true, "Ventilator": true, "Landing": true, "OutputPrefix": "SchmidtEtAl_SweepGasFlow-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_SweepGasFlowResults-Segments.json"
+        }
+      },
+      {
+        "MultiHeaderSeriesPlotter":
+        {
+          "Comment": "ECMO et al FiO2 Validation",
+          "PlotConfig":
+          {
+            "LegendMode": "NoLegends", "PlotActions": true, "AllowActionsWith": ["Serialize Requested"]
+          },
+          "PlotSource":
+          [
+            { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_FiO2Results.csv" }
+          ],
+          "Series":
+          [
+            { "OutputFilename": "SchmidtEtAl_FiO2_BloodVolume", "YHeader": [ "BloodVolume(L)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_TotalHemorrhageRate", "YHeader": [ "TotalHemorrhageRate(mL/s)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_HeartRate", "YHeader": [ "HeartRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_ArterialPressure", "YHeader": [ "ArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_MeanArterialPressure", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_CentralVenousPressure", "YHeader": [ "CentralVenousPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_SystolicArterialPressure", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_DiastolicArterialPressure", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_CardiacOutput", "YHeader": [ "CardiacOutput(L/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_HeartStrokeVolume", "YHeader": [ "HeartStrokeVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_HemoglobinContent", "YHeader": [ "HemoglobinContent(g)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_BrainVasculature-Oxygen-PartialPressure", "YHeader": [ "BrainVasculature-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_RespirationRate", "YHeader": [ "RespirationRate(1/min)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_TidalVolume", "YHeader": [ "TidalVolume(mL)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_Aorta-Oxygen-PartialPressure", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_Aorta-CarbonDioxide-PartialPressure", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
+            { "OutputFilename": "SchmidtEtAl_FiO2_Legend",
+                "PlotConfig": { "LegendMode": "OnlyActionEventLegend", "ImageProperties": { "DimensionMode": "Unbound" } } }
+          ]
+        }
+      },
+      {
+        "MonitorPlotter":
+        {
+          "Comment": "ECMO Validation Monitor",
+          "PlotSource":
+          { "CSVData": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_FiO2Results.csv" },
+          "Vitals": true, "Ventilator": true, "Landing": true, "OutputPrefix": "SchmidtEtAl_FiO2-",
+          "DataRequestedFile": "$VERIFICATION_DIR/scenarios/ECMO/SchmidtEtAl_FiO2Results-Segments.json"
+        }
+      }
+    ]
+  },
+  "Tables" :
+  {
+    "Table" :
+    [
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "VV",
+        "Segment": 1,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "VV",
+        "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "VA",
+        "Segment": 1,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "VA",
+        "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequests.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "SchmidtEtAl_PumpFlow",
+        "Segment": 1,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "SchmidtEtAl_PumpFlow",
+        "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "SchmidtEtAl_PumpFlow",
+        "Segment": 3,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment4SegmentTable",
+        "ScenarioName": "SchmidtEtAl_PumpFlow",
+        "Segment": 4,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "SchmidtEtAl_SweepGasFlow",
+        "Segment": 1,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "SchmidtEtAl_SweepGasFlow",
+        "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "SchmidtEtAl_SweepGasFlow",
+        "Segment": 3,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment4SegmentTable",
+        "ScenarioName": "SchmidtEtAl_SweepGasFlow",
+        "Segment": 4,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment5SegmentTable",
+        "ScenarioName": "SchmidtEtAl_SweepGasFlow",
+        "Segment": 5,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment1SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 1,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment2SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 2,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment3SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 3,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment4SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 4,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment5SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 5,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment6SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 6,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      },
+      {
+        "TableName": "Segment7SegmentTable",
+        "ScenarioName": "SchmidtEtAl_FiO2",
+        "Segment": 7,
+        "DataRequestFile": ["ECMOTableDataRequestsWithVentilator.json"],
+        "Header": []
+      }
+    ]
+  }
+}

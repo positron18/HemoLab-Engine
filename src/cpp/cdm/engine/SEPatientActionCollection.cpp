@@ -4,6 +4,7 @@
 #include "cdm/CommonDefs.h"
 #include "cdm/engine/SEPatientActionCollection.h"
 #include "cdm/patient/SEPatient.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -11,6 +12,7 @@
 #include "cdm/patient/actions/SEAsthmaAttack.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SEBronchoconstriction.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -29,6 +31,7 @@
 #include "cdm/patient/actions/SENeedleDecompression.h"
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 #include "cdm/patient/actions/SEPneumoniaExacerbation.h"
+#include "cdm/patient/actions/SEPrimaryBlastLungInjury.h"
 #include "cdm/patient/actions/SEPulmonaryShuntExacerbation.h"
 #include "cdm/patient/actions/SERespiratoryFatigue.h"
 #include "cdm/patient/actions/SERespiratoryMechanicsConfiguration.h"
@@ -38,6 +41,7 @@
 #include "cdm/patient/actions/SESubstanceInfusion.h"
 #include "cdm/patient/actions/SESupplementalOxygen.h"
 #include "cdm/patient/actions/SETensionPneumothorax.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 #include "cdm/patient/actions/SETubeThoracostomy.h"
 #include "cdm/patient/actions/SEUrinate.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
@@ -51,6 +55,7 @@
 
 SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr) : Loggable(subMgr.GetLogger()), m_SubMgr(subMgr)
 {
+  m_AcuteAnemia = nullptr;
   m_ARDSExacerbation = nullptr;
   m_AcuteStress = nullptr;
   m_AirwayObstruction = nullptr;
@@ -58,6 +63,7 @@ SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr)
   m_AsthmaAttack = nullptr;
   m_BrainInjury = nullptr;
   m_Bronchoconstriction = nullptr;
+  m_CardiovascularMechanicsConfiguration = nullptr;
   m_CardiovascularMechanicsModification = nullptr;
   m_ChestCompression = nullptr;
   m_ChestCompressionAutomated = nullptr;
@@ -81,8 +87,10 @@ SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr)
   m_RespiratoryMechanicsModification = nullptr;
   m_PericardialEffusion = nullptr;
   m_PneumoniaExacerbation = nullptr;
+  m_PrimaryBlastLungInjury = nullptr;
   m_PulmonaryShuntExacerbation = nullptr;
   m_SupplementalOxygen = nullptr;
+  m_ThermalBurn = nullptr;
   m_LeftOpenTensionPneumothorax = nullptr;
   m_LeftClosedTensionPneumothorax = nullptr;
   m_RightOpenTensionPneumothorax = nullptr;
@@ -94,6 +102,7 @@ SEPatientActionCollection::SEPatientActionCollection(SESubstanceManager& subMgr)
 
 SEPatientActionCollection::~SEPatientActionCollection()
 {
+  SAFE_DELETE(m_AcuteAnemia);
   SAFE_DELETE(m_ARDSExacerbation);
   SAFE_DELETE(m_AcuteStress);
   SAFE_DELETE(m_AirwayObstruction);
@@ -101,6 +110,7 @@ SEPatientActionCollection::~SEPatientActionCollection()
   SAFE_DELETE(m_AsthmaAttack);
   SAFE_DELETE(m_BrainInjury);
   SAFE_DELETE(m_Bronchoconstriction);
+  SAFE_DELETE(m_CardiovascularMechanicsConfiguration);
   SAFE_DELETE(m_CardiovascularMechanicsModification);
   SAFE_DELETE(m_ChestCompression);
   SAFE_DELETE(m_ChestCompressionAutomated);
@@ -121,11 +131,13 @@ SEPatientActionCollection::~SEPatientActionCollection()
   SAFE_DELETE(m_RightNeedleDecompression);
   SAFE_DELETE(m_PericardialEffusion);
   SAFE_DELETE(m_PneumoniaExacerbation);
+  SAFE_DELETE(m_PrimaryBlastLungInjury);
   SAFE_DELETE(m_PulmonaryShuntExacerbation);
   SAFE_DELETE(m_RespiratoryFatigue);
   SAFE_DELETE(m_RespiratoryMechanicsConfiguration);
   SAFE_DELETE(m_RespiratoryMechanicsModification);
   SAFE_DELETE(m_SupplementalOxygen);
+  SAFE_DELETE(m_ThermalBurn);
   SAFE_DELETE(m_LeftClosedTensionPneumothorax);
   SAFE_DELETE(m_LeftOpenTensionPneumothorax);
   SAFE_DELETE(m_RightClosedTensionPneumothorax);
@@ -142,6 +154,7 @@ SEPatientActionCollection::~SEPatientActionCollection()
 
 void SEPatientActionCollection::Clear()
 {
+  RemoveAcuteAnemia();
   RemoveAcuteRespiratoryDistressSyndromeExacerbation();
   RemoveAcuteStress();
   RemoveAirwayObstruction();
@@ -149,6 +162,7 @@ void SEPatientActionCollection::Clear()
   RemoveAsthmaAttack();
   RemoveBrainInjury();
   RemoveBronchoconstriction();
+  RemoveCardiovascularMechanicsConfiguration();
   RemoveCardiovascularMechanicsModification();
   RemoveChestCompressionAutomated();
   RemoveChestCompressionInstantaneous();
@@ -168,10 +182,12 @@ void SEPatientActionCollection::Clear()
   RemoveRightNeedleDecompression();
   RemovePericardialEffusion();
   RemovePneumoniaExacerbation();
+  RemovePrimaryBlastLungInjury();
   RemovePulmonaryShuntExacerbation();
   RemoveRespiratoryFatigue();
   RemoveRespiratoryMechanicsConfiguration();
   RemoveRespiratoryMechanicsModification();
+  RemoveThermalBurn();
   RemoveLeftOpenTensionPneumothorax();
   RemoveLeftClosedTensionPneumothorax();
   RemoveRightOpenTensionPneumothorax();
@@ -213,6 +229,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
   // certain compartment, we just update the single hemorrhage action associated
   // with that compartment.
   // SO, we make our own copy and manage that copy (i.e. by updating a single action)
+
+  const SEAcuteAnemia* aAnemia = dynamic_cast<const SEAcuteAnemia*>(&action);
+  if (aAnemia != nullptr)
+  {
+    GetAcuteAnemia().Copy(*aAnemia, true);
+    m_AcuteAnemia->Activate();
+    if (!m_AcuteAnemia->IsActive())
+      RemoveAcuteAnemia();
+    return true;
+  }
 
   const SEAcuteRespiratoryDistressSyndromeExacerbation* ards = dynamic_cast<const SEAcuteRespiratoryDistressSyndromeExacerbation*>(&action);
   if (ards != nullptr)
@@ -541,6 +567,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
     return true;
   }
 
+  const SEPrimaryBlastLungInjury* pbli = dynamic_cast<const SEPrimaryBlastLungInjury*>(&action);
+  if (pbli != nullptr)
+  {
+    GetPrimaryBlastLungInjury().Copy(*pbli, true);
+    m_PrimaryBlastLungInjury->Activate();
+    if (!m_PrimaryBlastLungInjury->IsActive())
+      RemovePrimaryBlastLungInjury();
+    return true;
+  }
+
   const SEPulmonaryShuntExacerbation* pulshuntex = dynamic_cast<const SEPulmonaryShuntExacerbation*>(&action);
   if (pulshuntex != nullptr)
   {
@@ -578,6 +614,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
     m_RespiratoryMechanicsModification->Activate();
     if (!m_RespiratoryMechanicsModification->IsActive())
       RemoveRespiratoryMechanicsModification();
+    return true;
+  }
+
+  const SECardiovascularMechanicsConfiguration* cmc = dynamic_cast<const SECardiovascularMechanicsConfiguration*>(&action);
+  if (cmc != nullptr)
+  {
+    GetCardiovascularMechanicsConfiguration().Copy(*cmc, true);
+    m_CardiovascularMechanicsConfiguration->Activate();
+    if (!m_CardiovascularMechanicsConfiguration->IsActive())
+      RemoveCardiovascularMechanicsConfiguration();
     return true;
   }
 
@@ -651,6 +697,16 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
     m_SupplementalOxygen->Activate();
     if (!m_SupplementalOxygen->IsActive())
       RemoveSupplementalOxygen();
+    return true;
+  }
+
+  const SEThermalBurn* thermalBurn = dynamic_cast<const SEThermalBurn*>(&action);
+  if (thermalBurn != nullptr)
+  {
+    GetThermalBurn().Copy(*thermalBurn, true);
+    m_ThermalBurn->Activate();
+    if (!m_ThermalBurn->IsActive())
+      RemoveThermalBurn();
     return true;
   }
 
@@ -728,6 +784,26 @@ bool SEPatientActionCollection::ProcessAction(const SEPatientAction& action)
 
   Error("Unsupported Action");
   return false;
+}
+
+bool SEPatientActionCollection::HasAcuteAnemia() const
+{
+  return m_AcuteAnemia == nullptr ? false : m_AcuteAnemia->IsActive();
+}
+SEAcuteAnemia& SEPatientActionCollection::GetAcuteAnemia()
+{
+  if (m_AcuteAnemia == nullptr)
+    m_AcuteAnemia = new SEAcuteAnemia(GetLogger());
+  return *m_AcuteAnemia;
+}
+const SEAcuteAnemia* SEPatientActionCollection::GetAcuteAnemia() const
+{
+  return m_AcuteAnemia;
+}
+void SEPatientActionCollection::RemoveAcuteAnemia()
+{
+  if (m_AcuteAnemia)
+    m_AcuteAnemia->Deactivate();
 }
 
 bool SEPatientActionCollection::HasAcuteRespiratoryDistressSyndromeExacerbation() const
@@ -868,6 +944,26 @@ void SEPatientActionCollection::RemoveBronchoconstriction()
 {
   if (m_Bronchoconstriction)
     m_Bronchoconstriction->Deactivate();
+}
+
+bool SEPatientActionCollection::HasCardiovascularMechanicsConfiguration() const
+{
+  return m_CardiovascularMechanicsConfiguration == nullptr ? false : m_CardiovascularMechanicsConfiguration->IsActive();
+}
+SECardiovascularMechanicsConfiguration& SEPatientActionCollection::GetCardiovascularMechanicsConfiguration()
+{
+  if (m_CardiovascularMechanicsConfiguration == nullptr)
+    m_CardiovascularMechanicsConfiguration = new SECardiovascularMechanicsConfiguration(GetLogger());
+  return *m_CardiovascularMechanicsConfiguration;
+}
+const SECardiovascularMechanicsConfiguration* SEPatientActionCollection::GetCardiovascularMechanicsConfiguration() const
+{
+  return m_CardiovascularMechanicsConfiguration;
+}
+void SEPatientActionCollection::RemoveCardiovascularMechanicsConfiguration()
+{
+  if (m_CardiovascularMechanicsConfiguration)
+    m_CardiovascularMechanicsConfiguration->Deactivate();
 }
 
 bool SEPatientActionCollection::HasCardiovascularMechanicsModification() const
@@ -1333,6 +1429,26 @@ void SEPatientActionCollection::RemovePneumoniaExacerbation()
     m_PneumoniaExacerbation->Deactivate();
 }
 
+bool SEPatientActionCollection::HasPrimaryBlastLungInjury() const
+{
+  return m_PrimaryBlastLungInjury == nullptr ? false : m_PrimaryBlastLungInjury->IsActive();
+}
+SEPrimaryBlastLungInjury& SEPatientActionCollection::GetPrimaryBlastLungInjury()
+{
+  if (m_PrimaryBlastLungInjury == nullptr)
+    m_PrimaryBlastLungInjury = new SEPrimaryBlastLungInjury(GetLogger());
+  return *m_PrimaryBlastLungInjury;
+}
+const SEPrimaryBlastLungInjury* SEPatientActionCollection::GetPrimaryBlastLungInjury() const
+{
+  return m_PrimaryBlastLungInjury;
+}
+void SEPatientActionCollection::RemovePrimaryBlastLungInjury()
+{
+  if (m_PrimaryBlastLungInjury)
+    m_PrimaryBlastLungInjury->Deactivate();
+}
+
 bool SEPatientActionCollection::HasPulmonaryShuntExacerbation() const
 {
   return m_PulmonaryShuntExacerbation == nullptr ? false : m_PulmonaryShuntExacerbation->IsActive();
@@ -1431,6 +1547,26 @@ void SEPatientActionCollection::RemoveSupplementalOxygen()
 {
   if (m_SupplementalOxygen)
     m_SupplementalOxygen->Deactivate();
+}
+
+bool SEPatientActionCollection::HasThermalBurn() const
+{
+  return m_ThermalBurn == nullptr ? false : m_ThermalBurn->IsActive();
+}
+SEThermalBurn& SEPatientActionCollection::GetThermalBurn()
+{
+  if (m_ThermalBurn == nullptr)
+    m_ThermalBurn = new SEThermalBurn(GetLogger());
+  return *m_ThermalBurn;
+}
+const SEThermalBurn* SEPatientActionCollection::GetThermalBurn() const
+{
+  return m_ThermalBurn;
+}
+void SEPatientActionCollection::RemoveThermalBurn()
+{
+  if (m_ThermalBurn)
+    m_ThermalBurn->Deactivate();
 }
 
 bool SEPatientActionCollection::HasSubstanceBolus() const
@@ -1781,6 +1917,8 @@ void SEPatientActionCollection::GetAllActions(std::vector<const SEAction*>& acti
     actions.push_back(GetPericardialEffusion());
   if (HasPneumoniaExacerbation())
     actions.push_back(GetPneumoniaExacerbation());
+  if (HasPrimaryBlastLungInjury())
+    actions.push_back(GetPrimaryBlastLungInjury());
   if (HasPulmonaryShuntExacerbation())
     actions.push_back(GetPulmonaryShuntExacerbation());
   if (HasRespiratoryFatigue())
@@ -1791,6 +1929,8 @@ void SEPatientActionCollection::GetAllActions(std::vector<const SEAction*>& acti
     actions.push_back(GetRespiratoryMechanicsModification());
   if (HasSupplementalOxygen())
     actions.push_back(GetSupplementalOxygen());
+  if (HasThermalBurn())
+    actions.push_back(GetThermalBurn());
   if (HasLeftClosedTensionPneumothorax())
     actions.push_back(GetLeftClosedTensionPneumothorax());
   if (HasLeftOpenTensionPneumothorax())
@@ -1884,6 +2024,8 @@ const SEScalar* SEPatientActionCollection::GetScalar(const std::string& actionNa
     return GetPericardialEffusion().GetScalar(property);
   if (actionName == "PneumoniaExacerbation")
     return GetPneumoniaExacerbation().GetScalar(property);
+  if (actionName == "PrimaryBlastLungInjury")
+    return GetPrimaryBlastLungInjury().GetScalar(property);
   if (actionName == "PulmonaryShuntExacerbation")
     return GetPulmonaryShuntExacerbation().GetScalar(property);
   if (actionName == "RespiratoryFatigue")
@@ -1894,6 +2036,8 @@ const SEScalar* SEPatientActionCollection::GetScalar(const std::string& actionNa
     return GetRespiratoryMechanicsModification().GetScalar(property);
   if (actionName == "SupplementalOxygen")
     return GetSupplementalOxygen().GetScalar(property);
+  if (actionName == "ThermalBurn")
+    return GetThermalBurn().GetScalar(property);
   if (actionName == "LeftClosedTensionPneumothorax")
     return GetLeftClosedTensionPneumothorax().GetScalar(property);
   if (actionName == "LeftOpenTensionPneumothorax")

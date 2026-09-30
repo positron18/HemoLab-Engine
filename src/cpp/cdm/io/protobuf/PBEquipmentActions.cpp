@@ -32,9 +32,9 @@ POP_PROTO_WARNINGS
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskAutomated.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskSqueeze.h"
 #include "cdm/system/equipment/bag_valve_mask/actions/SEBagValveMaskInstantaneous.h"
-#include "cdm/io/protobuf/PBECMO.h"
-#include "cdm/system/equipment/ecmo/actions/SEECMOAction.h"
-#include "cdm/system/equipment/ecmo/actions/SEECMOConfiguration.h"
+#include "cdm/io/protobuf/PBExtracorporealMembraneOxygenationDevice.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceAction.h"
+#include "cdm/system/equipment/extracorporeal_membrane_oxygenation_device/actions/SEExtracorporealMembraneOxygenationDeviceConfiguration.h"
 #include "cdm/io/protobuf/PBInhaler.h"
 #include "cdm/system/equipment/inhaler/actions/SEInhalerAction.h"
 #include "cdm/system/equipment/inhaler/actions/SEInhalerConfiguration.h"
@@ -643,52 +643,52 @@ void PBEquipmentAction::Copy(const SEBagValveMaskAutomated& src, SEBagValveMaskA
   PBEquipmentAction::Serialize(data, dst);
 }
 
-//////////
-// ECMO //
-//////////
+/////////////////////////////////////////////
+// ExtracorporealMembraneOxygenationDevice //
+/////////////////////////////////////////////
 
-void PBEquipmentAction::Serialize(const CDM_BIND::ECMOActionData& src, SEECMOAction& dst)
+void PBEquipmentAction::Serialize(const CDM_BIND::ExtracorporealMembraneOxygenationDeviceActionData& src, SEExtracorporealMembraneOxygenationDeviceAction& dst)
 {
   PBEquipmentAction::Serialize(src.equipmentaction(), dst);
 }
-void PBEquipmentAction::Serialize(const SEECMOAction& src, CDM_BIND::ECMOActionData& dst)
+void PBEquipmentAction::Serialize(const SEExtracorporealMembraneOxygenationDeviceAction& src, CDM_BIND::ExtracorporealMembraneOxygenationDeviceActionData& dst)
 {
   PBEquipmentAction::Serialize(src, *dst.mutable_equipmentaction());
 }
 
-void PBEquipmentAction::Load(const CDM_BIND::ECMOConfigurationData& src, SEECMOConfiguration& dst, const SESubstanceManager& subMgr)
+void PBEquipmentAction::Load(const CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData& src, SEExtracorporealMembraneOxygenationDeviceConfiguration& dst, const SESubstanceManager& subMgr)
 {
   dst.Clear();
   PBEquipmentAction::Serialize(src, dst, subMgr);
 }
-CDM_BIND::ECMOConfigurationData* PBEquipmentAction::Unload(const SEECMOConfiguration& src)
+CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData* PBEquipmentAction::Unload(const SEExtracorporealMembraneOxygenationDeviceConfiguration& src)
 {
-  CDM_BIND::ECMOConfigurationData* dst = new CDM_BIND::ECMOConfigurationData();
+  CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData* dst = new CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData();
   PBEquipmentAction::Serialize(src, *dst);
   return dst;
 }
-void PBEquipmentAction::Serialize(const CDM_BIND::ECMOConfigurationData& src, SEECMOConfiguration& dst, const SESubstanceManager& subMgr)
+void PBEquipmentAction::Serialize(const CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData& src, SEExtracorporealMembraneOxygenationDeviceConfiguration& dst, const SESubstanceManager& subMgr)
 {
-  PBEquipmentAction::Serialize(src.ecmoaction(), dst);
+  PBEquipmentAction::Serialize(src.extracorporealmembraneoxygenationdeviceaction(), dst);
   if (!src.settingsfile().empty())
     dst.SetSettingsFile(src.settingsfile());
   else if (src.has_settings())
-    PBECMO::Load(src.settings(), dst.GetSettings(), subMgr);
+    PBExtracorporealMembraneOxygenationDevice::Load(src.settings(), dst.GetSettings(), subMgr);
   dst.SetMergeType((eMergeType)src.mergetype());
 }
-void PBEquipmentAction::Serialize(const SEECMOConfiguration& src, CDM_BIND::ECMOConfigurationData& dst)
+void PBEquipmentAction::Serialize(const SEExtracorporealMembraneOxygenationDeviceConfiguration& src, CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData& dst)
 {
-  PBEquipmentAction::Serialize(src, *dst.mutable_ecmoaction());
+  PBEquipmentAction::Serialize(src, *dst.mutable_extracorporealmembraneoxygenationdeviceaction());
   if (src.HasSettingsFile())
     dst.set_settingsfile(src.m_SettingsFile);
   else if (src.HasSettings())
-    dst.set_allocated_settings(PBECMO::Unload(*src.m_Settings));
+    dst.set_allocated_settings(PBExtracorporealMembraneOxygenationDevice::Unload(*src.m_Settings));
   dst.set_mergetype((CDM_BIND::eMergeType)src.m_MergeType);
 }
-void PBEquipmentAction::Copy(const SEECMOConfiguration& src, SEECMOConfiguration& dst, const SESubstanceManager& subMgr)
+void PBEquipmentAction::Copy(const SEExtracorporealMembraneOxygenationDeviceConfiguration& src, SEExtracorporealMembraneOxygenationDeviceConfiguration& dst, const SESubstanceManager& subMgr)
 {
   dst.Clear();
-  CDM_BIND::ECMOConfigurationData data;
+  CDM_BIND::ExtracorporealMembraneOxygenationDeviceConfigurationData data;
   PBEquipmentAction::Serialize(src, data);
   PBEquipmentAction::Serialize(data, dst, subMgr);
 }
@@ -863,9 +863,11 @@ void PBEquipmentAction::Load(const CDM_BIND::MechanicalVentilatorModeData& src, 
 void PBEquipmentAction::Serialize(const CDM_BIND::MechanicalVentilatorModeData& src, SEMechanicalVentilatorMode& dst, const SESubstanceManager& subMgr)
 {
   PBEquipmentAction::Serialize(src.mechanicalventilatoraction(), dst);
-  dst.m_Connection = (eSwitch)src.connection();
-  if (src.has_supplementalsettings())
+  if (!src.supplementalsettingsfile().empty())
+    dst.SetSupplementalSettingsFile(src.supplementalsettingsfile());
+  else if (src.has_supplementalsettings())
     PBMechanicalVentilator::Load(src.supplementalsettings(), dst.GetSupplementalSettings(), subMgr);
+  dst.SetMergeType((eMergeType)src.mergetype());
 }
 CDM_BIND::MechanicalVentilatorModeData* PBEquipmentAction::Unload(const SEMechanicalVentilatorMode& src)
 {
@@ -876,9 +878,11 @@ CDM_BIND::MechanicalVentilatorModeData* PBEquipmentAction::Unload(const SEMechan
 void PBEquipmentAction::Serialize(const SEMechanicalVentilatorMode& src, CDM_BIND::MechanicalVentilatorModeData& dst)
 {
   PBEquipmentAction::Serialize(src, *dst.mutable_mechanicalventilatoraction());
-  dst.set_connection((CDM_BIND::eSwitch)src.m_Connection);
-  if (src.HasSupplementalSettings())
+  if (src.HasSupplementalSettingsFile())
+    dst.set_supplementalsettingsfile(src.m_SupplementalSettingsFile);
+  else if (src.HasSupplementalSettings())
     dst.set_allocated_supplementalsettings(PBMechanicalVentilator::Unload(*src.m_SupplementalSettings));
+  dst.set_mergetype((CDM_BIND::eMergeType)src.m_MergeType);
 }
 
 void PBEquipmentAction::Load(const CDM_BIND::MechanicalVentilatorContinuousPositiveAirwayPressureData& src, SEMechanicalVentilatorContinuousPositiveAirwayPressure& dst, const SESubstanceManager& subMgr)
@@ -1184,10 +1188,10 @@ SEEquipmentAction* PBEquipmentAction::Load(const CDM_BIND::AnyEquipmentActionDat
     PBEquipmentAction::Load(any.bagvalvemasksqueeze(), *a);
     return a;
   }
-  case CDM_BIND::AnyEquipmentActionData::ActionCase::kECMOConfiguration:
+  case CDM_BIND::AnyEquipmentActionData::ActionCase::kExtracorporealMembraneOxygenationDeviceConfiguration:
   {
-    SEECMOConfiguration* a = new SEECMOConfiguration(subMgr.GetLogger());
-    PBEquipmentAction::Load(any.ecmoconfiguration(), *a, subMgr);
+    SEExtracorporealMembraneOxygenationDeviceConfiguration* a = new SEExtracorporealMembraneOxygenationDeviceConfiguration(subMgr.GetLogger());
+    PBEquipmentAction::Load(any.extracorporealmembraneoxygenationdeviceconfiguration(), *a, subMgr);
     return a;
   }
   case CDM_BIND::AnyEquipmentActionData::ActionCase::kInhalerConfiguration:
@@ -1280,10 +1284,10 @@ CDM_BIND::AnyEquipmentActionData* PBEquipmentAction::Unload(const SEEquipmentAct
     return any;
   }
 
-  const SEECMOConfiguration* ec = dynamic_cast<const SEECMOConfiguration*>(&action);
+  const SEExtracorporealMembraneOxygenationDeviceConfiguration* ec = dynamic_cast<const SEExtracorporealMembraneOxygenationDeviceConfiguration*>(&action);
   if (ec != nullptr)
   {
-    any->set_allocated_ecmoconfiguration(PBEquipmentAction::Unload(*ec));
+    any->set_allocated_extracorporealmembraneoxygenationdeviceconfiguration(PBEquipmentAction::Unload(*ec));
     return any;
   }
 

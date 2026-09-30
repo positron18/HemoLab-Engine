@@ -5,6 +5,7 @@
 #include "cdm/substance/SESubstanceManager.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceCompound.h"
+#include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/utils/FileUtils.h"
 #include "cdm/utils/unitconversion/UnitConversionEngine.h"
 
@@ -23,13 +24,10 @@ SESubstanceManager::~SESubstanceManager()
 void SESubstanceManager::Clear()
 {
   m_ActiveSubstances.clear();
-  m_cActiveSubstances.clear();
   m_ActiveCompounds.clear();
-  m_cActiveCompounds.clear();
   m_ActiveGases.clear();
-  m_cActiveGases.clear();
   m_ActiveLiquids.clear();
-  m_cActiveLiquids.clear();
+  m_ActiveAerosols.clear();
 
   std::string name;
   for (SESubstance* sub : m_Substances)
@@ -57,7 +55,6 @@ SESubstance* SESubstanceManager::GetSubstance(const std::string& name)
   }
   SESubstance* s = new SESubstance(name, GetLogger());
   m_Substances.push_back(s);
-  m_cSubstances.push_back(s);
   return s;
 }
 const SESubstance* SESubstanceManager::GetSubstance(const std::string& name) const
@@ -74,9 +71,9 @@ const std::vector<SESubstance*>& SESubstanceManager::GetSubstances()
 {
   return m_Substances;
 }
-const std::vector<const SESubstance*>& SESubstanceManager::GetSubstances() const
+const std::vector<SESubstance*>& SESubstanceManager::GetSubstances() const
 {
-  return m_cSubstances;
+  return m_Substances;
 }
 
 bool SESubstanceManager::IsActive(const SESubstance& substance) const
@@ -93,9 +90,9 @@ const std::vector<SESubstance*>& SESubstanceManager::GetActiveSubstances()
 {
   return m_ActiveSubstances;
 }
-const std::vector<const SESubstance*>& SESubstanceManager::GetActiveSubstances() const
+const std::vector<SESubstance*>& SESubstanceManager::GetActiveSubstances() const
 {
-  return m_cActiveSubstances;
+  return m_ActiveSubstances;
 }
 
 void SESubstanceManager::AddActiveSubstance(const SESubstance& substance) 
@@ -105,15 +102,14 @@ void SESubstanceManager::AddActiveSubstance(const SESubstance& substance)
   if (substance.GetState() == eSubstance_State::Gas)
   {
     m_ActiveGases.push_back(&const_cast<SESubstance&>(substance));
-    m_cActiveGases.push_back(&substance);
   }
   if (substance.GetState() == eSubstance_State::Liquid)
   {
     m_ActiveLiquids.push_back(&const_cast<SESubstance&>(substance));
-    m_cActiveLiquids.push_back(&substance);
   }
   m_ActiveSubstances.push_back(&const_cast<SESubstance&>(substance));
-  m_cActiveSubstances.push_back(&substance);
+  if (substance.HasAerosolization())
+    m_ActiveAerosols.push_back(&const_cast<SESubstance&>(substance));
 }
 
 void SESubstanceManager::RemoveActiveSubstance(const SESubstance& substance)
@@ -125,7 +121,6 @@ void SESubstanceManager::RemoveActiveSubstance(const SESubstance& substance)
     if(sub==&substance)
     {
       m_ActiveSubstances.erase(m_ActiveSubstances.begin()+iSubstance);
-      m_cActiveSubstances.erase(m_cActiveSubstances.begin()+iSubstance);
       break;
     }
   }
@@ -135,7 +130,6 @@ void SESubstanceManager::RemoveActiveSubstance(const SESubstance& substance)
     if(sub==&substance)
     {
       m_ActiveGases.erase(m_ActiveGases.begin()+iSubstance);
-      m_cActiveGases.erase(m_cActiveGases.begin()+iSubstance);
       break;
     }
   }
@@ -145,7 +139,6 @@ void SESubstanceManager::RemoveActiveSubstance(const SESubstance& substance)
     if(sub==&substance)
     {
       m_ActiveLiquids.erase(m_ActiveLiquids.begin()+iSubstance);
-      m_cActiveLiquids.erase(m_cActiveLiquids.begin()+iSubstance);
       break;
     }
   }
@@ -153,8 +146,8 @@ void SESubstanceManager::RemoveActiveSubstance(const SESubstance& substance)
 
 void SESubstanceManager::RemoveActiveSubstances()
 {
-  std::vector<const SESubstance*> copy(m_cActiveSubstances);
-  for (const SESubstance* sub : copy)
+  std::vector<SESubstance*> copy(m_ActiveSubstances);
+  for (SESubstance* sub : copy)
     RemoveActiveSubstance(*sub);
 }
 
@@ -162,18 +155,59 @@ const std::vector<SESubstance*>& SESubstanceManager::GetActiveGases()
 {
   return m_ActiveGases;
 }
-const std::vector<const SESubstance*>& SESubstanceManager::GetActiveGases() const
+const std::vector<SESubstance*>& SESubstanceManager::GetActiveGases() const
 {
-  return m_cActiveGases;
+  return m_ActiveGases;
 }
 
 const std::vector<SESubstance*>& SESubstanceManager::GetActiveLiquids()
 {
   return m_ActiveLiquids;
 }
-const std::vector<const SESubstance*>& SESubstanceManager::GetActiveLiquids() const
+const std::vector<SESubstance*>& SESubstanceManager::GetActiveLiquids() const
 {
-  return m_cActiveLiquids;
+  return m_ActiveLiquids;
+}
+
+const std::vector<SESubstance*>& SESubstanceManager::GetActiveAerosols()
+{
+  return m_ActiveAerosols;
+}
+const std::vector<SESubstance*>& SESubstanceManager::GetActiveAerosols() const
+{
+  return m_ActiveAerosols;
+}
+
+bool SESubstanceManager::IsActiveAerosol(const SESubstance& substance) const
+{
+  for (SESubstance* s : m_ActiveAerosols)
+  {
+    if (s == &substance)
+      return true;
+  }
+  return false;
+}
+
+void SESubstanceManager::AddActiveAerosol(const SESubstance& substance)
+{
+  if (substance.HasAerosolization())
+  {
+    if (!IsActiveAerosol(substance))
+    {
+      m_ActiveAerosols.push_back(&const_cast<SESubstance&>(substance));
+    }
+  }
+  else
+    Error("Trying to add " + substance.GetName() + " as an active aerosol, but it is not one?");
+}
+
+const SESubstance* SESubstanceManager::GetAerosolizedSubstance(const SESubstanceAerosol& a)
+{
+  if (!a.IsValid())
+    Error("Setting invalid aerosolization on substance: "+a.GetSubstanceName());
+  SESubstance* s = GetSubstance(a.GetSubstanceName());
+  s->GetAerosolization().Copy(a);
+  return s;
 }
 
 bool SESubstanceManager::HasCompound(const std::string& name) const
@@ -195,7 +229,6 @@ SESubstanceCompound* SESubstanceManager::GetCompound(const std::string& name)
   }
   SESubstanceCompound* c = new SESubstanceCompound(name, GetLogger());
   m_Compounds.push_back(c);
-  m_cCompounds.push_back(c);
   return c;
 }
 const SESubstanceCompound* SESubstanceManager::GetCompound(const std::string& name) const
@@ -212,9 +245,9 @@ const std::vector<SESubstanceCompound*>& SESubstanceManager::GetCompounds()
 {
   return m_Compounds;
 }
-const std::vector<const SESubstanceCompound*>& SESubstanceManager::GetCompounds() const
+const std::vector<SESubstanceCompound*>& SESubstanceManager::GetCompounds() const
 {
-  return m_cCompounds;
+  return m_Compounds;
 }
 
 bool SESubstanceManager::IsActive(const SESubstanceCompound& compound) const
@@ -231,9 +264,9 @@ const std::vector<SESubstanceCompound*>& SESubstanceManager::GetActiveCompounds(
 {
   return m_ActiveCompounds;
 }
-const std::vector<const SESubstanceCompound*>& SESubstanceManager::GetActiveCompounds() const
+const std::vector<SESubstanceCompound*>& SESubstanceManager::GetActiveCompounds() const
 {
-  return m_cActiveCompounds;
+  return m_ActiveCompounds;
 }
 
 void SESubstanceManager::AddActiveCompound(const SESubstanceCompound& compound) 
@@ -244,7 +277,6 @@ void SESubstanceManager::AddActiveCompound(const SESubstanceCompound& compound)
       return;
   }
   m_ActiveCompounds.push_back(&const_cast<SESubstanceCompound&>(compound));
-  m_cActiveCompounds.push_back(&compound);
 }
 
 void SESubstanceManager::RemoveActiveCompound(const SESubstanceCompound& compound)
@@ -256,7 +288,6 @@ void SESubstanceManager::RemoveActiveCompound(const SESubstanceCompound& compoun
     if(c==&compound)
     {
       m_ActiveCompounds.erase(m_ActiveCompounds.begin()+i);
-      m_cActiveCompounds.erase(m_cActiveCompounds.begin()+i);
       break;
     }
   }

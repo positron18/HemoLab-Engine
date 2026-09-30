@@ -57,56 +57,60 @@ namespace Pulse.CDM
     Tachycardia                     = 49,
     Tachypnea                       = 50,
 
-    // Equipment
-    AnesthesiaMachineOxygenBottleOneExhausted = 1000,
-    AnesthesiaMachineOxygenBottleTwoExhausted = 1001,
-    AnesthesiaMachineReliefValveActive = 1002,
-    MechanicalVentilatorReliefValveActive = 1003,
-    SupplementalOxygenBottleExhausted = 1004,
-    NonRebreatherMaskOxygenBagEmpty = 1005
+    // Supplemental Oxygen
+    SupplementalOxygenBottleExhausted = 1000,
+    NonRebreatherMaskOxygenBagEmpty = 1001,
+
+    // Anesthesia Machine
+    AnesthesiaMachineOxygenBottleOneExhausted = 2000,
+    AnesthesiaMachineOxygenBottleTwoExhausted = 2001,
+    AnesthesiaMachineReliefValveActive = 2002,
+
+    // Mechanical Ventilator
+    MechanicalVentilatorReliefValveActive = 3000,
+    // Mechanical Ventilator Alarms
+    ApneaTimeAlarmTriggered = 3001,
+    AutoPositiveEndExpiratoryPressureAlarmTriggered = 3002,
+    CircuitLeakAlarmTriggered = 3003,
+    HighEndTidalCarbonDioxideAlarmTriggered = 3004,
+    HighMinuteVentilationAlarmTriggered = 3005,
+    HighOxygenSaturationAlarmTriggered = 3006,
+    HighPositiveEndExpiratoryPressureAlarmTriggered = 3007,
+    HighPressureAlarmTriggered = 3008,
+    HighRespiratoryRateAlarmTriggered = 3009,
+    HighTidalVolumeAlarmTriggered = 3010,
+    LowEndTidalCarbonDioxideAlarmTriggered = 3011,
+    LowMinuteVentilationAlarmTriggered = 3012,
+    LowOxygenSaturationAlarmTriggered = 3013,
+    LowPositiveEndExpiratoryPressureAlarmTriggered = 3014,
+    LowPressureAlarmTriggered = 3015,
+    LowTidalVolumeAlarmTriggered = 3016,
+    OxygenSupplyFailureAlarmTriggered = 3017
   }
 
   public interface IEventHandler
   {
-    void HandleEvent(SEEventChange change);
+    void HandleEvent(SEEventChange change, double simTime_s);
   }
 
-  public class SEActiveEvent
-  {
-    public eEvent Event { get; }
-    public SEScalarTime Duration { get; }
-
-    public SEActiveEvent(eEvent e, SEScalarTime duration)
-    {
-      Event = e;
-      Duration = new SEScalarTime(duration);
-    }
-
-    public new string ToString()
-    {
-      return Event + " has been active for " + Duration.ToString();
-    }
-  }
 
   public class SEEventChange
   {
     public eEvent Event { get; }
     public bool Active { get; }
-    public SEScalarTime SimTime { get; }
+    public double Duration_s { get; }
 
-    public SEEventChange(eEvent e, bool active, SEScalarTime simTime)
+    public SEEventChange(eEvent e, bool active, double duration_s=0)
     {
       Event = e;
       Active = active;
-      SimTime = new SEScalarTime(simTime);
+      Duration_s = duration_s;
     }
 
     public new string ToString()
     {
       string str;
-      str = Event + " was " + Active;
-      if (SimTime.IsValid())
-        str += " @ " + SimTime.ToString();
+      str = Event + " was " + Active + " @" + Duration_s + "s";
       return str;
     }
   }

@@ -50,6 +50,7 @@ namespace pulse
     void UpdateHeatResistance();
     // Actions/Conditions
     void Exercise();
+    void Burn();
     // These are both part of the consume meal condition.
     //void Dehydration(double time); // Need to revisit
     //void Starvation(double time); // Need to revisit
@@ -69,6 +70,7 @@ namespace pulse
     SERunningAverage* m_BicarbonateMolarity_mmol_Per_L;
 
     // Stateless member variable (Set in SetUp())
+    double m_BurnMetabolicContributionIncrement_W; // Assumes Burn() called first in PreProcess, as this parameter is used in subsequent methods in PreProcess
     // Cmpts,Substance, and nodes
     SELiquidCompartment*        m_SkinExtracellular;
     SELiquidSubstanceQuantity*  m_AortaHCO3;
@@ -79,6 +81,7 @@ namespace pulse
     SEThermalCircuitPath*       m_groundToCorePath;
     SEThermalCircuitPath*       m_coreToGroundPath;
     SEThermalCircuitPath*       m_coreToSkinPath;
+    SEThermalCircuitPath*       m_skinToGroundPath;
     SEFluidCircuitPath*         m_skinExtravascularToSweatingGroundPath;
     //Circuits
     SEThermalCircuit*           m_InternalTemperatureCircuit;

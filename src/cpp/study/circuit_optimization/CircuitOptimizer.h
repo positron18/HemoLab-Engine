@@ -24,7 +24,7 @@ namespace pulse::study::circuit_optimization
                                        std::vector<SETimeSeriesValidationTarget*>& targets,
                                        std::vector<std::string>& modifiers);
 
-    virtual void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override;
+    virtual void HandleEvent(eEvent type, bool active) override;
 
   protected:
     bool GenerateHemodynamicsData(PulseConfiguration& cfg,

@@ -3,16 +3,18 @@
 
 package com.kitware.pulse.cdm.system.equipment.mechanical_ventilator.actions;
 
+import com.kitware.pulse.cdm.bind.Actions.eMergeType;
 import com.kitware.pulse.cdm.bind.Enums.eSwitch;
 import com.kitware.pulse.cdm.bind.MechanicalVentilatorActions.MechanicalVentilatorModeData;
-import com.kitware.pulse.cdm.properties.SEScalarPressure;
-import com.kitware.pulse.cdm.properties.SEScalarVolumePerTime;
 import com.kitware.pulse.cdm.system.equipment.mechanical_ventilator.SEMechanicalVentilatorSettings;
+import com.kitware.pulse.utilities.Log;
 
 public class SEMechanicalVentilatorMode extends SEMechanicalVentilatorAction
 {
-  protected eSwitch connection;
-  protected SEMechanicalVentilatorSettings supplemental_settings=null;
+  private static final long serialVersionUID = -1487014080271791164L;
+  protected eMergeType                     mergeType=eMergeType.Replace;
+  protected SEMechanicalVentilatorSettings supplementalSettings=null;
+  protected String                         supplementalSettingsFile="";
 
   public SEMechanicalVentilatorMode()
   {
@@ -21,38 +23,25 @@ public class SEMechanicalVentilatorMode extends SEMechanicalVentilatorAction
 
   public SEMechanicalVentilatorMode(SEMechanicalVentilatorMode other)
   {
+    this();
     copy(other);
   }
 
   public void copy(SEMechanicalVentilatorMode other)
   {
     super.copy(other);
-    connection = other.connection;
-    if(other.supplemental_settings!=null)
-      this.getSupplementalSettings().copy(other.supplemental_settings);
+    this.mergeType = other.mergeType;
+    if(other.supplementalSettings!=null)
+      this.getSupplementalSettings().copy(other.supplementalSettings);
+    this.supplementalSettingsFile=other.supplementalSettingsFile;
   }
 
   public void clear()
   {
-    connection = eSwitch.Off;
-    if (this.supplemental_settings != null)
-      this.supplemental_settings.clear();
-  }
-  
-  protected static void load(MechanicalVentilatorModeData src, SEMechanicalVentilatorMode dst)
-  {
-    dst.clear();
-    SEMechanicalVentilatorAction.load(src.getMechanicalVentilatorAction(),dst);
-    dst.setConnection(src.getConnection());
-    if(src.hasSupplementalSettings())
-      SEMechanicalVentilatorSettings.load(src.getSupplementalSettings(),dst.getSupplementalSettings());
-  }
-  protected static void unload(SEMechanicalVentilatorMode src, MechanicalVentilatorModeData.Builder dst)
-  {
-    SEMechanicalVentilatorAction.unload(src, dst.getMechanicalVentilatorActionBuilder());
-    dst.setConnection(src.getConnection());
-    if(src.hasSupplementalSettings())
-      dst.setSupplementalSettings(SEMechanicalVentilatorSettings.unload(src.supplemental_settings));
+    this.mergeType = eMergeType.Replace;
+    if (this.supplementalSettings != null)
+      this.supplementalSettings.clear();
+    this.supplementalSettingsFile="";
   }
 
   public boolean isValid()
@@ -60,33 +49,80 @@ public class SEMechanicalVentilatorMode extends SEMechanicalVentilatorAction
     return true;
   }
 
+  protected static void load(MechanicalVentilatorModeData src, SEMechanicalVentilatorMode dst)
+  {
+    dst.clear();
+    SEMechanicalVentilatorAction.load(src.getMechanicalVentilatorAction(),dst);
+    dst.setMergeType(src.getMergeType());
+    switch(src.getOptionCase())
+    {
+    case SUPPLEMENTALSETTINGSFILE:
+      dst.supplementalSettingsFile = src.getSupplementalSettingsFile();
+      break;
+    case SUPPLEMENTALSETTINGS:
+      SEMechanicalVentilatorSettings.load(src.getSupplementalSettings(),dst.getSupplementalSettings());
+      break;
+    default:
+      Log.error("Unknown MechanicalVentilatorModeData Option");
+    }
+
+  }
+  protected static void unload(SEMechanicalVentilatorMode src, MechanicalVentilatorModeData.Builder dst)
+  {
+    SEMechanicalVentilatorAction.unload(src, dst.getMechanicalVentilatorActionBuilder());
+    if(src.hasSupplementalSettings())
+      dst.setSupplementalSettings(SEMechanicalVentilatorSettings.unload(src.supplementalSettings));
+  }
+
   public eSwitch getConnection()
   {
-    return connection;
+    return getSupplementalSettings().getConnection();
   }
 
   public void setConnection(eSwitch s)
   {
-    connection = s;
+    getSupplementalSettings().setConnection(s);
+  }
+  
+  public eMergeType getMergeType()
+  {
+    return this.mergeType;
+  }
+
+  public void setMergeType(eMergeType mt)
+  {
+    this.mergeType = mt;
   }
   
   public boolean hasSupplementalSettings()
   {
-    return this.supplemental_settings!=null;
+    return this.supplementalSettings!=null;
   }
   public SEMechanicalVentilatorSettings getSupplementalSettings()
   {
-    if(this.supplemental_settings==null)
-      this.supplemental_settings=new SEMechanicalVentilatorSettings();
-    return this.supplemental_settings;
+    if(this.supplementalSettings==null)
+      this.supplementalSettings=new SEMechanicalVentilatorSettings();
+    return this.supplementalSettings;
+  }
+  
+  public boolean hasSupplementalSettingsFile()
+  {
+    return this.supplementalSettingsFile!=null&&!this.supplementalSettingsFile.isEmpty();
+  }
+  public String getSupplementalSettingsFile()
+  {
+    return this.supplementalSettingsFile;
+  }
+  public void setSupplementalSettingsFile(String s)
+  {
+    this.supplementalSettingsFile = s;
   }
 
   public String toString()
   {
     String str = "Mechanical Ventilator Mode";
-    str += "\n\tConnection: " + this.connection;
     if(hasSupplementalSettings())
-      str += supplemental_settings.toString();
+      str += supplementalSettings.toString();
 
     return str;
   }

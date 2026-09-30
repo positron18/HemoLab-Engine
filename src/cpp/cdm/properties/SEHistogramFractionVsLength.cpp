@@ -5,7 +5,6 @@
 #include "cdm/properties/SEHistogramFractionVsLength.h"
 #include "cdm/properties/SEScalarLength.h"
 #include "cdm/properties/SEScalar0To1.h"
-#include <numeric>
 
 
 SEHistogramFractionVsLength::SEHistogramFractionVsLength() : SEHistogram()
@@ -15,33 +14,31 @@ SEHistogramFractionVsLength::SEHistogramFractionVsLength() : SEHistogram()
 
 SEHistogramFractionVsLength::~SEHistogramFractionVsLength()
 {
-  Clear();
+  Invalidate();
 }
 
-void SEHistogramFractionVsLength::Clear()
+void SEHistogramFractionVsLength::Copy(const SEHistogramFractionVsLength& s)
 {
-  SEHistogram::Clear();
-  m_LengthUnit = nullptr;
+  SEHistogram::Copy(s);
+  m_LengthUnit = s.m_LengthUnit;
 }
 
-bool SEHistogramFractionVsLength::IsVaild() const
+bool SEHistogramFractionVsLength::Set(const SEHistogramFractionVsLength& s)
 {
-  if (!SEHistogram::IsValid())
+  if (!s.IsValid())
     return false;
-
-  double binned = std::accumulate(m_Dependent.begin(), m_Dependent.end(), 0.);
-  if (!SEScalar::IsValue(1, binned))
-  {
-   std::cerr << "Particle distribution histogram: Failed to correct a distribution error. Check distribution histogram." << std::endl; // todo properties need a logger
-   return false;
-  }
+  Copy(s);
   return true;
+}
+
+void SEHistogramFractionVsLength::Invalidate()
+{
+  SEHistogram::Invalidate();
+  m_LengthUnit = nullptr;
 }
 
 double SEHistogramFractionVsLength::GetLengthValue(size_t index, const LengthUnit& unit) const
 {
-  if (m_LengthUnit == nullptr)
-    throw CommonDataModelException("No length units have been set");
   if (index >= m_Independent.size())
     throw CommonDataModelException("Independent index out of bounds");
   return Convert(m_Independent[index], *m_LengthUnit, unit);

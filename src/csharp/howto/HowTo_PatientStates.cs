@@ -13,7 +13,7 @@ namespace HowTo_PatientStates
     public static void Run()
     {
       // Here is an array to store Active Events
-      List<SEActiveEvent> active_events = new List<SEActiveEvent>();
+      List<SEEventChange> active_events = new List<SEEventChange>();
       // Create a list of Data Requests to specify all the data we want from Pulse
       List<SEDataRequest> data_requests = new List<SEDataRequest>
       {
@@ -27,7 +27,7 @@ namespace HowTo_PatientStates
         SEDataRequest.CreatePhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit.mmHg),
         SEDataRequest.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit.Per_min),
         SEDataRequest.CreatePhysiologyDataRequest("SkinTemperature", TemperatureUnit.C),
-        SEDataRequest.CreateGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg),
+        SEDataRequest.CreateGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg),
         SEDataRequest.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit.mL),
         SEDataRequest.CreateECGDataRequest("Lead3ElectricPotential", ElectricPotentialUnit.mV),
       };

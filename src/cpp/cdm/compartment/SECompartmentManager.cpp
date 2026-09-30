@@ -403,11 +403,17 @@ const std::vector<SELiquidCompartmentGraph*>& SECompartmentManager::GetLiquidGra
 {
   return m_LiquidGraphs;
 }
-void SECompartmentManager::AddLiquidCompartmentSubstance(SESubstance& s)
+void SECompartmentManager::AddLiquidCompartmentSubstance(SESubstance& s, bool forceCheck)
 {  
+  bool added = false;
   if (!Contains(m_LiquidSubstances, s))
   {
+    added = true;
     m_LiquidSubstances.push_back(&s);
+  }
+  if (added || forceCheck)
+  { // forceCheck was added to support dynamically aerosolizing substance that are already in the system
+    // When they are initially added, they don't have aerosol data, so they wo't be added to those aerosol cmpts
     for (auto itr : m_LiquidName2Compartments)
     {
       if(AllowLiquidSubstance(s, *itr.second))
@@ -645,7 +651,7 @@ void SECompartmentManager::StateChange()
   UpdateLinks();
 }
 
-// These methods UpdateLink methods are used to set what links you want a comparmtent to use to calculate its InFlow and OutFlow
+// These methods UpdateLink methods are used to set what links you want a comparmtent to use to calculate its Inflow and Outflow
 // By default, it will add all links to all compartments that are either a source or target to the link.
 // If you set up multiple graphs for various configurations, you really only want the inflow/outflow for compartments associated with the active graph
 // -- Such as a respiratory graph where the mouth is connected to the environment, and a respiratory equipment graph, were the mouth connects to the equipment)

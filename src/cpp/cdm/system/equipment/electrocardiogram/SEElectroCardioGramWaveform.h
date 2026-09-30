@@ -6,7 +6,8 @@
 // Keep enums in sync with appropriate schema/cdm/ElectroCardioGram.proto file !!
 enum class eElectroCardioGram_WaveformType { Sinus = 0, 
                                              VentricularFibrillation,
-                                             VentricularTachycardia };
+                                             VentricularTachycardia,
+                                             Defibrillation };
 extern CDM_DECL const std::string& eElectroCardioGram_WaveformType_Name(eElectroCardioGram_WaveformType m);
 
 // Keep enums in sync with appropriate schema/cdm/CompartmentEnums.proto file !!
@@ -55,6 +56,7 @@ public:
 
   virtual size_t GetActiveIndex() { return m_ActiveIndex; }
   virtual void SetActiveIndex(size_t idx) { m_ActiveIndex = idx; }
+  virtual bool IsComplete() const { return m_Complete; }
 
   virtual void GetCycleValue(SEScalarElectricPotential& v, bool advance);
 
@@ -66,4 +68,5 @@ protected:
   SEArrayElectricPotential*                m_ActiveCycle;
   size_t                                   m_ActiveIndex;
   bool                                     m_Recycling;
+  bool                                     m_Complete;
 };

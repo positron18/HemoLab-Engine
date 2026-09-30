@@ -53,7 +53,7 @@ namespace pulse::study::patient_variability
     m_DataRequestMgr->CreatePhysiologyDataRequest("TidalVolume", VolumeUnit::mL);
     m_DataRequestMgr->CreatePhysiologyDataRequest("TotalLungVolume", VolumeUnit::mL);
     m_DataRequestMgr->CreatePhysiologyDataRequest("HorowitzIndex", PressureUnit::cmH2O);
-    m_DataRequestMgr->CreateGasCompartmentDataRequest("Carina", "Oxygen", "PartialPressure", PressureUnit::mmHg);
+    m_DataRequestMgr->CreateGasCompartmentDataRequest("Trachea", "Oxygen", "PartialPressure", PressureUnit::mmHg);
 
 
   }

@@ -4,6 +4,7 @@
 #pragma once
 class SEAction;
 class SEPatientAction;
+class SEAcuteAnemia;
 class SEAcuteRespiratoryDistressSyndromeExacerbation;
 class SEAcuteStress;
 class SEAirwayObstruction;
@@ -11,6 +12,7 @@ class SEAsthmaAttack;
 class SEArrhythmia;
 class SEBrainInjury;
 class SEBronchoconstriction;
+class SECardiovascularMechanicsConfiguration;
 class SECardiovascularMechanicsModification;
 class SEChestCompression;
 class SEChestCompressionAutomated;
@@ -30,6 +32,7 @@ class SEMechanicalVentilation;
 class SENeedleDecompression;
 class SEPericardialEffusion;
 class SEPneumoniaExacerbation;
+class SEPrimaryBlastLungInjury;
 class SEPulmonaryShuntExacerbation;
 class SERespiratoryFatigue;
 class SERespiratoryMechanicsConfiguration;
@@ -39,6 +42,7 @@ class SESubstanceCompoundInfusion;
 class SESubstanceInfusion;
 class SESupplementalOxygen;
 class SETensionPneumothorax;
+class SEThermalBurn;
 class SETubeThoracostomy;
 class SEUrinate;
 class SEPatientAssessmentRequest;
@@ -54,6 +58,11 @@ protected:
   SEPatientActionCollection(SESubstanceManager& subMgr);
 public:
   ~SEPatientActionCollection();
+
+  bool HasAcuteAnemia() const;
+  SEAcuteAnemia& GetAcuteAnemia();
+  const SEAcuteAnemia* GetAcuteAnemia() const;
+  void RemoveAcuteAnemia();
 
   bool HasAcuteRespiratoryDistressSyndromeExacerbation() const;
   SEAcuteRespiratoryDistressSyndromeExacerbation& GetAcuteRespiratoryDistressSyndromeExacerbation();
@@ -89,6 +98,11 @@ public:
   SEBronchoconstriction& GetBronchoconstriction();
   const SEBronchoconstriction* GetBronchoconstriction() const;
   void RemoveBronchoconstriction();
+
+  bool HasCardiovascularMechanicsConfiguration() const;
+  SECardiovascularMechanicsConfiguration& GetCardiovascularMechanicsConfiguration();
+  const SECardiovascularMechanicsConfiguration* GetCardiovascularMechanicsConfiguration() const;
+  void RemoveCardiovascularMechanicsConfiguration();
 
   bool HasCardiovascularMechanicsModification() const;
   SECardiovascularMechanicsModification& GetCardiovascularMechanicsModification();
@@ -203,6 +217,11 @@ public:
   const SEPneumoniaExacerbation* GetPneumoniaExacerbation() const;
   void RemovePneumoniaExacerbation();
 
+  bool HasPrimaryBlastLungInjury() const;
+  SEPrimaryBlastLungInjury& GetPrimaryBlastLungInjury();
+  const SEPrimaryBlastLungInjury* GetPrimaryBlastLungInjury() const;
+  void RemovePrimaryBlastLungInjury();
+
   bool HasPulmonaryShuntExacerbation() const;
   SEPulmonaryShuntExacerbation& GetPulmonaryShuntExacerbation();
   const SEPulmonaryShuntExacerbation* GetPulmonaryShuntExacerbation() const;
@@ -252,6 +271,11 @@ public:
   const SESupplementalOxygen* GetSupplementalOxygen() const;
   void RemoveSupplementalOxygen();
 
+  bool HasThermalBurn() const;
+  SEThermalBurn& GetThermalBurn();
+  const SEThermalBurn* GetThermalBurn() const;
+  void RemoveThermalBurn();
+
   bool HasTensionPneumothorax() const;
 
   bool HasLeftClosedTensionPneumothorax() const;
@@ -300,6 +324,7 @@ protected:
 
   SESubstanceManager&                               m_SubMgr;
 
+  SEAcuteAnemia*                                    m_AcuteAnemia;
   SEAcuteRespiratoryDistressSyndromeExacerbation*   m_ARDSExacerbation;
   SEAcuteStress*                                    m_AcuteStress;
   SEAirwayObstruction*                              m_AirwayObstruction;
@@ -307,6 +332,7 @@ protected:
   SEAsthmaAttack*                                   m_AsthmaAttack;
   SEBrainInjury*                                    m_BrainInjury;
   SEBronchoconstriction*                            m_Bronchoconstriction;
+  SECardiovascularMechanicsConfiguration*           m_CardiovascularMechanicsConfiguration;
   SECardiovascularMechanicsModification*            m_CardiovascularMechanicsModification;
   SEChestCompression*                               m_ChestCompression;
   SEChestCompressionAutomated*                      m_ChestCompressionAutomated;
@@ -327,11 +353,13 @@ protected:
   SENeedleDecompression*                            m_RightNeedleDecompression;
   SEPericardialEffusion*                            m_PericardialEffusion;
   SEPneumoniaExacerbation*                          m_PneumoniaExacerbation;
+  SEPrimaryBlastLungInjury*                         m_PrimaryBlastLungInjury;
   SEPulmonaryShuntExacerbation*                     m_PulmonaryShuntExacerbation;
   SERespiratoryFatigue*                             m_RespiratoryFatigue;
   SERespiratoryMechanicsConfiguration*              m_RespiratoryMechanicsConfiguration;
   SERespiratoryMechanicsModification*               m_RespiratoryMechanicsModification;
   SESupplementalOxygen*                             m_SupplementalOxygen;
+  SEThermalBurn*                                    m_ThermalBurn;
   SETensionPneumothorax*                            m_LeftClosedTensionPneumothorax;
   SETensionPneumothorax*                            m_LeftOpenTensionPneumothorax;
   SETensionPneumothorax*                            m_RightClosedTensionPneumothorax;

@@ -143,7 +143,7 @@ void PBEnvironment::Serialize(const CDM_BIND::EnvironmentalConditionsData& src, 
 
   for (int i = 0; i < src.ambientaerosol_size(); i++)
   {
-    const CDM_BIND::SubstanceConcentrationData& scData = src.ambientaerosol()[i];
+    const CDM_BIND::SubstanceAerosolData& scData = src.ambientaerosol()[i];
     sub = subMgr.GetSubstance(scData.name());
     if (sub == nullptr)
     {
@@ -155,7 +155,7 @@ void PBEnvironment::Serialize(const CDM_BIND::EnvironmentalConditionsData& src, 
       dst.Error("Ignoring an environmental conditions ambient aerosol that is not a gas : " + scData.name());
       continue;
     }
-    PBSubstance::Load(scData, dst.GetAmbientAerosol(*sub));
+    PBSubstance::Load(scData, dst.GetAmbientAerosol(sub->GetName()));
   }
 }
 CDM_BIND::EnvironmentalConditionsData* PBEnvironment::Unload(const SEEnvironmentalConditions& src)
@@ -191,7 +191,7 @@ void PBEnvironment::Serialize(const SEEnvironmentalConditions& src, CDM_BIND::En
   for (SESubstanceFraction *sf : src.m_AmbientGases)
     dst.mutable_ambientgas()->AddAllocated(PBSubstance::Unload(*sf));
 
-  for (SESubstanceConcentration *sc : src.m_AmbientAerosols)
+  for (SESubstanceAerosol *sc : src.m_AmbientAerosols)
     dst.mutable_ambientaerosol()->AddAllocated(PBSubstance::Unload(*sc));
 }
 void PBEnvironment::Copy(const SEEnvironmentalConditions& src, SEEnvironmentalConditions& dst, const SESubstanceManager& subMgr)

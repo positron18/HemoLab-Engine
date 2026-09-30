@@ -49,15 +49,15 @@ public class HowTo_Hemothorax
   protected static class MyEventHandler implements SEEventHandler
   {
     @Override
-    public void handleEvent(eEvent e, boolean active, SEScalarTime time)
+    public void handleEvent(eEvent e, boolean active)
     {
       // Here is how you test against an event of interest and do something
       if(e == eEvent.MassiveHemothorax && active)
-        Log.info("Patient has Massive Hemothorax "+time);
+        Log.info("Patient has Massive Hemothorax");
       else if(e == eEvent.MediumHemothorax && active)
-        Log.info("Patient has Medium Hemothorax "+time);
+        Log.info("Patient has Medium Hemothorax");
       else if(e == eEvent.MinimalHemothorax && active)
-        Log.info("Patient has Minimal Hemothorax "+time);
+        Log.info("Patient has Minimal Hemothorax");
     }
   }
 

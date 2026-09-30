@@ -3,8 +3,9 @@
 from enum import Enum
 from pulse.cdm.patient import SENutrition
 from pulse.cdm.physiology import SERespiratoryMechanics, eLungCompartment, \
-                                 SECardiovascularMechanicsModifiers, SERespiratoryMechanicsModifiers
-from pulse.cdm.engine import SEAction, eSwitch, eSide, eGate
+    SECardiovascularMechanicsModifiers, SERespiratoryMechanicsModifiers, eHeartRhythm
+from pulse.cdm.engine import SEAction
+from pulse.cdm.enums import eSwitch, eSide, eGate
 from pulse.cdm.scalars import SEScalar0To1, SEScalarArea, SEScalarFrequency, \
                               SEScalarForce, SEScalarLength, SEScalarMassPerVolume, \
                               SEScalarPressure, SEScalarTime, \
@@ -67,6 +68,33 @@ class SEAcuteRespiratoryDistressSyndromeExacerbation(SEPatientAction):
             out += "\t{}  Severity: {}\n".format(c, s)
         return out
 
+class SEAcuteAnemia(SEPatientAction):
+    __slots__ = ["_reduction_factor"]
+
+    def __init__(self):
+        super().__init__()
+        self._reduction_factor = None
+
+    def clear(self):
+        super().clear()
+        if self._reduction_factor is not None:
+            self._reduction_factor.invalidate()
+
+    def is_valid(self):
+        return self.has_reduction_factor()
+
+    def has_reduction_factor(self):
+        return self._reduction_factor is not None
+
+    def get_reduction_factor(self):
+        if self._reduction_factor is None:
+            self._reduction_factor = SEScalar0To1()
+        return self._reduction_factor
+        
+    def __repr__(self):
+        return ("Acute Anemia\n"
+                "  Reduction Factor: {}").format(self._reduction_factor)
+
 class SEAcuteStress(SEPatientAction):
     __slots__ = ["_severity"]
 
@@ -93,17 +121,23 @@ class SEAcuteStress(SEPatientAction):
         return ("Acute Stress\n"
                 "  Severity: {}").format(self._severity)
 
+class eAirwayObstructionResistanceType(Enum):
+    Constant = 0
+    Oscillating = 1
+
 class SEAirwayObstruction(SEPatientAction):
-    __slots__ = ["_severity"]
+    __slots__ = ["_severity", "_resistance_type"]
 
     def __init__(self):
         super().__init__()
         self._severity = None
+        self._resistance_type = eAirwayObstructionResistanceType.Constant
 
     def clear(self):
         super().clear()
         if self._severity is not None:
             self._severity.invalidate()
+        self._resistance_type = eAirwayObstructionResistanceType.Constant
 
     def is_valid(self):
         return self.has_severity()
@@ -115,40 +149,52 @@ class SEAirwayObstruction(SEPatientAction):
         if self._severity is None:
             self._severity = SEScalar0To1()
         return self._severity
+
+    def get_resistance_type(self):
+        return self._resistance_type
+
+    def set_resistance_Type(self, rt):
+        self._resistance_type = rt
+
     def __repr__(self):
         return ("Airway Obstruction\n"
-                "  Severity: {}").format(self._severity)
+                "  Severity: {}\n"
+                "  Resistance Type: {}").format(self._severity, self._resistance_type)
 
-class eHeartRhythm(Enum):
-    NormalSinus = 0
-    SinusBradycardia = 1
-    SinusTachycardia = 2
-    SinusPulselessElectricalActivity = 3
-    Asystole = 4
-    CoarseVentricularFibrillation = 5
-    FineVentricularFibrillation = 6
-    PulselessVentricularTachycardia = 7
-    StableVentricularTachycardia = 8
-    UnstableVentricularTachycardia = 9
+
+class eDefibrillate(int, Enum):
+    NoShock = 0
+    Synchronized = 1
+    Unsynchronized = 2
+
 
 class SEArrhythmia(SEPatientAction):
-    __slots__ = ["_rhythm"]
+    __slots__ = ["_defibrillation", "_rhythm"]
 
     def __init__(self):
         super().__init__()
+        self._defibrillation = eDefibrillate.NoShock
         self._rhythm = eHeartRhythm.NormalSinus
     def clear(self):
         super().clear()
+        self._defibrillation = eDefibrillate.NoShock
         self._rhythm = eHeartRhythm.NormalSinus
     def is_valid(self):
         return True
+
+    def set_defibrillation(self, d: eDefibrillate):
+        self._defibrillation = d
+    def get_defibrillation(self):
+        return self._defibrillation
+
     def set_rhythm(self, state: eHeartRhythm):
         self._rhythm = state
     def get_rhythm(self):
         return self._rhythm
     def __repr__(self):
-        return ("Arrythmia\n"
-         "  Rhythm: {}").format(self._rhythm)
+        return (f"Arrythmia\n"
+                f" Defibrillation: {self._defibrillation}"
+                f" Rhythm: {self._rhythm}")
 
 class SEAsthmaAttack(SEPatientAction):
     __slots__ = ["_severity"]
@@ -879,7 +925,7 @@ class SEHemorrhage(SEPatientAction):
         return self._compartment is not None
     def get_compartment(self):
         return self._compartment
-    def set_compartment(self, compartment: str):
+    def set_compartment(self, compartment: eHemorrhage_Compartment):
         self._compartment = compartment
     def invalidate_compartment(self):
         self._compartment = None
@@ -1158,6 +1204,42 @@ class SEPneumoniaExacerbation(SEPatientAction):
             out += ("\t{}  Severity: {}\n").format(c, s)
         return out
 
+class SEPrimaryBlastLungInjury(SEPatientAction):
+    __slots__ = ["_severities"]
+
+    def __init__(self):
+        super().__init__()
+        self._severities = {}
+    def clear(self):
+        for s in self._severities.values():
+            if s is not None:
+                s.invalidate()
+    def is_valid(self):
+        return self.has_severity()
+    def has_severity(self):
+        return self._severity is not None
+
+    def has_severity(self, cmpt: eLungCompartment = None):
+        if cmpt is None:
+            for s in self._severities.values():
+                if s is not None and s.is_valid():
+                    return True
+            return False
+        if cmpt not in self._severities:
+            return False
+        return self._severities.get(cmpt).is_valid()
+    def get_severity(self, cmpt: eLungCompartment):
+        s = self._severities.get(cmpt)
+        if s is None:
+            s = SEScalar0To1()
+            self._severities[cmpt] = s
+        return s
+    def __repr__(self):
+        out = "Primary Blast Lung Injury\n"
+        for c, s in self._severities.items():
+            out += ("\t{}  Severity: {}\n").format(c, s)
+        return out
+
 class SEPulmonaryShuntExacerbation(SEPatientAction):
     __slots__ = ["severity"]
 
@@ -1254,6 +1336,51 @@ class SERespiratoryMechanicsConfiguration(SEPatientAction):
                 "  Setting File: {}").format(self._settings_file)
 
 
+class SECardiovascularMechanicsConfiguration(SEPatientAction):
+    __slots__ = ["_settings_file",
+                 "_settings"]
+
+    def __init__(self):
+        super().__init__()
+        self._settings_file = None
+        self._settings = None
+
+    def clear(self):
+        self._settings_file = None
+        self._settings = None
+
+    def copy(self, src):
+        if not isinstance(src, SECardiovascularMechanicsConfiguration):
+            raise Exception("Provided argument must be a SECardiovascularMechanicsConfiguration")
+        self.clear()
+        self._settings_file = src._settings_file
+        if src.has_settings():
+            self._settings.copy(src._settings)
+
+    def is_valid(self):
+        return self.has_settings() or self.has_settings_file()
+
+    def is_active(self):
+        return True
+
+    def has_settings_file(self):
+        return self._settings_file is not None
+    def get_settings_file(self):
+        return self._settings_file
+    def set_settings_file(self, filename: str):
+        self._settings_file = filename
+
+    def has_settings(self):
+        return self._settings is not None
+    def get_settings(self):
+        if self._settings is None:
+            self._settings = SECardiovascularMechanics()
+        return self._settings
+    def __repr__(self):
+        return ("Cardiovascular Mechanics Configuration\n"
+                "  Setting File: {}").format(self._settings_file)
+
+
 class SERespiratoryMechanicsModification(SEPatientAction):
     __slots__ = ["_modifiers_file",
                  "_modifiers", "_incremental"]
@@ -1307,7 +1434,7 @@ class SERespiratoryMechanicsModification(SEPatientAction):
 
 
 class eSubstance_Administration(Enum):
-    Intravenous = 0,
+    Intravenous = 0
     Epidural = 1
     Intraosseous = 2
     Intraarterial = 3
@@ -1582,6 +1709,122 @@ class SETensionPneumothorax(SEPatientAction):
                 "  Type: {}\n"
                 "  Side: {}\n"
                 "  Severity: {}").format(self._type, self._side, self._severity)
+
+class eThermalBurn_Compartment(Enum):
+    NullCompartment = 0
+    Head = 1
+    Neck = 2
+    AnteriorTrunk = 3
+    PosteriorTrunk = 4
+    RightUpperArm = 5
+    LeftUpperArm = 6
+    RightLowerArm = 7
+    LeftLowerArm = 8
+    RightHand = 9
+    LeftHand = 10
+    RightButtock = 11
+    LeftButtock = 12
+    Genitalia = 13
+    RightThigh = 14
+    LeftThigh = 15
+    RightLeg = 16
+    LeftLeg = 17
+    RightFoot = 18
+    LeftFoot = 19
+
+
+class SEBurnWound:
+    __slots__ = ["_surface_area_fraction", "_surface_area", "_severity"]
+
+    def __init__(self):
+        self._surface_area_fraction = None
+        self._surface_area = None
+        self._severity = None
+
+    def clear(self):
+        if self._surface_area_fraction is not None:
+            self._surface_area_fraction.invalidate()
+        if self._surface_area is not None:
+            self._surface_area.invalidate()
+        if self._severity is not None:
+            self._severity.invalidate()
+
+    def is_valid(self):
+        return (self.has_surface_area_fraction() or self.has_surface_area()) and self.has_severity()
+
+    def has_surface_area_fraction(self):
+        return False if self._surface_area_fraction is None else self._surface_area_fraction.is_valid()
+    def get_surface_area_fraction(self):
+        if self._surface_area_fraction is None:
+            self._surface_area_fraction = SEScalar0To1()
+        return self._surface_area_fraction
+
+    def has_surface_area(self):
+        return False if self._surface_area is None else self._surface_area.is_valid()
+    def get_surface_area(self):
+        if self._surface_area is None:
+            self._surface_area = SEScalarArea()
+        return self._surface_area
+
+    def has_severity(self):
+        return False if self._severity is None else self._severity.is_valid()
+    def get_severity(self):
+        if self._severity is None:
+            self._severity = SEScalar0To1()
+        return self._severity
+
+    def __repr__(self) -> str:
+        wound_str = ""
+        if self.has_severity():
+            wound_str += f"\n\t Severity: {self.get_severity()}"
+        if self.has_surface_area_fraction():
+            wound_str += f"\n\t Surface Area Fraction: {self.get_surface_area_fraction()}"
+        elif self.has_surface_area():
+            wound_str += f"\n\t Surface Area: {self.get_surface_area()}"
+        return wound_str
+
+
+class SEThermalBurn(SEPatientAction):
+    __slots__ = ["_wounds"]
+
+    def __init__(self):
+        super().__init__()
+        self._wounds = {}
+
+    def clear(self):
+        super().clear()
+        for wound in self._wounds.values():
+            wound.clear()
+
+    def is_valid(self):
+        return self.has_wound()
+
+    def has_wound(self):
+        for wound in self._wounds.values():
+            if wound.is_valid():
+                return True
+        return False
+
+    def has_wound_at(self, compartment: eThermalBurn_Compartment):
+        if compartment not in self._wounds:
+            return False
+        return self._wounds[compartment].is_valid()
+
+    def get_wound(self, compartment: eThermalBurn_Compartment):
+        if compartment not in self._wounds:
+            self._wounds[compartment] = SEBurnWound()
+        return self._wounds[compartment]
+
+    def get_wounds(self):
+        return self._wounds
+
+    def __repr__(self):
+        wounds_str = ""
+        for cmpt, wound in self._wounds.items():
+            if wound.is_valid():
+                wounds_str += f"{wound}"
+        return "Thermal Burn\n" + wounds_str
+
 
 class SETubeThoracostomy(SEPatientAction):
     __slots__ = ["_side", "_flow_rate"]

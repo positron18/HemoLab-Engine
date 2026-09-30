@@ -45,25 +45,7 @@
     "AdvanceTime": {
       "Time": {
         "ScalarTime": {
-          "Value": 600.0,
-          "Unit": "s"
-        }
-      }
-    }
-  }, {
-    "PatientAction": {
-      "BrainInjury": {
-        "Severity": {
-          "Scalar0To1": {
-          }
-        }
-      }
-    }
-  }, {
-    "AdvanceTime": {
-      "Time": {
-        "ScalarTime": {
-          "Value": 300.0,
+          "Value": 420.0,
           "Unit": "s"
         }
       }
@@ -83,25 +65,7 @@
     "AdvanceTime": {
       "Time": {
         "ScalarTime": {
-          "Value": 800.0,
-          "Unit": "s"
-        }
-      }
-    }
-  }, {
-    "PatientAction": {
-      "BrainInjury": {
-        "Severity": {
-          "Scalar0To1": {
-          }
-        }
-      }
-    }
-  }, {
-    "AdvanceTime": {
-      "Time": {
-        "ScalarTime": {
-          "Value": 300.0,
+          "Value": 420.0,
           "Unit": "s"
         }
       }
@@ -121,7 +85,7 @@
     "AdvanceTime": {
       "Time": {
         "ScalarTime": {
-          "Value": 3600.0,
+          "Value": 420.0,
           "Unit": "s"
         }
       }

@@ -12,7 +12,7 @@ public:
   SETubeThoracostomy(Logger* logger=nullptr);
   virtual ~SETubeThoracostomy();
 
-  static constexpr char const* Name = "Needle Decompression";
+  static constexpr char const* Name = "Tube Thoracostomy";
   std::string GetName() const override { return Name; }
 
   void Clear() override;

@@ -55,23 +55,23 @@ Assessments are data collected and packaged to resemble a report or analysis tha
 
 Features, Capabilities, and Dependencies
 ----------------------------------------
-The %Tissue system is a low-resolution, mid-fidelity model of the tissues of the body. One of the primary functions of the %Tissue system is to control the transport of substances between the tissues and the blood. There are several transport models which help the %Tissue system perform that function. Figure 2 provides an overview of the extravascular space and the various modes of substance transport between the blood and the tissues. The %Tissue system also handles the conversion of substance (i.e. metabolic consumption and production).
+The %Tissue system is a low-resolution, mid-fidelity model of the tissues of the body. One of the primary functions of the %Tissue system is to control the transport of substances between the tissues and the blood. There are several transport models which help the %Tissue system perform that function. @figureref {TissueTransport} provides an overview of the extravascular space and the various modes of substance transport between the blood and the tissues. The %Tissue system also handles the conversion of substance (i.e. metabolic consumption and production).
 
+<center>
 @anchor tissue-fig2
 <a href="./Images/Tissue/tissueTransport.png"><img src="./Images/Tissue/tissueTransport.png" width="500"></a>
-<center>
-<i>Figure 2. The tissue compartment is partitioned into two distinct fluid spaces, and the non-fluid volume and mass are accounted for. There are several modes of transport between the spaces.</i>
+<i>@figuredef {TissueTransport} The tissue compartment is partitioned into two distinct fluid spaces, and the non-fluid volume and mass are accounted for. There are several modes of transport between the spaces.</i>
 </center><br>
 
 ### Bulk Flow and Advection
-The movement of fluid between the intravascular and extravascular space is modeled using the @ref CircuitMethodology. Figure 3 shows a representative circuit diagram. In most cases, each tissue circuit node is connected to one and only one cardiovascular circuit node. However, the gut tissue compartment is a lumped representation of the abdominal viscera organ tissues, and thus the large intestine, small intestine, and splanchnic vascular circuit nodes all connect to the gut tissue circuit node.
+The movement of fluid between the intravascular and extravascular space is modeled using the @ref CircuitMethodology. @figureref {TissueCircuitExample} shows a representative circuit diagram. In most cases, each tissue circuit node is connected to one and only one cardiovascular circuit node. However, the gut tissue compartment is a lumped representation of the abdominal viscera organ tissues, and thus the large intestine, small intestine, and splanchnic vascular circuit nodes all connect to the gut tissue circuit node.
 
-<a href="./Images/Tissue/TissueCircuitExample.png"><img src="./Images/Tissue/TissueCircuitExample.png" width="500"></a>
 <center>
-<i>Figure 3. The tissue compartment is partitioned into two distinct fluid spaces, and the non-fluid volume and mass are accounted for. There are several modes of transport between the spaces.</i>
+<a href="./Images/Tissue/TissueCircuitExample.png"><img src="./Images/Tissue/TissueCircuitExample.png" width="500"></a>
+<i>@figuredef {TissueCircuitExample} The tissue compartment is partitioned into two distinct fluid spaces, and the non-fluid volume and mass are accounted for. There are several modes of transport between the spaces.</i>
 </center><br>
 
-The volume in the tissue compartment is partitioned into the extracellular and intracellular space, as shown in [Figure 2](@ref tissue-fig2). The extracellular partition is connected to the circuit model, whereas the intercellular partition is seperate to allow for a non-linear control of the fluid flow dynamics. Although fluid moves according to the circuit model, there is no advective transport into the parenchyma. All substance transport into the tissue fluid space is simulated using one or more of the transport modes described below.
+The volume in the tissue compartment is partitioned into the extracellular and intracellular space, as shown in @figureref {TissueTransport}. The extracellular partition is connected to the circuit model, whereas the intercellular partition is seperate to allow for a non-linear control of the fluid flow dynamics. Although fluid moves according to the circuit model, there is no advective transport into the parenchyma. All substance transport into the tissue fluid space is simulated using one or more of the transport modes described below.
 
 @anchor tissue-variability
 ### Patient Variability
@@ -79,89 +79,89 @@ The %Tissue system is heavily dependent on the patient configuration. Fluid volu
 
 @anchor tissue-perfusionLimitedDiffusion
 ## Perfusion-Limited Diffusion
-Perfusion-limited diffusion is a technique for describing drug kinetics in physiology-based pharmacokintic models. Partition coefficents are used to compute the amount of a drug crossing a membrane at a given perfusion rate. The partition coefficients are calculated based on the physical chemical properties of the drug, the tissue properties of the organ, and the blood properties. They represent a specific substance&rsquo;s affinity for moving across the blood-tissue partition. The engine uses this methodology to simulate drug diffusion, and details of the partition coefficient calculation can be found in the @ref DrugsMethodology. All current drugs in the engine use perfusion-limited diffusion as found in @cite khalil2011physiologically @cite huisinga2012modeling. In the [future](@ref drugs-future), permeability-limited diffusion could be used. Equation 1 shows the calculation used to move mass from the vascular to the tissue and vice versa for perfusion-limited diffusion @cite khalil2011physiologically .
+Perfusion-limited diffusion is a technique for describing drug kinetics in physiology-based pharmacokintic models. Partition coefficents are used to compute the amount of a drug crossing a membrane at a given perfusion rate. The partition coefficients are calculated based on the physical chemical properties of the drug, the tissue properties of the organ, and the blood properties. They represent a specific substance&rsquo;s affinity for moving across the blood-tissue partition. The engine uses this methodology to simulate drug diffusion, and details of the partition coefficient calculation can be found in the @ref DrugsMethodology. All current drugs in the engine use perfusion-limited diffusion as found in @cite khalil2011physiologically @cite huisinga2012modeling. In the [future](@ref drugs-future), permeability-limited diffusion could be used. @equationref {delta_mass} shows the calculation used to move mass from the vascular to the tissue and vice versa for perfusion-limited diffusion @cite khalil2011physiologically .
 
-\f[\Delta M = Q_{T} * C_{V} - \frac{Q_{T} * C_{T}}{K_{P}} \f]
 <center>
-*Equation 1.*
+\f[\Delta M = Q_{T} * C_{V} - \frac{Q_{T} * C_{T}}{K_{P}} \f]
+<i>@equationdef {delta_mass}</i>
 </center><br>
 
-Where <i>&Delta;M</i> is the change in mass due to diffusion, *Q<sub>T</sub>* is the blood flow to the organ, *C<sub>V</sub>* is the concentration of the drug in the organ vasculature, *C<sub>T</sub>* is the concentration of the drug in the organ tissue, and *K<sub>P</sub>* is the partition coefficient for the drug and organ. This calculation is performed for each drug or substance and each tissue organ/compartment.
+Where <i>&Delta;M</i> is the change in mass due to diffusion, <i>Q<sub>T</sub></i> is the blood flow to the organ, <i>C<sub>V</sub></i> is the concentration of the drug in the organ vasculature, <i>C<sub>T</sub></i> is the concentration of the drug in the organ tissue, and <i>K<sub>P</sub></i> is the partition coefficient for the drug and organ. This calculation is performed for each drug or substance and each tissue organ/compartment.
 
 @anchor tissue-diffusion
 ## Gradient Dependent Transport Processes
 
 ### Gas Exchange - Alveoli Transfer
-At the alveoli-pulmonary capillary interface, oxygen diffuses from the alveoli into the pulmonary capillaries, while carbon dioxide diffuses from the pulmonary capillaries into the alveoli. In reality, gas exchange at the alveoli is a multi-step process in space, where gases dissolve into liquid according to Henry's law and diffuse through liquid and across membranes according to Fick's law. In the model, alveolar gas exchange is driven by the partial pressure differential between the pulmonary capillaries and the alveoli in a one-step process, as shown in Figure 4. The partial pressures of each gas in the capillaries are calculated using Equation 2, while the partial pressures of each gas in the alveoli are calculated using Equation 3.
+At the alveoli-pulmonary capillary interface, oxygen diffuses from the alveoli into the pulmonary capillaries, while carbon dioxide diffuses from the pulmonary capillaries into the alveoli. In reality, gas exchange at the alveoli is a multi-step process in space, where gases dissolve into liquid according to Henry's law and diffuse through liquid and across membranes according to Fick's law. In the model, alveolar gas exchange is driven by the partial pressure differential between the pulmonary capillaries and the alveoli in a one-step process, as shown in @figureref {AlveolarGasExchange}. The partial pressures of each gas in the capillaries are calculated using @equationref {ppc}, while the partial pressures of each gas in the alveoli are calculated using @equationref {ppa}.
 
+<center>
 <a href="./Images/Tissue/AlveolarDiffusion.png"><img src="./Images/Tissue/AlveolarDiffusion.png" width="700"></a>
-<center>
-<i>Figure 4. Alveolar gas exchange is a single-step, lumped-diffusion process driven by a partial pressure gradient, where the partial pressures are computed using Equations 2 and 3.</i>
+<i>@figuredef {AlveolarGasExchange} Alveolar gas exchange is a single-step, lumped-diffusion process driven by a partial pressure gradient, where the partial pressures are computed using @equationref {ppc} and @equationref {ppa}.</i>
 </center><br>
 
+<center>
 \f[P_{P} = \frac{C}{d * C_{S}} \f]
-<center>
-*Equation 2.*
+<i>@equationdef {ppc}</i>
 </center><br>
 
+<center>
 \f[P_{P} = P * V_{f} \f]
-<center>
-*Equation 3.*
+<i>@equationdef {ppa}</i>
 </center><br>
 
-Where, *P<sub>p</sub>* is the partial pressure, *C* is the concentration, *d* is the density, *C<sub>s</sub>* is the solubility coefficient, *P* is the total pressure, and *V<sub>f</sub>* is the volume fraction.
+Where, <i>P<sub>p</sub></i> is the partial pressure, *C* is the concentration, *d* is the density, <i>C<sub>s</sub></i> is the solubility coefficient, *P* is the total pressure, and <i>V<sub>f</sub></i> is the volume fraction.
 
-The diffusion rate is calculated using Equation 4 @cite guyton2006medical . 
+The diffusion rate is calculated using @equationref {diffusion} @cite guyton2006medical . 
 
+<center>
 \f[\dot{D} = \frac{D_{co} * C_{D} * \Delta P_{P} * SA_{a}}{D_{d}} \f]
-<center>
-*Equation 4.*
+<i>@equationdef {diffusion}</i>
 </center><br>
 
-Where *D<sub>co</sub>* is the diffusing capacity of oxygen, *C<sub>D</sub>* is the relative diffusion coefficient, \delta *P<sub>p</sub>* is the partial pressure differential between the alveoli and the capillaries, *SA<sub>a</sub>* is the surface area of the alveoli, and *D<sub>d</sub>* is the diffusion distance. The surface area of the alveoli for an individual patient is related to the standard alveoli surface area and the patient&rsquo;s total lung capacity. This calculation is shown in Equation 5.
+Where <i>D<sub>co</sub></i> is the diffusing capacity of oxygen, <i>C<sub>D</sub></i> is the relative diffusion coefficient, <i>&Delta;P<sub>p</sub></i> is the partial pressure differential between the alveoli and the capillaries, <i>SA<sub>a</sub></i> is the surface area of the alveoli, and <i>D<sub>d</sub></i> is the diffusion distance. The surface area of the alveoli for an individual patient is related to the standard alveoli surface area and the patient&rsquo;s total lung capacity. This calculation is shown in @equationref {SAa}.
 
+<center>
 \f[SA_{a} = \frac{TLC_{p}}{TLC_{s}} * SA_{as} \f]
-<center>
-*Equation 5.*
+<i>@equationdef {SAa}</i>
 </center><br>
 
-Where *TLC<sub>p</sub>* is the total lung capacity of the patient, as specified in the patient file (@ref PatientData). *TLC<sub>s</sub>* is the standard healthy total lung capacity of 5.8 L @cite guyton2006medical . The *SA<sub>as</sub>* is standard alveoli surface area of 70 square meters @cite guyton2006medical. For more information about patient variability, please see the @ref PatientMethodology report.
+Where <i>TLC<sub>p</sub></i> is the total lung capacity of the patient, as specified in the patient file (@ref PatientData). <i>TLC<sub>s</sub></i> is the standard healthy total lung capacity of 5.8 L @cite guyton2006medical . The <i>SA<sub>as</sub></i> is standard alveoli surface area of 70 square meters @cite guyton2006medical. For more information about patient variability, please see the @ref PatientMethodology report.
 
-The mass diffused at each time step is calculated using Equation 6. This mass is either added or removed from the pulmonary capillaries and the corresponding volume is either added or removed from the alveoli.
+The mass diffused at each time step is calculated using @equationref {Dm}. This mass is either added or removed from the pulmonary capillaries and the corresponding volume is either added or removed from the alveoli.
 
-\f[D_{m} = \dot{D} * \Delta t * d \f]
 <center>
-*Equation 6.*
+\f[D_{m} = \dot{D} * \Delta t * d \f]
+<i>@equationdef {Dm}</i>
 </center><br>
 
 ### Instant Diffusion
 Some substances are able to diffuse across biological membranes at a rate that ensures concentration equilibrium within one engine time step. The instant diffusion model is included in the %Tissue system in order to simulate transport processes that fully evolve in a time period much smaller than the engine time step. All of the gases are transported by instant diffusion. 
 
 ### Simple Diffusion
-Simple diffusion is an implementation of Fick's law in one dimension with a known constant distance. In this case, Fick's law can be described by Equation 7.
+Simple diffusion is an implementation of Fick's law in one dimension with a known constant distance. In this case, Fick's law can be described by @equationref {Jx}.
 
+<center>
 \f[J_{X} = P_{x} * \left([X]_{v} - [X]_{t} \right) \f]
-<center>
-*Equation 7.*
+<i>@equationdef {Jx}</i>
 </center><br>
-Where *J<sub>x</sub>* is the mass flux (mass per area-time) of substance *X*, *[X]<sub>v,t</sub>* is the concentration of substance X in compartment v (or t), and *P<sub>x</sub>* is a proportionality constant defining the permeability. The flux is multiplied by an area to obtain a rate of mass transfer. It is incredibly difficult to experimentally determine the capillary surface area for a given tissue, and it may be impossible to experimentally determine the total cellular membrane surface area. Additionally, lumped tissue models can be difficult to delineate. In the engine, the capillary and cellular membrane surface areas are assumed to be proportional to the mass of a given organ or tissue group, such that the mass transfered in one time step (*D<sub>m</sub>*) may be computed by Equation 8, where *k* is the empirically-determined constant relating the tissue mass (*m<sub>t</sub>*) to the surface area.
+Where <i>J<sub>x</sub></i> is the mass flux (mass per area-time) of substance *X*, <i>[X]<sub>v,t</sub></i> is the concentration of substance X in compartment v (or t), and <i>P<sub>x</sub></i> is a proportionality constant defining the permeability. The flux is multiplied by an area to obtain a rate of mass transfer. It is incredibly difficult to experimentally determine the capillary surface area for a given tissue, and it may be impossible to experimentally determine the total cellular membrane surface area. Additionally, lumped tissue models can be difficult to delineate. In the engine, the capillary and cellular membrane surface areas are assumed to be proportional to the mass of a given organ or tissue group, such that the mass transfered in one time step (<i>D<sub>m</sub></i>) may be computed by @equationref {Dmass}, where *k* is the empirically-determined constant relating the tissue mass (<i>m<sub>t</sub></i>) to the surface area.
 
-\f[ D_{m} = k * m_{t} * J_{X} * \Delta t \f]
 <center>
-*Equation 8.*
+\f[ D_{m} = k * m_{t} * J_{X} * \Delta t \f]
+<i>@equationdef {Dmass}</i>
 </center><br>
 
 ### Facilitated Diffusion
-Facilitated diffusion uses Michaelis-Menten kinetics to model the facilitated transport across a membrane. Note that this type of diffusion does not require energy and it is still a gradient-based transport mode. In contrast to simple diffusion, where substance flux can continue to increase with the concentration gradient, the flux is asymptotic in facilitated diffusion. The flux limit reflex a saturation of the membrane transporter mechanisms. However, at smaller concentration gradients, substance flux is higher in facilitated diffusion than with simple Fick's law diffusion. Figure 5 demonstrates the difference in flux between facilitated and simple diffusion. The mass flux given by Michaelis-Menten kinetics is computed using Equation , where *J<sub>max</sub>* is the maximum flux and *K<sub>m</sub> is the Michaelis constant.
+Facilitated diffusion uses Michaelis-Menten kinetics to model the facilitated transport across a membrane. Note that this type of diffusion does not require energy and it is still a gradient-based transport mode. In contrast to simple diffusion, where substance flux can continue to increase with the concentration gradient, the flux is asymptotic in facilitated diffusion. The flux limit reflex a saturation of the membrane transporter mechanisms. However, at smaller concentration gradients, substance flux is higher in facilitated diffusion than with simple Fick's law diffusion. @figureref {FacilitatedDiffusion} demonstrates the difference in flux between facilitated and simple diffusion. The mass flux given by Michaelis-Menten kinetics is computed using @equationref {michaelis_menten}, where <i>J<sub>max</sub></i> is the maximum flux and <i>K<sub>m</sub></i> is the Michaelis constant.
 
-\f[ J_{X} = \frac{\left([X]_{v} - [X]_{t} \right) * J_{max}}{K_{m} * \left([X]_{v} - [X]_{t} \right)} \f]
 <center>
-*Equation 9.*
+\f[ J_{X} = \frac{\left([X]_{v} - [X]_{t} \right) * J_{max}}{K_{m} * \left([X]_{v} - [X]_{t} \right)} \f]
+<i>@equationdef {michaelis_menten}</i>
 </center><br>
 
-<a href="./plots/Tissue/FluxVsGradient.jpg"><img src="./plots/Tissue/FluxVsGradient.jpg" width="900"></a>
 <center>
-<i>Figure 5. In simple diffusion based on Fick's law, the substance flux is directly proportional to the concentration gradient. There is no upper limit to transport. In contrast, the flux is asymptotic in facilitated diffusion, reflecting a saturation of transporters in the membrane. These two transport processes can work in concert.</i>
+<a href="./plots/Tissue/FluxVsGradient.jpg"><img src="./plots/Tissue/FluxVsGradient.jpg" width="900"></a>
+<i>@figuredef {FacilitatedDiffusion} In simple diffusion based on Fick's law, the substance flux is directly proportional to the concentration gradient. There is no upper limit to transport. In contrast, the flux is asymptotic in facilitated diffusion, reflecting a saturation of transporters in the membrane. These two transport processes can work in concert.</i>
 </center><br>
 
 ## Gradient Independent Transport Processes
@@ -170,22 +170,22 @@ Active transport is a coarse model of the energy-requiring transport processes (
 
 @anchor tissue-metabolic-production
 ## Metabolic Production and Consumption
-Metabolism is simulated by production and consumption of substances. The basis for the metabolic production and consumption calculations is the  non-protein respiratory quotient (RQ). This value is used to determine the fraction of the metabolic energy that is produced through carbohydrate (glucose) consumption. The curve is determined from data obtained from Gropper and Smith @cite gropper2013nutrition and is displayed in Figure 6.
+Metabolism is simulated by production and consumption of substances. The basis for the metabolic production and consumption calculations is the  non-protein respiratory quotient (RQ). This value is used to determine the fraction of the metabolic energy that is produced through carbohydrate (glucose) consumption. The curve is determined from data obtained from Gropper and Smith @cite gropper2013nutrition and is displayed in @figureref {RespiratoryQuotient}.
 
+<center>
 <a href="./plots/Tissue/Macronutrient_Consumption.jpg"><img src="./plots/Tissue/Macronutrient_Consumption.jpg" width="900"></a>
-<center>
-<i>Figure 6. The Non-Protein %Respiratory Quotient displays the relationship between the fraction of the metabolism that is generated through carbohydrate metabolism vs. the fraction that is generated via fat metabolism. There is an inverse relationship between the fractions since the metabolic rate is entirely derived from glucose at a RQ of 1.</i>
+<i>@figuredef {RespiratoryQuotient} The Non-Protein %Respiratory Quotient displays the relationship between the fraction of the metabolism that is generated through carbohydrate metabolism vs. the fraction that is generated via fat metabolism. There is an inverse relationship between the fractions since the metabolic rate is entirely derived from glucose at a RQ of 1.</i>
 </center><br>
 
-The fraction of carbohydrates consumed determines the removal of glucose, with the remaining portion of the fraction determining the removal of tristearin. Glucose is removed in one of two pathways: aerobic metabolism or anaerobic metabolism. The ratio of aerobic to anaerobic metabolism is determined from an anaerobic weighting factor. This factor is defined as the current oxygen partial pressure in the tissue over a resting value of 40 mmHg @cite carreau2011oxygen. The anaerobic weight is shown in Equation 0.
+The fraction of carbohydrates consumed determines the removal of glucose, with the remaining portion of the fraction determining the removal of tristearin. Glucose is removed in one of two pathways: aerobic metabolism or anaerobic metabolism. The ratio of aerobic to anaerobic metabolism is determined from an anaerobic weighting factor. This factor is defined as the current oxygen partial pressure in the tissue over a resting value of 40 mmHg @cite carreau2011oxygen. The anaerobic weight is shown in @equationref {wt}.
 
+<center>
 \f[w(t) = \frac{P_{O_{2}}(t)}{P_{O_{2,rest}}} \f]
-<center>
-*Equation 10.*
+<i>@equationdef {wt}</i>
 </center><br>
-After the fractions of the metabolism have been defined, the exact consumption rates can be determined from molar ratios of nutrient input to ATP (energy) output. Table 1 shows the molar input to output ratios.
+After the fractions of the metabolism have been defined, the exact consumption rates can be determined from molar ratios of nutrient input to ATP (energy) output. @tableref {TissueMolarRatios} shows the molar input to output ratios.
 <br><center>
-*Table 1. The molar ratio of nutrient to output of ATP @cite gropper2013nutrition. This gives ratios of the molar amount of each nutrient required to the moles of ATP produced*
+*@tabledef {TissueMolarRatios} The molar ratio of nutrient to output of ATP @cite gropper2013nutrition. This gives ratios of the molar amount of each nutrient required to the moles of ATP produced*
 </center>
 |Molar Ratio                              		|Value                     |
 |------------------------                     	|------------------------  |
@@ -198,9 +198,9 @@ After the fractions of the metabolism have been defined, the exact consumption r
 |Lactate To ATP                                 |1/36                      |
 |Acetoacetate To ATP                            |1/24                      |
 
-The substance to ATP ratios are used to determine the consumption and production rates in the tissues, given in units of moles per time in Table 2. 
+The substance to ATP ratios are used to determine the consumption and production rates in the tissues, given in units of moles per time in @tableref {TissueConsumptionEquations}. 
 <br><center>
-*Table 2. The equations for nutrient and gas consumption/production are displayed for the following metabolic substances: glucose, lipids, acetoacetic acid,
+*@tabledef {TissueConsumptionEquations} The equations for nutrient and gas consumption/production are displayed for the following metabolic substances: glucose, lipids, acetoacetic acid,
 lactic acid, oxygen, and carbon dioxide.*
 </center>
 | Substance | Consumption | Production | Tissues |
@@ -234,7 +234,7 @@ Other solutes:
  - Lactate: 0.01 g/L (0-0.02 g/L - increases with exercise intensity and reflects muscle energy metabolism)
  - Urea: 0.003 g/L (0.002-0.01 g/L - waste product of protein breakdown, generally higher than in blood plasma)
 
-For severity mapping, dehydration categories are defined based on the fraction of body weight lost @cite gellert2015signs:
+For severity mapping, dehydration categories are defined based on the fraction of body weight lost @cite gellert2015signs :
  - Imminent: 0.22-1% of body weight
  - Mild: 1-2% of body weight
  - Moderate: 2-5% of body weight
@@ -242,23 +242,66 @@ For severity mapping, dehydration categories are defined based on the fraction o
  - Extreme: > 10% of body weight
  - Fatal: > 15% of body weight
 
-These values were mapped to corresponding severities to derive a best-fit equation for total fluid loss, given a specific severity input. Figure 7 illustrates the applied equation in the model.
+These values were mapped to corresponding severities to derive a best-fit equation for total fluid loss, given a specific severity input. @figureref {DehydrationSeverity} illustrates the applied equation in the model.
 
-<a href="./Images/Tissue/DehydrationSeverityMapping.png"><img src="./Images/Tissue/DehydrationSeverityMapping.png" width="500"></a>
 <center>
-<i>Figure 7. The dehydration severity mapping.</i>
+<a href="./Images/Tissue/DehydrationSeverityMapping.png"><img src="./Images/Tissue/DehydrationSeverityMapping.png" width="500"></a>
+
+<i>@figuredef {DehydrationSeverity} The dehydration severity mapping.</i>
 </center><br>
 
 Special attention is given to fluid removal from the cardiovascular and tissue circuits, ensuring accurate handling of compliances due to their temporal nature. Pressure values from the previous timestep are adjusted to align with the volume change, maintaining the same pressure-volume relationship as if the fluid loss occurred over an extended period.
 
 Metabolic consumption and production vary during dehydration due to reduced tissue perfusion from decreased blood volumes. In the model, this is represented by adjusting the local ATP use rate for each tissue compartment, based on the blood volume reduction relative to a healthy patient. This leads to increased CO2 production, ultimately causing vital sign changes through chemoreceptor feedback.
 
-For more information on the application of the dehydration model, see the @ref EnergySystem and @ref NervousSystem documentation.
+For more information on the application of the dehydration model, see the @ref EnergyMethodology and @ref NervousMethodology documentation.
 
 
 Actions
 -------
-At this time, there are no insults or interventions associated with the %Tissue system. Other system actions can affect the diffusion properties or other transports by modifying the diffusion surface area. An example of this is found in the @ref RespiratoryMethodology for pneumonia. As the alveoli fill with fluid, they are unable to participate in gas exchange. This reduces the alveoli surface area, which leads to a reduction of available oxygen in the @ref CardiovascularSystem and the @ref EnergySystem. 
+
+@anchor tissue-burn
+### Thermal Burn
+The %Tissue system models the acute physiologic response to thermal burn injury. A burn is applied with the thermal burn action, which carries a list of burn wounds. Each wound is assigned to one of the body-surface compartments defined by the Lund-Browder chart and specifies the affected surface area (as either a fraction of that compartment's surface or an absolute area) and a severity. Severity represents burn depth on a 0 to 1 scale, where 0.3 corresponds to a superficial (1st-degree) burn, 0.6 to a partial-thickness (2nd-degree) burn, and 0.9 to a full-thickness (3rd-degree) burn. The thermal burn model currently represents acute thermal burns only and is intended to support real-time simulation for up to 24 hours post-injury; inhalation injury, chemical, electrical, and radiation burns are not modeled, and only adult patients are supported.
+
+The burn is processed each time step. For each affected compartment, the burned area fraction is taken directly when provided as a fraction, or computed from an absolute area as the area divided by the compartment's total surface area (clamped to the range 0 to 1, using the patient's body surface area). Each compartment's contribution to the total body surface area (TBSA) affected is the product of its burned fraction and its adult Lund-Browder surface area fraction (@tableref {TissueBurnCompartments}), and these contributions are summed to yield the total TBSA affected.
+
+<br><center>
+*@tabledef {TissueBurnCompartments} Adult Lund-Browder surface area fractions used to weight each body-surface compartment when aggregating a burn injury.*
+</center>
+
+| Compartment | Surface Area Fraction |
+| :---- | :----: |
+| Head | 7.0% |
+| Neck | 2.0% |
+| Anterior Trunk | 13.0% |
+| Posterior Trunk | 13.0% |
+| Right Upper Arm | 4.0% |
+| Left Upper Arm | 4.0% |
+| Right Lower Arm | 3.0% |
+| Left Lower Arm | 3.0% |
+| Right Hand | 2.5% |
+| Left Hand | 2.5% |
+| Right Buttock | 2.5% |
+| Left Buttock | 2.5% |
+| Genitalia | 1.0% |
+| Right Thigh | 9.5% |
+| Left Thigh | 9.5% |
+| Right Leg | 7.0% |
+| Left Leg | 7.0% |
+| Right Foot | 3.5% |
+| Left Foot | 3.5% |
+
+Burn depth determines which tissue layers are involved: superficial burns (severity &le; 0.3) affect skin only, partial-thickness burns (0.3 < severity &le; 0.6) affect skin and fat, and full-thickness burns (severity > 0.6) affect skin, fat, and muscle. To keep the transition between depths continuous, the fat layer involvement ramps linearly from 0 at severity 0.3 to 1 at 0.6, and the muscle layer involvement ramps from 0 at 0.6 to 1 at 1.0; the skin layer is always fully involved. The burn effect on each tissue layer is accumulated across all compartments as the sum of the product of each compartment's TBSA contribution, its severity, and the layer involvement fraction. The accumulated skin burn effect is reported back to the action as the total weighted severity, an area-weighted severity that serves as the primary scalar driving systemic effects.
+
+For each involved tissue layer, a severity-scaled modifier is applied to the corresponding tissue circuit paths. Letting <i>E</i> be the (clamped) burn effect for the layer and <i>m</i> the maximum modifier factor (currently 20), the applied scaling is <i>k</i> = 1 + (<i>m</i> - 1)<i>E</i>. This scaling models the two principal local effects of burn injury, consistent with the increased microvascular permeability and edema described in the burn literature @cite jeschke2020primer @cite rowan2015burn.
+- <b>Increased capillary permeability (vascular leak)</b>: the resistance governing vascular-to-tissue fluid exchange is decreased (divided by <i>k</i>), allowing more fluid to move into the interstitium.
+- <b>Edema formation</b>: the tissue compliance is increased (multiplied by <i>k</i>), allowing the burned tissue to hold more fluid (swelling).
+
+These modifiers are applied to the Skin, Fat, and Muscle tissue compartments, producing a persistent, spatially heterogeneous injury field. The thermal burn action reports two engine-computed outputs: the total body surface area affected and the total weighted severity. Because the injury specification is decoupled from the physiologic response, the same burn state is also consumed by the @ref EnergyMethodology to drive a hypermetabolic response and reduced skin thermal capacitance. Downstream effects such as cardiac compensation for fluid shifts, decreased renal perfusion, and altered oxygen delivery and thermoregulation then emerge from the engine's existing interactions among the @ref CardiovascularMethodology, @ref RenalMethodology, @ref RespiratoryMethodology, and @ref EnergyMethodology rather than from burn-specific logic in those systems.
+
+### Other System Actions
+Other system actions can affect the diffusion properties or other transports by modifying the diffusion surface area. An example of this is found in the @ref RespiratoryMethodology for pneumonia. As the alveoli fill with fluid, they are unable to participate in gas exchange. This reduces the alveoli surface area, which leads to a reduction of available oxygen in the @ref CardiovascularSystem and the @ref EnergySystem. 
 
 Events
 ------
@@ -275,9 +318,9 @@ Results and Conclusions
 
 Verification
 -------------
-%Verification of the diffusion methods is achieved through several units tests. One of the simple diffusion unit tests was used to generate data for Figure 8. The figure shows the time-evolution of the concentrations of four different compartments. Table 3 shows the initial conditions. Note that the units are arbitrary, thus not shown. The red, blue, and green compartment all share a boundary with the yellow compartment, but not with each other.
+%Verification of the diffusion methods is achieved through several units tests. One of the simple diffusion unit tests was used to generate data for @figureref {DiffusionValidation}. The figure shows the time-evolution of the concentrations of four different compartments. @tableref {TissueDiffusionInitialConditions} shows the initial conditions. Note that the units are arbitrary, thus not shown. The red, blue, and green compartment all share a boundary with the yellow compartment, but not with each other.
 <br><center>
-*Table 3. Initial conditions for a four compartment simple diffusion unit test.*
+*@tabledef {TissueDiffusionInitialConditions} Initial conditions for a four compartment simple diffusion unit test.*
 </center>
 | Compartment | Volume | Mass | Concentration |
 | ----------- | ------ | ---- | ------------- |
@@ -286,9 +329,10 @@ Verification
 | Green       | 20.0   | 10   | 0.50          |
 | Yellow      | 50.0   | 0.0  | 0.00          |
 
-<a href="./plots/Tissue/ConcentrationEquilibration.jpg"><img src="./plots/Tissue/ConcentrationEquilibration.jpg" width="900"></a>
 <center>
-<i>Figure 8. Four compartments start with different concentrations which equilibrate after some time. Initial conditions are shown in Table 3 above.</i>
+<a href="./plots/Tissue/ConcentrationEquilibration.jpg"><img src="./plots/Tissue/ConcentrationEquilibration.jpg" width="900"></a>
+
+<i>@figuredef {DiffusionValidation} Four compartments start with different concentrations which equilibrate after some time. Initial conditions are shown in @tableref {TissueDiffusionInitialConditions} above.</i>
 </center><br>
 
 Validation - Resting Physiologic State
@@ -296,57 +340,40 @@ Validation - Resting Physiologic State
 The tissue system volumes are validated using data from @cite valentin2002icrp.  
 
 <br><center>
-*Table 4. Validation of the resting physiologic state comparison of system-level outputs from the engine to referenced values. System-level outputs show favorable agreement with validation data.*
+*@tabledef {TissueSystemValidation} Validation of the resting physiologic state comparison of system-level outputs from the engine to referenced values. System-level outputs show favorable agreement with validation data.*
 </center>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/Tissue-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/Tissue-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/Tissue-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/Tissue-StandardFemaleValidationTable.md
 
 <br><center>
-*Table 5. Validation of the resting physiologic state comparison of compartment-level outputs from the engine to referenced values. The compartments are currently validated on a flow/volume basis. Flows and most of the volumes show good agreement with validation values.*
+*@tabledef {TissueCompartmentValidation} Validation of the resting physiologic state comparison of compartment-level outputs from the engine to referenced values. The compartments are currently validated on a flow/volume basis. Flows and most of the volumes show good agreement with validation values.*
 </center>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/TissueCompartments-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/TissueCompartments-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/TissueCompartments-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/TissueCompartments-StandardFemaleValidationTable.md
 
 More validation of this system can be found in the system outputs of all other systems, e.g., the oxygen and carbon dioxide saturation, the blood pH, and the bicarbonate concentration values are found in the @ref BloodChemistryMethodology and the alveoli oxygen and carbon dioxide partial pressures are found in the @ref RespiratoryMethodology.
 
 Validation - Actions and Conditions
 -----------------------
 
-The dehydration model was validated using three distinct scenarios representing mild, moderate, and severe dehydration. The simulation outputs for each scenario were rigorously validated. Quantitative validation was applied wherever possible, with qualitative validation employed in other areas by comparing the engine output against expected trends and values. Table 6 presents the results for a standard healthy patient alongside those for mild, moderate, and severe dehydration. The validation is specified with a color-coded comparison, with green indicating good agreement with trends/values, yellow indicating moderate agreement with trends/values, and red indicating poor agreement with trends/values. The dehydration model outputs shows good overall agreement with the predicted trends.
+@insert ./validation/markdown/Dehydration/Dehydration.md
 
-<br><center>
-*Table 6. Results for the dehydration validation scenarios.*
-</center>
+### Thermal Burn
+Burns were validated by applying mild, moderate, and severe whole-body burn configurations and comparing the resulting systemic response (metabolic load, thermal stress, and hemodynamic trends) against published empirical trends at approximately one hour post-injury. The validation focuses on qualitative agreement in the direction and relative magnitude of the systemic response as burn severity increases, rather than exact patient matching. Additional scenarios exercise fluid resuscitation at differing rates.
 
-| Parameter                         | Healthy Value | Mild Value | Mild Expected                                                      | Moderate Value | Moderate Expected                                                 | Severe Value | Severe Expected                                                   |
-|-----------------------------------|---------------|------------|--------------------------------------------------------------------|----------------|------------------------------------------------------------------|--------------|-------------------------------------------------------------------|
-| Total Fluid Volume (L)            | 39.6          | 36.8       | <span class="success">>3% loss (by weight) @cite gellert2015signs</span> | 34.3           | <span class="success">>5% loss (by weight) @cite gellert2015signs</span> | 31.0         | <span class="success">>10% loss (by weight) @cite gellert2015signs</span> |
-| Blood Volume (L)                  | 5.5           | 5.12       | <span class="success">Decrease @cite murray1996dehydration</span>       | 4.76           | <span class="success">Decrease @cite murray1996dehydration</span>      | 4.29         | <span class="success">Decrease @cite murray1996dehydration</span>      |
-| Heart Rate (1/min)                | 71.9          | 78.5       | <span class="success">< 100 bpm @cite gellert2015signs; Increase @cite murray1996dehydration</span> | 87.3           | <span class="success">< 100 bpm @cite gellert2015signs; Increase @cite murray1996dehydration</span> | 104          | <span class="success">Tachycardia @cite gellert2015signs; Fast @cite levine2015empirically; Increase @cite murray1996dehydration</span> |
-| Respiration Rate (1/min)          | 12.1          | 12.8       | Not provided                                                       | 13.5           | <span class="success">Rapid breathing @cite dellamano2016dehydration</span> | 14.7         | <span class="success">Increase @cite gellert2015signs @cite dellamano2016dehydration</span> |
-| Tidal Volume (mL)                 | 528           | 566        | Not provided                                                       | 603            | <span class="success">Deep breathing @cite dellamano2016dehydration</span> | 686          | <span class="success">Deep breathing @cite levine2015empirically</span> |
-| Pulse Pressure (mmHg)             | 40.7          | 34.1       | <span class="danger">No change @cite gellert2015signs</span>           | 28.4           | <span class="danger">No change @cite gellert2015signs</span>          | 22.1         | <span class="success">Narrow @cite gellert2015signs</span>             |
-| Systolic Arterial Pressure (mmHg) | 114           | 111        | Not provided                                                       | 108            | Not provided                                                      | 104          | <span class="success">Decreased or low @cite dellamano2016dehydration</span> |
-| Cardiac Output (L/min)            | 5.78          | 5.16       | <span class="success">No change @cite gellert2015signs; Decrease @cite murray1996dehydration</span> | 4.66           | <span class="success">No change @cite gellert2015signs; Decrease @cite murray1996dehydration</span> | 4.23         | <span class="success">Decreased @cite gellert2015signs; Decrease @cite murray1996dehydration</span> |
-| Central Venous Pressure (mmHg)    | 4.67          | 4.06       | <span class="success">Decrease @cite murray1996dehydration</span>       | 3.74           | <span class="success">Decrease @cite murray1996dehydration</span>      | 3.2          | <span class="success">Decrease @cite murray1996dehydration</span>      |
-| Heart Stroke Volume (mL)          | 80.4          | 65.7       | <span class="success">Decrease @cite murray1996dehydration</span>       | 53.4           | <span class="success">Decrease @cite murray1996dehydration</span>      | 40.7         | <span class="success">Decrease @cite murray1996dehydration</span>      |
-| Core Temperature (°C)             | 37.1          | 38.6       | <span class="success">Increase @cite murray1996dehydration</span>       | 39.2           | <span class="success">Increase @cite murray1996dehydration</span>      | 39.7         | <span class="success">Increase @cite murray1996dehydration</span>      |
-| Sweat Rate (mg/min)               | 335           | 4,500      | <span class="danger">Decrease @cite murray1996dehydration</span>        | 3,430          | <span class="warning">Decrease @cite murray1996dehydration</span>      | 1,990        | <span class="warning">Decreased @cite gellert2015signs; Decrease @cite murray1996dehydration</span> |
-| Plasma Osmolality (mOsm/kg)       | 246           | 258        | <span class="success">Increase @cite murray1996dehydration</span>       | 268            | <span class="success">Increase @cite murray1996dehydration</span>      | 283          | <span class="success">Increase @cite murray1996dehydration</span>      |
-| Urine Color                       | Yellow        | Yellow     | <span class="success">Light yellow @cite dellamano2016dehydration</span> | Dark Yellow    | <span class="success">Dark yellow to brown @cite gellert2015signs @cite dellamano2016dehydration</span> | Dark Yellow  | <span class="success">Dark yellow to brown @cite gellert2015signs @cite dellamano2016dehydration</span> |
-
+@insert ./validation/markdown/Burn/Burn.md
 
 @anchor tissue-future
 Future Work

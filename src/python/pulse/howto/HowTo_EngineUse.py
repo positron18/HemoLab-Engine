@@ -4,28 +4,30 @@
 import sys
 import logging
 from enum import Enum
-from pulse.cdm.engine import eSerializationFormat, SEDataRequestManager, SEDataRequest
-from pulse.cdm.engine import IEventHandler, SEEventChange, ILoggerForward, eEvent
+from pulse.cdm.engine import IEventHandler, SEEventChange, ILoggerForward, eEvent, SEDataRequest, SEDataRequestManager
 
-from pulse.cdm.patient import eSex, SEPatient, SEPatientConfiguration
+from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEExercise
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.scalars import ElectricPotentialUnit, FrequencyUnit, LengthUnit, MassUnit, MassPerVolumeUnit, \
                               PressureUnit, TemperatureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit
 
 from pulse.cdm.io.patient import serialize_patient_from_file
 from pulse.cdm.io.environment import serialize_environmental_conditions_from_file
 
+
 class eStartType(Enum):
     State = 0
     Stabilize_PatientFile = 1
     Stabilize_PatientObject = 2
 
+
 class local_event_handler(IEventHandler):
-    def handle_event(self, change: SEEventChange):
+    def handle_event(self, event: eEvent, active: bool):
         # Listen for specific event states you are interested in
-        if change.event == eEvent.StartOfInhale and change.active:
-            print(change)
+        if event == eEvent.StartOfInhale and active:
+            print("Starting Inhale")
+
 
 class local_log_fowrwad(ILoggerForward):
     def __init__(self):
@@ -56,7 +58,7 @@ class local_log_fowrwad(ILoggerForward):
         print(msg)
 
 def HowTo_UseEngine():
-    print("Using Pulse Version "+version()+"-"+hash())
+    print("Using Pulse Version "+version()+"-"+git_hash())
 
     pulse = PulseEngine()
 
@@ -98,7 +100,7 @@ def HowTo_UseEngine():
         SEDataRequest.create_physiology_request("BloodVolume",  unit=VolumeUnit.mL),
         SEDataRequest.create_gas_compartment_request("LeftLungPulmonary", "Volume",  unit=VolumeUnit.mL),
         SEDataRequest.create_gas_compartment_request("RightLungPulmonary", "Volume",  unit=VolumeUnit.L), # Unit difference is OK!
-        SEDataRequest.create_gas_compartment_substance_request("Carina", "CarbonDioxide", "PartialPressure",  unit=PressureUnit.mmHg),
+        SEDataRequest.create_gas_compartment_substance_request("Trachea", "CarbonDioxide", "PartialPressure",  unit=PressureUnit.mmHg),
         SEDataRequest.create_liquid_compartment_request("Aorta", "Pressure",  unit=PressureUnit.mmHg),
         SEDataRequest.create_liquid_compartment_substance_request("Aorta", "Oxygen", "PartialPressure",  unit=PressureUnit.mmHg),
         SEDataRequest.create_ecg_request("Lead3ElectricPotential",  unit=ElectricPotentialUnit.mV),
@@ -112,8 +114,8 @@ def HowTo_UseEngine():
     data_req_mgr.set_results_filename("./test_results/howto/HowTo_EngineUse.py.csv")
 
     # There are several ways to initialize an engine to a patient
-    start_type = eStartType.State
-    if start_type is eStartType.State: # The engine is ready instantaneously
+    start_type = eStartType.Stabilize_PatientObject
+    if start_type is eStartType.State:  # The engine is ready instantaneously
         if not pulse.serialize_from_file("./states/StandardMale@0s.json", data_req_mgr):
             print("Unable to load initial state file")
             return
@@ -130,6 +132,7 @@ def HowTo_UseEngine():
             # We can create our own patient
             p = pc.get_patient()
             # You only need to set sex and all other properties will be computed
+            p.set_sex(eSex.Male)
             # per https://pulse.kitware.com/_patient_methodology.html
             # Let's  load up a file from disk (You don't have to start with a file)
             serialize_patient_from_file("./patients/Soldier.json", p)
@@ -142,13 +145,17 @@ def HowTo_UseEngine():
             p.get_systolic_arterial_pressure_baseline().set_value(117, PressureUnit.mmHg)
             p.get_diastolic_arterial_pressure_baseline().set_value(72, PressureUnit.mmHg)
             p.get_respiration_rate_baseline().set_value(12, FrequencyUnit.Per_min)
+            # Pulse enforces  patient parameters according to the model chosen
+            # If these bounds are exceeded the engine will not initialize
+            # If you would like to experiment and disable the bounds, you may do so with the following flag
+            #pc.disable_bounds(True)
         # Let's add a condition to our stabilization
         # This is optional, you do not need any conditions
         # But if you do, you can add as many as you want like this
         env = pc.get_conditions().get_initial_environmental_conditions()
         # Let's  load up a file from disk (You don't have to start with a file)
         serialize_environmental_conditions_from_file("./environments/ExerciseEnvironment.json",
-                                                        env.get_environmental_conditions())
+                                                     env.get_environmental_conditions())
         # Now let's modify a few properties
         env.get_environmental_conditions().get_air_density().set_value(1.225, MassPerVolumeUnit.kg_Per_m3)
         env.get_environmental_conditions().get_ambient_temperature().set_value(33, TemperatureUnit.C)
@@ -161,7 +168,7 @@ def HowTo_UseEngine():
         # Initialize the engine with our configuration
         # Optionally you can provide a data_dir root where Pulse will look for required data files
         if not pulse.initialize_engine(pc, data_req_mgr):
-            print("Unable to load stabilize engine")
+            print("Unable to initialize engine")
             return
 
     # You can get the initial patient at any time

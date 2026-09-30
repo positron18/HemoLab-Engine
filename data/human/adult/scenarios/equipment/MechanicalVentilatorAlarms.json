@@ -1,0 +1,126 @@
+{
+  "Name": "MechanicalVentilatorAlarms",
+  "Description": "Test various mechanical ventilator alarms.",
+  "PatientConfiguration": { "PatientFile": "StandardMale.json" },
+  "DataRequestFile": [
+    "StandardDataRequests.json",
+    "RespiratoryDataRequests.json",
+    "EquipmentDataRequests.json",
+    "MechanicalVentilatorDataRequests.json"
+  ],
+  "DataRequestManager":
+  {
+    "DataRequest":
+    [
+      { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "SaturationAndFractionOfInspiredOxygenRatio", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "OxygenationIndex",                           "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "OxygenSaturationIndex",                      "Unit": "cmH2O" }
+    ]
+  },
+  "AnyAction":
+  [
+  { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 30.0, "Unit": "s" } } } },
+  
+  { "PatientAction": { "Intubation": { "Type": "Tracheal" } } },
+  
+  { "EquipmentAction": { "MechanicalVentilatorVolumeControl": {
+    "MechanicalVentilatorMode": {
+      "SupplementalSettings": {
+        "Connection": "On",
+        "Alarms" : { "HighPressureThreshold" : { "ScalarPressure": { "Value": 20, "Unit": "cmH2O" } },
+                     "HighPressureCycleOption": "Off",
+                     "ApneaTimeThreshold" : { "ScalarTime": { "Value": 10, "Unit": "s" } },
+                     "OxygenSupplyFailureThreshold" : { "Scalar0To1": { "Value": 0.3 } },
+                     "LowOxygenSaturationThreshold" : { "Scalar0To1": { "Value": 0.9 } },
+                     "CircuitLeakThreshold" : { "Scalar0To1": { "Value": 0.05 } } } } },
+    "Mode": "AssistedControl", 
+    "InspirationWaveform": "Square",
+    "Flow": { "ScalarVolumePerTime": { "Value": 23, "Unit": "L/min" } },
+    "FractionInspiredOxygen": { "Scalar0To1": { "Value": 0.21 } },
+    "InspiratoryPeriod": { "ScalarTime": { "Value": 1.5, "Unit": "s" } },
+    "PositiveEndExpiratoryPressure": { "ScalarPressure": { "Value": 5, "Unit": "cmH2O" } },
+    "RespirationRate": { "ScalarFrequency": { "Value": 10, "Unit": "1/min" } },
+    "TidalVolume": { "ScalarVolume": { "Value": 567, "Unit": "mL" } },
+    "InspirationPatientTriggerPressure": { "ScalarPressure": { "Value": -1.0, "Unit": "cmH2O" } }
+    }}
+  },
+  
+  { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" } } } },
+  
+  { "PatientAction": { "Dyspnea": {
+    "RespirationRateSeverity": { "Scalar0To1": { "Value": 1.0 } },
+    "TidalVolumeSeverity": { "Scalar0To1": { "Value": 1.0 } } } } },
+  
+  { "PatientAction": { "AcuteRespiratoryDistressSyndromeExacerbation":
+    {
+      "Severity": [ 
+        { "Compartment": "LeftLung", "Severity": { "Scalar0To1": { "Value": 0.9 }}},
+        { "Compartment": "RightLung", "Severity": { "Scalar0To1": { "Value": 0.9 }}}]
+    }}
+  },
+  
+  { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" } } } },
+  
+  { "EquipmentAction": { "MechanicalVentilatorVolumeControl": {
+    "MechanicalVentilatorMode": {
+      "SupplementalSettings": {
+        "Connection": "On", 
+        "Alarms" : { "HighPressureThreshold" : { "ScalarPressure": { "Value": 20, "Unit": "cmH2O" } },
+                     "HighPressureCycleOption": "On",
+                     "ApneaTimeThreshold" : { "ScalarTime": { "Value": 10, "Unit": "s" } },
+                     "OxygenSupplyFailureThreshold" : { "Scalar0To1": { "Value": 0.3 } },
+                     "LowOxygenSaturationThreshold" : { "Scalar0To1": { "Value": 0.9 } },
+                     "CircuitLeakThreshold" : { "Scalar0To1": { "Value": 0.05 } } } } },
+    "Mode": "AssistedControl", 
+    "InspirationWaveform": "Square",
+    "Flow": { "ScalarVolumePerTime": { "Value": 23, "Unit": "L/min" } },
+    "FractionInspiredOxygen": { "Scalar0To1": { "Value": 0.21 } },
+    "InspiratoryPeriod": { "ScalarTime": { "Value": 1.5, "Unit": "s" } },
+    "PositiveEndExpiratoryPressure": { "ScalarPressure": { "Value": 5, "Unit": "cmH2O" } },
+    "RespirationRate": { "ScalarFrequency": { "Value": 10, "Unit": "1/min" } },
+    "TidalVolume": { "ScalarVolume": { "Value": 567, "Unit": "mL" } },
+    "InspirationPatientTriggerPressure": { "ScalarPressure": { "Value": -1.0, "Unit": "cmH2O" } }
+    }}
+  },
+  
+  { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" } } } },
+  
+  { "EquipmentAction": { "MechanicalVentilatorVolumeControl": {
+    "MechanicalVentilatorMode": {
+      "SupplementalSettings": {
+        "Connection": "On",
+        "Alarms" : { "HighPressureThreshold" : { "ScalarPressure": { "Value": 50, "Unit": "cmH2O" } },
+                     "HighPressureCycleOption": "On",
+                     "ApneaTimeThreshold" : { "ScalarTime": { "Value": 10, "Unit": "s" } },
+                     "OxygenSupplyFailureThreshold" : { "Scalar0To1": { "Value": 0.3 } },
+                     "LowOxygenSaturationThreshold" : { "Scalar0To1": { "Value": 0.9 } },
+                     "CircuitLeakThreshold" : { "Scalar0To1": { "Value": 0.05 } } } } },
+    "Mode": "AssistedControl", 
+    "InspirationWaveform": "Square",
+    "Flow": { "ScalarVolumePerTime": { "Value": 23, "Unit": "L/min" } },
+    "FractionInspiredOxygen": { "Scalar0To1": { "Value": 0.21 } },
+    "InspiratoryPeriod": { "ScalarTime": { "Value": 1.5, "Unit": "s" } },
+    "PositiveEndExpiratoryPressure": { "ScalarPressure": { "Value": 5, "Unit": "cmH2O" } },
+    "RespirationRate": { "ScalarFrequency": { "Value": 10, "Unit": "1/min" } },
+    "TidalVolume": { "ScalarVolume": { "Value": 567, "Unit": "mL" } },
+    "InspirationPatientTriggerPressure": { "ScalarPressure": { "Value": -1.0, "Unit": "cmH2O" } }
+    }}
+  },
+  
+  { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" } } } },
+  
+  { "PatientAction": { "Dyspnea": {
+    "RespirationRateSeverity": { "Scalar0To1": { "Value": 0.0 } },
+    "TidalVolumeSeverity": { "Scalar0To1": { "Value": 0.0 } } } } },
+  
+  { "PatientAction": { "AcuteRespiratoryDistressSyndromeExacerbation":
+    {
+      "Severity": [ 
+        { "Compartment": "LeftLung", "Severity": { "Scalar0To1": { "Value": 0.0 }}},
+        { "Compartment": "RightLung", "Severity": { "Scalar0To1": { "Value": 0.0 }}}]
+    }}
+  },
+  
+  { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" } } } }
+  ]
+}

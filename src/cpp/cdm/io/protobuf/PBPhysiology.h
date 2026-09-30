@@ -4,6 +4,7 @@
 #pragma once
    // Forward Declaire SE and Protobuf Physiology Types
 CDM_BIND_DECL2(BloodChemistrySystem)
+CDM_BIND_DECL2(CardiovascularMechanics)
 CDM_BIND_DECL2(CardiovascularMechanicsModifiers)
 CDM_BIND_DECL2(CardiovascularSystem)
 CDM_BIND_DECL2(EndocrineSystem)
@@ -31,6 +32,15 @@ public:
   static void Serialize(const SEBloodChemistrySystem& src, CDM_BIND::BloodChemistrySystemData& dst);
 
   // Cardiovascular
+  static void Load(const CDM_BIND::CardiovascularMechanicsData& src, SECardiovascularMechanics& dst);
+  static CDM_BIND::CardiovascularMechanicsData* Unload(const SECardiovascularMechanics& src);
+  static void Serialize(const CDM_BIND::CardiovascularMechanicsData& src, SECardiovascularMechanics& dst);
+  static void Serialize(const SECardiovascularMechanics& src, CDM_BIND::CardiovascularMechanicsData& dst);
+  static bool SerializeToString(const SECardiovascularMechanics& src, std::string& output, eSerializationFormat m);
+  static bool SerializeToFile(const SECardiovascularMechanics& src, const std::string& filename);
+  static bool SerializeFromString(const std::string& src, SECardiovascularMechanics& dst, eSerializationFormat m);
+  static bool SerializeFromFile(const std::string& filename, SECardiovascularMechanics& dst);
+
   static void Load(const CDM_BIND::CardiovascularMechanicsModifiersData& src, SECardiovascularMechanicsModifiers& dst);
   static CDM_BIND::CardiovascularMechanicsModifiersData* Unload(const SECardiovascularMechanicsModifiers& src);
   static void Serialize(const CDM_BIND::CardiovascularMechanicsModifiersData& src, SECardiovascularMechanicsModifiers& dst);

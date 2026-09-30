@@ -25,9 +25,9 @@ class SEBagValveMaskConfiguration;
 class SEBagValveMaskAutomated;
 class SEBagValveMaskInstantaneous;
 class SEBagValveMaskSqueeze;
-class SEECMO;
-class SEECMOAction;
-class SEECMOConfiguration;
+class SEExtracorporealMembraneOxygenationDevice;
+class SEExtracorporealMembraneOxygenationDeviceAction;
+class SEExtracorporealMembraneOxygenationDeviceConfiguration;
 class SEInhaler;
 class SEInhalerAction;
 class SEInhalerConfiguration;
@@ -63,10 +63,10 @@ public:
   const SEBagValveMaskConfiguration* GetBagValveMaskConfiguration() const;
   void RemoveBagValveMaskConfiguration();
 
-  bool HasECMOConfiguration() const;
-  SEECMOConfiguration& GetECMOConfiguration();
-  const SEECMOConfiguration* GetECMOConfiguration() const;
-  void RemoveECMOConfiguration();
+  bool HasExtracorporealMembraneOxygenationDeviceConfiguration() const;
+  SEExtracorporealMembraneOxygenationDeviceConfiguration& GetExtracorporealMembraneOxygenationDeviceConfiguration();
+  const SEExtracorporealMembraneOxygenationDeviceConfiguration* GetExtracorporealMembraneOxygenationDeviceConfiguration() const;
+  void RemoveExtracorporealMembraneOxygenationDeviceConfiguration();
 
   bool HasInhalerConfiguration() const;
   SEInhalerConfiguration& GetInhalerConfiguration();
@@ -217,7 +217,7 @@ protected:
   SEBagValveMaskInstantaneous*                                 m_BagValveMaskInstantaneous;
   SEBagValveMaskSqueeze*                                       m_BagValveMaskSqueeze;
 
-  SEECMOConfiguration*                                         m_ECMOConfiguration;
+  SEExtracorporealMembraneOxygenationDeviceConfiguration*      m_ExtracorporealMembraneOxygenationDeviceConfiguration;
 
   SEInhalerConfiguration*                                      m_InhalerConfiguration;
 

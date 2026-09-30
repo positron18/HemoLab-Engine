@@ -82,7 +82,7 @@ public:
   virtual SELiquidCompartmentGraph*                           GetLiquidGraph(const std::string& name);
   virtual const SELiquidCompartmentGraph*                     GetLiquidGraph(const std::string& name) const;
   virtual const std::vector<SELiquidCompartmentGraph*>&       GetLiquidGraphs();
-  virtual void                                                AddLiquidCompartmentSubstance(SESubstance& sub);
+  virtual void                                                AddLiquidCompartmentSubstance(SESubstance& sub, bool forceCheck=false);
   virtual const std::vector<SESubstance*>&                    GetLiquidCompartmentSubstances() const;
 
   // Support to track compartment value averages based on the cardiac cycle

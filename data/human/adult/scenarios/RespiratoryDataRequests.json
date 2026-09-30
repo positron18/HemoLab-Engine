@@ -19,9 +19,11 @@
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "PeakInspiratoryPressure",                    "Unit": "cmH2O"     },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "PhysiologicDeadSpace",                       "Unit": "mL"        },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "PhysiologicDeadSpaceTidalVolumeRatio",       "Unit": "unitless"  },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "ClinicalPhysiologicDeadSpaceTidalVolumeRatio", "Unit": "unitless"  },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "RespiratoryCompliance",                      "Unit": "L/cmH2O"   },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "RespiratoryMuscleFatigue",                   "Unit": "unitless"  },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "TransMusclePressure",                        "Unit": "cmH2O"     },
+    { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "TotalAlveolarVentilation",                   "Unit": "L/min"     },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "TotalPositiveEndExpiratoryPressure",         "Unit": "cmH2O"     },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "TotalPowerOfBreathing",                      "Unit": "W"         },
     { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "TotalPulmonaryVentilation",                  "Unit": "L/min"     },
@@ -44,7 +46,8 @@
     { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "LeftAlveoli",  "PropertyName": "Volume",   "Unit": "mL"    },
     { "DecimalFormat": { "Precision": 4 }, "Category": "GasCompartment", "CompartmentName": "RightAlveoli", "PropertyName": "Volume",   "Unit": "mL"    },
 
-    { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ShuntFraction",      "Unit": "unitless" },
+    { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "PhysiologicShuntFraction",      "Unit": "unitless" },
+    { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ClinicalShuntFraction", "Unit": "unitless" },
     { "DecimalFormat": { "Precision": 3 }, "Category": "Patient",    "PropertyName": "IdealBodyWeight",    "Unit": "kg"       },
     { "DecimalFormat": { "Precision": 3 }, "Category": "Patient",    "PropertyName": "AlveoliSurfaceArea", "Unit": "m^2"      },
 

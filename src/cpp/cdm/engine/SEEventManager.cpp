@@ -18,20 +18,39 @@ SEEventManager::~SEEventManager()
 
 void SEEventManager::Clear()
 {
+  m_Events.clear();
   m_EventHandler = nullptr;
-  m_EventState.clear();
-  m_EventDuration_s.clear();
 }
 
-void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time)
+const SEEventChange* SEEventManager::GetEvent(eEvent e) const
 {
-  bool b = false;// Default is off
-  if (m_EventState.find(type) != m_EventState.end())
-    b = m_EventState[type];
-  if (b == active)
-    return;//No Change
-  if (active != b)
+  for (const SEEventChange& ec : m_Events)
   {
+    if (ec.m_Event == e)
+      return &ec;
+  }
+  return nullptr;
+}
+SEEventChange& SEEventManager::GetEvent(eEvent e)
+{
+  for (SEEventChange& ec : m_Events)
+  {
+    if (ec.m_Event == e)
+      return ec;
+  }
+  m_Events.push_back(SEEventChange(e, false));
+  return m_Events.back();
+}
+
+void SEEventManager::SetEvent(eEvent type, bool active)
+{
+  SEEventChange& ec = GetEvent(type);
+  bool previous_activity = ec.m_Active;
+  ec.m_Active = active;
+
+  if (active != previous_activity)
+  {
+    ec.m_Duration_s = 0; // Activity changed, reset our duration
     m_ss.str("");
     m_ss << "[Event " << eEvent_Name(type) <<" " << active << "] ";
     if (active)
@@ -122,9 +141,6 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
       case eEvent::MaximumPulmonaryVentilationRate:
         m_ss << " Patient's Respiratory Driver has exceeded the maximum target pulmonary ventilation rate, setting value to the maximum allowable rate";
         break;
-      case eEvent::MildDehydration:
-        m_ss << " The patient is in a state of mild dehydration";
-        break;
       case eEvent::MediumHemothorax:
         m_ss << " Patient has Medium Hemothorax";
         break;
@@ -133,6 +149,9 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
         break;
       case eEvent::MetabolicAlkalosis:
         m_ss << " The patient is in a state of metabolic alkalosis";
+        break;
+      case eEvent::MildDehydration:
+        m_ss << " The patient is in a state of mild dehydration";
         break;
       case eEvent::MinimalHemothorax:
         m_ss << " Patient has Minimal Hemothorax";
@@ -187,7 +206,14 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
       case eEvent::StartOfInhale:
         m_ss.str("");// make m_ss empty and nothing will be logged, this event does not need to get logged each activation
         break;
-      // Equipment
+      // Supplemental Oxygen
+      case eEvent::SupplementalOxygenBottleExhausted:
+        m_ss << "Supplemental oxygen bottle is exhausted";
+        break;
+      case eEvent::NonRebreatherMaskOxygenBagEmpty:
+        m_ss << "Non-rebreather mask oxygen bag is empty";
+        break;
+      // Anesthesia Machine
       case eEvent::AnesthesiaMachineOxygenBottleOneExhausted:
         m_ss << "Anesthesia Machine Oxygen Bottle 1 has been exhausted";
         break;
@@ -197,14 +223,61 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
       case eEvent::AnesthesiaMachineReliefValveActive:
         m_ss << "Anesthesia Machine Relief valve active - pressure exceeded";
         break;
+      // Mechanical Ventilator
       case eEvent::MechanicalVentilatorReliefValveActive:
         m_ss << "Mechanical Ventilator Relief valve active - pressure exceeded";
         break;
-      case eEvent::SupplementalOxygenBottleExhausted:
-        m_ss << "Supplemental oxygen bottle is exhausted";
+      // Mechanical Ventilator Alarms
+      case eEvent::ApneaTimeAlarmTriggered:
+        m_ss << " Apnea Time Alarm Triggered - No breath detected within specified time interval";
         break;
-      case eEvent::NonRebreatherMaskOxygenBagEmpty:
-        m_ss << "Non-rebreather mask oxygen bag is empty";
+      case eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered:
+        m_ss << " Auto PEEP Alarm Triggered - Air trapping (intrinsic PEEP) has exceeded threshold";
+        break;
+      case eEvent::CircuitLeakAlarmTriggered:
+        m_ss << " Circuit Leak Alarm Triggered - Circuit leak fraction has exceeded threshold";
+        break;
+      case eEvent::HighEndTidalCarbonDioxideAlarmTriggered:
+        m_ss << " High End-Tidal CO2 Alarm Triggered - End-tidal CO2 pressure has exceeded high threshold";
+        break;
+      case eEvent::HighMinuteVentilationAlarmTriggered:
+        m_ss << " High Minute Ventilation Alarm Triggered - Minute ventilation has exceeded high threshold";
+        break;
+      case eEvent::HighOxygenSaturationAlarmTriggered:
+        m_ss << " High Oxygen Saturation Alarm Triggered - Oxygen saturation has exceeded high threshold";
+        break;
+      case eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered:
+        m_ss << " High PEEP Alarm Triggered - PEEP has exceeded high threshold";
+        break;
+      case eEvent::HighPressureAlarmTriggered:
+        m_ss << " High Pressure Alarm Triggered - Airway pressure (PIP) has exceeded high threshold";
+        break;
+      case eEvent::HighRespiratoryRateAlarmTriggered:
+        m_ss << " High Respiratory Rate Alarm Triggered - Respiratory rate has exceeded high threshold";
+        break;
+      case eEvent::HighTidalVolumeAlarmTriggered:
+        m_ss << " High Tidal Volume Alarm Triggered - Tidal volume has exceeded high threshold";
+        break;
+      case eEvent::LowEndTidalCarbonDioxideAlarmTriggered:
+        m_ss << " Low End-Tidal CO2 Alarm Triggered - End-tidal CO2 pressure has fallen below low threshold";
+        break;
+      case eEvent::LowMinuteVentilationAlarmTriggered:
+        m_ss << " Low Minute Ventilation Alarm Triggered - Minute ventilation has fallen below low threshold";
+        break;
+      case eEvent::LowOxygenSaturationAlarmTriggered:
+        m_ss << " Low Oxygen Saturation Alarm Triggered - Oxygen saturation has fallen below low threshold";
+        break;
+      case eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered:
+        m_ss << " Low PEEP Alarm Triggered - PEEP has fallen below low threshold";
+        break;
+      case eEvent::LowPressureAlarmTriggered:
+        m_ss << " Low Pressure Alarm Triggered - Airway pressure (PIP) has fallen below low threshold";
+        break;
+      case eEvent::LowTidalVolumeAlarmTriggered:
+        m_ss << " Low Tidal Volume Alarm Triggered - Tidal volume has fallen below low threshold";
+        break;
+      case eEvent::OxygenSupplyFailureAlarmTriggered:
+        m_ss << " Oxygen Supply Failure Alarm Triggered - Measured FiO2 has fallen below threshold indicating oxygen supply failure";
         break;
       default:
         m_ss << " Engine has entered state : " << eEvent_Name(type);
@@ -363,7 +436,14 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
       case eEvent::StartOfInhale:
         m_ss.str("");// make m_ss empty and nothing will be logged, this event does not need to get logged each activation
         break;
-      // Equipment
+        // Supplemental Oxygen
+      case eEvent::SupplementalOxygenBottleExhausted:
+        m_ss << "Supplemental oxygen bottle is no longer exhausted";
+        break;
+      case eEvent::NonRebreatherMaskOxygenBagEmpty:
+        m_ss << "Non-rebreather mask oxygen bag is now longer empty";
+        break;
+        // Anesthesia Machine
       case eEvent::AnesthesiaMachineOxygenBottleOneExhausted:
         m_ss << "Anesthesia Machine Oxygen Bottle 1 has been replenished";
         break;
@@ -373,14 +453,61 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
       case eEvent::AnesthesiaMachineReliefValveActive:
         m_ss << "Anesthesia Machine Relief valve inactive - pressure below setting";
         break;
+        // Mechanical Ventilator
       case eEvent::MechanicalVentilatorReliefValveActive:
         m_ss << "Mechanical Ventilator Relief valve inactive - pressure below setting";
         break;
-      case eEvent::SupplementalOxygenBottleExhausted:
-        m_ss << "Supplemental oxygen bottle is no longer exhausted";
+        // Mechanical Ventilator Alarms
+      case eEvent::ApneaTimeAlarmTriggered:
+        m_ss << " Apnea Time Alarm Cleared - Breathing has resumed within normal time interval";
         break;
-      case eEvent::NonRebreatherMaskOxygenBagEmpty:
-        m_ss << "Non-rebreather mask oxygen bag is now longer empty";
+      case eEvent::AutoPositiveEndExpiratoryPressureAlarmTriggered:
+        m_ss << " Auto PEEP Alarm Cleared - Air trapping (intrinsic PEEP) has returned to normal levels";
+        break;
+      case eEvent::CircuitLeakAlarmTriggered:
+        m_ss << " Circuit Leak Alarm Cleared - Circuit leak fraction has returned to acceptable levels";
+        break;
+      case eEvent::HighEndTidalCarbonDioxideAlarmTriggered:
+        m_ss << " High End-Tidal CO2 Alarm Cleared - End-tidal CO2 pressure has returned below high threshold";
+        break;
+      case eEvent::HighMinuteVentilationAlarmTriggered:
+        m_ss << " High Minute Ventilation Alarm Cleared - Minute ventilation has returned below high threshold";
+        break;
+      case eEvent::HighOxygenSaturationAlarmTriggered:
+        m_ss << " High Oxygen Saturation Alarm Cleared - Oxygen saturation has returned below high threshold";
+        break;
+      case eEvent::HighPositiveEndExpiratoryPressureAlarmTriggered:
+        m_ss << " High PEEP Alarm Cleared - PEEP has returned below high threshold";
+        break;
+      case eEvent::HighPressureAlarmTriggered:
+        m_ss << " High Pressure Alarm Cleared - Airway pressure (PIP) has returned below high threshold";
+        break;
+      case eEvent::HighRespiratoryRateAlarmTriggered:
+        m_ss << " High Respiratory Rate Alarm Cleared - Respiratory rate has returned below high threshold";
+        break;
+      case eEvent::HighTidalVolumeAlarmTriggered:
+        m_ss << " High Tidal Volume Alarm Cleared - Tidal volume has returned below high threshold";
+        break;
+      case eEvent::LowEndTidalCarbonDioxideAlarmTriggered:
+        m_ss << " Low End-Tidal CO2 Alarm Cleared - End-tidal CO2 pressure has returned above low threshold";
+        break;
+      case eEvent::LowMinuteVentilationAlarmTriggered:
+        m_ss << " Low Minute Ventilation Alarm Cleared - Minute ventilation has returned above low threshold";
+        break;
+      case eEvent::LowOxygenSaturationAlarmTriggered:
+        m_ss << " Low Oxygen Saturation Alarm Cleared - Oxygen saturation has returned above low threshold";
+        break;
+      case eEvent::LowPositiveEndExpiratoryPressureAlarmTriggered:
+        m_ss << " Low PEEP Alarm Cleared - PEEP has returned above low threshold";
+        break;
+      case eEvent::LowPressureAlarmTriggered:
+        m_ss << " Low Pressure Alarm Cleared - Airway pressure (PIP) has returned above low threshold";
+        break;
+      case eEvent::LowTidalVolumeAlarmTriggered:
+        m_ss << " Low Tidal Volume Alarm Cleared - Tidal volume has returned above low threshold";
+        break;
+      case eEvent::OxygenSupplyFailureAlarmTriggered:
+        m_ss << " Oxygen Supply Failure Alarm Cleared - Measured FiO2 has returned above threshold indicating oxygen supply restored";
         break;
       default:
         m_ss << " Engine has exited state : " << eEvent_Name(type);
@@ -389,91 +516,62 @@ void SEEventManager::SetEvent(eEvent type, bool active, const SEScalarTime& time
     if (!m_ss.str().empty())
       Info(m_ss);
   }
-  m_EventState[type] = active;
-  m_EventDuration_s[type] = 0;
-  if (m_EventHandler != nullptr)
-    m_EventHandler->HandleEvent(type, active, &time);
 }
 
 bool SEEventManager::IsEventActive(eEvent e) const
 {
-  auto i = m_EventState.find(e);
-  if (i == m_EventState.end())
+  const SEEventChange* ec = GetEvent(e);
+  if (ec == nullptr)
     return false;
-  return i->second;
+  return ec->m_Active;
+}
+
+double SEEventManager::GetEventDuration_s(eEvent e) const
+{
+  const SEEventChange* ec = GetEvent(e);
+  if (ec == nullptr)
+    return 0;
+  return ec->m_Duration_s;
 }
 
 double SEEventManager::GetEventDuration(eEvent e, const TimeUnit& unit) const
 {
-  auto i = m_EventDuration_s.find(e);
-  if (i == m_EventDuration_s.end())
+  const SEEventChange* ec = GetEvent(e);
+  if (ec == nullptr)
     return 0;
-  return Convert(i->second, TimeUnit::s, unit);
-}
-
-void SEEventManager::OverrideActiveState(eEvent e, const SEScalarTime& duration)
-{
-  m_EventState[e] = true;
-  m_EventDuration_s[e] = duration.GetValue(TimeUnit::s);
+  return Convert(ec->m_Duration_s, TimeUnit::s, unit);
 }
 
 void SEEventManager::UpdateEvents(const SEScalarTime& timeStep)
 {
-  for (auto& itr : m_EventDuration_s)
-    itr.second += timeStep.GetValue(TimeUnit::s);
+  for (SEEventChange& ec : m_Events)
+  {
+    if (m_EventHandler != nullptr && ec.m_Duration_s == 0)
+      m_EventHandler->HandleEvent(ec.m_Event, ec.m_Active);
+    ec.m_Duration_s += timeStep.GetValue(TimeUnit::s);
+  }
 }
 
-bool SEEventManager::GetActiveEvents(std::vector<const SEActiveEvent*>& active) const
+void SEEventManager::GetActiveEvents(std::vector<SEEventChange>& active) const
 {
   active.clear();
-  for (auto itr : m_EventState)
+  for (const SEEventChange& ec : m_Events)
   {
-    if (!itr.second)
-      continue;
-    SEActiveEvent* ae = new SEActiveEvent(itr.first, m_EventDuration_s.at(itr.first), TimeUnit::s);
-    active.push_back(ae);
+    if (ec.m_Active)
+    {
+      //std::cout << "Active " << eEvent_Name(ec.m_Event) << std::endl;
+      active.push_back(SEEventChange(ec.m_Event, ec.m_Active, ec.m_Duration_s));
+    }
   }
-  return !active.empty();
 }
 
-void SEEventManager::ForwardEvents(SEEventHandler* handler) const
+void SEEventManager::GetEventChanges(std::vector<SEEventChange>& changed) const
 {
-  m_EventHandler = handler;
+  changed.clear();
+  for (const SEEventChange& ec : m_Events)
+  {
+    if (ec.m_Duration_s == 0)
+      changed.push_back(SEEventChange(ec.m_Event, ec.m_Active, ec.m_Duration_s));
+  }
 }
 
-SEEventChange::SEEventChange(eEvent e, bool active, const SEScalarTime* simTime)
-{
-  m_Event = e;
-  m_Active = active;
-  if (simTime != nullptr)
-    m_SimTime.Set(*simTime);
-  else
-    m_SimTime.Invalidate();
-}
-bool SEEventChange::SerializeToString(std::vector<const SEEventChange*>& changes, std::string& output, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeToString(changes, output, m, logger);
-}
-bool SEEventChange::SerializeFromString(const std::string& src, std::vector<const SEEventChange*>& changes, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeFromString(src, changes, m, logger);
-}
-
-SEActiveEvent::SEActiveEvent(eEvent e, const SEScalarTime& duration)
-{
-  m_Event = e;
-  m_Duration.Set(duration);
-}
-SEActiveEvent::SEActiveEvent(eEvent e, double duration, const TimeUnit& unit)
-{
-  m_Event = e;
-  m_Duration.SetValue(duration,unit);
-}
-bool SEActiveEvent::SerializeToString(std::vector<const SEActiveEvent*>& active, std::string& output, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeToString(active, output, m, logger);
-}
-bool SEActiveEvent::SerializeFromString(const std::string& src, std::vector<const SEActiveEvent*>& active, eSerializationFormat m, Logger* logger)
-{
-  return PBEvents::SerializeFromString(src, active, m, logger);
-}

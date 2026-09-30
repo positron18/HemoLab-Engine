@@ -38,3 +38,25 @@ void SEElectricalCircuit::AddCircuit(SEElectricalCircuit& circuit)
   for (SEElectricalCircuitPath* path : circuit.GetPaths())
     AddPath(*path);      
 }
+
+void SEElectricalCircuit::RemoveCircuit(SEElectricalCircuit& circuit)
+{
+  for (SEElectricalCircuitPath* path : circuit.GetPaths())
+  {
+    auto it = std::find(m_Paths.begin(), m_Paths.end(), path);
+    if (it != m_Paths.end())
+    {
+      RemovePath(*path);
+    }
+  }
+  for (SEElectricalCircuitNode* node : circuit.GetNodes())
+  {
+    if (node->IsReferenceNode())
+      continue;
+    auto it = std::find(m_Nodes.begin(), m_Nodes.end(), node);
+    if (it != m_Nodes.end())
+    {
+      RemoveNode(*node);
+    }
+  }
+}

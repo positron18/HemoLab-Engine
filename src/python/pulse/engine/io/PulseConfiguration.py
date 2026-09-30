@@ -1,7 +1,7 @@
 # Distributed under the Apache License, Version 2.0.
 # See accompanying NOTICE file for details.
 
-from pulse.cdm.engine import eSwitch, eSerializationFormat
+from pulse.cdm.enums import eSwitch, eSerializationFormat
 from pulse.cdm.io.scalars import *
 from pulse.engine.PulseConfiguration import PulseConfiguration
 from pulse.engine.bind.Configuration_pb2 import ConfigurationData
@@ -23,7 +23,7 @@ def serialize_pulse_configuration_to_file(src: PulseConfiguration, filename: str
 
 def serialize_pulse_configuration_from_string(string: str, dst: PulseConfiguration, fmt: eSerializationFormat) -> None:
     src = ConfigurationData()
-    json_format.parse(string, src)
+    json_format.Parse(string, src)
     serialize_pulse_configuration_from_bind(src, dst)
 
 
@@ -38,6 +38,10 @@ def serialize_pulse_configuration_to_bind(src: PulseConfiguration, dst: Configur
         dst.AllowDynamicTimeStep = src.allow_dynamic_timestep().value
     if src.has_time_step():
         serialize_scalar_time_to_bind(src.get_time_step(), dst.TimeStep)
+    if src.use_expanded_lungs() is not eSwitch.NullSwitch:
+        dst.RespiratoryConfiguration.ExpandedLungs = src.use_expanded_lungs().value
+    if src.use_pd_model() is not eSwitch.NullSwitch:
+        dst.DrugsConfiguration.PDModel = src.use_pd_model().value
 
 
 def serialize_pulse_configuration_from_bind(src: ConfigurationData, dst: PulseConfiguration):

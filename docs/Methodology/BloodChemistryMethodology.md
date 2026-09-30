@@ -36,77 +36,77 @@ The Blood Chemistry system is the link between compartment-level and system-leve
 
 Additionally, the blood chemistry computations required to compute acid-base balance and blood gas distribution are performed by the Blood Chemistry system (note that these equations are in the separate Saturation class in the current engine). The Blood Chemistry system does not adjust mass or concentration of substances independently, but it does adjust concentration of species of a substance. For example, the Blood Chemistry system does not adjust the mass or concentration of total carbon dioxide in the blood, but it does compute the concentrations of the constituent species of total carbon dioxide (CO2): dissolved CO2, bound CO2, and bicarbonate. The acid-base and hemoglobin saturation models are used to compute how much of the total amount of carbon dioxide is in the form of bicarbonate, how much is dissolved, and how much is bound to hemoglobin. Similarly, the Blood Chemistry system does not change the total amount of oxygen in a compartment, but it does compute how much oxygen is dissolved and how much is bound to hemoglobin.
 
-The acid-base and blood gas distribution model is based on the Stewart model for acid-base balance and the hemoglobin binding model described by Dash and Bassingthwaighte @cite dash2010erratum. As described by Stewart, the model begins with electroneutrality. The charge of all strong ions in solution must be zero, as demonstrated by Equation 1.
+The acid-base and blood gas distribution model is based on the Stewart model for acid-base balance and the hemoglobin binding model described by Dash and Bassingthwaighte @cite dash2010erratum. As described by Stewart, the model begins with electroneutrality. The charge of all strong ions in solution must be zero, as demonstrated by @equationref {strong_ions}.
 
+<center>
 \f[\ \ \left[Na^+\right]+\left[K^+\right]+\left[I^{n+}\right]+\left[Cl^-\right]+\left[La^-\right]+\left[Ket^-\right]+\left[I^{n-}\right]+{\mathrm{[HCO}}^-_{\mathrm{3}}]-\left[A^-\right]\ =0 \f]
-<center>
-<i>Equation 1.</i>
+<i>@equationdef {strong_ions}</i>
 </center><br>
-Where *I<sup>n,+/-</sup>* represents the n anions and cations not included in the engine. All symbols are defined in [Table 6](@ref bloodchemistry-symbols). Note that some ions, such as carbonate, are in such minute concentrations that their contribution to electrical neutrality is negligible. These ions are neglected and thus excluded from Equation 1.
+Where <i>I<sup>n,+/-</sup></i> represents the n anions and cations not included in the engine. All symbols are defined in [@tableref {BloodChemistrySymbols}](@ref bloodchemistry-glossary). Note that some ions, such as carbonate, are in such minute concentrations that their contribution to electrical neutrality is negligible. These ions are neglected and thus excluded from @equationref {strong_ions}.
 
-It is convenient to define a concentration called strong ion difference [SID], described by Equation 2, which reduces the electroneutrality to Equation 3.
+It is convenient to define a concentration called strong ion difference [SID], described by @equationref {strong_ion_diff} which reduces the electroneutrality to @equationref {electroneutrality}.
 
+<center>
 \f[[SID]=\left[Na^+\right]+\left[K^+\right]+\left[I^{n+}\right]-\left(\left[Cl^-\right]+\left[La^-\right]+\left[Ket^-\right]+\left[I^{n-}\right]\right) \f]
-<center>
-<i>Equation 2.</i>
+<i>@equationdef {strong_ion_diff}</i>
 </center><br>
 
+<center>
 \f[[SID]-{\mathrm{[HCO}}^-_{\mathrm{3}}]-[A^-]=0 \f]
-<center>
-<i>Equation 3.</i>
+<i>@equationdef {electroneutrality}</i>
 </center><br>
 
-Equation 4 is an empirical formula for the blood protein anion contribution (*A<sup>-</sup>*) developed by Figge et al. @cite figge1992serum.
+@equationref {blood_protien} is an empirical formula for the blood protein anion contribution (<i>A<sup>-</sup></i>) developed by Figge et al. @cite figge1992serum.
 
+<center>
 \f[\left[A^-\right]=\left[Alb\right]\left(0.123pH-0.631\right)+[Pi](0.309pH-0.469) \f]
-<center>
-<i>Equation 4.</i>
+<i>@equationdef {blood_protien}</i>
 </center><br>
 
-The Henderson-Hasselbalch equation and equations representing Henry's law for oxygen and carbon dioxide are shown as Equations 5, 6, and 7.
+The Henderson-Hasselbalch equation and equations representing Henry's law for oxygen and carbon dioxide are shown as @equationref {henry_ph}, @equationref {henry_o2}, and @equationref {henry_co2}.
 
+<center>
 \f[pH=6.1+{\mathrm{log} \left(\frac{\left[HCO^-_3\right]}{\alpha P_{CO_2}}\right)\ } \f]
-<center>
-<i>Equation 5.</i>
+<i>@equationdef {henry_ph}</i>
 </center><br>
 
+<center>
 \f[\left[O_2\right]={\alpha }_{o_2} P_{O_2} \f]
-<center>
-<i>Equation 6.</i>
+<i>@equationdef {henry_o2}</i>
 </center><br>
 
-\f[S_{CO_2}=f\left(pH,P_{O_2},P_{CO_2},T,DPG\right) \f]
 <center>
-<i>Equation 7.</i>
+\f[S_{CO_2}=f\left(pH,P_{O_2},P_{CO_2},T,DPG\right) \f]
+<i>@equationdef {henry_co2}</i>
 </center><br>
 
 The above equations are combined into a single expression with three unknowns: bicarbonate concentration, the partial pressure of oxygen, and the partial pressure of carbon dioxide.
 
+<center>
 \f[[SID]-{\mathrm{[HCO}}^-_{\mathrm{3}}]-\left[Alb\right]\left\{0.123 \left(6.1+{\mathrm{log} \left(\frac{\left[HCO^-_3\right]}{\alpha_{O_{2}} P_{CO_2}}\right)\ }\right)-0.631\right\}+[Pi]\left\{0.309 \left(6.1+{\mathrm{log} \left(\frac{\left[HCO^-_3\right]}{\alpha_{CO_{2}} P_{CO_2}}\right)\ }\right)-0.469\right\}=0\f]
-<center>
-<i>Equation 8.</i>
+<i>@equationdef {binding_concentration}</i>
 </center><br>
 
-The conservation of mass requires that the total amount of oxygen and carbon dioxide remain constant. Therefore, the sum of dissolved oxygen and hemoglobin-bound oxygen must remain constant. Likewise, the sum of dissolved carbon dioxide, hemoglobin-bound carbon dioxide, and bicarbonate must remain constant. The amount of oxygen or carbon dioxide bound to hemoglobin at a given partial pressure of the gas is defined by the model described in @cite dash2010erratum. The binding model and the conservation equations fully define the system, represented by Equation 8 above and Equations 9, 10, 11, and 12 below.
+The conservation of mass requires that the total amount of oxygen and carbon dioxide remain constant. Therefore, the sum of dissolved oxygen and hemoglobin-bound oxygen must remain constant. Likewise, the sum of dissolved carbon dioxide, hemoglobin-bound carbon dioxide, and bicarbonate must remain constant. The amount of oxygen or carbon dioxide bound to hemoglobin at a given partial pressure of the gas is defined by the model described in @cite dash2010erratum. The binding model and the conservation equations fully define the system, represented by @equationref {binding_concentration} above and @equationref {o2_total}, @equationref {co2_total}, @equationref {o2_sat}, and @equationref {co2_sat} below.
 
+<center>
 \f[[{\mathrm{T}}_{{\mathrm{O}}_{\mathrm{2}}}]=\left(\left[O_2\right]+4 S_{O_2}\left[Hgb\right]\right) \f]
-<center>
-<i>Equation 9.</i>
+<i>@equationdef {o2_total}</i>
 </center><br>
 
+<center>
 \f[[{\mathrm{T}}_{{\mathrm{CO}}_{\mathrm{2}}}]=\left(\left[CO_2\right]+\left[HCO^-_3\right]+4{S}_{CO_2}\left[Hgb\right]\right) \f]
-<center>
-<i>Equation 10.</i>
+<i>@equationdef {co2_total}</i>
 </center><br>
 
+<center>
 \f[S_{O_2}=f\left(pH,P_{O_2},P_{CO_2},T,DPG\right) \f]
-<center>
-<i>Equation 11.</i>
+<i>@equationdef {o2_sat}</i>
 </center><br>
 
-\f[S_{CO_2}=f\left(pH,P_{O_2},P_{CO_2},T,DPG\right) \f]
 <center>
-<i>Equation 12.</i>
+\f[S_{CO_2}=f\left(pH,P_{O_2},P_{CO_2},T,DPG\right) \f]
+<i>@equationdef {co2_sat}</i>
 </center><br>
 
 The blood gas distribution model is used to compute the acid-base status and gas saturation in every cardiovascular compartment at every time slice. This model is used only for intravascular fluid, which is a lumped model of the intra and extracellular fluid spaces within the blood vessels. In the engine, the extravascular fluid does not contain hemoglobin or any substrate for gases to bind.
@@ -205,10 +205,10 @@ The respiratory acidosis event is triggered when the blood pH drops below the lo
 #### Respiratory Alkalosis
 The respiratory alkalosis event is triggered when the blood pH increases above the upper bound of the normal range, which is 7.45 for arterial blood (note that the blood pH is sampled from the aorta compartment) @cite Leeuwen2015laboratory, and the partial pressure of carbon dioxide in the arteries less than 44.0 mmHg. This reversible event is removed when the blood pH decreases below 7.42. The small buffer of 0.04 is to allow for numerical fluctuations during transitions. 
 
-<a href="./Images/BloodChemistry/BloodChemistryAcidBaseEvents.png"><img src="./Images/BloodChemistry/BloodChemistryAcidBaseEvents.png"></a>
 <center>
-*Figure 2. The acidosis and alkalosis events are broken down into either metabolic or respiratory induced. Metabolic induced acidosis/alkalosis is driven from a shift in bicarbonate
-while respiratory induced acidosis/alkalosis is due to a chance in arterial carbon dioxide. The shift between either acidosis or alkalosis occurs at a blood pH of 7.4.*
+<a href="./Images/BloodChemistry/BloodChemistryAcidBaseEvents.png"><img src="./Images/BloodChemistry/BloodChemistryAcidBaseEvents.png"></a>
+<i>@figuredef {BloodChemistryAcidBaseEvents} The acidosis and alkalosis events are broken down into either metabolic or respiratory induced. Metabolic induced acidosis/alkalosis is driven from a shift in bicarbonate
+while respiratory induced acidosis/alkalosis is due to a chance in arterial carbon dioxide. The shift between either acidosis or alkalosis occurs at a blood pH of 7.4.</i>
 </center><br>
 
 @anchor bloodchemistry-assessments
@@ -233,26 +233,26 @@ Results and Conclusions
 
 Validation - Resting Physiologic State
 --------------------------------------
-Published values from the literature were compared to the engine output to perform a quantitative validation of the blood chemistry resting physiology. Table 1 shows the validation results.  The validation is specified with a color coding system, with green indicating a less than 10% error, yellow indicating a less than 30% error, and red indicating a greater than 30% error when comparing the engine output to the published values. All references are noted in the table.
+Published values from the literature were compared to the engine output to perform a quantitative validation of the blood chemistry resting physiology. @tableref {BloodChemistryRestingValidation} shows the validation results.  The validation is specified with a color coding system, with green indicating a less than 10% error, yellow indicating a less than 30% error, and red indicating a greater than 30% error when comparing the engine output to the published values. All references are noted in the table.
 
 <center>
-*Table 1. Results of the resting physiology validation of the Blood Chemistry System.*
+*@tabledef {BloodChemistryRestingValidation} Results of the resting physiology validation of the Blood Chemistry System.*
 </center>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/BloodChemistry-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/BloodChemistry-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/BloodChemistry-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/BloodChemistry-StandardFemaleValidationTable.md
 
 Overall, the engine meets validation, with all but two of the validation parameters having less than a 10% error when compared to published values.  Only one parameter has an error greater than than 30%. 
 
 Validation - Conditions and Actions
 -----------------------
 ## Hemorrhage
-The Blood Chemistry system does not have any conditions or actions directly embedded, but the outputs of Blood Chemistry are dependent on the actions and conditions of other systems. An example is the Hemorrhage insult, an action of the [Cardiovascular](@ref CardiovascularMethodology) System. Figure 2 shows the effects of hemorrhage and fluid resuscitation with saline on the total blood volume and the total hemoglobin for the patient.
+The Blood Chemistry system does not have any conditions or actions directly embedded, but the outputs of Blood Chemistry are dependent on the actions and conditions of other systems. An example is the Hemorrhage insult, an action of the [Cardiovascular](@ref CardiovascularMethodology) System. @figureref {BloodChemistryHemorrhage} shows the effects of hemorrhage and fluid resuscitation with saline on the total blood volume and the total hemoglobin for the patient.
 
 <center>
 <a href="./plots/BloodChemistry/Volume.jpg"><img src="./plots/BloodChemistry/Volume.jpg" width="1100"></a>
@@ -260,66 +260,66 @@ The Blood Chemistry system does not have any conditions or actions directly embe
 <a href="./plots/BloodChemistry/BloodChemistryLegend.jpg"><img src="./plots/BloodChemistry/BloodChemistryLegend.jpg" width="500"></a>
 </center>
 <center>
-*Figure 3. The total blood volume decreases with the hemorrhage, then increases as saline is infused. The total hemoglobin also decreases with the hemorrhage but remains reduced after the hemorrhage is stopped.*
+<i>@figuredef {BloodChemistryHemorrhage} The total blood volume decreases with the hemorrhage, then increases as saline is infused. The total hemoglobin also decreases with the hemorrhage but remains reduced after the hemorrhage is stopped.</i>
 </center><br>
 
 @anchor bloodchemistry-validation-assessments
 Validation - Assessments
 ------------------------
-There are three asessments in the Blood Chemistry system. Each assessment provides all of the values associated with a specific "blood test" as a single output. The three assessments currently supported are an arterial blood gas test, a metabolic panel (Chem-14), and a complete blood count. These assessments were validated with published data, as shown in Table 2, Table 3, and Table 4, respectively. As with the resting physiology, the references for all values are provided and the results are color coded. 
+There are three asessments in the Blood Chemistry system. Each assessment provides all of the values associated with a specific "blood test" as a single output. The three assessments currently supported are an arterial blood gas test, a metabolic panel (Chem-14), and a complete blood count. These assessments were validated with published data, as shown in @tableref {BloodChemistryArterialBloodGas}, @tableref {BloodChemistryMetabolicPanel}, and @tableref {BloodChemistryCompleteBloodCount}, respectively. As with the resting physiology, the references for all values are provided and the results are color coded. 
 
 <center>
-*Table 2. Results of the arterial blood gas test as compiled during the healthy resting physiology.*
+*@tabledef {BloodChemistryArterialBloodGas} Results of the arterial blood gas test as compiled during the healthy resting physiology.*
 </center>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/ArterialBloodGasTest-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/ArterialBloodGasTest-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/ArterialBloodGasTest-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/ArterialBloodGasTest-StandardFemaleValidationTable.md
 
 <center>
-*Table 3. Results of the metabolic panel as compiled during the healthy resting physiology.*
+*@tabledef {BloodChemistryMetabolicPanel} Results of the metabolic panel as compiled during the healthy resting physiology.*
 </center>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/CompleteMetabolicPanel-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/CompleteMetabolicPanel-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/CompleteMetabolicPanel-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/CompleteMetabolicPanel-StandardFemaleValidationTable.md
 
 <center>
-*Table 4. Results of the complete blood count as compiled during the healthy resting physiology.*
+*@tabledef {BloodChemistryCompleteBloodCount} Results of the complete blood count as compiled during the healthy resting physiology.*
 </center>
 
 <b>Standard Male</b>
 
-@insert ./test_results/tables/CompleteBloodCount-StandardMaleValidationTable.md
+@insert ./validation/tables/Patients/CompleteBloodCount-StandardMaleValidationTable.md
 
 <b>Standard Female</b>
 
-@insert ./test_results/tables/CompleteBloodCount-StandardFemaleValidationTable.md
+@insert ./validation/tables/Patients/CompleteBloodCount-StandardFemaleValidationTable.md
 
 All of the measures in the two Blood Chemistry assessments meet validation. 
 
 @anchor bloodchemistry-fourCompartment
 Four Compartment Test
 ------------------------
-As mentioned above, the Blood Chemistry system serves the primary purpose of storing and relaying information between the other systems. This heavy reliance on other systems can make it difficult to test the funcitonality of blood gas balance. To this end, the scalability of the engine was leveraged to create a simpler system comprised of only four compartments: Pulmonary, to represent the capillaries in the lungs where oxygen and carbon dioxide exchange occurs; Arteries, representing all of the oxygen-rich vasculature running to the tissues; Capillaries, representing the location of oxygen removal from the vasculature; and Veins, representing the section of the vasulature containing oxygen-poor blood. A diagram of this simplified system can be seen in Figure 4 below.
+As mentioned above, the Blood Chemistry system serves the primary purpose of storing and relaying information between the other systems. This heavy reliance on other systems can make it difficult to test the funcitonality of blood gas balance. To this end, the scalability of the engine was leveraged to create a simpler system comprised of only four compartments: Pulmonary, to represent the capillaries in the lungs where oxygen and carbon dioxide exchange occurs; Arteries, representing all of the oxygen-rich vasculature running to the tissues; Capillaries, representing the location of oxygen removal from the vasculature; and Veins, representing the section of the vasulature containing oxygen-poor blood. A diagram of this simplified system can be seen in @figureref {BloodChemistryFourCompartment} below.
 
-<a href="./Images/BloodChemistry/BloodChemistryFourCompartment.png"><img src="./Images/BloodChemistry/BloodChemistryFourCompartment.png" width="600"></a>
 <center>
-*Figure 4. The simplified Four Compartment test uses only Pulmonary, Arteries, Capillaries, and Veins to hone in on the functionality in the Blood Chemistry system.*
+<a href="./Images/BloodChemistry/BloodChemistryFourCompartment.png"><img src="./Images/BloodChemistry/BloodChemistryFourCompartment.png" width="600"></a>
+<i>@figuredef {BloodChemistryFourCompartment} The simplified Four Compartment test uses only Pulmonary, Arteries, Capillaries, and Veins to hone in on the functionality in the Blood Chemistry system.</i>
 </center><br>
 
-Pressures, volumes, and substances were initialized to good values (see Table 5 below), and then the simplified Four Compartment system was run as the engine would run the normal, complete model using the Preprocess, Process, Postprocess paradigm. In the Preprocess step, oxygen is removed and carbon dioxide is added in the Capillaries to simulate metabolism while oxygen is added and carbon dioxide is removed in the Pulmonary compartment to represent respiration. If a tissue compartment was present, diffusion could also occur in this stage. In the Process step, circuit calculation and substance transport are done. Then, the Postprocess step moves the "Next" values to "Current". For more information about this paradigm, see @ref CircuitMethodology.
+Pressures, volumes, and substances were initialized to good values (see @tableref {BloodChemistryFourCompartmentInitial} below), and then the simplified Four Compartment system was run as the engine would run the normal, complete model using the Preprocess, Process, Postprocess paradigm. In the Preprocess step, oxygen is removed and carbon dioxide is added in the Capillaries to simulate metabolism while oxygen is added and carbon dioxide is removed in the Pulmonary compartment to represent respiration. If a tissue compartment was present, diffusion could also occur in this stage. In the Process step, circuit calculation and substance transport are done. Then, the Postprocess step moves the "Next" values to "Current". For more information about this paradigm, see @ref CircuitMethodology.
 
 <center>
-*Table 5. Initial values for the Four Compartment test. Variables with an asterisk indicate that the values were pulled from a simulation run to a stable point.*
+*@tabledef {BloodChemistryFourCompartmentInitial} Initial values for the Four Compartment test. Variables with an asterisk indicate that the values were pulled from a simulation run to a stable point.*
 | Variable | Initial Value |
 | :---------------- | :---------- |
 | Veins Pressure | 4 mmHg @cite Leeuwen2015laboratory |
@@ -335,7 +335,7 @@ Pressures, volumes, and substances were initialized to good values (see Table 5 
 | Albumin Concentration | 45 g/L @cite valtin1995renal |
 | Hematocrit | .45 @cite guyton2006medical @cite valtin1995renal |
 | Body Temperature | 37 C @cite herman2007physics |
-| [SID] | 40.5 mmol/L @cite kellum2009stewart |
+| Strong Ion Difference | 40.5 mmol/L @cite kellum2009stewart |
 | Phosphate | 1.1 mmol/L @cite Leeuwen2015laboratory |
 | *Pulmonary and Arteries CO2 Saturation | .0282123  |
 | *Pulmonary and Arteries O2 Saturation | .974759  |
@@ -355,7 +355,7 @@ Pressures, volumes, and substances were initialized to good values (see Table 5 
 
 Because the Four Compartment test is initialized to good values, and because of the design of the engine and Blood Chemistry system, output values should be within physiological ranges. Indeed, the outputs shown below reflect the proper function of the Blood Chemistry system.
 <center>
-*Table 6. Stable results of the Four Compartment test.*
+*@tabledef {BloodChemistryFourCompartmentResults} Stable results of the Four Compartment test.*
 Variable			|	Four Compartment Test Ending Value	|	Valid Value	|
 ------------------------	------------------------	------------------------	|	------------------------	|	------------------------	|
 Arteries HCO3			|	0.158	|<span class="success">	[0.134, 0.159] g/dL @cite valtin1995renal	</span>|
@@ -403,7 +403,7 @@ Appendices
 Glossary
 --------
 <center>
-*Table 7. List of acronyms and symbols.*
+*@tabledef {BloodChemistrySymbols} List of acronyms and symbols.*
 | Symbol or Acronym | Description |
 | :---------------- | :---------- |
 | <i>A<sup>-</sup></i> | The sum of all weak anions that are the conjugate base of all non-volatile weak acids |
@@ -419,7 +419,7 @@ Glossary
 | <i>Hct</i> | Hematocrit  |
 | <i>Hgb</i> | Hemoglobin  |
 | <i>I<sup>n+</sup></i> | Represents a lumped set of unnamed cations (e.g. Mg*^{2+}* + Cu*^{2+}* + Fe*^{3+}* + ... ) |
-| <i>I^<sup>n-</sup></i> | Represents a lumped set of unnamed anions (e.g. sulfate + beta-hydroxybutyrate + ... )  |
+| <i>I<sup>n-</sup></i> | Represents a lumped set of unnamed anions (e.g. sulfate + beta-hydroxybutyrate + ... )  |
 | <i>K<sup>+</sup></i> | Potassium (strong cation)  |
 | <i>Ket<sup>-</sup></i> | Ketone body (i.e. acetoacetate, beta-hydroxybutyrate, and acetone)  |
 | <i>La<sup>-</sup></i> | Lactate (strong anion)  |

@@ -113,10 +113,10 @@ namespace Pulse.CDM
         return dst;
       }
 
-      if (any.ECMOConfiguration != null)
+      if (any.ExtracorporealMembraneOxygenationDeviceConfiguration != null)
       {
-        SEECMOConfiguration dst = new SEECMOConfiguration();
-        PBEquipmentAction.Load(any.ECMOConfiguration, dst/*, subMgr*/);
+        SEExtracorporealMembraneOxygenationDeviceConfiguration dst = new SEExtracorporealMembraneOxygenationDeviceConfiguration();
+        PBEquipmentAction.Load(any.ExtracorporealMembraneOxygenationDeviceConfiguration, dst/*, subMgr*/);
         return dst;
       }
 
@@ -265,11 +265,11 @@ namespace Pulse.CDM
         }
       }
 
-      if (action is SEECMOAction)
+      if (action is SEExtracorporealMembraneOxygenationDeviceAction)
       {
-        if (action.GetType().IsAssignableFrom(typeof(SEECMOConfiguration)))
+        if (action.GetType().IsAssignableFrom(typeof(SEExtracorporealMembraneOxygenationDeviceConfiguration)))
         {
-          any.ECMOConfiguration = Unload((SEECMOConfiguration)action);
+          any.ExtracorporealMembraneOxygenationDeviceConfiguration = Unload((SEExtracorporealMembraneOxygenationDeviceConfiguration)action);
           return any;
         }
       }
@@ -864,47 +864,47 @@ namespace Pulse.CDM
     }
     #endregion
 
-    #region SEECMOAction
-    public static void Serialize(pulse.cdm.bind.ECMOActionData src, SEECMOAction dst)
+    #region SEExtracorporealMembraneOxygenationDeviceAction
+    public static void Serialize(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceActionData src, SEExtracorporealMembraneOxygenationDeviceAction dst)
     {
       if (src.EquipmentAction != null)
         PBEquipmentAction.Serialize(src.EquipmentAction, dst);
     }
-    protected static void Serialize(SEECMOAction src, pulse.cdm.bind.ECMOActionData dst)
+    protected static void Serialize(SEExtracorporealMembraneOxygenationDeviceAction src, pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceActionData dst)
     {
       dst.EquipmentAction = new pulse.cdm.bind.EquipmentActionData();
       PBEquipmentAction.Serialize(src, dst.EquipmentAction);
     }
     #endregion
 
-    #region SEECMOConfiguration
-    public static void Load(pulse.cdm.bind.ECMOConfigurationData src, SEECMOConfiguration dst)
+    #region SEExtracorporealMembraneOxygenationDeviceConfiguration
+    public static void Load(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceConfigurationData src, SEExtracorporealMembraneOxygenationDeviceConfiguration dst)
     {
       Serialize(src, dst);
     }
-    public static void Serialize(pulse.cdm.bind.ECMOConfigurationData src, SEECMOConfiguration dst)
+    public static void Serialize(pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceConfigurationData src, SEExtracorporealMembraneOxygenationDeviceConfiguration dst)
     {
-      if (src.ECMOAction != null)
-        Serialize(src.ECMOAction, dst);
+      if (src.ExtracorporealMembraneOxygenationDeviceAction != null)
+        Serialize(src.ExtracorporealMembraneOxygenationDeviceAction, dst);
       if (!string.IsNullOrEmpty(src.SettingsFile))
         dst.SetSettingsFile(src.SettingsFile);
       else if (src.Settings != null)
-        PBECMO.Load(src.Settings, dst.GetSettings());
+        PBExtracorporealMembraneOxygenationDevice.Load(src.Settings, dst.GetSettings());
     }
-    public static pulse.cdm.bind.ECMOConfigurationData Unload(SEECMOConfiguration src)
+    public static pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceConfigurationData Unload(SEExtracorporealMembraneOxygenationDeviceConfiguration src)
     {
-      pulse.cdm.bind.ECMOConfigurationData dst = new pulse.cdm.bind.ECMOConfigurationData();
+      pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceConfigurationData dst = new pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceConfigurationData();
       Serialize(src, dst);
       return dst;
     }
-    public static void Serialize(SEECMOConfiguration src, pulse.cdm.bind.ECMOConfigurationData dst)
+    public static void Serialize(SEExtracorporealMembraneOxygenationDeviceConfiguration src, pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceConfigurationData dst)
     {
-      dst.ECMOAction = new pulse.cdm.bind.ECMOActionData();
-      Serialize(src, dst.ECMOAction);
+      dst.ExtracorporealMembraneOxygenationDeviceAction = new pulse.cdm.bind.ExtracorporealMembraneOxygenationDeviceActionData();
+      Serialize(src, dst.ExtracorporealMembraneOxygenationDeviceAction);
       if (src.HasSettingsFile())
         dst.SettingsFile = src.GetSettingsFile();
       else if (src.HasSettings())
-        dst.Settings = PBECMO.Unload(src.GetSettings());
+        dst.Settings = PBExtracorporealMembraneOxygenationDevice.Unload(src.GetSettings());
     }
     #endregion
 
@@ -974,11 +974,11 @@ namespace Pulse.CDM
     {
       if (src.MechanicalVentilatorAction != null)
         Serialize(src.MechanicalVentilatorAction, dst);
+      dst.SetMergeType((eMergeType)src.MergeType);
       if (!string.IsNullOrEmpty(src.SettingsFile))
         dst.SetSettingsFile(src.SettingsFile);
       else if (src.Settings != null)
         PBMechanicalVentilator.Load(src.Settings, dst.GetSettings());
-      dst.SetMergeType((eMergeType)src.MergeType);
     }
     public static pulse.cdm.bind.MechanicalVentilatorConfigurationData Unload(SEMechanicalVentilatorConfiguration src)
     {
@@ -990,11 +990,11 @@ namespace Pulse.CDM
     {
       dst.MechanicalVentilatorAction = new pulse.cdm.bind.MechanicalVentilatorActionData();
       Serialize(src, dst.MechanicalVentilatorAction);
+      dst.MergeType = (pulse.cdm.bind.eMergeType)(int)src.GetMergeType();
       if (src.HasSettingsFile())
         dst.SettingsFile = src.GetSettingsFile();
       else if (src.HasSettings())
         dst.Settings = PBMechanicalVentilator.Unload(src.GetSettings());
-      dst.MergeType = (pulse.cdm.bind.eMergeType)(int)src.GetMergeType();
     }
     #endregion
 
@@ -1061,8 +1061,10 @@ namespace Pulse.CDM
     {
       if (src.MechanicalVentilatorAction != null)
         Serialize(src.MechanicalVentilatorAction, dst);
-      dst.SetConnection((eSwitch)src.Connection);
-      if (src.SupplementalSettings != null)
+      dst.SetMergeType((eMergeType)src.MergeType);
+      if (!string.IsNullOrEmpty(src.SupplementalSettingsFile))
+        dst.SetSupplementalSettingsFile(src.SupplementalSettingsFile);
+      else if (src.SupplementalSettings != null)
         PBMechanicalVentilator.Load(src.SupplementalSettings, dst.GetSupplementalSettings());
     }
     public static pulse.cdm.bind.MechanicalVentilatorModeData Unload(SEMechanicalVentilatorMode src)
@@ -1075,8 +1077,10 @@ namespace Pulse.CDM
     {
       dst.MechanicalVentilatorAction = new pulse.cdm.bind.MechanicalVentilatorActionData();
       Serialize(src, dst.MechanicalVentilatorAction);
-      dst.Connection = (pulse.cdm.bind.eSwitch)(int)src.GetConnection();
-      if (src.HasSupplementalSettings())
+      dst.MergeType = (pulse.cdm.bind.eMergeType)(int)src.GetMergeType();
+      if (src.HasSupplementalSettingsFile())
+        dst.SupplementalSettingsFile = src.GetSupplementalSettingsFile();
+      else if (src.HasSupplementalSettings())
         dst.SupplementalSettings = PBMechanicalVentilator.Unload(src.GetSupplementalSettings());
     }
     #endregion

@@ -136,6 +136,7 @@ The following conditions are specified via the SEPatientConfiguration object.
   @refitem ChronicPericardialEffusionTable "Chronic Pericardial Effusion"
   @refitem ChronicRenalStenosisTable "Chronic Renal Stenosis"
   @refitem ConsumeMealTable "Consume Meal"
+  @refitem DehydrationTable "Dehydration"
   @refitem ImpairedAlveolarExchangeTable "Impaired Alveolar Exchange"
   @refitem PneumoniaTable "Pneumonia"
   @refitem PulmonaryFibrosisTable "Pulmonary Fibrosis"
@@ -312,39 +313,44 @@ You will need to create an instance of an action class, fill it out with the nec
 
 #### Patient Actions
 @secreflist
-  @refitem AcuteRespiratoryDistressSyndromeExacerbationTable "ARDS Exacerbation"
+  @refitem AcuteRespiratoryDistressSyndromeExacerbationTable "Acute Respiratory Distress Syndrome (ARDS) Exacerbation"
   @refitem AcuteStressTable "Acute Stress"
   @refitem AirwayObstructionTable "Airway Obstruction"
   @refitem ArrhythmiaTable "Arrhythmia"
   @refitem AsthmaAttackTable "Asthma Attack"
   @refitem BrainInjuryTable "Brain Injury"
   @refitem BronchoconstrictionTable "Bronchoconstriction"
+  @refitem CardiovascularMechanicsModificationTable "Cardiovascular Mechanics Modification"
   @refitem ChestCompressionTable "Chest Compression"
   @refitem ChestCompressionAutomatedTable "Chest Compression Automated"
   @refitem ChestCompressionInstantaneousTable "Chest Compression Instantaneous Scale"
   @refitem ChestOcclusiveDressingTable "Chest Occlusive Dressing"
   @refitem ConsciousRespirationTable "Conscious Respiration"
   @refitem ConsumeNutrientsTable "Consume Nutrients"
-  @refitem ChronicObstructivePulmonaryDiseaseExacerbationTable "COPD Exacerbation"
+  @refitem ChronicObstructivePulmonaryDiseaseExacerbationTable "Chronic Obstructive Pulmonary Disease (COPD) Exacerbation"
   @refitem ConsciousRespirationTable "Conscious Respiration"
   @refitem ConsumeNutrientsTable "Consume Nutrients"
   @refitem DyspneaTable "Dyspnea"
   @refitem ExerciseTable "Exercise"
   @refitem HemorrhageTable "Hemorrhage"
+  @refitem HemothoraxTable "Hemothorax"
   @refitem ImpairedAlveolarExchangeExacerbationTable "Impaired Alveolar Exchange Exacerbation"
   @refitem IntubationTable "Intubation"
   @refitem PneumoniaExacerbationTable "Pneumonia Exacerbation"
   @refitem MechanicalVentilationTable "Mechanical Ventilation"
   @refitem NeedleDecompressionTable "Needle Decompression"
   @refitem PericardialEffusionTable "Pericardial Effusion"
+  @refitem PrimaryBlastLungInjuryTable "Primary Blast Lung Injury"
   @refitem PulmonaryShuntExacerbationTable "Pulmonary Shunt Exacerbation"
   @refitem RespiratoryFatigueTable "Respiratory Fatigue"
   @refitem RespiratoryMechanicsConfigurationTable "Respiratory Mechanics Configuration"
+  @refitem RespiratoryMechanicsModificationTable "Respiratory Mechanics Modification"
   @refitem SubstanceBolusTable "Substance Bolus"
   @refitem SubstanceCompoundInfusionTable "Substance Compound Infusion"
   @refitem SubstanceInfusionTable "Substance Infusion"
   @refitem SupplementalOxygenTable "Supplemental Oxygen"
   @refitem TensionPneumothoraxTable "Tension Pneumothorax"
+  @refitem TubeThoracostomyTable "Tube Thoracostomy"
   @refitem UrinateTable "Urinate"
 @endsecreflist
 
@@ -379,6 +385,11 @@ You will need to create an instance of an action class, fill it out with the nec
   @refitem BagValveMaskSqueezeTable "Bag Valve Mask Squeeze"
 @endsecreflist
 
+#### Extracorporeal Membrane Oxygenation Device Actions
+@secreflist
+  @refitem ExtracorporealMembraneOxygenationDeviceConfigurationTable "ECMO Configuration"
+@endsecreflist
+
 #### Inhaler Actions
 @secreflist
   @refitem InhalerConfigurationTable "Inhaler Configuration"
@@ -389,9 +400,9 @@ You will need to create an instance of an action class, fill it out with the nec
   @refitem MechanicalVentilatorConfigurationTable "Mechanical Ventilator Configuration"
   @refitem MechanicalVentilatorHoldTable "Mechanical Ventilator Hold"
   @refitem MechanicalVentilatorLeakTable "Mechanical Ventilator Leak"
-  @refitem MechanicalVentilatorContinuousPositiveAirwayPressureTable "Mechanical Ventilator CPAP Mode"
-  @refitem MechanicalVentilatorPressureControlTable "Mechanical Ventilator Pressure Control Mode"
-  @refitem MechanicalVentilatorVolumeControlTable "Mechanical Ventilator Volume Control Mode"
+  @refitem MechanicalVentilatorContinuousPositiveAirwayPressureTable "Mechanical Ventilator Continuous Positive Airway Pressure (CPAP) Mode"
+  @refitem MechanicalVentilatorPressureControlTable "Mechanical Ventilator Pressure Control (PC) Mode"
+  @refitem MechanicalVentilatorVolumeControlTable "Mechanical Ventilator Volume Control (VC) Mode"
 @endsecreflist
 
 You can query the engine's action manager to get action information.
@@ -501,6 +512,7 @@ The engine supports the following systems:
 | <b>Equipment</b>                                                                       |                                                       |
 |@code virtual const SEAnesthesiaMachine* GetAnesthesiaMachine() = 0; @endcode           | @ref AnesthesiaMachineTable "Anesthesia Machine"      |
 |@code virtual const SEBagValveMaskSystem* GetBagValveMaskSystem() = 0; @endcode         | @ref BagValveMaskTable "BagValveMask"                 |
+|@code virtual const SEExtracorporealMembraneOxygenationDevice* GetExtracorporealMembraneOxygenationDevice() = 0; @endcode | @ref ExtracorporealMembraneOxygenationDeviceTable "ECMO" |
 |@code virtual const SEElectroCardioGram* GetElectroCardioGram() = 0; @endcode           | @ref ElectroCardioGramTable "ElectroCardioGram"       |
 |@code virtual const SEInhaler* GetInhaler() = 0; @endcode                               | @ref InhalerTable "Inhaler"                           |
 |@code virtual const SEMechanicalVentilator* GetMechanicalVentilator() = 0; @endcode     | @ref MechanicalVentilatorTable "MechanicalVentilator" |

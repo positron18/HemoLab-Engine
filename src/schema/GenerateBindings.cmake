@@ -153,11 +153,17 @@ if(Pulse_JAVA_API)
                                           "${protobuf_SRC}/src/google/protobuf/${f}")
       message(STATUS "Java Binding file ${protobuf_SRC}/src/google/protobuf/${f}")
     endforeach()
-    execute_process(COMMAND ${BINDER} --proto_path=${protobuf_SRC}/src/
-                                        --java_out=${java_bindings_DIR}
-                                          "java/core/src/main/resources/google/protobuf/java_features.proto")
-    message(STATUS "Java Binding file ${protobuf_SRC}/java/core/src/main/resources/google/protobuf/java_features.proto")
-
+    # New java proto files for protobuf 5.26
+    set(__java_proto "${protobuf_SRC}/java/core/src/main/resources/google/protobuf")
+    set(__java_protos java_features.proto)
+    if(EXISTS "${__java_proto}")
+      foreach(f ${__java_protos})
+        execute_process(COMMAND ${BINDER} --proto_path=${__java_proto}
+                                          --java_out=${java_bindings_DIR}
+                                            "${__java_proto}/${f}")
+        message(STATUS "Java Binding file ${__java_proto}/${f}")
+      endforeach()
+    endif()
   # Copy these files to our source directory
   file(COPY "${protobuf_SRC}/java/core/src/main/java/com"
        DESTINATION ${java_bindings_DIR}
@@ -203,22 +209,13 @@ if(Pulse_PYTHON_API)
     delete_bindings(${python_bindings_DIR})
     
     set( ENV{PROTOC} ${BINDER} )
+
     foreach(f ${_FILES})
       message(STATUS "Python Binding file ${f}")
       execute_process(COMMAND ${BINDER} --proto_path=${SCHEMA_SRC}
                                         --python_out=${python_bindings_DIR}
                                         ${f})
     endforeach()
-    # Hard coded for now, will need to be more clever on how it finds each file.
-    # Necessary for setup.py file to find the bindings to install.
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse/cdm")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse/engine")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse/study")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse/cdm/bind")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse/engine/bind")
-    file(COPY "${SRC_ROOT}/python/__init__.py" DESTINATION "${python_bindings_DIR}/pulse/study/bind")
     message(STATUS "python bindings are here : ${python_bindings_DIR}" )
   endif()
 endif()

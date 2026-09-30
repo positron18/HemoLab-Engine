@@ -13,24 +13,31 @@ void HowToSerialize();
 void HowToPulseEnginePool();
 
 void HowToACLS();
+void HowToAerosol();
 void HowToAirwayObstruction();
+void HowToAnemia();
 void HowToAnesthesiaMachine();
 void HowToArrythmia();
 void HowToAsthmaAttack();
 void HowToBagValveMask();
 void HowToBolusDrug();
 void HowToBrainInjury();
+void HowToCardiovascularMechanics();
 void HowToCardiovascularMechanicsModification();
 void HowToCardiovascularMechanicsModificationAnalysis();
+void HowToChestMovement();
 void HowToCombatMultitrauma();
 void HowToConsumeNutrients();
 void HowToCOPD();
 void HowToCOVID19Ventilated();
 void HowToCPR();
-void HowToECMO();
+void HowToExtracorporealMembraneOxygenationDevice();
+void HowToDeathCheck();
 void HowToDehydration();
 void HowToEnvironmentChange();
 void HowToExercise();
+void HowToExpandedRespiratory();
+void HowToExpandedRespiratoryAnalysis();
 void HowToExpandedVasculature();
 void HowToHemorrhage();
 void HowToIsoShuntAnalysis();
@@ -43,9 +50,10 @@ void HowToRespiratoryMechanicsModification();
 void HowToRunToStable();
 void HowToSmoke();
 void HowToTensionPneumothorax();
+void HowToThermalBurn();
 void HowToVentilatorFeedbackLoop();
 
-void HowToRunScenario();
+void HowToRunScenarios();
 void HowToScenarioFromLog();
 void HowToDynamicHemorrhage();
 
@@ -53,9 +61,3 @@ void HowToSandbox();
 void HowToTestSystemCapability();
 
 void HowToVentilationMechanics();
-
-class SEDataRequest;
-
-/// This mehod will advance time and write each data request value to the specified engine csv
-bool AdvanceAndTrackTime(PhysiologyEngine& engine);
-bool AdvanceAndTrackTime_s(double time_s, PhysiologyEngine& engine);

@@ -85,10 +85,12 @@ in the Features section below. Future releases will provide a more rigorously te
 
 ### Preprocess
 
-The ventilator and valves operate via time-based cycles based on the settings. There are four phases to each complete cycle, as shown in Figure 1.
+The ventilator and valves operate via time-based cycles based on the settings. There are four phases to each complete cycle, as shown in @figureref {AnesthesiaVentilatoryCycles}.
 
-<center><a href="./Images/AnesthesiaMachine/Cycles.png"><img src="./Images/AnesthesiaMachine/Cycles.png" width="550"></a></center>
-<center><i>Figure 1. Flow diagram showing the ventilatory cycles as implemented in the Anesthesia Machine.</i></center> 
+<center>
+<a href="./Images/AnesthesiaMachine/Cycles.png"><img src="./Images/AnesthesiaMachine/Cycles.png" width="550"></a>
+<i>@figuredef {AnesthesiaVentilatoryCycles} Flow diagram showing the ventilatory cycles as implemented in the Anesthesia Machine.</i>
+</center> 
 
 #### Process Actions
 
@@ -196,12 +198,12 @@ unidirectional valve switches and allow gas flow into and out of the
 lung. The ventilator compartment supports positive-pressure ventilation for oxygen delivery and ventilation. Among the remaining compartments, 
 the CO2 absorber canister compartment belongs to an important part of the
 breathing circle of the Anesthesia System that reduces the amount of
-inhaled CO2 in re-breathed gas. The diagram in Figure 3 presents the
+inhaled CO2 in re-breathed gas. The diagram in @figureref {AnesthesiaCompartmental} presents the
 compartmental view of the Anesthesia Delivery System.
 
-<center><a href="./Images/AnesthesiaMachine/AnesthesiaMachineGasFlowDiagram.png"><img src="./Images/AnesthesiaMachine/AnesthesiaMachineGasFlowDiagram.png" width="650"></a></center>
 <center>
-*Figure 3. Compartmental view of the Anesthesia System. The Anesthesia 
+<a href="./Images/AnesthesiaMachine/AnesthesiaMachineGasFlowDiagram.png"><img src="./Images/AnesthesiaMachine/AnesthesiaMachineGasFlowDiagram.png" width="650"></a>
+<i>@figuredef {AnesthesiaCompartmental} Compartmental view of the Anesthesia System. The Anesthesia 
 Machine consists of seven major compartments, as shown in the breathing circuit. 
 These are the mask/endotracheal tube compartment, the Y-piece, the inspiratory 
 and expiratory limbs, the fresh gas inlet, the CO2 absorber, 
@@ -218,7 +220,7 @@ of anesthetic drug and other medical gases through approaches that allow
 inhaled gas delivery. The model also consists of a relief valve path that emulates 
 the exhaust scavenging interface. The 
 Anesthesia Machine also interacts with the %Respiratory System through a circuit 
-path that links the two systems at the airway node.*
+path that links the two systems at the mouth and nasal cavity nodes.</i>
 </center><br>
 
 Compartments in the Anesthesia System are modeled as a network of
@@ -245,9 +247,9 @@ the exhaust is connected to a breathing bag reservoir; however, the current vers
 lacks such a reservoir, and the exhaust in the circuit diagram serves as a current 
 source that facilitates appropriate pressure maintenance. 
 
-<a href="./Images/AnesthesiaMachine/AnesthesiaMachineCircuitDiagram.png"><img src="./Images/AnesthesiaMachine/AnesthesiaMachineCircuitDiagram.png"></a>
 <center>
-*Figure 4. Circuit diagram of the Anesthesia Machine. The circuit 
+<a href="./Images/AnesthesiaMachine/AnesthesiaMachineCircuitDiagram.png"><img src="./Images/AnesthesiaMachine/AnesthesiaMachineCircuitDiagram.png"></a>
+<i>@figuredef {AnesthesiaCircuit} Circuit diagram of the Anesthesia Machine. The circuit 
 employs the ventilator as a driver pressure source. 
 One of the two pressure sources is selected using the switch. 
 The fresh gas inlet serves as a current source that drives fresh gas and anesthetic drugs 
@@ -256,7 +258,7 @@ the mask (represented as AnesthesiaConnection) and the mouth node of the
 %Respiratory System becomes closed. The switch between the mask and the mouth node remains 
 open when the Anesthesia Machine is turned off. The unidirectional valves of 
 the Anesthesia Machine are handled by assigning very high resistance on the 
-inspiratory or expiratory limbs depending on the breathing phase.*
+inspiratory or expiratory limbs depending on the breathing phase.</i>
 </center><br>
 
 ### Connecting to the Respiratory Circuit
@@ -282,15 +284,15 @@ respiration rate, inspiration-to-expiration ratio, relief valve
 pressure, and positive end expired pressure as input parameters. 
 Additionally, the model assigns a set of parameters to control the fresh gas
 flow and the various gas fractions delivered to the breathing circuit.
-Table 1 lists the Anesthesia Machine configuration settings
+@tableref {AnesthesiaConfiguration} lists the Anesthesia Machine configuration settings
 currently used in the engine. It should be noted that the current
 version of the Anesthesia Machine Model is restricted to the values
 listed in the table until a wide range of values are tested. Future
 versions will allow user-selected Anesthesia Machine setting parameters.
 
 <center>
-*Table 1. The table shows the basic settings needed as inputs to run the 
-anesthesia machine*
+<i>@tabledef {AnesthesiaConfiguration} The table shows the basic settings needed as inputs to run the 
+anesthesia machine</i>
 </center>
 |	Parameter	|	Description 	|
 |	---	|	---	|
@@ -318,10 +320,10 @@ The Anesthesia Machine interacts with
 the %Respiratory System
 through a connection that delivers gases and anesthesia drugs into the
 %Respiratory System (see @ref RespiratoryMethodology). The two 
-systems are connected to each other through a path that connects the mouth node of the
+systems are connected to each other through a path that connects the mouth and nasal cavity nodes of the
  %Respiratory System to the mask/endotracheal node (referred as AnesthesiaConnection 
 in the circuit diagram) of the anesthesia
-system. During spontaneous ventilation, the mouth node of the
+system. When the patient is intubated, the endotracheal tube delivers gas directly to the trachea node. During spontaneous ventilation, the mouth node of the
 %Respiratory System is connected to the atmosphere via the %Environment System. 
 This serves as a ground node for the %Respiratory System. 
 
@@ -371,7 +373,7 @@ failures. Breathing circuit disconnection is a leading cause of critical
 incidents in anesthesia @cite roth2007anesthesia @cite Morgan2006Clinical .
 Disconnections, which are effectively leaks, can be complete or partial. Some of these
 failures are modeled in the engine by changing a resistance value based on
-the severity. Figure 5 shows the resistance value that is set based on
+the severity. @figureref {AnesthesiaLeakResistance} shows the resistance value that is set based on
 the insult severity and will be referenced throughout the rest of this
 section. We have chosen a resistance of 1000 cmH2O-s/L to be associated with a fully open 
 switch (closed valve) and a resistance of 0.001 cmH2O-s/L to represent a fully 
@@ -380,14 +382,14 @@ extents. Several insults modify the same resistance that leads to ground
 (atmosphere) because the change in flow produced by the ventilator
 reaches the patient in the same way.
 
-<a href="./Images/AnesthesiaMachine/AMSeverityMap.png"><img src="./Images/AnesthesiaMachine/AMSeverityMap.png"></a>
 <center>
-*Figure 5. This plot shows the resistance value that is set based on the
+<a href="./Images/AnesthesiaMachine/AMSeverityMap.png"><img src="./Images/AnesthesiaMachine/AMSeverityMap.png"></a>
+<i>@figuredef {AnesthesiaLeakResistance} This plot shows the resistance value that is set based on the
 leak severity modifier. The severity is mapped logarithmically in a
 manner that allows the highest severity to allow virtually all flow through
 the path and the lowest severity to allow almost no flow through the
 path. Obstructions use the same function with the severity reversed
-(i.e., 1-severity).*
+(i.e., 1-severity).</i>
 </center><br>
 
 ### Connection Leaks
@@ -400,7 +402,7 @@ One of the most common equipment failures in the anesthetic delivery system
 is the mask leak. If a mask is being used on an Anesthesia Machine and is improperly
 secured or has damage, leaks can occur. The engine models mask
 leaks by varying a resistance based on the severity in the manner previously
-described and shown in Figure 5.
+described and shown in @figureref {AnesthesiaLeakResistance}.
 
 #### Tube Leak
 
@@ -408,14 +410,14 @@ Endotracheal tube cuff leaks are often caused by a structural defects in the end
 but may also arise from improper placement or a failure to fully inflate the cuff.
 Large leaks can lead to inadequate ventilation. The engine models endotracheal tube 
 leaks by varying a resistance based on severity
-in the manner previously described and shown in Figure 5.
+in the manner previously described and shown in @figureref {AnesthesiaLeakResistance}.
 
 #### Y-Piece Disconnect
 
 The most common disconnection site is at the Y-piece @cite roth2007anesthesia @cite Morgan2006Clinical .
 The engine models endotracheal tube leaks by varying a resistance based on the severity in 
 the manner previously described and shown
-in Figure 5. In the case of both a tube and Y-piece leak, the severities are combined and limited to a 
+in @figureref {AnesthesiaLeakResistance}. In the case of both a tube and Y-piece leak, the severities are combined and limited to a 
 total value of one.
 
 ### Valve Leaks
@@ -426,7 +428,7 @@ between very high and very low resistance values to mimic a switch opening and c
 every breath cycle. This prevents rebreathing of carbon 
 dioxide during the respiration cycle. If there is a leak present, the valve closed (i.e., high resistance) 
 value is modified based on the severity
-in the manner previously described and shown in Figure 5.
+in the manner previously described and shown in @figureref {AnesthesiaLeakResistance}.
 
 ### Valve Obstructions
 
@@ -434,7 +436,7 @@ Anesthesia Machine tracheal tubes can become kinked, and hoses throughout the br
 mechanical forces that can impinge the flow @cite roth2007anesthesia @cite Morgan2006Clinical .
 The engine models both inspiratory and expiratory valve obstructions similarly to leaks, by modifying the valve resistance values. If there is an
 obstruction present, the valve open (i.e., low resistance) value is modified based on the severity in the manner previously described and shown
-in Figure 5.
+in @figureref {AnesthesiaLeakResistance}.
 
 ### Ventilator Pressure Loss
 
@@ -485,7 +487,7 @@ and a condition the alerts the user when the pressure has reached the threshold 
 @anchor anesthesia-settingsvalidation
 ## Validation - Settings
 
-The Anesthesia Machine Settings are fully dynamic and do not have any bounds enforced.  A scenario that varies these settings in several different combinations is included with the code base and produces the outputs shown in Figure 6.  This scenario also tests the relief valve functionality and causes the active event to be logged when the Ventilator Pressure is set too high.
+The Anesthesia Machine Settings are fully dynamic and do not have any bounds enforced.  A scenario that varies these settings in several different combinations is included with the code base and produces the outputs shown in @figureref {AnesthesiaSettingsValidation}.  This scenario also tests the relief valve functionality and causes the active event to be logged when the Ventilator Pressure is set too high.
 
 <center>
 <table border="0">
@@ -498,18 +500,18 @@ The Anesthesia Machine Settings are fully dynamic and do not have any bounds enf
     <td><a href="./plots/AnesthesiaMachine/AnesthesiaMachineVariedConfiguration_TidalVolume.jpg"><img src="./plots/AnesthesiaMachine/AnesthesiaMachineVariedConfiguration_TidalVolume.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/AMVariedLegend.jpg"><img src="./plots/AnesthesiaMachine/AMVariedLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/AMVariedLegend.jpg"><img src="./plots/AnesthesiaMachine/AMVariedLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 6. These plots show the successful implementation of varying Anesthesia Machine settings. The first region has the machine connected and provides supplemental Oxygen only. The other three regions are after Succinylcholine is administered to stop unassisted breathing. The upper plot shows compartment data from the ventilator and relief valve. The relief valve is shown to be active by the blue flow plot when the ventilator pressure is set too high. These plots exemplify the interconnectivity of the Anesthesia Machine with the %Respiratory System.</i></center><br>
+<center><i>@figuredef {AnesthesiaSettingsValidation} These plots show the successful implementation of varying Anesthesia Machine settings. The first region has the machine connected and provides supplemental Oxygen only. The other three regions are after Succinylcholine is administered to stop unassisted breathing. The upper plot shows compartment data from the ventilator and relief valve. The relief valve is shown to be active by the blue flow plot when the ventilator pressure is set too high. These plots exemplify the interconnectivity of the Anesthesia Machine with the %Respiratory System.</i></center><br>
 @anchor anesthesia-actionsvalidation
 ## Validation - Actions
 
 All equipment failures in the Anesthesia Machine system were validated quantitatively where possible and qualitatively elsewhere by comparing the engine output to expected trends and values. For each scenario, the table shows the total number of results in each category. For many investigated scenarios, the model shows good agreement with the expected trends. For the scenarios that did not match with the expected trends, improvements are planned for future engine releases.
 
 <center><br>
-Table 2. Cumulative validation results for Anesthesia Machine specific conditions and actions scenarios.
+@tabledef {AnesthesiaValidationSummary} Cumulative validation results for Anesthesia Machine specific conditions and actions scenarios.
 </center>
 
 |	Key	|
@@ -556,14 +558,14 @@ with increasing severity.
     <td><a href="./plots/AnesthesiaMachine/MaskLeakVaried_CO2PP.jpg"><img src="./plots/AnesthesiaMachine/MaskLeakVaried_CO2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/MaskLeakLegend.jpg"><img src="./plots/AnesthesiaMachine/MaskLeakLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/MaskLeakLegend.jpg"><img src="./plots/AnesthesiaMachine/MaskLeakLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 7. Select outputs from the Mask Leak scenario. MaskLeakVaried, EndotrachealTubeLeakVaried, and YPieceDisconnectVaried all give the same results.</i></center>
+<center><i>@figuredef {AnesthesiaMaskLeak} Select outputs from the Mask Leak scenario. MaskLeakVaried, EndotrachealTubeLeakVaried, and YPieceDisconnectVaried all give the same results.</i></center>
 
 <center><br>
-<i>Table 3. Validation matrix for physiological responses due to varying severities of leaks. MaskLeakVaried, EndotrachealTubeLeakVaried, and YPieceDisconnectVaried all give the same results.</i>
+<i>@tabledef {AnesthesiaLeakValidation} Validation matrix for physiological responses due to varying severities of leaks. MaskLeakVaried, EndotrachealTubeLeakVaried, and YPieceDisconnectVaried all give the same results.</i>
 </center>
 
 |	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
@@ -594,14 +596,14 @@ mask to supply the gas. The severity of the leak was varied.
     <td><a href="./plots/AnesthesiaMachine/ExpiratoryValveLeakVaried_O2PP.jpg"><img src="./plots/AnesthesiaMachine/ExpiratoryValveLeakVaried_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/ExpiratoryValveLeakLegend.jpg"><img src="./plots/AnesthesiaMachine/ExpiratoryValveLeakLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/ExpiratoryValveLeakLegend.jpg"><img src="./plots/AnesthesiaMachine/ExpiratoryValveLeakLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 8. Select outputs from the expiratory valve leak scenario.</i></center>
+<center><i>@figuredef {AnesthesiaExpiratoryValveLeak} Select outputs from the expiratory valve leak scenario.</i></center>
 
 <center><br>
-<i>Table 4. Validation matrix for physiological responses due to varying severities of an expiratory valve leak.</i>
+<i>@tabledef {AnesthesiaExpiratoryValveLeakValidation} Validation matrix for physiological responses due to varying severities of an expiratory valve leak.</i>
 </center>
 
 |	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
@@ -627,14 +629,14 @@ mask to supply the gas. The severity of the leak was varied.
     <td><a href="./plots/AnesthesiaMachine/InspiratoryValveLeakVaried_O2PP.jpg"><img src="./plots/AnesthesiaMachine/InspiratoryValveLeakVaried_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/InspiratoryValveLeakLegend.jpg"><img src="./plots/AnesthesiaMachine/InspiratoryValveLeakLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/InspiratoryValveLeakLegend.jpg"><img src="./plots/AnesthesiaMachine/InspiratoryValveLeakLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 9. Select outputs from the inspiratory valve leak scenario.</i></center>
+<center><i>@figuredef {AnesthesiaInspiratoryValveLeak} Select outputs from the inspiratory valve leak scenario.</i></center>
 
 <center><br>
-<i>Table 5. Validation matrix for physiological responses due to varying severities of an inspiratory valve leak.</i>
+<i>@tabledef {AnesthesiaInspiratoryValveLeakValidation} Validation matrix for physiological responses due to varying severities of an inspiratory valve leak.</i>
 </center>
 
 |	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
@@ -669,14 +671,14 @@ cessation of respiration or tidal volume due to flow obstruction. Since the neur
     <td><a href="./plots/AnesthesiaMachine/ExpiratoryValveObstructionVaried_O2PP.jpg"><img src="./plots/AnesthesiaMachine/ExpiratoryValveObstructionVaried_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/ExpiratoryValveObstructionLegend.jpg"><img src="./plots/AnesthesiaMachine/ExpiratoryValveObstructionLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/ExpiratoryValveObstructionLegend.jpg"><img src="./plots/AnesthesiaMachine/ExpiratoryValveObstructionLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 10. Select outputs from the expiratory valve obstruction scenario.</i></center>
+<center><i>@figuredef {AnesthesiaExpiratoryValveObstruction} Select outputs from the expiratory valve obstruction scenario.</i></center>
 
 <center><br>
-<i>Table 6. Validation matrix for physiological responses due to varying severities of an expiratory valve obstruction.</i>
+<i>@tabledef {AnesthesiaExpiratoryValveObstructionValidation} Validation matrix for physiological responses due to varying severities of an expiratory valve obstruction.</i>
 </center>
 
 |	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
@@ -701,14 +703,14 @@ cessation of respiration or tidal volume due to flow obstruction. Since the neur
     <td><a href="./plots/AnesthesiaMachine/InspiratoryValveObstructionVaried_O2PP.jpg"><img src="./plots/AnesthesiaMachine/InspiratoryValveObstructionVaried_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/InspiratoryValveObstructionLegend.jpg"><img src="./plots/AnesthesiaMachine/InspiratoryValveObstructionLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/InspiratoryValveObstructionLegend.jpg"><img src="./plots/AnesthesiaMachine/InspiratoryValveObstructionLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 11. Select outputs from the inspiratory valve obstruction scenario.</i></center>
+<center><i>@figuredef {AnesthesiaInspiratoryValveObstruction} Select outputs from the inspiratory valve obstruction scenario.</i></center>
 
 <center><br>
-<i>Table 7. Validation matrix for physiological responses due to varying severities of an inspiratory valve obstruction.</i>
+<i>@tabledef {AnesthesiaInspiratoryValveObstructionValidation} Validation matrix for physiological responses due to varying severities of an inspiratory valve obstruction.</i>
 </center>
 
 |	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
@@ -737,19 +739,19 @@ The severity of the failure was varied. At the full failure, a cessation of resp
     <td><a href="./plots/AnesthesiaMachine/VentilatorPressureLossVaried_O2PP.jpg"><img src="./plots/AnesthesiaMachine/VentilatorPressureLossVaried_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/VentilatorPressureLossLegend.jpg"><img src="./plots/AnesthesiaMachine/VentilatorPressureLossLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/VentilatorPressureLossLegend.jpg"><img src="./plots/AnesthesiaMachine/VentilatorPressureLossLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 12. Select outputs from the ventilator pressure loss scenario.</i></center>
+<center><i>@figuredef {AnesthesiaVentilatorPressureLoss} Select outputs from the ventilator pressure loss scenario.</i></center>
 
 <center><br>
-<i>Table 8. Validation matrix for physiological responses due to varying severities of a ventilator pressure loss.</i>
+<i>@tabledef {AnesthesiaVentilatorPressureLossValidation} Validation matrix for physiological responses due to varying severities of a ventilator pressure loss.</i>
 </center>
 
-|	Segment	|	Notes	|	Action Occurance Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
+|	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
-|	Administer succinycholine.	|	Neuromuscular blocker agent is injected and patient stops breathing.	|	30	|	90	|<span class="success">	Goes to Zero @cite Morgan2006Clinical                         Goes to Zero @cite dukeSME    	</span>|<span class="success">	Begins to drop according to desaturation curve 	</span>|<span class="success">	Goes to Zero @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop w/o respiration 	</span>|<span class="success">	Begins to increase w/o respiration 	</span>|
+|	Administer succinylcholine.	|	Neuromuscular blocker agent is injected and patient stops breathing.	|	30	|	90	|<span class="success">	Goes to Zero @cite Morgan2006Clinical                         Goes to Zero @cite dukeSME    	</span>|<span class="success">	Begins to drop according to desaturation curve 	</span>|<span class="success">	Goes to Zero @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop w/o respiration 	</span>|<span class="success">	Begins to increase w/o respiration 	</span>|
 |	Turn on Anesthesia Machine with ventilator pressure loss severity 0.0.	|	Place mask. Zero severity has no effect.	|	90	|	180	|<span class="success">	16 from machine setting 	</span>|<span class="success">	Begins to increase with return of respiration 	</span>|<span class="success">	Patient Normal Volume 	</span>|<span class="success">	Begins to increase with respiration 	</span>|<span class="success">	Begins to decrease with respiration 	</span>|
 |	Turn on ventilator pressure loss with severity 0.5.	|		|	180	|	270	|<span class="success">	May drop or remain at 16 depending on pressure supplied by ventilator @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop according to desaturation curve @cite Morgan2006Clinical	</span>|<span class="success">	Drops without full ventilator pressure @cite Morgan2006Clinical	</span>|<span class="success">	Begins to decrease with lack of full tidal volume @cite Morgan2006Clinical	</span>|<span class="success">	Begins to increase with lack of full tidal volume@cite Morgan2006Clinical	</span>|
 |	Turn off Ventilator pressure loss.	|		|	270	|	360	|<span class="success">	16 from machine setting 	</span>|<span class="success">	Begins to increase with return of respiration machine function @cite Morgan2006Clinical	</span>|<span class="success">	Patient Normal Volume 	</span>|<span class="success">	Begins to increase with a return of ventilator function @cite Morgan2006Clinical	</span>|<span class="success">	Begins to decrease with a return of ventilator function @cite Morgan2006Clinical	</span>|
@@ -774,14 +776,14 @@ remain stable. Carbon dioxide in the blood increases.
     <td><a href="./plots/AnesthesiaMachine/SodaLimeFailureVaried_O2PP.jpg"><img src="./plots/AnesthesiaMachine/SodaLimeFailureVaried_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/SodaLimeFailureLegend.jpg"><img src="./plots/AnesthesiaMachine/SodaLimeFailureLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/SodaLimeFailureLegend.jpg"><img src="./plots/AnesthesiaMachine/SodaLimeFailureLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 13. Select outputs from the soda lime failure scenario.</i></center>
+<center><i>@figuredef {AnesthesiaSodaLimeFailure} Select outputs from the soda lime failure scenario.</i></center>
 
 <center><br>
-<i>Table 9. Validation matrix for physiological responses due to varying severities of a soda lime failure.</i>
+<i>@tabledef {AnesthesiaSodaLimeFailureValidation} Validation matrix for physiological responses due to varying severities of a soda lime failure.</i>
 </center>
 
 |	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
@@ -811,21 +813,21 @@ observed for all other severity levels.
     <td><a href="./plots/AnesthesiaMachine/VaporizerFailureVaried_DesfluraneConcentration.jpg"><img src="./plots/AnesthesiaMachine/VaporizerFailureVaried_DesfluraneConcentration.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td><a href="./plots/AnesthesiaMachine/VaporizerFailureLegend.jpg"><img src="./plots/AnesthesiaMachine/VaporizerFailureLegend.jpg" width="800"></a></td>
+    <td><center><a href="./plots/AnesthesiaMachine/VaporizerFailureLegend.jpg"><img src="./plots/AnesthesiaMachine/VaporizerFailureLegend.jpg" width="800"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 14. Select output from the vaporizer failure scenario.</i></center>
+<center><i>@figuredef {AnesthesiaVaporizerFailure} Select output from the vaporizer failure scenario.</i></center>
 
 <center><br>
-<i>Table 10. Validation matrix for physiological responses due to varying severities of a vaporizer failure.</i>
+<i>@tabledef {AnesthesiaVaporizerFailureValidation} Validation matrix for physiological responses due to varying severities of a vaporizer failure.</i>
 </center>
 
-|	Segment	|	Notes	|	Action Occurance Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Tidal Volume (mL)	|	Drug Plasma Concentration (ug/mL)	|
+|	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Tidal Volume (mL)	|	Drug Plasma Concentration (ug/mL)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|
 |	Connect Anesthesia Machine. 	|	Place mask. 	|	30	|	120	|<span class="success">	No Significant Change 	</span>|<span class="success">	No Significant Change 	</span>|<span class="success">	Zero 	</span>|
-|	Adminster drug via vaporizer. Turn on vaporizer failure of severity 1.0.	|	Full vaporizer failure - no drug in body.	|	120	|	300	|<span class="success">	No Change 	</span>|<span class="success">	No Change 	</span>|<span class="success">	Zero 	</span>|
-|	Decrease vaporizer failure severity to 0.5.	|		|	300	|	480	|<span class="success">	Moderate Increase @cite Morgan2006Clinical	</span>|<span class="success">	Moderate Increase @cite Morgan2006Clinical	</span>|<span class="success">	Increase 	</span>|
+|	Administer drug via vaporizer. Turn on vaporizer failure of severity 1.0.	|	Full vaporizer failure - no drug in body.	|	120	|	300	|<span class="success">	No Change 	</span>|<span class="success">	No Change 	</span>|<span class="success">	Zero 	</span>|
+|	Decrease vaporizer failure severity to 0.5.	|		|	300	|	480	|<span class="success">	Moderate Decrease @cite Morgan2006Clinical	</span>|<span class="success">	Moderate Increase @cite Morgan2006Clinical	</span>|<span class="success">	Increase 	</span>|
 |	Turn off vaporizer failure.	|		|	480	|	660	|<span class="success">	Continued drug response @cite Morgan2006Clinical	</span>|<span class="success">	Continued drug response @cite Morgan2006Clinical	</span>|<span class="success">	Increase at faster rate 	</span>|
 
 #### Oxygen Supply Failures
@@ -852,20 +854,20 @@ oxygen by turning off the failure brings the oxygen level to normal.
     <td><a href="./plots/AnesthesiaMachine/OxygenWallPressureLoss_O2PP.jpg"><img src="./plots/AnesthesiaMachine/OxygenWallPressureLoss_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/OxygenWallPressureLossLegend.jpg"><img src="./plots/AnesthesiaMachine/OxygenWallPressureLossLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/OxygenWallPressureLossLegend.jpg"><img src="./plots/AnesthesiaMachine/OxygenWallPressureLossLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 15. Select outputs from the oxygen wall pressure loss scenario.</i></center>
+<center><i>@figuredef {AnesthesiaOxygenWallPressureLoss} Select outputs from the oxygen wall pressure loss scenario.</i></center>
 
 <center><br>
-<i>Table 11. Validation matrix for physiological responses due to an oxygen wall pressure loss.</i>
+<i>@tabledef {AnesthesiaOxygenWallPressureLossValidation} Validation matrix for physiological responses due to an oxygen wall pressure loss.</i>
 </center>
 
-|	Segment	|	Notes	|	Action Occurance Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
+|	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
-|	Administer succinycholine.	|	Neuromuscular blocker agent is injected and patient stops breathing.	|	30	|	90	|<span class="success">	Goes to Zero @cite Morgan2006Clinical                         Goes to Zero @cite dukeSME    	</span>|<span class="success">	Begins to drop according to desaturation curve 	</span>|<span class="success">	Goes to Zero @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop w/o respiration 	</span>|<span class="success">	Begins to increase w/o respiration 	</span>|
-|	Turn on Anesthesia Machine.	|	Place maske. Use wall oxygen as oxygen source.	|	90	|	210	|<span class="success">	16 from machine setting 	</span>|<span class="success">	Begins to increase with return of respiration 	</span>|<span class="success">	Patient Normal Volume 	</span>|<span class="success">	Begins to increase with respiration 	</span>|<span class="success">	Begins to decrease with respiration 	</span>|
+|	Administer succinylcholine.	|	Neuromuscular blocker agent is injected and patient stops breathing.	|	30	|	90	|<span class="success">	Goes to Zero @cite Morgan2006Clinical                         Goes to Zero @cite dukeSME    	</span>|<span class="success">	Begins to drop according to desaturation curve 	</span>|<span class="success">	Goes to Zero @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop w/o respiration 	</span>|<span class="success">	Begins to increase w/o respiration 	</span>|
+|	Turn on Anesthesia Machine.	|	Place mask. Use wall oxygen as oxygen source.	|	90	|	210	|<span class="success">	16 from machine setting 	</span>|<span class="success">	Begins to increase with return of respiration 	</span>|<span class="success">	Patient Normal Volume 	</span>|<span class="success">	Begins to increase with respiration 	</span>|<span class="success">	Begins to decrease with respiration 	</span>|
 |	Turn on oxygen wall port pressure loss.	|		|	210	|	270	|<span class="success">	No Change 	</span>|<span class="success">	Begins to drop according to desaturation curve @cite Morgan2006Clinical	</span>|<span class="success">	No Change 	</span>|<span class="success">	Begins to decrease with lack of oxygen @cite Morgan2006Clinical	</span>|<span class="success">	No significant change 	</span>|
 |	Turn off oxygen wall port pressure loss.	|		|	270	|	390	|<span class="success">	No Change 	</span>|<span class="success">	Begins to increase with return of oxygen supply @cite Morgan2006Clinical	</span>|<span class="success">	No Change 	</span>|<span class="success">	Begins to increase with return of oxygen supply @cite Morgan2006Clinical	</span>|<span class="success">	No significant change 	</span>|
 |	Switch from wall port to oxygen bottle.	|		|	390	|	570	|<span class="success">	No Change 	</span>|<span class="success">	Continues to increase with oxygen supply @cite Morgan2006Clinical	</span>|<span class="success">	No Change 	</span>|<span class="success">	No Change 	</span>|<span class="success">	No significant change 	</span>|
@@ -896,20 +898,20 @@ a decline in oxygen saturation and arterial oxygen partial pressure due to a fai
     <td><a href="./plots/AnesthesiaMachine/OxygenTankPressureLoss_O2PP.jpg"><img src="./plots/AnesthesiaMachine/OxygenTankPressureLoss_O2PP.jpg" width="550"></a></td>
 </tr>
 <tr>
-    <td colspan="2"><a href="./plots/AnesthesiaMachine/OxygenTankPressureLossLegend.jpg"><img src="./plots/AnesthesiaMachine/OxygenTankPressureLossLegend.jpg" width="1100"></a></td>
+    <td colspan="2"><center><a href="./plots/AnesthesiaMachine/OxygenTankPressureLossLegend.jpg"><img src="./plots/AnesthesiaMachine/OxygenTankPressureLossLegend.jpg" width="1100"></a></center></td>
 </tr>
 </table>
 </center>
-<center><i>Figure 16. Select outputs from the oxygen tank pressure loss scenario.</i></center>
+<center><i>@figuredef {AnesthesiaOxygenTankPressureLoss} Select outputs from the oxygen tank pressure loss scenario.</i></center>
 
 <center><br>
-<i>Table 12. Validation matrix for physiological responses due to an oxygen tank pressure loss.</i>
+<i>@tabledef {AnesthesiaOxygenTankPressureLossValidation} Validation matrix for physiological responses due to an oxygen tank pressure loss.</i>
 </center>
 
-|	Segment	|	Notes	|	Action Occurance Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
+|	Segment	|	Notes	|	Action Occurrence Time (s)	|	Sampled Scenario Time (s)	|	Respiration Rate (breaths/min)	|	Oxygen Saturation	|	Tidal Volume (mL)	|	Aorta Oxygen Partial Pressure (mmHg)	|	Aorta Carbon Dioxide Partial Pressure (mmHg)	|
 |	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|	---	|
-|	Administer succinycholine.	|	Neuromuscular blocker agent is injected and patient stops breathing.	|	30	|	60	|<span class="success">	Goes to Zero @cite Morgan2006Clinical                         Goes to Zero @cite dukeSME    	</span>|<span class="success">	Begins to drop according to desaturation curve 	</span>|<span class="success">	Goes to Zero @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop w/o respiration 	</span>|<span class="success">	Begins to increase w/o respiration 	</span>|
-|	Turn on Anesthesia Machine.	|	Place maske. Use oxygen bottle tank as oxygen source.	|	60	|	180	|<span class="success">	16 from machine setting 	</span>|<span class="success">	Begins to increase with return of respiration 	</span>|<span class="success">	Patient Normal Volume 	</span>|<span class="success">	Begins to increase with respiration 	</span>|<span class="success">	Begins to decrease with respiration 	</span>|
+|	Administer succinylcholine.	|	Neuromuscular blocker agent is injected and patient stops breathing.	|	30	|	60	|<span class="success">	Goes to Zero @cite Morgan2006Clinical                         Goes to Zero @cite dukeSME    	</span>|<span class="success">	Begins to drop according to desaturation curve 	</span>|<span class="success">	Goes to Zero @cite Morgan2006Clinical	</span>|<span class="success">	Begins to drop w/o respiration 	</span>|<span class="success">	Begins to increase w/o respiration 	</span>|
+|	Turn on Anesthesia Machine.	|	Place mask. Use oxygen bottle tank as oxygen source.	|	60	|	180	|<span class="success">	16 from machine setting 	</span>|<span class="success">	Begins to increase with return of respiration 	</span>|<span class="success">	Patient Normal Volume 	</span>|<span class="success">	Begins to increase with respiration 	</span>|<span class="success">	Begins to decrease with respiration 	</span>|
 |	Turn on oxygen tank pressure loss.	|		|	180	|	210	|<span class="success">	No Change 	</span>|<span class="success">	Begins to drop according to desaturation curve @cite Morgan2006Clinical	</span>|<span class="success">	No Change 	</span>|<span class="success">	Begins to decrease with lack of oxygen @cite Morgan2006Clinical	</span>|<span class="success">	No significant change 	</span>|
 |	Turn off oxygen tank pressure loss.	|		|	210	|	246	|<span class="success">	No Change 	</span>|<span class="success">	Begins to increase with return of oxygen supply @cite Morgan2006Clinical	</span>|<span class="success">	No Change 	</span>|<span class="success">	Begins to increase with return of oxygen supply @cite Morgan2006Clinical	</span>|<span class="success">	No significant change 	</span>|
 |	Oxygen take runs out.	|		|	246	|	270	|<span class="success">	No Change 	</span>|<span class="success">	Begins to drop according to desaturation curve @cite Morgan2006Clinical	</span>|<span class="success">	No Change 	</span>|<span class="success">	Begins to decrease with lack of oxygen @cite Morgan2006Clinical	</span>|<span class="success">	No significant change 	</span>|

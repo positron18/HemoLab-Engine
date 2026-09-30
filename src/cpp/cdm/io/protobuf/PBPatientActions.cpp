@@ -13,6 +13,7 @@ POP_PROTO_WARNINGS
 #include "cdm/io/protobuf/PBProperties.h"
 #include "cdm/substance/SESubstanceManager.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -20,6 +21,7 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SEAsthmaAttack.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
 #include "cdm/patient/actions/SEBronchoconstriction.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -42,6 +44,7 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SENeedleDecompression.h"
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 #include "cdm/patient/actions/SEPneumoniaExacerbation.h"
+#include "cdm/patient/actions/SEPrimaryBlastLungInjury.h"
 #include "cdm/patient/actions/SEPulmonaryShuntExacerbation.h"
 #include "cdm/patient/actions/SERespiratoryFatigue.h"
 #include "cdm/patient/actions/SERespiratoryMechanicsConfiguration.h"
@@ -51,11 +54,11 @@ POP_PROTO_WARNINGS
 #include "cdm/patient/actions/SESubstanceCompoundInfusion.h"
 #include "cdm/patient/actions/SESupplementalOxygen.h"
 #include "cdm/patient/actions/SETensionPneumothorax.h"
+#include "cdm/patient/actions/SEThermalBurn.h"
 #include "cdm/patient/actions/SETubeThoracostomy.h"
 #include "cdm/patient/actions/SEUrinate.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceCompound.h"
-#include "cdm/substance/SESubstanceManager.h"
 
 void PBPatientAction::Serialize(const CDM_BIND::PatientActionData& src, SEPatientAction& dst)
 {
@@ -64,6 +67,37 @@ void PBPatientAction::Serialize(const CDM_BIND::PatientActionData& src, SEPatien
 void PBPatientAction::Serialize(const SEPatientAction& src, CDM_BIND::PatientActionData& dst)
 {
   PBAction::Serialize(src, *dst.mutable_action());
+}
+
+void PBPatientAction::Load(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::AcuteAnemiaData& src, SEAcuteAnemia& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  if (src.has_reductionfactor())
+    PBProperty::Load(src.reductionfactor(), dst.GetReductionFactor());
+}
+CDM_BIND::AcuteAnemiaData* PBPatientAction::Unload(const SEAcuteAnemia& src)
+{
+  CDM_BIND::AcuteAnemiaData* dst = new CDM_BIND::AcuteAnemiaData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SEAcuteAnemia& src, CDM_BIND::AcuteAnemiaData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  if (src.HasReductionFactor())
+    dst.set_allocated_reductionfactor(PBProperty::Unload(*src.m_ReductionFactor));
+}
+void PBPatientAction::Copy(const SEAcuteAnemia& src, SEAcuteAnemia& dst)
+{
+  dst.Clear();
+  CDM_BIND::AcuteAnemiaData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
 }
 
 void PBPatientAction::Load(const CDM_BIND::AcuteRespiratoryDistressSyndromeExacerbationData& src, SEAcuteRespiratoryDistressSyndromeExacerbation& dst)
@@ -145,6 +179,7 @@ void PBPatientAction::Serialize(const CDM_BIND::AirwayObstructionData& src, SEAi
   PBPatientAction::Serialize(src.patientaction(), dst);
   if (src.has_severity())
     PBProperty::Load(src.severity(), dst.GetSeverity());
+  dst.SetResistanceType((eAirwayObstruction_ResistanceType)src.resistancetype());
 }
 CDM_BIND::AirwayObstructionData* PBPatientAction::Unload(const SEAirwayObstruction& src)
 {
@@ -157,6 +192,7 @@ void PBPatientAction::Serialize(const SEAirwayObstruction& src, CDM_BIND::Airway
   PBPatientAction::Serialize(src, *dst.mutable_patientaction());
   if (src.HasSeverity())
     dst.set_allocated_severity(PBProperty::Unload(*src.m_Severity));
+  dst.set_resistancetype((CDM_BIND::AirwayObstructionData::eResistanceType)src.m_ResistanceType);
 }
 void PBPatientAction::Copy(const SEAirwayObstruction& src, SEAirwayObstruction& dst)
 {
@@ -174,6 +210,7 @@ void PBPatientAction::Load(const CDM_BIND::ArrhythmiaData& src, SEArrhythmia& ds
 void PBPatientAction::Serialize(const CDM_BIND::ArrhythmiaData& src, SEArrhythmia& dst)
 {
   PBPatientAction::Serialize(src.patientaction(), dst);
+  dst.SetDefibrillation((eDefibrillate)src.defibrillation());
   dst.SetRhythm((eHeartRhythm)src.rhythm());
 }
 CDM_BIND::ArrhythmiaData* PBPatientAction::Unload(const SEArrhythmia& src)
@@ -185,6 +222,7 @@ CDM_BIND::ArrhythmiaData* PBPatientAction::Unload(const SEArrhythmia& src)
 void PBPatientAction::Serialize(const SEArrhythmia& src, CDM_BIND::ArrhythmiaData& dst)
 {
   PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  dst.set_defibrillation((CDM_BIND::eDefibrillate)src.m_Defibrillate);
   dst.set_rhythm((CDM_BIND::eHeartRhythm)src.m_Rhythm);
 }
 void PBPatientAction::Copy(const SEArrhythmia& src, SEArrhythmia& dst)
@@ -286,6 +324,43 @@ void PBPatientAction::Copy(const SEBronchoconstriction& src, SEBronchoconstricti
 {
   dst.Clear();
   CDM_BIND::BronchoconstrictionData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
+}
+
+void PBPatientAction::Load(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::CardiovascularMechanicsConfigurationData& src, SECardiovascularMechanicsConfiguration& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  if (!src.settingsfile().empty())
+    dst.SetSettingsFile(src.settingsfile());
+  else if (src.has_settings())
+    PBPhysiology::Load(src.settings(), dst.GetSettings());
+  dst.SetMergeType((eMergeType)src.mergetype());
+}
+CDM_BIND::CardiovascularMechanicsConfigurationData* PBPatientAction::Unload(const SECardiovascularMechanicsConfiguration& src)
+{
+  CDM_BIND::CardiovascularMechanicsConfigurationData* dst = new CDM_BIND::CardiovascularMechanicsConfigurationData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SECardiovascularMechanicsConfiguration& src, CDM_BIND::CardiovascularMechanicsConfigurationData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  if (src.HasSettingsFile())
+    dst.set_settingsfile(src.m_SettingsFile);
+  else if (src.HasSettings())
+    dst.set_allocated_settings(PBPhysiology::Unload(*src.m_Settings));
+  dst.set_mergetype((CDM_BIND::eMergeType)src.m_MergeType);
+}
+void PBPatientAction::Copy(const SECardiovascularMechanicsConfiguration& src, SECardiovascularMechanicsConfiguration& dst)
+{
+  dst.Clear();
+  CDM_BIND::CardiovascularMechanicsConfigurationData data;
   PBPatientAction::Serialize(src, data);
   PBPatientAction::Serialize(data, dst);
 }
@@ -994,9 +1069,9 @@ void PBPatientAction::Serialize(const CDM_BIND::MechanicalVentilationData& src, 
     PBProperty::Load(src.flow(), dst.GetFlow());
   if (src.has_pressure())
     PBProperty::Load(src.pressure(), dst.GetPressure());
+  if (src.has_mechanicaldeadspacevolume())
+    PBProperty::Load(src.mechanicaldeadspacevolume(), dst.GetMechanicalDeadSpaceVolume());
 
-  dst.m_GasFractions.clear();
-  dst.m_cGasFractions.clear();
   const SESubstance* sub;
   for (int i = 0; i < src.gasfraction_size(); i++)
   {
@@ -1046,6 +1121,8 @@ void PBPatientAction::Serialize(const SEMechanicalVentilation& src, CDM_BIND::Me
     dst.set_allocated_flow(PBProperty::Unload(*src.m_Flow));
   if (src.HasPressure())
     dst.set_allocated_pressure(PBProperty::Unload(*src.m_Pressure));
+  if (src.HasMechanicalDeadSpaceVolume())
+    dst.set_allocated_mechanicaldeadspacevolume(PBProperty::Unload(*src.m_MechanicalDeadSpaceVolume));
   for (SESubstanceFraction *sf : src.m_GasFractions)
     dst.mutable_gasfraction()->AddAllocated(PBSubstance::Unload(*sf));
   for (SESubstanceConcentration *sc : src.m_Aerosols)
@@ -1186,6 +1263,44 @@ void PBPatientAction::Copy(const SEPneumoniaExacerbation& src, SEPneumoniaExacer
 {
   dst.Clear();
   CDM_BIND::PneumoniaExacerbationData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
+}
+
+void PBPatientAction::Load(const CDM_BIND::PrimaryBlastLungInjuryData& src, SEPrimaryBlastLungInjury& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::PrimaryBlastLungInjuryData& src, SEPrimaryBlastLungInjury& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  for (int i = 0; i < src.severity_size(); i++)
+  {
+    auto& impairment = src.severity()[i];
+    PBProperty::Load(impairment.severity(), dst.GetSeverity((eLungCompartment)impairment.compartment()));
+  }
+}
+CDM_BIND::PrimaryBlastLungInjuryData* PBPatientAction::Unload(const SEPrimaryBlastLungInjury& src)
+{
+  CDM_BIND::PrimaryBlastLungInjuryData* dst = new CDM_BIND::PrimaryBlastLungInjuryData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SEPrimaryBlastLungInjury& src, CDM_BIND::PrimaryBlastLungInjuryData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  for (auto itr : src.m_Severities)
+  {
+    auto impairment = dst.mutable_severity()->Add();
+    impairment->set_compartment((CDM_BIND::eLungCompartment)itr.first);
+    impairment->set_allocated_severity(PBProperty::Unload(*itr.second));
+  }
+}
+void PBPatientAction::Copy(const SEPrimaryBlastLungInjury& src, SEPrimaryBlastLungInjury& dst)
+{
+  dst.Clear();
+  CDM_BIND::PrimaryBlastLungInjuryData data;
   PBPatientAction::Serialize(src, data);
   PBPatientAction::Serialize(data, dst);
 }
@@ -1524,6 +1639,66 @@ void PBPatientAction::Copy(const SETensionPneumothorax& src, SETensionPneumothor
   PBPatientAction::Serialize(data, dst);
 }
 
+void PBPatientAction::Load(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst)
+{
+  dst.Clear();
+  PBPatientAction::Serialize(src, dst);
+}
+void PBPatientAction::Serialize(const CDM_BIND::ThermalBurnData& src, SEThermalBurn& dst)
+{
+  PBPatientAction::Serialize(src.patientaction(), dst);
+  for (int i = 0; i < src.wounds_size(); i++)
+  {
+    auto& woundData = src.wounds()[i];
+    SEBurnWound& wound = dst.GetWound((eThermalBurn_Compartment)woundData.compartment());
+    if (woundData.has_surfaceareafraction())
+      PBProperty::Load(woundData.surfaceareafraction(), wound.GetSurfaceAreaFraction());
+    else if (woundData.has_surfacearea())
+      PBProperty::Load(woundData.surfacearea(), wound.GetSurfaceArea());
+    if (woundData.has_severity())
+      PBProperty::Load(woundData.severity(), wound.GetSeverity());
+  }
+  if (src.has_totalbodysurfacearea())
+    PBProperty::Load(src.totalbodysurfacearea(), dst.GetTotalBodySurfaceArea());
+  if (src.has_totalweightedseverity())
+    PBProperty::Load(src.totalweightedseverity(), dst.GetTotalWeightedSeverity());
+}
+CDM_BIND::ThermalBurnData* PBPatientAction::Unload(const SEThermalBurn& src)
+{
+  CDM_BIND::ThermalBurnData* dst = new CDM_BIND::ThermalBurnData();
+  PBPatientAction::Serialize(src, *dst);
+  return dst;
+}
+void PBPatientAction::Serialize(const SEThermalBurn& src, CDM_BIND::ThermalBurnData& dst)
+{
+  PBPatientAction::Serialize(src, *dst.mutable_patientaction());
+  for (auto itr : src.m_Wounds)
+  {
+    if (itr.second != nullptr && itr.second->IsValid())
+    {
+      auto wound = dst.mutable_wounds()->Add();
+      wound->set_compartment((CDM_BIND::ThermalBurnData::eCompartment)itr.first);
+      if (itr.second->HasSurfaceAreaFraction())
+        wound->set_allocated_surfaceareafraction(PBProperty::Unload(*itr.second->m_SurfaceAreaFraction));
+      else if (itr.second->HasSurfaceArea())
+        wound->set_allocated_surfacearea(PBProperty::Unload(*itr.second->m_SurfaceArea));
+      if (itr.second->HasSeverity())
+        wound->set_allocated_severity(PBProperty::Unload(*itr.second->m_Severity));
+    }
+  }
+  if (src.HasTotalBodySurfaceArea())
+    dst.set_allocated_totalbodysurfacearea(PBProperty::Unload(*src.m_TotalBodySurfaceArea));
+  if (src.HasTotalWeightedSeverity())
+    dst.set_allocated_totalweightedseverity(PBProperty::Unload(*src.m_TotalWeightedSeverity));
+}
+void PBPatientAction::Copy(const SEThermalBurn& src, SEThermalBurn& dst)
+{
+  dst.Clear();
+  CDM_BIND::ThermalBurnData data;
+  PBPatientAction::Serialize(src, data);
+  PBPatientAction::Serialize(data, dst);
+}
+
 void PBPatientAction::Load(const CDM_BIND::TubeThoracostomyData& src, SETubeThoracostomy& dst)
 {
   dst.Clear();
@@ -1623,6 +1798,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
     PBPatientAction::Load(any.assessment(), *a);
     return a;
   }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kAcuteAnemia:
+  {
+    SEAcuteAnemia* a = new SEAcuteAnemia();
+    PBPatientAction::Load(any.acuteanemia(), *a);
+    return a;
+  }
   case CDM_BIND::AnyPatientActionData::ActionCase::kAcuteRespiratoryDistressSyndromeExacerbation:
   {
     SEAcuteRespiratoryDistressSyndromeExacerbation* a = new SEAcuteRespiratoryDistressSyndromeExacerbation();
@@ -1663,6 +1844,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
   {
     SEBronchoconstriction* a = new SEBronchoconstriction();
     PBPatientAction::Load(any.bronchoconstriction(), *a);
+    return a;
+  }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kCardiovascularMechanicsConfiguration:
+  {
+    SECardiovascularMechanicsConfiguration* a = new SECardiovascularMechanicsConfiguration();
+    PBPatientAction::Load(any.cardiovascularmechanicsconfiguration(), *a);
     return a;
   }
   case CDM_BIND::AnyPatientActionData::ActionCase::kCardiovascularMechanicsModification:
@@ -1773,6 +1960,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
     PBPatientAction::Load(any.pneumoniaexacerbation(), *a);
     return a;
   }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kPrimaryBlastLungInjury:
+  {
+    SEPrimaryBlastLungInjury* a = new SEPrimaryBlastLungInjury();
+    PBPatientAction::Load(any.primaryblastlunginjury(), *a);
+    return a;
+  }
   case CDM_BIND::AnyPatientActionData::ActionCase::kPulmonaryShuntExacerbation:
   {
     SEPulmonaryShuntExacerbation* a = new SEPulmonaryShuntExacerbation();
@@ -1845,6 +2038,12 @@ SEPatientAction* PBPatientAction::Load(const CDM_BIND::AnyPatientActionData& any
     PBPatientAction::Load(any.tensionpneumothorax(), *a);
     return a;
   }
+  case CDM_BIND::AnyPatientActionData::ActionCase::kThermalBurn:
+  {
+    SEThermalBurn* a = new SEThermalBurn();
+    PBPatientAction::Load(any.thermalburn(), *a);
+    return a;
+  }
   case CDM_BIND::AnyPatientActionData::ActionCase::kTubeThoracostomy:
   {
     SETubeThoracostomy* a = new SETubeThoracostomy();
@@ -1875,6 +2074,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
     any->set_allocated_assessment(PBPatientAction::Unload(*ar));
     return any;
   }
+  const SEAcuteAnemia* aa = dynamic_cast<const SEAcuteAnemia*>(&action);
+  if (aa != nullptr)
+  {
+    any->set_allocated_acuteanemia(PBPatientAction::Unload(*aa));
+    return any;
+  }
   const SEAcuteRespiratoryDistressSyndromeExacerbation* ards = dynamic_cast<const SEAcuteRespiratoryDistressSyndromeExacerbation*>(&action);
   if (ards != nullptr)
   {
@@ -1899,10 +2104,10 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
     any->set_allocated_arrhythmia(PBPatientAction::Unload(*a));
     return any;
   }
-  const SEAsthmaAttack* aa = dynamic_cast<const SEAsthmaAttack*>(&action);
-  if (aa != nullptr)
+  const SEAsthmaAttack* asthma = dynamic_cast<const SEAsthmaAttack*>(&action);
+  if (asthma != nullptr)
   {
-    any->set_allocated_asthmaattack(PBPatientAction::Unload(*aa));
+    any->set_allocated_asthmaattack(PBPatientAction::Unload(*asthma));
     return any;
   }
   const SEBrainInjury* bi = dynamic_cast<const SEBrainInjury*>(&action);
@@ -1915,6 +2120,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
   if (b != nullptr)
   {
     any->set_allocated_bronchoconstriction(PBPatientAction::Unload(*b));
+    return any;
+  }
+  const SECardiovascularMechanicsConfiguration* cmc = dynamic_cast<const SECardiovascularMechanicsConfiguration*>(&action);
+  if (cmc != nullptr)
+  {
+    any->set_allocated_cardiovascularmechanicsconfiguration(PBPatientAction::Unload(*cmc));
     return any;
   }
   const SECardiovascularMechanicsModification* cmm = dynamic_cast<const SECardiovascularMechanicsModification*>(&action);
@@ -2025,6 +2236,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
     any->set_allocated_pneumoniaexacerbation(PBPatientAction::Unload(*lp));
     return any;
   }
+  const SEPrimaryBlastLungInjury* pbli = dynamic_cast<const SEPrimaryBlastLungInjury*>(&action);
+  if (pbli != nullptr)
+  {
+    any->set_allocated_primaryblastlunginjury(PBPatientAction::Unload(*pbli));
+    return any;
+  }
   const SEPulmonaryShuntExacerbation* pse = dynamic_cast<const SEPulmonaryShuntExacerbation*>(&action);
   if (pse != nullptr)
   {
@@ -2083,6 +2300,12 @@ CDM_BIND::AnyPatientActionData* PBPatientAction::Unload(const SEPatientAction& a
   if (tp != nullptr)
   {
     any->set_allocated_tensionpneumothorax(PBPatientAction::Unload(*tp));
+    return any;
+  }
+  const SEThermalBurn* tb = dynamic_cast<const SEThermalBurn*>(&action);
+  if (tb != nullptr)
+  {
+    any->set_allocated_thermalburn(PBPatientAction::Unload(*tb));
     return any;
   }
   const SETubeThoracostomy* tt = dynamic_cast<const SETubeThoracostomy*>(&action);

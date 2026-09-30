@@ -31,7 +31,7 @@ message EnvironmentalConditionsData
   ScalarTemperatureData                     RespirationAmbientTemperature    = 11;/**<< @brief Local ambient temperature of the surrounding air that is inhaled. */
 
   repeated SubstanceFractionData            AmbientGas                       = 12;/**<< @brief Break down of the gasses in the environment, fractions must add up to 1. */
-  repeated SubstanceConcentrationData       AmbientAerosol                   = 13;/**<< @brief Break down of the aerosolized solid/liquid substances in the environment. */
+  repeated SubstanceAerosolData             AmbientAerosol                   = 13;/**<< @brief Break down of the aerosolized solid/liquid substances in the environment. */
 }
 
 /** @brief Equipment or clothing activly changing the surounding environment of the patient. */

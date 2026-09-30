@@ -8,7 +8,7 @@
           "PulmonaryShunt": {
             "Severity": {
               "Scalar0To1": {
-                "Value": 0.8
+                "Value": 0.25
               }
             }
           }
@@ -24,9 +24,33 @@
     { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" }}}},
 
     { "PatientAction": { "PulmonaryShuntExacerbation": {
-        "Severity": { "Scalar0To1": { "Value": 0.2 } }
+        "Severity": { "Scalar0To1": { "Value": 0.0001 } }
     } } },
 
-    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 5.0, "Unit": "min" }}}}
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" }}}},
+
+    { "PatientAction": { "PulmonaryShuntExacerbation": {
+        "Severity": { "Scalar0To1": { "Value": 0.15 } }
+    } } },
+
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" }}}},
+
+    { "PatientAction": { "PulmonaryShuntExacerbation": {
+        "Severity": { "Scalar0To1": { "Value": 0.3 } }
+    } } },
+
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" }}}},
+
+    { "PatientAction": { "PulmonaryShuntExacerbation": {
+        "Severity": { "Scalar0To1": { "Value": 0.4 } }
+    } } },
+
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" }}}},
+
+    { "PatientAction": { "PulmonaryShuntExacerbation": {
+        "Severity": { "Scalar0To1": { "Value": 0.5 } }
+    } } },
+
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 1.0, "Unit": "min" }}}}
   ]
 }

@@ -13,7 +13,7 @@ from tqdm import tqdm
 
 
 def add_spaces(input_str):
-    input_str = input_str.replace("InFlow", "Flow")
+    input_str = input_str.replace("Inflow", "Flow").replace("InFlow", "Flow")
     input_str_with_spaces = re.sub(r"(\w)([A-Z])", r"\1 \2", input_str)
     rest = input_str_with_spaces.split("_", 1)[0]
 

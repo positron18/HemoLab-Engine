@@ -8,6 +8,8 @@
 #include "cdm/substance/SESubstanceManager.h"
 #include "cdm/properties/SEScalar.h"
 #include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarMass.h"
+#include "cdm/properties/SEScalarMassPerVolume.h"
 #include "cdm/properties/SEScalarVolumePerTime.h"
 
 SELiquidCompartment::SELiquidCompartment(const std::string& name, Logger* logger) : SEFluidCompartment(name, logger)
@@ -49,6 +51,44 @@ void SELiquidCompartment::StateChange()
   m_Leaves.clear();
   FindLeaves<SELiquidCompartment>(*this, m_Leaves);
   m_Nodes.StateChange();
+}
+
+double SELiquidCompartment::DepositAerosol(size_t substanceIdx, double efficiency, double timeStep_s)
+{
+  const std::vector<SELiquidSubstanceQuantity*>& sqs = GetSubstanceQuantities();
+  if (substanceIdx >= sqs.size())
+    return 0;
+  return DepositAerosol(*sqs[substanceIdx], efficiency, timeStep_s);
+}
+double SELiquidCompartment::DepositAerosol(const SESubstance& substance, double efficiency, double timeStep_s)
+{
+  SELiquidSubstanceQuantity* sq = GetSubstanceQuantity(substance);
+  if (sq == nullptr)
+    return 0;
+  return DepositAerosol(*sq, efficiency, timeStep_s);
+}
+double SELiquidCompartment::DepositAerosol(SELiquidSubstanceQuantity& sq, double efficiency, double timeStep_s)
+{
+  if (HasChildren())
+  {
+    Fatal("Cannot deposit on " + GetName() + ", it is a grouping compartment. It has no flow of its own, and its mass is aggregated from its children. Deposit on the children that flow crosses.");
+    return 0;
+  }
+  // The flux of substance crossing this compartment over the step, times the fraction of it that
+  // sticks. A zero efficiency is not short circuited: the book keeping below is what gives
+  // MassDeposited its first value, and callers read it back as a running total.
+  double deposited_ug = sq.GetConcentration(MassPerVolumeUnit::ug_Per_mL) *
+                        GetInflow(VolumePerTimeUnit::mL_Per_s) * timeStep_s * efficiency;
+  if (deposited_ug > sq.GetMass(MassUnit::ug))
+  {
+    deposited_ug = sq.GetMass(MassUnit::ug);
+    sq.GetMass().SetValue(0, MassUnit::ug);
+  }
+  else
+    sq.GetMass().Increment(-deposited_ug, MassUnit::ug);
+  sq.Balance(BalanceLiquidBy::Mass);
+  sq.GetMassDeposited().Increment(deposited_ug, MassUnit::ug);
+  return deposited_ug;
 }
 
 void SELiquidCompartment::Balance(BalanceLiquidBy by)

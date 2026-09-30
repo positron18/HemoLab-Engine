@@ -4,17 +4,13 @@
 import re
 import sys
 import shutil
-import logging
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.style as mplstyle
 import matplotlib.ticker as mplticker
-from pathlib import Path
 from cycler import cycler
 from datetime import timedelta
 from textwrap import TextWrapper
-from typing import List, Optional
-from matplotlib import colors as mcolors
 from timeit import default_timer as timer
 
 from pulse.cdm.plots import *
@@ -24,6 +20,8 @@ from pulse.cdm.utils.generate_monitors import generate_monitors
 
 
 _pulse_logger = logging.getLogger('pulse')
+# Target the Matplotlib logger explicitly
+logging.getLogger("matplotlib").setLevel(logging.WARNING)
 
 
 def process_plot_file(plots_file: Path, benchmark: bool = False):
@@ -54,21 +52,23 @@ def plot_with_test_results(plotters: []):
             _pulse_logger.error(f"Unknown plotter type: {p}")
 
 
-def create_plots(plotters: [], benchmark: bool = False):
+def create_plots(plotters: [], sheet_name: str = "", benchmark: bool = False):
     for p in plotters:
         if isinstance(p, SEMultiHeaderSeriesPlotter):
-            multi_header_series_plotter(p, benchmark)
+            if not sheet_name or p.uses(sheet_name):
+                multi_header_series_plotter(p, benchmark)
         elif isinstance(p, SEComparePlotter):
-            compare_plotter(p, benchmark)
+            if not sheet_name or p.uses(sheet_name):
+                compare_plotter(p, benchmark)
         elif isinstance(p, SEMonitorPlotter):
-            generate_monitors(p, benchmark)
+            if not sheet_name or p.uses(sheet_name):
+                generate_monitors(p, benchmark)
         else:
             _pulse_logger.error(f"Unknown plotter type: {p}")
 
 
 def multi_header_series_plotter(plotter: SEMultiHeaderSeriesPlotter, benchmark: bool = False):
-    if benchmark:
-        start = timer()
+    start_of_timer = timer()
 
     if not plotter.has_plot_sources():
         _pulse_logger.error("No plot source provided")
@@ -149,7 +149,7 @@ def multi_header_series_plotter(plotter: SEMultiHeaderSeriesPlotter, benchmark: 
             config.set_title(generate_title(x_header, series.get_y_headers()[0]))
         if not config.get_output_filename():
             title = config.get_title()
-            if not title: # Empty string title
+            if not title:  # Empty string title
                 if series.has_y_headers():
                     title = generate_title(x_header, series.get_y_headers()[0])
                 else:
@@ -182,26 +182,26 @@ def multi_header_series_plotter(plotter: SEMultiHeaderSeriesPlotter, benchmark: 
             _pulse_logger.info(f'Series Execution Time: {timedelta(seconds=end_series - start_series)}')
 
     if benchmark:
-        end = timer()
-        _pulse_logger.info(f'Plotter Execution Time: {timedelta(seconds=end - start)}')
+        _pulse_logger.info(f'Plotter Execution Time: {timedelta(seconds=timer() - start_of_timer)}')
 
 
-def csv_plotter(csv: Path, benchmark: bool = False):
+def csv_plotter(csv: Path, header: str = "", show: bool = False, benchmark: bool = False):
     if benchmark:
         start = timer()
 
     if not csv.is_file():
         _pulse_logger.error(f"CSV does not exist {csv}")
 
-    output_dir = csv.parent / f"{csv.stem}_plots"
-
-    # Remove and recreate directory
-    try:
-        if output_dir.is_dir():
-            shutil.rmtree(output_dir)
-    except OSError as e:
-        _pulse_logger.warning(f"Could not remove old report directory: {output_dir}")
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = None
+    if not show:
+        # Remove and recreate directory
+        output_dir = csv.parent / f"{csv.stem}_plots"
+        try:
+            if output_dir.is_dir():
+                shutil.rmtree(output_dir)
+        except OSError as e:
+            _pulse_logger.warning(f"Could not remove old report directory: {output_dir}")
+        output_dir.mkdir(parents=True, exist_ok=True)
 
     # Create plot source so we can open csv just once
     ps = SEPlotSource(csv_data=str(csv), line_format="-k")
@@ -224,22 +224,20 @@ def csv_plotter(csv: Path, benchmark: bool = False):
         output_path_override=output_dir,
         plot_actions=True,
         plot_events=False,
+        omit_actions_with=[""]
     )
 
     # Action Event Legend
     if config.get_plot_actions() or config.get_plot_events():
         legend_success = True
         if ps.parse_actions_events():
-            ae = ps.get_actions_events(
-                plot_actions=config.get_plot_actions(),
-                plot_events=config.get_plot_events(),
-                allow_actions_with=config.get_allow_actions_with(),
-                allow_events_with=config.get_allow_events_with(),
-                omit_actions_with=config.get_omit_actions_with(),
-                omit_events_with=config.get_omit_events_with(),
-                count_limit=20
-            )
-            if ae:
+            actions = ps.get_actions(allow_actions_with=config.get_allow_actions_with(),
+                                     omit_actions_with=config.get_omit_actions_with(),
+                                     count_limit=20) if config.get_plot_actions() else []
+            events = ps.get_events(allow_events_with=config.get_allow_events_with(),
+                                   omit_events_with=config.get_omit_events_with(),
+                                   count_limit=20) if config.get_plot_events() else []
+            if (len(actions) > 0 or len(events) > 0) and not show:
                 config.set_legend_mode(eLegendMode.OnlyActionEventLegend)
                 output_filename = "ActionEventLegend" + config.get_image_properties().get_file_format()
                 output_filepath = output_dir / output_filename
@@ -265,7 +263,6 @@ def csv_plotter(csv: Path, benchmark: bool = False):
             config.set_plot_actions(False)
             config.set_plot_events(False)
 
-
     # Plot every header against time
     def _plot_header(sources: List[SEPlotSource]):
         if benchmark:
@@ -275,10 +272,11 @@ def csv_plotter(csv: Path, benchmark: bool = False):
         config.set_output_filename(generate_filename(config.get_title()))
         config.set_legend_mode(eLegendMode.HideActionEventLegend)
 
-        output_filename = Path(config.get_output_filename())
-        if not output_filename.suffix:
-            output_filename = output_filename.with_suffix(config.get_image_properties().get_file_format())
-        output_filepath = output_dir / output_filename
+        if not show:
+            output_filename = Path(config.get_output_filename())
+            if not output_filename.suffix:
+                output_filename = output_filename.with_suffix(config.get_image_properties().get_file_format())
+            output_filepath = output_dir / output_filename
 
         x_label = " ".join(
             [f"{s.get_label() if s.has_label() else y_header} is NaN"
@@ -297,7 +295,10 @@ def csv_plotter(csv: Path, benchmark: bool = False):
             x_header,
             [y_header],
         ):
-            save_current_plot(output_filepath, config.get_image_properties())
+            if show:
+                show_current_plot()
+            else:
+                save_current_plot(output_filepath, config.get_image_properties())
         else:
             _pulse_logger.error(f"Failed to create plot {output_filepath}")
 
@@ -310,15 +311,22 @@ def csv_plotter(csv: Path, benchmark: bool = False):
         if benchmark:
             end_series = timer()
             _pulse_logger.info(f'Series Execution Time: {timedelta(seconds=end_series - start_series)}')
+
     for y_header in df.columns:
         if y_header == x_header:
             continue
-        _plot_header([ps])
+        if len(header) > 0:
+            prop = y_header
+            if '(' in y_header:
+                prop = prop[:y_header.find('(')]
+            if header == prop:
+                _plot_header([ps])
+        else:
+            _plot_header([ps])
 
     if benchmark:
         end = timer()
         _pulse_logger.info(f'Plotter Execution Time: {timedelta(seconds=end - start)}')
-
 
 
 def compare_plotter(plotter: SEComparePlotter, benchmark: bool = False):
@@ -366,17 +374,14 @@ def compare_plotter(plotter: SEComparePlotter, benchmark: bool = False):
     if config.get_plot_actions() or config.get_plot_events():
         legend_success = True
         if computed_source.parse_actions_events():
-            ae = computed_source.get_actions_events(
-                plot_actions=config.get_plot_actions(),
-                plot_events=config.get_plot_events(),
-                allow_actions_with=config.get_allow_actions_with(),
-                allow_events_with=config.get_allow_events_with(),
-                omit_actions_with=config.get_omit_actions_with(),
-                omit_events_with=config.get_omit_events_with(),
-                count_limit=20
-            )
-            if ae:
-                expected_source.set_actions_events(ae)
+            actions = computed_source.get_actions(allow_actions_with=config.get_allow_actions_with(),
+                                                  omit_actions_with=config.get_omit_actions_with(),
+                                                  count_limit=20)
+            events = computed_source.get_events(allow_events_with=config.get_allow_events_with(),
+                                                omit_events_with=config.get_omit_events_with(),
+                                                count_limit=20)
+            if actions or events:
+                expected_source.set_actions_events(actions=actions, events=events)
 
                 config.set_legend_mode(eLegendMode.OnlyActionEventLegend)
                 output_filename = "ActionEventLegend" + config.get_image_properties().get_file_format()
@@ -393,7 +398,7 @@ def compare_plotter(plotter: SEComparePlotter, benchmark: bool = False):
                 else:
                     legend_success = False
                 clear_current_plot()
-            else: # No actions/events to plot
+            else:  # No actions/events to plot
                 config.set_plot_actions(False)
                 config.set_plot_events(False)
         else:
@@ -407,6 +412,7 @@ def compare_plotter(plotter: SEComparePlotter, benchmark: bool = False):
         Default = 0
         Pass = 1
         Fail = 2
+
     # Helper function to plot every header against x_header
     def _plot_header(sources: List[SEPlotSource], color_mode: _eColorMode=_eColorMode.Default):
         if benchmark:
@@ -516,7 +522,8 @@ def generate_title(x_header: str, y_header: str):
 
 
 def generate_filename(title: str):
-    return (re.sub("[\(\[].*?[\)\]]", "", title)).replace(" ", "_").replace("/", "_Per_")
+    new_title = (re.sub(r"[(\[][^)]\]]*[)\]]", "", title)).replace(" ", "_").replace("/", "_Per_")
+    return new_title
 
 
 def percentage_of_baseline(baseline_mode: ePercentageOfBaselineMode,
@@ -778,17 +785,20 @@ def create_plot(plot_sources: [SEPlotSource],
                 return False
 
         # Plot all actions and events
-        for ae in ps.get_actions_events(
-            plot_actions=plot_config.get_plot_actions(),
-            plot_events=plot_config.get_plot_events(),
-            allow_actions_with=plot_config.get_allow_actions_with(),
-            allow_events_with=plot_config.get_allow_events_with(),
-            omit_actions_with=plot_config.get_omit_actions_with(),
-            omit_events_with=plot_config.get_omit_events_with(),
-            count_limit=20
-        ):
-            color = next(action_event_fmt_cycler)['color']
-            ax3.axvline(x=ae.time, color = color, label = f"{ae.category.name}:{ae.text}\nt={ae.time}")
+        actions = ps.get_actions(allow_actions_with=plot_config.get_allow_actions_with(),
+                                 omit_actions_with=plot_config.get_omit_actions_with(),
+                                 count_limit=20) if plot_config.get_plot_actions() else {}
+        for time, a_list in actions.items():
+            for a in a_list:
+                c = next(action_event_fmt_cycler)['color']
+                ax3.axvline(x=time, color=c, label=f"Action:{a.text}\nt={time}")
+        events = ps.get_events(allow_events_with=plot_config.get_allow_events_with(),
+                               omit_events_with=plot_config.get_omit_events_with(),
+                               count_limit=20) if plot_config.get_plot_events() else {}
+        for time, e_list in events.items():
+            for e in e_list:
+                c = next(action_event_fmt_cycler)['color']
+                ax3.axvline(x=time, color=c, label=f"Event:{e.event.name}\nt={time}")
 
     # Plot validation data if needed
     if validation_source:
@@ -814,7 +824,8 @@ def create_plot(plot_sources: [SEPlotSource],
                     max_y = 0.001
                 if min_y is not None and min_y >= 0:
                     min_y = -0.01
-                if min_y is not None and not np.isnan(min_y):
+                if (min_y is not None and not np.isnan(min_y) and not np.isinf(min_y) and
+                        max_y is not None and not np.isnan(max_y) and not np.isinf(max_y)):
                     ax.set_ylim(min_y-0.05*abs(min_y), max_y+0.15*abs(max_y))
 
     # Ensure negative times aren't shown
@@ -823,7 +834,6 @@ def create_plot(plot_sources: [SEPlotSource],
         if l < 0:
             l = 0
         ax1.set_xlim(l, u)
-
 
     # Dual axis for action/event plots
     if (plot_config.get_plot_actions() or plot_config.get_plot_events()) and ax2 is None:
@@ -904,6 +914,12 @@ def save_current_plot(filename: Path, image_props: SEImageProperties, facecolor:
         figure.savefig(filename, dpi=image_props.get_dpi(), facecolor=facecolor, bbox_inches='tight')
 
 
+def show_current_plot():
+    figure = plt.gcf()
+    figure.set_size_inches(12, 6)
+    plt.show()
+
+
 def clear_current_plot():
     plt.close('all')
     plt.clf()
@@ -933,7 +949,8 @@ if __name__ == "__main__":
     if plot_file.suffix.lower().endswith(".json"):
         process_plot_file(plot_file, benchmark)
     elif plot_file.suffix.lower().endswith(".csv"):
-        csv_plotter(plot_file, benchmark)
+        csv_plotter(plot_file, benchmark=benchmark)
+        # csv_plotter(plot_file, header="RespirationRate", show=True, benchmark=benchmark)
     else:
         _pulse_logger.error("Unknown plot file type. Please provide a JSON plot configuration or a CSV data file.")
         sys.exit(1)

@@ -40,37 +40,67 @@ message PupillaryResponseData
     and will be improved in future releases to include more substances that can provide clinician level details and assessments, such as a CBC and blood panel.*/
 message BloodChemistrySystemData
 {
-  ScalarAmountPerVolumeData            BaseExcess                                     = 1;/**<< @brief Excess or deficit, respectively, in the amount of base present in the blood. */
-  ScalarMassPerVolumeData              BloodDensity                                   = 2; /**<< @brief Mass per unit volume of the blood. */
-  ScalarData                           BloodPH                                        = 3; /**<< @brief Measure of acidity or basicity of the blood. */
-  ScalarHeatCapacitancePerMassData     BloodSpecificHeat                              = 4; /**<< @brief The amount of energy required to raise one kilogram of blood by one degree Celsius. */
-  ScalarMassPerVolumeData              BloodUreaNitrogenConcentration                 = 5; /**<< @brief The BUN concentration in the blood.*/  
-  Scalar0To1Data                       CarbonDioxideSaturation                        = 6; /**<< @brief The fraction of hemoglobin that is carbon dioxide bound.*/          
-  Scalar0To1Data                       CarbonMonoxideSaturation                       = 7; /**<< @brief The fraction of hemoglobin that is carbon monoxide bound.*/  
-  Scalar0To1Data                       Hematocrit                                     = 8; /**<< @brief Volume percentage of red blood cells in the blood.*/
-  ScalarMassData                       HemoglobinContent                              = 9; /**<< @brief The total amount of hemoglobin in the blood.*/
-  Scalar0To1Data                       OxygenSaturation                               = 10;/**<< @brief The fraction of hemoglobin that is oxygen bound.*/
-  ScalarAmountPerVolumeData            Phosphate                                      = 11;/**<< @brief Sum of all inorganic phosphate in the blood.*/
-  ScalarOsmolalityData                 PlasmaOsmolality                               = 12;/**<< @brief The osmolar pressure contributions of the sodium, urea and glucose divided by the mass of the fluid */
-  ScalarOsmolarityData                 PlasmaOsmolarity                               = 13;/**<< @brief The osmolar pressure contributions of the sodium, urea and glucose divided by the volume of the fluid */
-  ScalarVolumeData                     PlasmaVolume                                   = 14;/**<< @brief Volume of the plasma.*/
-  Scalar0To1Data                       PulseOximetry                                  = 15;/**<< @brief The fraction of hemoglobin with bound oxygen as measured optically, which can include Carbon Monoxide.*/
-  ScalarAmountPerVolumeData            RedBloodCellCount                              = 16;/**<< @brief Total number of red blood cells in the blood.*/
-  Scalar0To1Data                       ShuntFraction                                  = 17;/**<< @brief Fraction of the blood flow that bypasses the alveoli; therefore, does not engage is gas exchange.*/
-  ScalarAmountPerVolumeData            StrongIonDifference                            = 18;/**<< @brief Difference between the positive and negative strong ion concentrations in the blood.*/
-  ScalarMassPerVolumeData              TotalProteinConcentration                      = 19;/**<< @brief The concentration of urea in the blood.*/
-  Scalar0To1Data                       VolumeFractionNeutralLipidInPlasma             = 20;/**<< @brief Fraction of the plasma that is made up of neutral lipids.*/
-  Scalar0To1Data                       VolumeFractionNeutralPhospholipidInPlasma      = 21;/**<< @brief Fraction of the plasma that is made up of neutral phospholipids.*/
-  ScalarAmountPerVolumeData            WhiteBloodCellCount                            = 22;/**<< @brief Total number of white blood cells in the blood.*/
+  Scalar0To1Data                       AnatomicShuntFraction                          = 1; /**<< @brief Fraction of cardiac output that bypasses ventilated alveoli via anatomical pathways, and therefore does not participate in gas exchange.*/
+  ScalarData                           ArterialOxygenContent                          = 2; /**<< @brief The total oxygen content in arterial blood, including dissolved and hemoglobin-bound oxygen.*/
+  ScalarData                           ArteriovenousOxygenDifference                  = 3; /**<< @brief The difference between arterial and mixed venous oxygen content.*/
+  ScalarAmountPerVolumeData            BaseExcess                                     = 4; /**<< @brief Excess or deficit, respectively, in the amount of base present in the blood. */
+  ScalarMassPerVolumeData              BloodDensity                                   = 5; /**<< @brief Mass per unit volume of the blood. */
+  ScalarData                           BloodPH                                        = 6; /**<< @brief Measure of acidity or basicity of the blood. */
+  ScalarHeatCapacitancePerMassData     BloodSpecificHeat                              = 7; /**<< @brief The amount of energy required to raise one kilogram of blood by one degree Celsius. */
+  ScalarMassPerVolumeData              BloodUreaNitrogenConcentration                 = 8; /**<< @brief The BUN concentration in the blood.*/  
+  Scalar0To1Data                       CarbonDioxideSaturation                        = 9; /**<< @brief The fraction of hemoglobin that is carbon dioxide bound.*/
+  Scalar0To1Data                       CarbonMonoxideSaturation                       = 10;/**<< @brief The fraction of hemoglobin that is carbon monoxide bound.*/
+  ScalarVolumePerTimeData              ClinicalOxygenConsumption                      = 11;/**<< @brief The rate at which oxygen is consumed by the tissues, calculated as the product of cardiac output and arteriovenous oxygen difference.*/
+  Scalar0To1Data                       ClinicalShuntFraction                          = 12;/**<< @brief The shunt Fraction (Qs/Qt) based on the difference between the ideal pulmonary capillary oxygen content and the arterial oxygen content.*/
+  Scalar0To1Data                       Hematocrit                                     = 13;/**<< @brief Volume percentage of red blood cells in the blood.*/
+  ScalarMassData                       HemoglobinContent                              = 14;/**<< @brief The total amount of hemoglobin in the blood.*/
+  ScalarData                           MixedVenousOxygenContent                       = 15;/**<< @brief The total oxygen content in mixed venous blood, including dissolved and hemoglobin-bound oxygen.*/
+  ScalarVolumePerTimeData              OxygenDelivery                                 = 16;/**<< @brief The rate at which oxygen is delivered to the tissues, calculated as the product of cardiac output and arterial oxygen content.*/
+  ScalarData                           OxygenDeliveryToOxygenConsumptionRatio         = 17;/**<< @brief The ratio of oxygen delivery to oxygen consumption, an indicator of the adequacy of tissue oxygenation.*/
+  Scalar0To1Data                       OxygenSaturation                               = 18;/**<< @brief The fraction of hemoglobin that is oxygen bound.*/
+  ScalarAmountPerVolumeData            Phosphate                                      = 19;/**<< @brief Sum of all inorganic phosphate in the blood.*/
+  ScalarOsmolalityData                 PlasmaOsmolality                               = 20;/**<< @brief The osmolar pressure contributions of the sodium, urea and glucose divided by the mass of the fluid */
+  ScalarOsmolarityData                 PlasmaOsmolarity                               = 21;/**<< @brief The osmolar pressure contributions of the sodium, urea and glucose divided by the volume of the fluid */
+  ScalarVolumeData                     PlasmaVolume                                   = 22;/**<< @brief Volume of the plasma.*/
+  Scalar0To1Data                       PulseOximetry                                  = 23;/**<< @brief The fraction of hemoglobin with bound oxygen as measured optically, which can include Carbon Monoxide.*/
+  ScalarAmountPerVolumeData            RedBloodCellCount                              = 24;/**<< @brief Total number of red blood cells in the blood.*/
+  ScalarAmountPerVolumeData            StrongIonDifference                            = 25;/**<< @brief Difference between the positive and negative strong ion concentrations in the blood.*/
+  ScalarMassPerVolumeData              TotalProteinConcentration                      = 26;/**<< @brief The concentration of urea in the blood.*/
+  Scalar0To1Data                       VolumeFractionNeutralLipidInPlasma             = 27;/**<< @brief Fraction of the plasma that is made up of neutral lipids.*/
+  Scalar0To1Data                       VolumeFractionNeutralPhospholipidInPlasma      = 28;/**<< @brief Fraction of the plasma that is made up of neutral phospholipids.*/
+  ScalarAmountPerVolumeData            WhiteBloodCellCount                            = 29;/**<< @brief Total number of white blood cells in the blood.*/
   /** Substance Pressures */
-  ScalarPressureData                   ArterialCarbonDioxidePressure                  = 23;/**<< @brief Partial pressure of carbon dioxide in the aorta.*/
-  ScalarPressureData                   ArterialOxygenPressure                         = 24;/**<< @brief Partial pressure of oxygen in the aorta.*/
-  ScalarPressureData                   PulmonaryArterialCarbonDioxidePressure         = 25;/**<< @brief Partial pressure of carbon dioxide in the pulmonary arteries.*/
-  ScalarPressureData                   PulmonaryArterialOxygenPressure                = 26;/**<< @brief Partial pressure of oxygen in the pulmonary arteries.*/
-  ScalarPressureData                   PulmonaryVenousCarbonDioxidePressure           = 27;/**<< @brief Partial pressure of carbon dioxide in the pulmonary veins.*/
-  ScalarPressureData                   PulmonaryVenousOxygenPressure                  = 28;/**<< @brief Partial pressure of oxygen in the pulmonary veins.*/
-  ScalarPressureData                   VenousCarbonDioxidePressure                    = 29;/**<< @brief Partial pressure of carbon dioxide in the vena cava.*/        
-  ScalarPressureData                   VenousOxygenPressure                           = 30;/**<< @brief Partial pressure of oxygen in the vena cava.*/  
+  ScalarPressureData                   ArterialCarbonDioxidePressure                  = 30;/**<< @brief Partial pressure of carbon dioxide in the aorta.*/
+  ScalarPressureData                   ArterialOxygenPressure                         = 31;/**<< @brief Partial pressure of oxygen in the aorta.*/
+  ScalarPressureData                   PulmonaryArterialCarbonDioxidePressure         = 32;/**<< @brief Partial pressure of carbon dioxide in the pulmonary arteries.*/
+  ScalarPressureData                   PulmonaryArterialOxygenPressure                = 33;/**<< @brief Partial pressure of oxygen in the pulmonary arteries.*/
+  ScalarPressureData                   PulmonaryVenousCarbonDioxidePressure           = 34;/**<< @brief Partial pressure of carbon dioxide in the pulmonary veins.*/
+  ScalarPressureData                   PulmonaryVenousOxygenPressure                  = 35;/**<< @brief Partial pressure of oxygen in the pulmonary veins.*/
+  ScalarPressureData                   VenousCarbonDioxidePressure                    = 36;/**<< @brief Partial pressure of carbon dioxide in the vena cava.*/
+  ScalarPressureData                   VenousOxygenPressure                           = 37;/**<< @brief Partial pressure of oxygen in the vena cava.*/
+}
+
+/**@brief A set of properties to specify and customize the cardiovascular circuit and driver.*/
+message CardiovascularMechanicsData
+{
+  eSwitch                              Active                                         = 1; /**<< @brief Turn on or off the use of this structure in the physiology implementation. */
+  
+  // Vascular Compliance Properties
+  ScalarVolumePerPressureData          ArterialCompliance                             = 2; /**<< @brief Aorta compliance definition.*/
+  ScalarVolumePerPressureData          PulmonaryCompliance                            = 3; /**<< @brief Pulmonary veins, capillaries, and arteries compliance definition.*/
+  ScalarVolumePerPressureData          SystemicCompliance                             = 4; /**<< @brief Entire systemic vasculature compliance definition, excluding pulmonary.*/
+  ScalarVolumePerPressureData          VenousCompliance                               = 5; /**<< @brief Vena cava compliance definition.*/
+  
+  // Vascular Resistance Properties
+  ScalarPressureTimePerVolumeData      ArterialResistance                             = 6; /**<< @brief Aorta resistance definition.*/
+  ScalarPressureTimePerVolumeData      PulmonaryResistance                            = 7; /**<< @brief Pulmonary veins, capillaries, and arteries resistance definition.*/
+  ScalarPressureTimePerVolumeData      SystemicResistance                             = 8; /**<< @brief Entire systemic vasculature resistance definition, excluding pulmonary.*/
+  ScalarPressureTimePerVolumeData      VenousResistance                               = 9; /**<< @brief Vena cava resistance definition.*/
+  
+  // Heart Driver Properties
+  ScalarFrequencyData                  HeartRate                                      = 10;/**<< @brief The heart driver frequency.*/
+  ScalarPressurePerVolumeData          LeftHeartPeakElastance                         = 11;/**<< @brief The left heart peak elastance (i.e., amplitude).*/
+  ScalarPressurePerVolumeData          RightHeartPeakElastance                        = 12;/**<< @brief The right heart peak elastance (i.e., amplitude).*/
 }
 
 message CardiovascularMechanicsModifiersData
@@ -113,27 +143,31 @@ message CardiovascularSystemData
   ScalarPressureData                  MeanArterialPressure                           = 17;/**<< @brief The average arterial pressure throughout each cardiac cycle.*/
   ScalarPressureData                  MeanArterialCarbonDioxidePartialPressure       = 18;/**<< @brief The mean of the partial pressure of carbon dioxide in the aorta over a cardiac cycle.*/
   ScalarPressureData                  MeanArterialCarbonDioxidePartialPressureDelta  = 19;/**<< @brief The change of the the mean of the partial pressure of carbon dioxide in the aorta from the previous cardiac cycle.*/
-  ScalarPressureData                  MeanCentralVenousPressure                      = 20;/**<< @brief The average pressure in the vena cava over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             MeanSkinFlow                                   = 21;/**<< @brief The blood flow to the skin  averaged over the current cardiac cycle time*/
-  Scalar0To1Data                      PeripheralPerfusionIndex                       = 22;/**<< @brief The ratio of pulsatile blood flow to non-pulsatile blood flow in the peripheral tissue.*/
-  ScalarPressureData                  PulmonaryArterialPressure                      = 23;/**<< @brief The current pressure in the pulmonary arteries.*/
-  Scalar0To1Data                      PulmonaryCapillariesCoverageFraction           = 24;/**<< @brief The fraction of the capillaries interacting with blood.*/
-  ScalarPressureData                  PulmonaryCapillariesWedgePressure              = 25;/**<< @brief The pressure within the pulmonary capillaries.*/
-  ScalarPressureData                  PulmonaryDiastolicArterialPressure             = 26;/**<< @brief The minimum pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
-  ScalarPressureData                  PulmonaryMeanArterialPressure                  = 27;/**<< @brief The average pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             PulmonaryMeanCapillaryFlow                     = 28;/**<< @brief The average blood flow in the pulmonary capillaries over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             PulmonaryMeanShuntFlow                         = 29;/**<< @brief The average blood flow diverted from the pulmonary capillaries (not oxygenated) over the course of a cardiac cycle.*/
-  ScalarPressureData                  PulmonarySystolicArterialPressure              = 30;/**<< @brief The maximum pressure in the pulmonary arteries over the course of a cardiac cycle.*/
-  ScalarPressureTimePerVolumeData     PulmonaryVascularResistance                    = 31;/**<< @brief The resistance offered by the pulmonary circulation.*/
-  ScalarPressureTimePerVolumeAreaData PulmonaryVascularResistanceIndex               = 32;/**<< @brief Relates pulmonary circulation performance to the size of the individual. */
-  ScalarPressureData                  PulsePressure                                  = 33;/**<< @brief The difference between the systolic and diastolic pressures.*/
-  ScalarPressureTimePerVolumeData     SystemicVascularResistance                     = 34;/**<< @brief The resistance to blood flow through the entire systemic vasculature, not including the pulmonary circulation.*/
-  ScalarPressureData                  SystolicArterialPressure                       = 35;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
-  ScalarPressureData                  SystolicLeftHeartPressure                      = 36;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
-  ScalarPressureData                  SystolicRightHeartPressure                     = 37;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
-  ScalarVolumePerTimeData             TotalHemorrhageRate                            = 38;/**<< @brief The total rate of blood loss due to all active hemorrhages.*/
-  ScalarVolumeData                    TotalHemorrhagedVolume                         = 39;/**<< @brief The total amount of blood lost due to all hemorrhages.*/
-  ScalarVolumePerTimeData             TotalPulmonaryPerfusion                        = 40;/**<< @brief The total blood flow that participates in gas exchange over the course of a cardiac cycle. */
+  ScalarPressureData                  MeanArterialOxygenPartialPressure              = 20;/**<< @brief The mean of the partial pressure of oxygen in the aorta over a cardiac cycle.*/
+  ScalarPressureData                  MeanArterialOxygenPartialPressureDelta         = 21;/**<< @brief The change of the the mean of the partial pressure of oxygen in the aorta from the previous cardiac cycle.*/
+  ScalarPressureData                  MeanCentralVenousPressure                      = 22;/**<< @brief The average pressure in the vena cava over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             MeanSkinFlow                                   = 23;/**<< @brief The blood flow to the skin  averaged over the current cardiac cycle time*/
+  Scalar0To1Data                      PeripheralPerfusionIndex                       = 24;/**<< @brief The ratio of pulsatile blood flow to non-pulsatile blood flow in the peripheral tissue.*/
+  ScalarPressureData                  PulmonaryArterialPressure                      = 25;/**<< @brief The current pressure in the pulmonary arteries.*/
+  Scalar0To1Data                      PulmonaryCapillariesCoverageFraction           = 26;/**<< @brief The fraction of the capillaries interacting with blood.*/
+  ScalarPressureData                  PulmonaryCapillariesWedgePressure              = 27;/**<< @brief The pressure within the pulmonary capillaries.*/
+  ScalarPressureData                  PulmonaryDiastolicArterialPressure             = 28;/**<< @brief The minimum pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
+  ScalarPressureData                  PulmonaryMeanArterialPressure                  = 29;/**<< @brief The average pressure that occurs in the pulmonary arteries over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             PulmonaryMeanCapillaryFlow                     = 30;/**<< @brief The average blood flow in the pulmonary capillaries over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             PulmonaryMeanShuntFlow                         = 31;/**<< @brief The average blood flow diverted from the pulmonary capillaries (not oxygenated) over the course of a cardiac cycle.*/
+  ScalarPressureData                  PulmonarySystolicArterialPressure              = 32;/**<< @brief The maximum pressure in the pulmonary arteries over the course of a cardiac cycle.*/
+  ScalarPressureTimePerVolumeData     PulmonaryVascularResistance                    = 33;/**<< @brief The resistance offered by the pulmonary circulation.*/
+  ScalarPressureTimePerVolumeAreaData PulmonaryVascularResistanceIndex               = 34;/**<< @brief Relates pulmonary circulation performance to the size of the individual. */
+  ScalarPressureData                  PulsePressure                                  = 35;/**<< @brief The difference between the systolic and diastolic pressures.*/
+  ScalarPressureTimePerVolumeData     SystemicVascularResistance                     = 36;/**<< @brief The resistance to blood flow through the entire systemic vasculature, not including the pulmonary circulation.*/
+  ScalarPressureData                  SystolicArterialPressure                       = 37;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
+  ScalarPressureData                  SystolicLeftHeartPressure                      = 38;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
+  ScalarPressureData                  SystolicRightHeartPressure                     = 39;/**<< @brief The maximum pressure in the aorta over the course of a cardiac cycle.*/
+  ScalarVolumePerTimeData             TotalHemorrhageRate                            = 40;/**<< @brief The total rate of blood loss due to all active hemorrhages.*/
+  ScalarVolumeData                    TotalHemorrhagedVolume                         = 41;/**<< @brief The total amount of blood lost due to all hemorrhages.*/
+  ScalarVolumePerTimeData             TotalPulmonaryPerfusion                        = 42;/**<< @brief The total blood flow that participates in gas exchange over the course of a cardiac cycle. */
+  
+  CardiovascularMechanicsData         Mechanics                                      = 43;
 }
 
 /** @brief Provides transport of drugs through the blood and air in the cardiovascular and respiratory systems, respectively.
@@ -328,14 +362,33 @@ message RespiratoryMechanicsModifiersData
 
 enum eLungCompartment
 {
-  LeftLung          = 0;
-  RightLung         = 1;
-  
-  LeftSuperiorLobe  = 2;
-  LeftInferiorLobe  = 3;
-  RightSuperiorLobe = 4;
-  RightMiddleLobe   = 5;
-  RightInferiorLobe = 6;
+  LeftLung                          = 0;
+  RightLung                         = 1;
+
+  LeftSuperiorLobe                  = 2;
+  LeftInferiorLobe                  = 3;
+  RightSuperiorLobe                 = 4;
+  RightMiddleLobe                   = 5;
+  RightInferiorLobe                 = 6;
+
+  RightSuperiorLobeApical           = 7;
+  RightSuperiorLobePosterior        = 8;
+  RightSuperiorLobeAnterior         = 9;
+  RightMiddleLobeLateral            = 10;
+  RightMiddleLobeMedial             = 11;
+  RightInferiorLobeSuperior         = 12;
+  RightInferiorLobeMedialBasal      = 13;
+  RightInferiorLobeAnteriorBasal    = 14;
+  RightInferiorLobeLateralBasal     = 15;
+  RightInferiorLobePosteriorBasal   = 16;
+  LeftInferiorLobePosteriorBasal    = 17;
+  LeftInferiorLobeLateralBasal      = 18;
+  LeftInferiorLobeAnteromedialBasal = 19;
+  LeftInferiorLobeSuperior          = 20;
+  LeftSuperiorLobeInferiorLingula   = 21;
+  LeftSuperiorLobeSuperiorLingula   = 22;
+  LeftSuperiorLobeAnterior          = 23;
+  LeftSuperiorLobeApicoposterior    = 24;
 }
 
 // Protobuf does not support enum's as map keys
@@ -360,65 +413,67 @@ message RespiratorySystemData
   ScalarPressureData                   AlveolarArterialGradient                       = 2; /**<< @brief Measure of the difference between the alveolar concentration of oxygen and the arterial concentration of oxygen to assess the integrity of the alveolar capillary unit.*/
   ScalarVolumeData                     AlveolarDeadSpace                              = 3; /**<< @brief The volume of unperfused alveoli.*/
   ScalarVolumeData                     AnatomicDeadSpace                              = 4; /**<< @brief The total volume of the conducting airways from the nose or mouth down to the level of the terminal bronchioles that does not participate in gas exchange.*/
-  ScalarVolumePerPressureData          ChestWallCompliance                            = 5; /**<< @brief The static relationship between the transmural pressure across the chest wall compared with the chest cavity's volume.*/
-  ScalarEnergyData                     ElasticWorkOfBreathing                         = 6; /**<< @brief The work (generally during the inhalation phase) that is stored as potential energy which is recovered during exhalation.*/
-  Scalar0To1Data                       EndTidalCarbonDioxideFraction                  = 7; /**<< @brief The fraction of gas in the mouth/nose that is carbon dioxide at the end of each respiratory cycle.*/
-  ScalarPressureData                   EndTidalCarbonDioxidePressure                  = 8; /**<< @brief The pressure of gas in the mouth/nose that is carbon dioxide at the end of each respiratory cycle.*/
-  Scalar0To1Data                       EndTidalOxygenFraction                         = 9; /**<< @brief The fraction of gas in the mouth/nose that is oxygen at the end of each respiratory cycle.*/
-  ScalarPressureData                   EndTidalOxygenPressure                         = 10;/**<< @brief The pressure of gas in the mouth/nose that is oxygen at the end of each respiratory cycle.*/
-  ScalarVolumePerTimeData              ExpiratoryFlow                                 = 11;/**<< @brief Instantaneous airflow out of the lungs (negative value when inhaling).*/
-  ScalarPressureTimePerVolumeData      ExpiratoryRespiratoryResistance                = 12;/**<< @brief The total resistance to airflow through the lungs during exhalation. */
-  ScalarVolumeData                     ExpiratoryTidalVolume                          = 13;/**<< @brief The volume of air moved into or out of the lungs during normal expiration.*/
-  ScalarPressureData                   ExtrinsicPositiveEndExpiratoryPressure         = 14;/**<< @brief The positive pressure intentionally applied to the airways at the end of expiration (i.e., the PEEP setting). */
-  Scalar0To1Data                       FractionOfInspiredOxygen                       = 15;/**<< @brief Fraction of Oxygen being taking into the body. */
-  ScalarPressureData                   HorowitzIndex                                  = 16;/**<< @brief (AKA P/F Ratio) The ratio of arterial partial pressure O2 and the inspired O2. O2 level in blood vs. Concentration of O2 in a breath.*/
-  ScalarPowerData                      ImposedPowerOfBreathing                        = 17;/**<< @brief Externally imposed work of breathing (e.g., from a ventilator).*/
-  ScalarEnergyData                     ImposedWorkOfBreathing                         = 18;/**<< @brief Externally imposed power of breathing (e.g., from a ventilator).*/
-  ScalarData                           InspiratoryExpiratoryRatio                     = 19;/**<< @brief The ratio of the length of time of inspiration to the length of time of expiration.*/
-  ScalarVolumePerTimeData              InspiratoryFlow                                = 20;/**<< @brief The instantaneous airflow into the lungs (negative value when exhaling).*/
-  ScalarPressureTimePerVolumeData      InspiratoryRespiratoryResistance               = 21;/**<< @brief The total resistance to airflow through the lungs during inhalation. */
-  ScalarVolumeData                     InspiratoryTidalVolume                         = 22;/**<< @brief The volume of air moved into or out of the lungs during normal inspiration.*/
-  ScalarPressureData                   IntrapleuralPressure                           = 23;/**<< @brief The pressure difference across the whole lung.*/
-  ScalarPressureData                   IntrapulmonaryPressure                         = 24;/**<< @brief The total respiratory recoil pressure relative to body surface.*/
-  ScalarPressureData                   IntrinsicPositiveEndExpiratoryPressure         = 25;/**<< @brief The alveolar pressure at the end of expiration - also known as auto-PEEP, air trapping, or dynamic hyperinflation.*/
-  ScalarVolumePerPressureData          LungCompliance                                 = 26;/**<< @brief The static measure of the lung's ability to stretch and expand.*/
-  ScalarPressureData                   MaximalInspiratoryPressure                     = 27;/**<< @brief The strength of inspiratory muscles.*/
-  ScalarPressureData                   MeanAirwayPressure                             = 28;/**<< @brief Mean pressure applied during positive-pressure mechanical ventilation. */
-  ScalarData                           OxygenationIndex                               = 29;/**<< @brief Used in intensive care medicine to measure the usage of oxygen within the body and predict outcomes.  A lower oxygenation index is better. */
-  ScalarPressureData                   OxygenSaturationIndex                          = 30;/**<< @brief Usage of oxygen within the body and predict outcomes. */
-  ScalarPowerData                      PatientPowerOfBreathing                        = 31;/**<< @brief Internally imposed work of breathing from the respiratory muscles.*/
-  ScalarEnergyData                     PatientWorkOfBreathing                         = 32;/**<< @brief Internally imposed power of breathing from the respiratory muscles.*/
-  ScalarPressureData                   PeakInspiratoryPressure                        = 33;/**<< @brief The highest pressure applied to the lungs (alveolar pressure) above atmospheric pressure during inhalation.*/
-  ScalarVolumeData                     PhysiologicDeadSpace                           = 34;/**<< @brief The sum of the anatomic and alveolar dead space.*/
-  ScalarData                           PhysiologicDeadSpaceTidalVolumeRatio           = 35;/**<< @brief (AKA VD/VT Ratio) The ratio of dead-space ventilation (VD) to tidal ventilation (VT).*/
-  ScalarVolumePerPressureData          RespiratoryCompliance                          = 36;/**<< @brief The total static compliance of the respiratory system.*/
-  ScalarPressurePerVolumeData          RespiratoryElastance                           = 37;/**<< @brief The inverse of respiratory static compliance.*/
-  ScalarVolumeData                     RelativeTotalLungVolume                        = 38;/**<< @brief The total volume of air within the lungs at any given time above the functional residual capacity.*/
-  ScalarEnergyData                     ResistiveExpiratoryWorkOfBreathing             = 39;/**<< @brief The work to overcome the frictional resistance to gas flow due to viscosity during exhalation.*/
-  ScalarEnergyData                     ResistiveInspiratoryWorkOfBreathing            = 40;/**<< @brief The work to overcome the frictional resistance to gas flow due to viscosity during inhalation.*/
-  ScalarFrequencyData                  RespirationRate                                = 41;/**<< @brief The frequency of the respiratory cycle.*/
-  Scalar0To1Data                       RespiratoryMuscleFatigue                       = 42;/**<< @brief A measure of respiratory muscle weakness caused by excessive effort relative to the strength and endurance of the muscles.*/
-  ScalarPressureData                   RespiratoryMusclePressure                      = 43;/**<< @brief Pressure of the muscles that contribute to inhalation and exhalation, by aiding in the expansion and contraction of the thoracic cavity.*/
-  ScalarData                           SaturationAndFractionOfInspiredOxygenRatio     = 44;/**<< @brief A noninvasive surrogate for PiO2/FiO2 ratio (horowitz index). */
-  ScalarData                           SpecificVentilation                            = 45;/**<< @brief The ratio of the volume of gas entering a region of the lung following an inspiration and the end-expiratory volume of that same lung region.*/
-  ScalarVolumeData                     TidalVolume                                    = 46;/**<< @brief The volume of air moved into or out of the lungs during normal respiration.*/
-  ScalarVolumePerTimeData              TotalAlveolarVentilation                       = 47;/**<< @brief The air flow to the alveoli.*/
-  ScalarVolumePerTimeData              TotalDeadSpaceVentilation                      = 48;/**<< @brief The air flow to the dead space.*/
-  ScalarVolumeData                     TotalLungVolume                                = 49;/**<< @brief The total volume of air within the lungs at any given time.*/
-    ScalarPressureData                 TotalPositiveEndExpiratoryPressure             = 50;/**<< @brief The overall pressure in the alveoli at the end of expiration above atmospheric pressure.*/
-  ScalarPowerData                      TotalPowerOfBreathing                          = 51;/**<< @brief The sum of the imposed and patient power of breathing.*/
-  ScalarVolumePerTimeData              TotalPulmonaryVentilation                      = 52;/**<< @brief The amount of air that enters the lungs as a function of time - can be used for minute ventilation.*/
-  ScalarEnergyData                     TotalWorkOfBreathing                           = 53;/**<< @brief The sum of the imposed and patient work of breathing.*/
-  ScalarPressureData                   TransairwayPressure                            = 54;/**<< @brief The pressure difference between the airway opening and alveoli.*/
-  ScalarPressureData                   TransalveolarPressure                          = 55;/**<< @brief The pressure difference between the alveoli and pleural space.*/
-  ScalarPressureData                   TransChestWallPressure                         = 56;/**<< @brief The pressure difference between the pleural space and body surface.*/
-  ScalarPressureData                   TransMusclePressure                            = 57;/**<< @brief The respiratory muscle driver pressure relative to body surface.*/
-  ScalarPressureData                   TranspulmonaryPressure                         = 58;/**<< @brief The pressure difference between the alveoli and the intrapleural space.*/
-  ScalarPressureData                   TransrespiratoryPressure                       = 59;/**<< @brief The pressure difference between the airway opening and body surface.*/
-  ScalarPressureData                   TransthoracicPressure                          = 60;/**<< @brief The pressure difference between the alveoli and body surface.*/
-  ScalarData                           VentilationPerfusionRatio                      = 61;/**<< @brief (AKA V/Q Ratio) The ratio of the air that reaches the alveoli (ventilation) to the blood that reaches the alveoli via the capillaries (perfusion).*/
+  ScalarData                           ClinicalPhysiologicDeadSpaceTidalVolumeRatio   = 5; /**<< @brief The estimated ratio of dead-space ventilation (VD) to tidal ventilation (VT) based on the Bohr-Enghoff equation. */
+  ScalarVolumePerPressureData          ChestWallCompliance                            = 6; /**<< @brief The static relationship between the transmural pressure across the chest wall compared with the chest cavity's volume.*/
+  ScalarEnergyData                     ElasticWorkOfBreathing                         = 7; /**<< @brief The work (generally during the inhalation phase) that is stored as potential energy which is recovered during exhalation.*/
+  Scalar0To1Data                       EndTidalCarbonDioxideFraction                  = 8; /**<< @brief The fraction of gas in the mouth/nose that is carbon dioxide at the end of each respiratory cycle.*/
+  ScalarPressureData                   EndTidalCarbonDioxidePressure                  = 9; /**<< @brief The pressure of gas in the mouth/nose that is carbon dioxide at the end of each respiratory cycle.*/
+  Scalar0To1Data                       EndTidalOxygenFraction                         = 10;/**<< @brief The fraction of gas in the mouth/nose that is oxygen at the end of each respiratory cycle.*/
+  ScalarPressureData                   EndTidalOxygenPressure                         = 11;/**<< @brief The pressure of gas in the mouth/nose that is oxygen at the end of each respiratory cycle.*/
+  ScalarVolumePerTimeData              ExpiratoryFlow                                 = 12;/**<< @brief Instantaneous airflow out of the lungs (negative value when inhaling).*/
+  ScalarPressureTimePerVolumeData      ExpiratoryRespiratoryResistance                = 13;/**<< @brief The total resistance to airflow through the lungs during exhalation. */
+  ScalarVolumeData                     ExpiratoryTidalVolume                          = 14;/**<< @brief The volume of air moved into or out of the lungs during normal expiration.*/
+  ScalarPressureData                   ExtrinsicPositiveEndExpiratoryPressure         = 15;/**<< @brief The positive pressure intentionally applied to the airways at the end of expiration (i.e., the PEEP setting). */
+  Scalar0To1Data                       FractionOfInspiredOxygen                       = 16;/**<< @brief Fraction of Oxygen being taking into the body. */
+  ScalarPressureData                   HorowitzIndex                                  = 17;/**<< @brief (AKA P/F Ratio) The ratio of arterial partial pressure O2 and the inspired O2. O2 level in blood vs. Concentration of O2 in a breath.*/
+  ScalarPowerData                      ImposedPowerOfBreathing                        = 18;/**<< @brief Externally imposed work of breathing (e.g., from a ventilator).*/
+  ScalarEnergyData                     ImposedWorkOfBreathing                         = 19;/**<< @brief Externally imposed power of breathing (e.g., from a ventilator).*/
+  ScalarData                           InspiratoryExpiratoryRatio                     = 20;/**<< @brief The ratio of the length of time of inspiration to the length of time of expiration.*/
+  ScalarVolumePerTimeData              InspiratoryFlow                                = 21;/**<< @brief The instantaneous airflow into the lungs (negative value when exhaling).*/
+  ScalarPressureTimePerVolumeData      InspiratoryRespiratoryResistance               = 22;/**<< @brief The total resistance to airflow through the lungs during inhalation. */
+  ScalarVolumeData                     InspiratoryTidalVolume                         = 23;/**<< @brief The volume of air moved into or out of the lungs during normal inspiration.*/
+  ScalarPressureData                   IntrapleuralPressure                           = 24;/**<< @brief The pressure difference across the whole lung.*/
+  ScalarPressureData                   IntrapulmonaryPressure                         = 25;/**<< @brief The total respiratory recoil pressure relative to body surface.*/
+  ScalarPressureData                   IntrinsicPositiveEndExpiratoryPressure         = 26;/**<< @brief The alveolar pressure at the end of expiration - also known as auto-PEEP, air trapping, or dynamic hyperinflation.*/
+  ScalarVolumePerPressureData          LungCompliance                                 = 27;/**<< @brief The static measure of the lung's ability to stretch and expand.*/
+  ScalarPressureData                   MaximalInspiratoryPressure                     = 28;/**<< @brief The strength of inspiratory muscles.*/
+  ScalarPressureData                   MeanAirwayPressure                             = 29;/**<< @brief Mean pressure applied during positive-pressure mechanical ventilation. */
+  ScalarData                           OxygenationIndex                               = 30;/**<< @brief Used in intensive care medicine to measure the usage of oxygen within the body and predict outcomes.  A lower oxygenation index is better. */
+  ScalarPressureData                   OxygenSaturationIndex                          = 31;/**<< @brief Usage of oxygen within the body and predict outcomes. */
+  ScalarPowerData                      PatientPowerOfBreathing                        = 32;/**<< @brief Internally imposed work of breathing from the respiratory muscles.*/
+  ScalarEnergyData                     PatientWorkOfBreathing                         = 33;/**<< @brief Internally imposed power of breathing from the respiratory muscles.*/
+  ScalarPressureData                   PeakInspiratoryPressure                        = 34;/**<< @brief The highest pressure applied to the lungs (alveolar pressure) above atmospheric pressure during inhalation.*/
+  ScalarVolumeData                     PhysiologicDeadSpace                           = 35;/**<< @brief The sum of the anatomic and alveolar dead space.*/
+  ScalarData                           PhysiologicDeadSpaceTidalVolumeRatio           = 36;/**<< @brief (AKA VD/VT Ratio) The ratio of dead-space ventilation (VD) to tidal ventilation (VT), directly computed from the fluid circuit. */
+  Scalar0To1Data                       PhysiologicShuntFraction                       = 37;/**<< @brief Fraction of cardiac output that passes through the pulmonary circulation without being oxygenated, due to perfusion of poorly ventilated alveoli.*/
+  ScalarVolumePerPressureData          RespiratoryCompliance                          = 38;/**<< @brief The total static compliance of the respiratory system.*/
+  ScalarPressurePerVolumeData          RespiratoryElastance                           = 39;/**<< @brief The inverse of respiratory static compliance.*/
+  ScalarVolumeData                     RelativeTotalLungVolume                        = 40;/**<< @brief The total volume of air within the lungs at any given time above the functional residual capacity.*/
+  ScalarEnergyData                     ResistiveExpiratoryWorkOfBreathing             = 41;/**<< @brief The work to overcome the frictional resistance to gas flow due to viscosity during exhalation.*/
+  ScalarEnergyData                     ResistiveInspiratoryWorkOfBreathing            = 42;/**<< @brief The work to overcome the frictional resistance to gas flow due to viscosity during inhalation.*/
+  ScalarFrequencyData                  RespirationRate                                = 43;/**<< @brief The frequency of the respiratory cycle.*/
+  Scalar0To1Data                       RespiratoryMuscleFatigue                       = 44;/**<< @brief A measure of respiratory muscle weakness caused by excessive effort relative to the strength and endurance of the muscles.*/
+  ScalarPressureData                   RespiratoryMusclePressure                      = 45;/**<< @brief Pressure of the muscles that contribute to inhalation and exhalation, by aiding in the expansion and contraction of the thoracic cavity.*/
+  ScalarData                           SaturationAndFractionOfInspiredOxygenRatio     = 46;/**<< @brief A noninvasive surrogate for PiO2/FiO2 ratio (horowitz index). */
+  ScalarData                           SpecificVentilation                            = 47;/**<< @brief The ratio of the volume of gas entering a region of the lung following an inspiration and the end-expiratory volume of that same lung region.*/
+  ScalarVolumeData                     TidalVolume                                    = 48;/**<< @brief The volume of air moved into or out of the lungs during normal respiration.*/
+  ScalarVolumePerTimeData              TotalAlveolarVentilation                       = 49;/**<< @brief The air flow to the alveoli.*/
+  ScalarVolumePerTimeData              TotalDeadSpaceVentilation                      = 50;/**<< @brief The air flow to the dead space.*/
+  ScalarVolumeData                     TotalLungVolume                                = 51;/**<< @brief The total volume of air within the lungs at any given time.*/
+  ScalarPressureData                   TotalPositiveEndExpiratoryPressure             = 52;/**<< @brief The overall pressure in the alveoli at the end of expiration above atmospheric pressure.*/
+  ScalarPowerData                      TotalPowerOfBreathing                          = 53;/**<< @brief The sum of the imposed and patient power of breathing.*/
+  ScalarVolumePerTimeData              TotalPulmonaryVentilation                      = 54;/**<< @brief The amount of air that enters the lungs as a function of time - can be used for minute ventilation.*/
+  ScalarEnergyData                     TotalWorkOfBreathing                           = 55;/**<< @brief The sum of the imposed and patient work of breathing.*/
+  ScalarPressureData                   TransairwayPressure                            = 56;/**<< @brief The pressure difference between the airway opening and alveoli.*/
+  ScalarPressureData                   TransalveolarPressure                          = 57;/**<< @brief The pressure difference between the alveoli and pleural space.*/
+  ScalarPressureData                   TransChestWallPressure                         = 58;/**<< @brief The pressure difference between the pleural space and body surface.*/
+  ScalarPressureData                   TransMusclePressure                            = 59;/**<< @brief The respiratory muscle driver pressure relative to body surface.*/
+  ScalarPressureData                   TranspulmonaryPressure                         = 60;/**<< @brief The pressure difference between the alveoli and the intrapleural space.*/
+  ScalarPressureData                   TransrespiratoryPressure                       = 61;/**<< @brief The pressure difference between the airway opening and body surface.*/
+  ScalarPressureData                   TransthoracicPressure                          = 62;/**<< @brief The pressure difference between the alveoli and body surface.*/
+  ScalarData                           VentilationPerfusionRatio                      = 63;/**<< @brief (AKA V/Q Ratio) The ratio of the air that reaches the alveoli (ventilation) to the blood that reaches the alveoli via the capillaries (perfusion).*/
   
-  RespiratoryMechanicsData             Mechanics                                      = 62;
+  RespiratoryMechanicsData             Mechanics                                      = 64;
 }
 
 /** @brief Provides data pertaining to the extracellular and intracelluar space */

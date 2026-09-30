@@ -93,12 +93,16 @@ JNIEXPORT jboolean JNICALL Java_com_kitware_pulse_engine_PulseScenarioExec_nativ
 {
   jboolean bRet;
   const char* sceOptsStr = env->GetStringUTFChars(sceOpts, JNI_FALSE);
+  /*
+  Thunking log messages from C++ is a problem with threaded execution on the C++ side
+  The jniEnv is not stable when called from a new thread. Did not investigate, just disabled auto passing log to Java
   Logger logger;
   LoggerForwardJNI jniForward;
   jniForward.jniEnv = env;
   jniForward.jniObj = obj;
   logger.AddForward(&jniForward);
-  bRet = PulseEngineThunk::ExecuteScenario(sceOptsStr, (eSerializationFormat)scenario_format, &logger);
+  */
+  bRet = PulseEngineThunk::ExecuteScenario(sceOptsStr, (eSerializationFormat)scenario_format);
   env->ReleaseStringUTFChars(sceOpts, sceOptsStr);
   return bRet;
 }
@@ -188,7 +192,7 @@ JNIEXPORT jboolean JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativeIniti
   if (dataRequests != nullptr)
     drStr = env->GetStringUTFChars(dataRequests, JNI_FALSE);
 
-  bRet = engineJNI->InitializeEngine(pcStr, drStr, (eSerializationFormat)format);
+  bRet = engineJNI->InitializeEngine(pcStr, drStr==nullptr?"":drStr, (eSerializationFormat)format);
 
   env->ReleaseStringUTFChars(patient_configuration, pcStr);
   if(drStr != nullptr)
@@ -265,21 +269,13 @@ JNIEXPORT jstring JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativePullLo
 }
 
 extern "C"
-JNIEXPORT void JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativeKeepEventChanges(JNIEnv * env, jobject obj, jlong ptr, jboolean b)
-{
-  PulseEngineJNI* engineJNI = reinterpret_cast<PulseEngineJNI*>(ptr);
-  engineJNI->jniEnv = env;
-  engineJNI->jniObj = obj;
-  engineJNI->KeepEventChanges(b);
-}
-extern "C"
-JNIEXPORT jstring JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativePullEvents(JNIEnv * env, jobject obj, jlong ptr, jint format)
+JNIEXPORT jstring JNICALL Java_com_kitware_pulse_engine_PulseEngine_nativePullEventChanges(JNIEnv * env, jobject obj, jlong ptr, jint format)
 {
   PulseEngineJNI* engineJNI = reinterpret_cast<PulseEngineJNI*>(ptr);
   engineJNI->jniEnv = env;
   engineJNI->jniObj = obj;
 
-  std::string out = engineJNI->PullEvents((eSerializationFormat)format);
+  std::string out = engineJNI->PullEventChanges((eSerializationFormat)format);
   jstring events = env->NewStringUTF(out.c_str());
   return events;
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!--This file was written by TinyCAD 3.00.00 develop
+<!--This file was written by TinyCAD 3.00.04 develop
 If you wish to view this file go to https://www.tinycad.net to
 download the executable.-->
 <TinyCADSheets>
@@ -104,6 +104,22 @@ download the executable.-->
 			<COLOR>000000</COLOR>
 		</FILL>
 		<FILL id='11'>
+			<INDEX>0</INDEX>
+			<COLOR>000000</COLOR>
+		</FILL>
+		<FILL id='12'>
+			<INDEX>0</INDEX>
+			<COLOR>000000</COLOR>
+		</FILL>
+		<FILL id='13'>
+			<INDEX>0</INDEX>
+			<COLOR>000000</COLOR>
+		</FILL>
+		<FILL id='14'>
+			<INDEX>0</INDEX>
+			<COLOR>000000</COLOR>
+		</FILL>
+		<FILL id='15'>
 			<INDEX>0</INDEX>
 			<COLOR>000000</COLOR>
 		</FILL>
@@ -723,68 +739,68 @@ download the executable.-->
 			<COLOR_NOTETEXT_LINE>FF0000</COLOR_NOTETEXT_LINE>
 			<COLOR_NOTETEXT_TEXT>FF0000</COLOR_NOTETEXT_TEXT>
 		</OPTIONS>
-		<SYMBOL id='1' pos='146.00000,58.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='1' pos='111.20000,76.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='1' pos='116.00000,78.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='1' pos='81.20000,96.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='1' pos='116.00000,92.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='1' pos='81.20000,110.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='1' pos='176.00000,78.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='1' pos='141.20000,96.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='1' pos='176.00000,92.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='1' pos='141.20000,110.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='2' pos='116.00000,108.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='2' pos='81.20000,126.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-3.60000'/>
 			<FIELD type='0' description='Name' value='C' show='0' pos='1.00000,-6.00000'/>
 			<FIELD type='2' description='$$SPICE_PROLOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='2' description='$$SPICE_EPILOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='1' description='Package' value='package name for PCB layout' show='0' pos='1.00000,-1.20000'/>
 		</SYMBOL>
-		<SYMBOL id='2' pos='176.00000,108.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='2' pos='141.20000,126.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-3.60000'/>
 			<FIELD type='0' description='Name' value='C' show='0' pos='1.00000,-6.00000'/>
 			<FIELD type='2' description='$$SPICE_PROLOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='2' description='$$SPICE_EPILOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='1' description='Package' value='package name for PCB layout' show='0' pos='1.00000,-1.20000'/>
 		</SYMBOL>
-		<SYMBOL id='3' pos='108.00000,100.00000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='3' pos='73.20000,118.40000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='-8.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='D' show='0' pos='-8.00000,-4.00000'/>
 		</SYMBOL>
-		<SYMBOL id='3' pos='188.00000,100.00000' part='0' rotate='2' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='3' pos='153.20000,118.40000' part='0' rotate='2' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='-8.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='D' show='0' pos='-8.00000,-4.00000'/>
 		</SYMBOL>
-		<WIRE style='2' a='108.00000,98.00000' b='114.00000,98.00000'/>
-		<WIRE style='0' a='144.00000,136.00000' b='174.00000,136.00000'/>
-		<WIRE style='0' a='114.00000,136.00000' b='114.00000,132.00000'/>
-		<WIRE style='0' a='174.00000,136.00000' b='174.00000,132.00000'/>
-		<WIRE style='0' a='174.00000,98.00000' b='180.00000,98.00000'/>
-		<SYMBOL id='4' pos='148.00000,156.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<WIRE style='2' a='73.20000,116.40000' b='79.20000,116.40000'/>
+		<WIRE style='0' a='109.20000,154.40000' b='139.20000,154.40000'/>
+		<WIRE style='0' a='79.20000,154.40000' b='79.20000,150.40000'/>
+		<WIRE style='0' a='139.20000,154.40000' b='139.20000,150.40000'/>
+		<WIRE style='0' a='139.20000,116.40000' b='145.20000,116.40000'/>
+		<SYMBOL id='4' pos='113.20000,174.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='BUZZ1' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<WIRE style='0' a='114.00000,136.00000' b='144.00000,136.00000'/>
-		<POLYGON pos='142.00000,34.00000' style='5' fill='0' polygon='0'>
+		<WIRE style='0' a='79.20000,154.40000' b='109.20000,154.40000'/>
+		<POLYGON pos='107.20000,19.20000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,4.00000' arc='0'/>
 			<POINT pos='2.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,4.00000' arc='0'/>
 			<POINT pos='2.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,4.00000' arc='0'/>
 		</POLYGON>
-		<WIRE style='2' a='101.00000,98.00000' b='96.00000,98.00000'/>
-		<WIRE style='0' a='96.00000,118.40000' b='114.00000,118.40000'/>
-		<SYMBOL id='5' pos='86.00000,134.00000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<WIRE style='2' a='66.20000,116.40000' b='61.20000,116.40000'/>
+		<WIRE style='0' a='61.20000,136.80000' b='79.20000,136.80000'/>
+		<SYMBOL id='5' pos='51.20000,152.40000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='1' description='Ref' value='R?' show='0' pos='-14.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='R' show='0' pos='-14.00000,-4.00000'/>
 			<FIELD type='1' description='Package' value='' show='0' pos='-14.00000,4.40000'/>
@@ -798,91 +814,91 @@ download the executable.-->
 			<FIELD type='1' description='Mouser Part' value='..' show='0' pos='-14.00000,23.60000'/>
 			<FIELD type='1' description='Cost' value='..' show='0' pos='-14.00000,26.00000'/>
 		</SYMBOL>
-		<POLYGON pos='94.00000,118.00000' style='5' fill='0' polygon='0'>
+		<POLYGON pos='59.20000,136.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,14.00000' arc='0'/>
 			<POINT pos='20.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<SYMBOL id='3' pos='94.00000,134.00000' part='0' rotate='2' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='3' pos='59.20000,152.40000' part='0' rotate='2' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='-8.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='D' show='0' pos='1.00000,-6.00000'/>
 		</SYMBOL>
-		<POLYGON pos='96.00000,118.00000' style='5' fill='0' polygon='0'>
+		<POLYGON pos='61.20000,136.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,6.00000' arc='0'/>
 			<POINT pos='18.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<WIRE style='0' a='187.00000,98.00000' b='194.00000,98.00000'/>
-		<WIRE style='0' a='174.00000,118.80000' b='194.00000,118.80000'/>
-		<POLYGON pos='174.00000,118.00000' style='5' fill='0' polygon='0'>
+		<WIRE style='0' a='152.20000,116.40000' b='159.20000,116.40000'/>
+		<WIRE style='0' a='139.20000,137.20000' b='159.20000,137.20000'/>
+		<POLYGON pos='139.20000,136.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='22.00000,14.00000' arc='0'/>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<SYMBOL id='6' pos='204.00000,134.00000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='6' pos='168.20000,152.40000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='-8.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='D' show='0' pos='1.00000,-6.00000'/>
 		</SYMBOL>
-		<TEXT pos='140.00000,62.00000' direction='3' font='3' color='000000'>Carina</TEXT>
-		<TEXT pos='134.00000,44.00000' direction='3' font='3' color='000000'>Airway</TEXT>
-		<TEXT pos='80.00000,76.00000' direction='3' font='3' color='000000'>RightAnatomicDeadSpace</TEXT>
-		<TEXT pos='176.00000,76.00000' direction='3' font='3' color='000000'>LeftAnatomicDeadSpace</TEXT>
-		<TEXT pos='116.00000,100.00000' direction='3' font='3' color='000000'>RightAlveoli</TEXT>
-		<TEXT pos='160.00000,100.00000' direction='3' font='3' color='000000'>LeftAlveoli</TEXT>
-		<TEXT pos='196.00000,98.00000' direction='3' font='3' color='000000'>LeftAlveoliLeak</TEXT>
-		<TEXT pos='74.00000,98.00000' direction='3' font='3' color='000000'>RightAlveoliLeak</TEXT>
-		<TEXT pos='116.00000,120.00000' direction='3' font='3' color='000000'>RightPleural</TEXT>
-		<TEXT pos='159.45380,120.00000' direction='3' font='3' color='000000'>LeftPleural</TEXT>
-		<TEXT pos='196.00000,138.00000' direction='3' font='3' color='000000'>LeftChestLeak</TEXT>
-		<TEXT pos='76.00000,138.00000' direction='3' font='3' color='000000'>RightChestLeak</TEXT>
-		<TEXT pos='134.00000,134.00000' direction='3' font='3' color='000000'>RespiratoryMuscles</TEXT>
-		<POLYGON pos='78.00000,122.00000' style='5' fill='0' polygon='0'>
+		<TEXT pos='104.00000,80.80000' direction='3' font='3' color='000000'>Trachea</TEXT>
+		<TEXT pos='117.00000,30.40000' direction='3' font='3' color='000000'>Mouth</TEXT>
+		<TEXT pos='47.00000,94.40000' direction='3' font='3' color='000000'>RightConductingAirways</TEXT>
+		<TEXT pos='141.20000,94.40000' direction='3' font='3' color='000000'>LeftConductingAirways</TEXT>
+		<TEXT pos='81.20000,118.40000' direction='3' font='3' color='000000'>RightAlveoli</TEXT>
+		<TEXT pos='125.20000,118.40000' direction='3' font='3' color='000000'>LeftAlveoli</TEXT>
+		<TEXT pos='161.20000,116.40000' direction='3' font='3' color='000000'>LeftAlveoliLeak</TEXT>
+		<TEXT pos='39.20000,116.40000' direction='3' font='3' color='000000'>RightAlveoliLeak</TEXT>
+		<TEXT pos='81.20000,138.40000' direction='3' font='3' color='000000'>RightPleural</TEXT>
+		<TEXT pos='124.65380,138.40000' direction='3' font='3' color='000000'>LeftPleural</TEXT>
+		<TEXT pos='161.20000,156.40000' direction='3' font='3' color='000000'>LeftChestLeak</TEXT>
+		<TEXT pos='41.20000,156.40000' direction='3' font='3' color='000000'>RightChestLeak</TEXT>
+		<TEXT pos='99.20000,152.40000' direction='3' font='3' color='000000'>RespiratoryMuscles</TEXT>
+		<POLYGON pos='43.20000,140.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='4.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,2.00000' arc='0'/>
 			<POINT pos='4.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,2.00000' arc='0'/>
 			<POINT pos='4.00000,4.00000' arc='0'/>
 		</POLYGON>
-		<POLYGON pos='68.00000,130.00000' style='5' fill='0' polygon='0'>
+		<POLYGON pos='33.20000,148.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='4.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,2.00000' arc='0'/>
 			<POINT pos='4.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,2.00000' arc='0'/>
 			<POINT pos='4.00000,4.00000' arc='0'/>
 		</POLYGON>
-		<POLYGON pos='142.00000,156.00000' style='5' fill='0' polygon='0'>
+		<POLYGON pos='107.20000,174.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='4.00000,0.00000' arc='0'/>
 			<POINT pos='2.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 			<POINT pos='2.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<POLYGON pos='218.00000,130.00000' style='5' fill='0' polygon='0'>
+		<POLYGON pos='183.20000,148.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,2.00000' arc='0'/>
 			<POINT pos='0.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,2.00000' arc='0'/>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<SYMBOL id='7' pos='164.00000,44.00000' part='0' rotate='6' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='7' pos='129.20000,53.20000' part='0' rotate='6' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='-20.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='2' pos='172.00000,44.00000' part='0' rotate='6' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='2' pos='138.00000,53.20000' part='0' rotate='6' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='-8.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='C' show='0' pos='1.00000,-6.00000'/>
 			<FIELD type='2' description='$$SPICE_PROLOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='2' description='$$SPICE_EPILOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='1' description='Package' value='package name for PCB layout' show='0' pos='-8.00000,4.40000'/>
 		</SYMBOL>
-		<WIRE style='2' a='172.00000,42.00000' b='176.00000,42.00000'/>
-		<POLYGON pos='176.00000,40.00000' style='5' fill='0' polygon='0'>
+		<WIRE style='2' a='138.00000,51.20000' b='142.00000,51.20000'/>
+		<POLYGON pos='142.00000,49.20000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,2.00000' arc='0'/>
 			<POINT pos='0.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,2.00000' arc='0'/>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<TEXT pos='132.00000,32.00000' direction='3' font='3' color='000000'>AmbientEnvironment</TEXT>
-		<TEXT pos='158.00000,48.00000' direction='3' font='3' color='000000'>Stomach</TEXT>
-		<SYMBOL id='8' pos='96.00000,126.00000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<TEXT pos='97.00000,18.40000' direction='3' font='3' color='000000'>AmbientEnvironment</TEXT>
+		<TEXT pos='124.60000,56.40000' direction='3' font='3' color='000000'>Stomach</TEXT>
+		<SYMBOL id='8' pos='61.20000,144.40000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='1' description='Ref' value='R?' show='0' pos='-14.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='R' show='0' pos='-14.00000,-4.00000'/>
 			<FIELD type='1' description='Package' value='' show='0' pos='-14.00000,4.40000'/>
@@ -896,15 +912,15 @@ download the executable.-->
 			<FIELD type='1' description='Mouser Part' value='..' show='0' pos='-14.00000,23.60000'/>
 			<FIELD type='1' description='Cost' value='..' show='0' pos='-14.00000,26.00000'/>
 		</SYMBOL>
-		<WIRE a='93.00000,132.00000' b='94.00000,132.00000'/>
-		<SYMBOL id='2' pos='116.00000,132.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<WIRE a='58.20000,150.40000' b='59.20000,150.40000'/>
+		<SYMBOL id='2' pos='81.20000,150.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-3.60000'/>
 			<FIELD type='0' description='Name' value='C' show='0' pos='1.00000,-6.00000'/>
 			<FIELD type='2' description='$$SPICE_PROLOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='2' description='$$SPICE_EPILOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='1' description='Package' value='package name for PCB layout' show='0' pos='1.00000,-1.20000'/>
 		</SYMBOL>
-		<SYMBOL id='8' pos='218.00000,134.00000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='8' pos='183.20000,152.40000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='1' description='Ref' value='R?' show='0' pos='-14.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='R' show='0' pos='-14.00000,-4.00000'/>
 			<FIELD type='1' description='Package' value='' show='0' pos='-14.00000,4.40000'/>
@@ -918,12 +934,12 @@ download the executable.-->
 			<FIELD type='1' description='Mouser Part' value='..' show='0' pos='-14.00000,23.60000'/>
 			<FIELD type='1' description='Cost' value='..' show='0' pos='-14.00000,26.00000'/>
 		</SYMBOL>
-		<WIRE a='197.00000,132.00000' b='196.00000,132.00000'/>
-		<POLYGON pos='174.00000,118.00000' style='5' fill='0' polygon='0'>
+		<WIRE a='162.20000,150.40000' b='161.20000,150.40000'/>
+		<POLYGON pos='139.20000,136.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 			<POINT pos='18.00000,6.00000' arc='0'/>
 		</POLYGON>
-		<SYMBOL id='9' pos='206.00000,126.00000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='9' pos='171.20000,144.40000' part='0' rotate='3' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='1' description='Ref' value='R?' show='0' pos='-14.00000,2.00000'/>
 			<FIELD type='0' description='Name' value='R' show='0' pos='-14.00000,-4.00000'/>
 			<FIELD type='1' description='Package' value='' show='0' pos='-14.00000,4.40000'/>
@@ -937,67 +953,95 @@ download the executable.-->
 			<FIELD type='1' description='Mouser Part' value='..' show='0' pos='-14.00000,23.60000'/>
 			<FIELD type='1' description='Cost' value='..' show='0' pos='-14.00000,26.00000'/>
 		</SYMBOL>
-		<POLYGON pos='206.00000,122.00000' style='5' fill='0' polygon='0'>
+		<POLYGON pos='171.20000,140.40000' style='5' fill='0' polygon='0'>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 			<POINT pos='0.00000,2.00000' arc='0'/>
 			<POINT pos='0.00000,4.00000' arc='0'/>
 			<POINT pos='4.00000,2.00000' arc='0'/>
 			<POINT pos='0.00000,0.00000' arc='0'/>
 		</POLYGON>
-		<TEXT pos='116.00000,109.51479' direction='3' font='3' color='000000'>RightPleural</TEXT>
-		<TEXT pos='158.66454,109.39645' direction='3' font='3' color='000000'>LeftPleural</TEXT>
-		<TEXT pos='158.48247,111.30542' direction='3' font='3' color='000000'>Connection</TEXT>
-		<TEXT pos='116.00000,111.39645' direction='3' font='3' color='000000'>Connection</TEXT>
-		<WIRE style='0' a='174.00000,118.80000' b='174.00000,108.00000'/>
-		<WIRE style='0' a='114.00000,108.00000' b='114.00000,118.40000'/>
-		<TEXT pos='176.00000,90.00000' direction='3' font='3' color='000000'>LeftAlveolarDeadSpace</TEXT>
-		<TEXT pos='82.00000,90.00000' direction='3' font='3' color='000000'>RightAlveolarDeadSpace</TEXT>
-		<ELLIPSE a='145.05052,43.08967' b='143.05052,41.08967' style='5' fill='11'/>
-		<JUNCTION pos='144.00000,136.00000'/>
-		<WIRE a='144.00000,58.00000' b='174.00000,58.00000'/>
-		<JUNCTION pos='144.00000,58.00000'/>
-		<WIRE a='114.00000,58.00000' b='144.00000,58.00000'/>
-		<WIRE a='174.00000,98.00000' b='174.00000,100.00000'/>
-		<JUNCTION pos='174.00000,98.00000'/>
-		<WIRE a='174.00000,92.00000' b='174.00000,98.00000'/>
-		<WIRE a='114.00000,98.00000' b='114.00000,100.00000'/>
-		<JUNCTION pos='114.00000,98.00000'/>
-		<WIRE a='114.00000,92.00000' b='114.00000,98.00000'/>
-		<WIRE style='0' a='114.00000,118.40000' b='114.00000,124.00000'/>
-		<SYMBOL id='2' pos='176.00000,132.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<TEXT pos='81.20000,127.91479' direction='3' font='3' color='000000'>RightPleural</TEXT>
+		<TEXT pos='123.86454,127.79645' direction='3' font='3' color='000000'>LeftPleural</TEXT>
+		<TEXT pos='123.68247,129.70542' direction='3' font='3' color='000000'>Connection</TEXT>
+		<TEXT pos='81.20000,129.79645' direction='3' font='3' color='000000'>Connection</TEXT>
+		<WIRE style='0' a='139.20000,137.20000' b='139.20000,126.40000'/>
+		<WIRE style='0' a='79.20000,126.40000' b='79.20000,136.80000'/>
+		<TEXT pos='141.20000,108.40000' direction='3' font='3' color='000000'>LeftAlveolarDeadSpace</TEXT>
+		<TEXT pos='47.20000,108.40000' direction='3' font='3' color='000000'>RightAlveolarDeadSpace</TEXT>
+		<ELLIPSE a='110.45052,57.88967' b='108.45052,55.88967' style='5' fill='13'/>
+		<WIRE a='109.20000,76.40000' b='139.20000,76.40000'/>
+		<WIRE a='79.20000,76.40000' b='109.20000,76.40000'/>
+		<WIRE a='139.20000,116.40000' b='139.20000,118.40000'/>
+		<WIRE a='139.20000,110.40000' b='139.20000,116.40000'/>
+		<WIRE a='79.20000,116.40000' b='79.20000,118.40000'/>
+		<WIRE a='79.20000,110.40000' b='79.20000,116.40000'/>
+		<WIRE style='0' a='79.20000,136.80000' b='79.20000,142.40000'/>
+		<SYMBOL id='2' pos='141.20000,150.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-3.60000'/>
 			<FIELD type='0' description='Name' value='C' show='0' pos='1.00000,-6.00000'/>
 			<FIELD type='2' description='$$SPICE_PROLOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='2' description='$$SPICE_EPILOG_PRIORITY' value='5' show='0' pos='0.00000,0.00000'/>
 			<FIELD type='1' description='Package' value='package name for PCB layout' show='0' pos='1.00000,-1.20000'/>
 		</SYMBOL>
-		<WIRE style='0' a='174.00000,118.80000' b='174.00000,124.00000'/>
-		<ELLIPSE a='145.08047,58.93546' b='143.08047,56.93546' style='5' fill='1'/>
-		<ELLIPSE a='175.12144,76.14074' b='173.12144,74.14074' style='5' fill='2'/>
-		<ELLIPSE a='115.03951,75.86764' b='113.03951,73.86764' style='5' fill='3'/>
-		<ELLIPSE a='115.10233,89.70469' b='113.10233,87.70469' style='5' fill='11'/>
-		<ELLIPSE a='175.03041,89.61365' b='173.03041,87.61365' style='5' fill='4'/>
-		<ELLIPSE a='175.12144,98.99008' b='173.12144,96.99008' style='5' fill='5'/>
-		<ELLIPSE a='115.03951,99.08111' b='113.03951,97.08111' style='5' fill='10'/>
-		<ELLIPSE a='114.92117,109.78662' b='112.92117,107.78662' style='5' fill='11'/>
-		<ELLIPSE a='174.91207,109.66828' b='172.91207,107.66828' style='5' fill='11'/>
-		<ELLIPSE a='175.12144,119.56359' b='173.12144,117.56359' style='5' fill='6'/>
-		<ELLIPSE a='115.03951,119.47255' b='113.03951,117.47255' style='5' fill='7'/>
-		<ELLIPSE a='144.98944,137.04197' b='142.98944,135.04197' style='5' fill='8'/>
-		<ELLIPSE a='206.07274,133.12754' b='204.07274,131.12754' style='5' fill='9'/>
-		<ELLIPSE a='85.99991,133.03650' b='83.99991,131.03650' style='5' fill='9'/>
-		<ELLIPSE a='97.10596,98.99008' b='95.10596,96.99008' style='5' fill='10'/>
-		<ELLIPSE a='194.87565,98.99008' b='192.87565,96.99008' style='5' fill='9'/>
-		<ELLIPSE a='164.40000,43.00000' b='162.40000,41.00000' style='5' fill='10'/>
-		<JUNCTION pos='174.00000,118.80000'/>
-		<JUNCTION pos='114.00000,118.40000'/>
-		<SYMBOL id='1' pos='98.00000,118.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<WIRE style='0' a='139.20000,137.20000' b='139.20000,142.40000'/>
+		<ELLIPSE a='110.28047,77.33546' b='108.28047,75.33546' style='5' fill='1'/>
+		<ELLIPSE a='140.32144,94.54074' b='138.32144,92.54074' style='5' fill='2'/>
+		<ELLIPSE a='80.23951,94.26764' b='78.23951,92.26764' style='5' fill='3'/>
+		<ELLIPSE a='80.30233,108.10469' b='78.30233,106.10469' style='5' fill='11'/>
+		<ELLIPSE a='140.23041,108.01365' b='138.23041,106.01365' style='5' fill='4'/>
+		<ELLIPSE a='140.32144,117.39008' b='138.32144,115.39008' style='5' fill='5'/>
+		<ELLIPSE a='80.23951,117.48111' b='78.23951,115.48111' style='5' fill='10'/>
+		<ELLIPSE a='80.12117,128.18662' b='78.12117,126.18662' style='5' fill='11'/>
+		<ELLIPSE a='140.11207,128.06828' b='138.11207,126.06828' style='5' fill='11'/>
+		<ELLIPSE a='140.32144,137.96359' b='138.32144,135.96359' style='5' fill='6'/>
+		<ELLIPSE a='80.23951,137.87255' b='78.23951,135.87255' style='5' fill='7'/>
+		<ELLIPSE a='110.18944,155.44197' b='108.18944,153.44197' style='5' fill='8'/>
+		<ELLIPSE a='171.27274,151.52754' b='169.27274,149.52754' style='5' fill='9'/>
+		<ELLIPSE a='51.19991,151.43650' b='49.19991,149.43650' style='5' fill='9'/>
+		<ELLIPSE a='62.30596,117.39008' b='60.30596,115.39008' style='5' fill='10'/>
+		<ELLIPSE a='160.07565,117.39008' b='158.07565,115.39008' style='5' fill='9'/>
+		<ELLIPSE a='130.40000,52.40000' b='128.40000,50.40000' style='5' fill='12'/>
+		<SYMBOL id='1' pos='63.20000,136.40000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
-		<SYMBOL id='1' pos='195.60000,118.60000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+		<SYMBOL id='1' pos='160.80000,137.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
 			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
 			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
 		</SYMBOL>
+		<TEXT pos='86.60000,30.20000' direction='3' font='3' color='000000'>NasalCavity</TEXT>
+		<TEXT pos='97.28000,53.40000' direction='3' font='3' color='000000'>Pharynx</TEXT>
+		<TEXT pos='99.08000,59.00000' direction='3' font='3' color='000000'>Larynx</TEXT>
+		<WIRE a='109.20000,61.20000' b='109.20000,56.40000'/>
+		<ELLIPSE a='110.40000,52.20000' b='108.40000,50.20000' style='5' fill='12'/>
+		<SYMBOL id='1' pos='105.40000,48.00000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
+			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
+		</SYMBOL>
+		<SYMBOL id='1' pos='116.40000,48.20000' part='0' rotate='0' can_scale='0' show_power='0' scale_x='1.00000' scale_y='1.00000'>
+			<FIELD type='0' description='Ref' value='' show='1' pos='1.00000,-15.60000'/>
+			<FIELD type='0' description='Name' value='RE' show='0' pos='1.00000,-18.00000'/>
+		</SYMBOL>
+		<WIRE a='109.20000,23.00000' b='114.40000,28.00000'/>
+		<WIRE a='114.40000,28.00000' b='114.40000,28.20000'/>
+		<WIRE a='109.20000,23.00000' b='109.20000,23.20000'/>
+		<WIRE a='103.40000,28.00000' b='109.20000,23.00000'/>
+		<WIRE a='103.40000,48.00000' b='110.20000,51.40000'/>
+		<WIRE a='114.40000,48.20000' b='109.40000,51.40000'/>
+		<WIRE a='110.20000,51.40000' b='109.40000,51.40000'/>
+		<WIRE a='109.20000,51.20000' b='109.20000,56.40000'/>
+		<WIRE a='109.40000,51.40000' b='109.20000,51.20000'/>
+		<ELLIPSE a='104.60000,29.60000' b='102.60000,27.60000' style='5' fill='14'/>
+		<ELLIPSE a='115.60000,29.60000' b='113.60000,27.60000' style='5' fill='15'/>
+		<JUNCTION pos='79.20000,136.80000'/>
+		<JUNCTION pos='79.20000,116.40000'/>
+		<JUNCTION pos='109.20000,76.40000'/>
+		<JUNCTION pos='109.20000,154.40000'/>
+		<JUNCTION pos='109.20000,23.00000'/>
+		<JUNCTION pos='109.20000,51.20000'/>
+		<JUNCTION pos='109.20000,56.40000'/>
+		<JUNCTION pos='109.40000,51.40000'/>
+		<JUNCTION pos='139.20000,116.40000'/>
+		<JUNCTION pos='139.20000,137.20000'/>
 	</TinyCAD>
 </TinyCADSheets>

@@ -9,7 +9,7 @@ namespace Pulse.CDM
   {
     Patient = 0, Physiology, Environment, Action,
     GasCompartment, LiquidCompartment, ThermalCompartment, TissueCompartment,
-    Substance, AnesthesiaMachine, BagValveMask, ECG, ECMO, Inhaler, MechanicalVentilator
+    Substance, AnesthesiaMachine, BagValveMask, ECG, ExtracorporealMembraneOxygenationDevice, Inhaler, MechanicalVentilator
   };
 
   public class SEDataRequest
@@ -78,8 +78,8 @@ namespace Pulse.CDM
         case eDataRequest_Category.ECG:
           str = "ECG-";
           break;
-        case eDataRequest_Category.ECMO:
-          str = "ECMO-";
+        case eDataRequest_Category.ExtracorporealMembraneOxygenationDevice:
+          str = "ExtracorporealMembraneOxygenationDevice-";
           break;
         case eDataRequest_Category.Inhaler:
           str = "Inhaler-";
@@ -353,15 +353,15 @@ namespace Pulse.CDM
       return dr;
     }
 
-    public static SEDataRequest CreateECMODataRequest(string property)
+    public static SEDataRequest CreateExtracorporealMembraneOxygenationDeviceDataRequest(string property)
     {
-      SEDataRequest dr = new SEDataRequest(eDataRequest_Category.ECMO);
+      SEDataRequest dr = new SEDataRequest(eDataRequest_Category.ExtracorporealMembraneOxygenationDevice);
       dr.PropertyName = property;
       return dr;
     }
-    public static SEDataRequest CreateECMODataRequest(string property, Unit unit)
+    public static SEDataRequest CreateExtracorporealMembraneOxygenationDeviceDataRequest(string property, Unit unit)
     {
-      SEDataRequest dr = new SEDataRequest(eDataRequest_Category.ECMO);
+      SEDataRequest dr = new SEDataRequest(eDataRequest_Category.ExtracorporealMembraneOxygenationDevice);
       dr.PropertyName = property;
       dr.Unit = unit;
       return dr;

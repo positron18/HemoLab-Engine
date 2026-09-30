@@ -24,37 +24,36 @@ message ConfigurationData
   
   message CardiovascularConfigurationData
   {
-    pulse.cdm.bind.ScalarPressurePerVolumeData         LeftHeartElastanceMaximum                             = 1;
-    pulse.cdm.bind.ScalarPressurePerVolumeData         LeftHeartElastanceMinimum                             = 2;
-    pulse.cdm.bind.Scalar0To1Data                      MinimumBloodVolumeFraction                            = 3;
-    pulse.cdm.bind.ScalarPressurePerVolumeData         RightHeartElastanceMaximum                            = 4;
-    pulse.cdm.bind.ScalarPressurePerVolumeData         RightHeartElastanceMinimum                            = 5;
-    pulse.cdm.bind.ScalarData                          StandardPulmonaryCapillaryCoverage                    = 6;
-    pulse.cdm.bind.eSwitch                             UseExpandedVasculature                                = 7;
+    pulse.cdm.bind.eSwitch                             ComputationalLifeExpansion                            = 1;
+    pulse.cdm.bind.ScalarPressurePerVolumeData         LeftHeartElastanceMaximum                             = 2;
+    pulse.cdm.bind.ScalarPressurePerVolumeData         LeftHeartElastanceMinimum                             = 3;
+    pulse.cdm.bind.Scalar0To1Data                      MinimumBloodVolumeFraction                            = 4;
+    pulse.cdm.bind.ScalarPressurePerVolumeData         RightHeartElastanceMaximum                            = 5;
+    pulse.cdm.bind.ScalarPressurePerVolumeData         RightHeartElastanceMinimum                            = 6;
+    pulse.cdm.bind.ScalarData                          StandardPulmonaryCapillaryCoverage                    = 7;
     pulse.cdm.bind.eSwitch                             TuneCardiovascularCircuit                             = 8;
     string                                             CardiovascularTuningFile                              = 9;
   }
   
   message CircuitConfigurationData
   {
-    pulse.cdm.bind.ScalarPressureTimePerVolumeData     CardiovascularOpenResistance                         = 1;;
-    pulse.cdm.bind.ScalarElectricResistanceData        DefaultClosedElectricResistance                      = 2;;
-    pulse.cdm.bind.ScalarElectricResistanceData        DefaultOpenElectricResistance                        = 3;;
-    pulse.cdm.bind.ScalarPressureTimePerVolumeData     DefaultClosedFlowResistance                          = 4;;
-    pulse.cdm.bind.ScalarPressureTimePerVolumeData     DefaultOpenFlowResistance                            = 5;;
-    pulse.cdm.bind.ScalarHeatResistanceData            DefaultClosedHeatResistance                          = 6;;
-    pulse.cdm.bind.ScalarHeatResistanceData            DefaultOpenHeatResistance                            = 7;;
-    pulse.cdm.bind.ScalarPressureTimePerVolumeData     MachineClosedResistance                              = 8;;
-    pulse.cdm.bind.ScalarPressureTimePerVolumeData     MachineOpenResistance                                = 9;;
+    pulse.cdm.bind.ScalarPressureTimePerVolumeData     CardiovascularOpenResistance                         = 1;
+    pulse.cdm.bind.ScalarElectricResistanceData        DefaultClosedElectricResistance                      = 2;
+    pulse.cdm.bind.ScalarElectricResistanceData        DefaultOpenElectricResistance                        = 3;
+    pulse.cdm.bind.ScalarPressureTimePerVolumeData     DefaultClosedFlowResistance                          = 4;
+    pulse.cdm.bind.ScalarPressureTimePerVolumeData     DefaultOpenFlowResistance                            = 5;
+    pulse.cdm.bind.ScalarHeatResistanceData            DefaultClosedHeatResistance                          = 6;
+    pulse.cdm.bind.ScalarHeatResistanceData            DefaultOpenHeatResistance                            = 7;
+    pulse.cdm.bind.ScalarPressureTimePerVolumeData     MachineClosedResistance                              = 8;
+    pulse.cdm.bind.ScalarPressureTimePerVolumeData     MachineOpenResistance                                = 9;
     pulse.cdm.bind.ScalarPressureTimePerVolumeData     RespiratoryClosedResistance                          = 10;
     pulse.cdm.bind.ScalarPressureTimePerVolumeData     RespiratoryOpenResistance                            = 11;
   }
   
   message ConstantsConfigurationData
   {
-    pulse.cdm.bind.ScalarData                                   OxygenMetabolicConstant                     = 1;
-    pulse.cdm.bind.ScalarPowerPerAreaTemperatureToTheFourthData StefanBoltzmann                             = 2;
-    pulse.cdm.bind.ScalarHeatCapacitancePerAmountData           UniversalGasConstant                        = 3;
+    pulse.cdm.bind.ScalarPowerPerAreaTemperatureToTheFourthData StefanBoltzmann                             = 1;
+    pulse.cdm.bind.ScalarHeatCapacitancePerAmountData           UniversalGasConstant                        = 2;
   }
   
   message DrugsConfigurationData
@@ -73,15 +72,14 @@ message ConfigurationData
   
   message EnergyConfigurationData
   {
-    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    BodySpecificHeat                                     = 1;
-    pulse.cdm.bind.ScalarData                          CarbonDioxideProductionFromOxygenConsumptionConstant = 2;
-    pulse.cdm.bind.ScalarTemperatureData               CoreTemperatureLow                                   = 3;
-    pulse.cdm.bind.ScalarTemperatureData               CoreTemperatureHigh                                  = 4;
-    pulse.cdm.bind.ScalarTemperatureData               DeltaCoreTemperatureLow                              = 5;
-    pulse.cdm.bind.ScalarEnergyPerAmountData           EnergyPerATP                                         = 6;
-    pulse.cdm.bind.ScalarHeatConductanceData           SweatHeatTransfer                                    = 7;
-    pulse.cdm.bind.ScalarEnergyPerMassData             VaporizationEnergy                                   = 8;
-    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    VaporSpecificHeat                                    = 9;
+    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    BodySpecificHeat                                     = 1; /**<< @brief Specific heat of body tissue, used for the core and skin thermal capacitances. */
+    pulse.cdm.bind.ScalarTemperatureData               ThermoneutralCoreTemperatureLow                      = 2; /**<< @brief Lower edge of the thermoneutral band. Shivering ramps up below it; it is a set point, not a hypothermia limit. */
+    pulse.cdm.bind.ScalarTemperatureData               ThermoneutralCoreTemperatureHigh                     = 3; /**<< @brief Upper edge of the thermoneutral band. Sweating ramps up above it; it is a set point, not a hyperthermia limit. */
+    pulse.cdm.bind.ScalarTemperatureData               DeltaCoreTemperatureLow                              = 4; /**<< @brief Width of the shivering proportional band: the drop below ThermoneutralCoreTemperatureLow over which metabolic rate ramps from basal to the summit metabolism. */
+    pulse.cdm.bind.ScalarEnergyPerAmountData           EnergyPerATP                                         = 5; /**<< @brief Energy released per mole of ATP consumed. */
+    pulse.cdm.bind.ScalarHeatConductanceData           SweatHeatTransfer                                    = 6; /**<< @brief Gain of the sweating controller: evaporative power commanded per degree of core temperature above ThermoneutralCoreTemperatureHigh. Divided by VaporizationEnergy to give a sweat rate. */
+    pulse.cdm.bind.ScalarEnergyPerMassData             VaporizationEnergy                                   = 7; /**<< @brief Latent heat of vaporization of water at skin temperature. Converts sweat mass to evaporative cooling in both the energy and environment models. */
+    pulse.cdm.bind.ScalarMassPerTimeData               MaximumSweatRate                                     = 8;/**<< @brief Ceiling on the whole body sweat rate, where the sweat glands saturate. */
   }
   
   message EnvironmentConfigurationData
@@ -91,11 +89,10 @@ message ConfigurationData
       pulse.cdm.bind.EnvironmentalConditionsData       InitialConditions                                    = 1;/**<< @brief An environment conditions object with properties to set in the system environmental conditions. */
       string                                           InitialConditionsFile                                = 2;/**<< @brief File containing an environment conditions objet with properties to set in the environmental conditions. */
     }
-    pulse.cdm.bind.ScalarMassPerVolumeData             AirDensity                                           = 3;
-    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    AirSpecificHeat                                      = 4;
-    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfDryAir                                    = 5;
-    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfWaterVapor                                = 6;
-    pulse.cdm.bind.ScalarMassPerVolumeData             WaterDensity                                         = 7;
+    pulse.cdm.bind.ScalarHeatCapacitancePerMassData    AirSpecificHeat                                      = 3;
+    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfDryAir                                    = 4;
+    pulse.cdm.bind.ScalarMassPerAmountData             MolarMassOfWaterVapor                                = 5;
+    pulse.cdm.bind.ScalarMassPerVolumeData             WaterDensity                                         = 6;
   }
   
   message GastrointestinalConfigurationData
@@ -132,15 +129,14 @@ message ConfigurationData
     pulse.cdm.bind.ScalarData                          NormalizedResistanceSympatheticSlope                 = 12;
     pulse.cdm.bind.ScalarData                          NormalizedComplianceIntercept                        = 13;
     pulse.cdm.bind.ScalarData                          NormalizedComplianceParasympatheticSlope             = 14;
-    pulse.cdm.bind.ScalarLengthData                    PupilDiameterBaseline                                = 15;
-    pulse.cdm.bind.ScalarData                          ResponseSlope                                        = 16;
-    pulse.cdm.bind.ScalarTimeData                      SystemicResistanceDistributedTimeDelay               = 17;
-    pulse.cdm.bind.ScalarTimeData                      VenousComplianceDistributedTimeDelay                 = 18;
+    pulse.cdm.bind.ScalarData                          ResponseSlope                                        = 15;
+    pulse.cdm.bind.ScalarTimeData                      SystemicResistanceDistributedTimeDelay               = 16;
+    pulse.cdm.bind.ScalarTimeData                      VenousComplianceDistributedTimeDelay                 = 17;
   }
   
   message RenalConfigurationData
   {
-    pulse.cdm.bind.eSwitch                             EnableRenal                                          = 1;
+    pulse.cdm.bind.eSwitch                             ExpandedKidneys                                      = 1;
                                                        
     pulse.cdm.bind.ScalarMassPerVolumeData             PlasmaSodiumConcentrationSetPoint                    = 2;
     pulse.cdm.bind.ScalarMassPerVolumeData             PeritubularPotassiumConcentrationSetPoint            = 3;
@@ -157,22 +153,20 @@ message ConfigurationData
     pulse.cdm.bind.ScalarVolumePerTimePressureAreaData RightGlomerularFluidPermeabilityBaseline             = 11;
     pulse.cdm.bind.ScalarAreaData                      RightTubularReabsorptionFilteringSurfaceAreaBaseline = 12;
     pulse.cdm.bind.ScalarVolumePerTimePressureAreaData RightTubularReabsorptionFluidPermeabilityBaseline    = 13;
-                                                       
-    pulse.cdm.bind.ScalarMassPerTimeData               TargetSodiumDelivery                                 = 14;
   }
   
   message RespiratoryConfigurationData
   {
-    pulse.cdm.bind.ScalarPressureData                  CentralControllerCO2PressureSetPoint                 = 1;
-    pulse.cdm.bind.ScalarData                          CentralVentilatoryControllerGain                     = 2;
-    pulse.cdm.bind.ScalarVolumeData                    MinimumAllowableTidalVolume                          = 3;
-    pulse.cdm.bind.ScalarTimeData                      MinimumAllowableInspiratoryAndExpiratoryPeriod       = 4;
-    pulse.cdm.bind.ScalarPressureData                  PeripheralControllerCO2PressureSetPoint              = 5;
-    pulse.cdm.bind.ScalarData                          PeripheralVentilatoryControllerGain                  = 6;
-    pulse.cdm.bind.ScalarVolumePerTimeData             PulmonaryVentilationRateMaximum                      = 7;
-    pulse.cdm.bind.ScalarVolumeData                    VentilationTidalVolumeIntercept                      = 8;
-    pulse.cdm.bind.ScalarPressureData                  VentilatoryOcclusionPressure                         = 9;
-    pulse.cdm.bind.eSwitch                             UseExpandedRespiratory                               = 10;
+    pulse.cdm.bind.eSwitch                             ExpandedLungs                                        = 1;
+    pulse.cdm.bind.ScalarPressureData                  CentralControllerCO2PressureSetPoint                 = 2;
+    pulse.cdm.bind.ScalarData                          CentralVentilatoryControllerGain                     = 3;
+    pulse.cdm.bind.ScalarVolumeData                    MinimumAllowableTidalVolume                          = 4;
+    pulse.cdm.bind.ScalarTimeData                      MinimumAllowableInspiratoryAndExpiratoryPeriod       = 5;
+    pulse.cdm.bind.ScalarPressureData                  PeripheralControllerCO2PressureSetPoint              = 6;
+    pulse.cdm.bind.ScalarData                          PeripheralVentilatoryControllerGain                  = 7;
+    pulse.cdm.bind.ScalarVolumePerTimeData             PulmonaryVentilationRateMaximum                      = 8;
+    pulse.cdm.bind.ScalarVolumeData                    VentilationTidalVolumeIntercept                      = 9;
+    pulse.cdm.bind.ScalarPressureData                  VentilatoryOcclusionPressure                         = 10;
   }
   
   message TissueConfigurationData
@@ -189,22 +183,22 @@ message ConfigurationData
     pulse.cdm.bind.TimedStabilizationData              TimedStabilization                                   = 4;/**<< @brief */
     pulse.cdm.bind.DynamicStabilizationData            DynamicStabilization                                 = 5;/**<< @brief */
   }
-  pulse.cdm.bind.eSwitch                               WritePatientBaselineFile                             = 6;/**<< @brief Inform execution to write out patient object after all patient values are computed. */
-  string                                               PatientBaselineFilePath                              = 7;/**<< @brief Optional filepath of the original patient file to write, if not it will be written to ./stable */
-  BloodChemistryConfigurationData                      BloodChemistryConfiguration                          = 8;
-  CardiovascularConfigurationData                      CardiovascularConfiguration                          = 9;
-  CircuitConfigurationData                             CircuitConfiguration                                 = 10;
-  ConstantsConfigurationData                           ConstantsConfiguration                               = 11;
-  DrugsConfigurationData                               DrugsConfiguration                                   = 12;
-  ECGConfigurationData                                 ECGConfiguration                                     = 13;
-  EnergyConfigurationData                              EnergyConfiguration                                  = 14;
-  EnvironmentConfigurationData                         EnvironmentConfiguration                             = 15;
-  GastrointestinalConfigurationData                    GastrointestinalConfiguration                        = 16;
-  NervousConfigurationData                             NervousConfiguration                                 = 17;
-  RenalConfigurationData                               RenalConfiguration                                   = 18;
-  RespiratoryConfigurationData                         RespiratoryConfiguration                             = 19;
-  TissueConfigurationData                              TissueConfiguration                                  = 20;
-  map<string,pulse.cdm.bind.ScalarData>                Modifiers                                            = 21;
-  map<string,pulse.cdm.bind.ScalarData>                Overrides                                            = 22;
+  pulse.cdm.bind.eSwitch                               TrackStabilization                                   = 6;
+  
+  BloodChemistryConfigurationData                      BloodChemistryConfiguration                          = 7;
+  CardiovascularConfigurationData                      CardiovascularConfiguration                          = 8;
+  CircuitConfigurationData                             CircuitConfiguration                                 = 9;
+  ConstantsConfigurationData                           ConstantsConfiguration                               = 10;
+  DrugsConfigurationData                               DrugsConfiguration                                   = 11;
+  ECGConfigurationData                                 ECGConfiguration                                     = 12;
+  EnergyConfigurationData                              EnergyConfiguration                                  = 13;
+  EnvironmentConfigurationData                         EnvironmentConfiguration                             = 14;
+  GastrointestinalConfigurationData                    GastrointestinalConfiguration                        = 15;
+  NervousConfigurationData                             NervousConfiguration                                 = 16;
+  RenalConfigurationData                               RenalConfiguration                                   = 17;
+  RespiratoryConfigurationData                         RespiratoryConfiguration                             = 18;
+  TissueConfigurationData                              TissueConfiguration                                  = 19;
+  map<string,pulse.cdm.bind.ScalarData>                Modifiers                                            = 20;
+  map<string,pulse.cdm.bind.ScalarData>                Overrides                                            = 21;
 }
  

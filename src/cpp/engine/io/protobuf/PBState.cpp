@@ -16,25 +16,25 @@ PUSH_PROTO_WARNINGS
 #include "pulse/engine/bind/State.pb.h"
 POP_PROTO_WARNINGS
 
-#include "cdm/io/protobuf/PBCompartment.h"
-#include "cdm/io/protobuf/PBSubstance.h"
-#include "cdm/io/protobuf/PBPatient.h"
-#include "cdm/io/protobuf/PBConditions.h"
 #include "cdm/io/protobuf/PBActions.h"
-#include "cdm/io/protobuf/PBEngine.h"
 #include "cdm/io/protobuf/PBCircuit.h"
 #include "cdm/io/protobuf/PBCompartment.h"
+#include "cdm/io/protobuf/PBConditions.h"
+#include "cdm/io/protobuf/PBEngine.h"
+#include "cdm/io/protobuf/PBEvents.h"
+#include "cdm/io/protobuf/PBPatient.h"
 #include "cdm/io/protobuf/PBProperties.h"
+#include "cdm/io/protobuf/PBSubstance.h"
 #include "cdm/io/protobuf/PBUtils.h"
 #include "cdm/patient/SEPatient.h"
 #include "cdm/substance/SESubstance.h"
 #include "cdm/substance/SESubstanceCompound.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SECondition.h"
 #include "cdm/engine/SEConditionManager.h"
 #include "cdm/engine/SEAction.h"
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEDataRequestManager.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/properties/SEScalarTime.h"
 #include "cdm/utils/FileUtils.h"
@@ -96,16 +96,15 @@ namespace pulse
     if (!src.has_configuration())
       ss << "PulseState must have a configuration" << std::endl;
     else
-      PBConfiguration::Load(src.configuration(), *dst.m_Config, *dst.m_Substances);
-
-    // We could preserve the tracker, but I think I want to force the user to set it up
-    // again, they should have the data tracks (or easily get them), and they should
-    // Set it back up, and set or reset the results file they are using
-    if (src.has_datarequestmanager())
     {
-      dst.m_EngineTrack->GetDataRequestManager().Clear();
-      PBEngine::Load(src.datarequestmanager(), dst.m_EngineTrack->GetDataRequestManager());
-      dst.m_EngineTrack->ForceConnection();// I don't want to rest the file because I would loose all my data
+      // Default the config
+      dst.m_Config->Initialize();
+      // Serialize the state config
+      PulseConfiguration cfg(dst.GetLogger());
+      PBConfiguration::Load(src.configuration(),cfg, *dst.m_Substances);
+      // Merge the state config into the dst
+      dst.Info("Merging state configuration into default configuration");
+      dst.m_Config->Merge(cfg, *dst.m_Substances, true);
     }
 
     if (src.has_simulationtime())
@@ -118,7 +117,6 @@ namespace pulse
       dst.m_CurrentTime.SetValue(0, TimeUnit::s);
       dst.m_SimulationTime.SetValue(0, TimeUnit::s);
     }
-    dst.Info("[SimTime(s)] " + dst.m_SimulationTime.ToString());
 
     dst.m_AirwayMode = (eAirwayMode)src.airwaymode();
     if (src.intubation() == (CDM_BIND::eSwitch)eSwitch::NullSwitch)
@@ -159,25 +157,9 @@ namespace pulse
         delete a;
       }
     }
+
     // Active Events //
-    dst.m_EventManager->Clear();
-    if (src.has_activeevents())
-    {
-      SEScalarTime time;
-      for (int i = 0; i < src.activeevents().activeevent_size(); i++)
-      {
-        const CDM_BIND::ActiveEventData& e = src.activeevents().activeevent()[i];
-        if (e.has_duration())
-          PBProperty::Load(e.duration(), time);
-        else
-        {
-          dst.m_ss << "Active event " << CDM_BIND::eEvent_Name(e.event()) << " does not have time associated with it";
-          dst.Debug(dst.m_ss);
-          time.SetValue(0, TimeUnit::s);
-        }
-        dst.m_EventManager->OverrideActiveState((eEvent)e.event(), time);
-      }
-    }
+    PBEvents::Load(src.activeevents(), *dst.m_EventManager);
 
     // Circuit Manager //
     if (!src.has_circuitmanager())
@@ -198,7 +180,8 @@ namespace pulse
       }
       else
       {
-        dst.m_Config->Merge(*peConfig, *dst.m_Substances);
+        dst.Info("Merging provided configuration");
+        dst.m_Config->Merge(*peConfig, *dst.m_Substances, true);
       }
     }
     /////////////
@@ -274,10 +257,10 @@ namespace pulse
     else
       PBEquipment::Load(src.bagvalvemask(), *dst.m_BagValveMaskModel);
 
-    if (!src.has_ecmo())
+    if (!src.has_extracorporealmembraneoxygenationdevice())
       ss << "Missing ECMO State" << std::endl;
     else
-      PBEquipment::Load(src.ecmo(), *dst.m_ECMOModel);
+      PBEquipment::Load(src.extracorporealmembraneoxygenationdevice(), *dst.m_ExtracorporealMembraneOxygenationDeviceModel);
 
     if (!src.has_electrocardiogram())
       ss << "Missing ECG State" << std::endl;
@@ -308,6 +291,20 @@ namespace pulse
     if (dst.m_AdvanceHandler != nullptr)
       dst.SetAdvanceHandler(dst.m_AdvanceHandler);
 
+    // We could preserve the tracker, but I think I want to force the user to set it up
+    // again, they should have the data tracks (or easily get them), and they should
+    // Set it back up, and set or reset the results file they are using
+    if (src.has_datarequestmanager())
+    {
+      // Engine Tracker will make a copy of this drMgr
+      SEDataRequestManager drMgr(dst.GetLogger());
+      PBEngine::Load(src.datarequestmanager(), drMgr);
+      dst.m_EngineTracker->SetupDataRequests(drMgr, dst.GetTimeStep_s());
+    }
+    else
+    {
+      dst.m_EngineTracker->Reset();
+    }
 
     // It helps to unload what you just loaded and do a compare if you have issues
     //SerializeToFile(dst, "WhatIJustLoaded.json");
@@ -315,6 +312,7 @@ namespace pulse
     // Good to go, save it off and carry on!
     dst.m_State = EngineState::Active;
     // TODO CheckDataRequirements/IsValid() or something
+
     return true;
   }
 
@@ -330,8 +328,8 @@ namespace pulse
     dst.set_airwaymode((PULSE_BIND::eAirwayMode)src.m_AirwayMode);
     dst.set_intubation((CDM_BIND::eSwitch)src.m_Intubation);
     dst.set_allocated_simulationtime(PBProperty::Unload(src.m_SimulationTime));
-    if (src.m_EngineTrack->GetDataRequestManager().HasDataRequests())
-      dst.set_allocated_datarequestmanager(PBEngine::Unload(src.m_EngineTrack->GetDataRequestManager()));
+    if (src.m_EngineTracker->GetDataRequestManager().HasDataRequests())
+      dst.set_allocated_datarequestmanager(PBEngine::Unload(src.m_EngineTracker->GetDataRequestManager()));
     // Patient
     dst.set_allocated_currentpatient(PBPatient::Unload(*src.m_CurrentPatient));
     dst.set_allocated_initialpatient(PBPatient::Unload(*src.m_InitialPatient));
@@ -340,17 +338,7 @@ namespace pulse
     // Actions
     dst.set_allocated_activeactions(PBEngine::Unload(*src.m_Actions));
     // Active Events
-    SEScalarTime time;
-    for (auto itr : src.m_EventManager->GetEventStates())
-    {
-      if (!itr.second)
-        continue;
-
-      CDM_BIND::ActiveEventData* eData = dst.mutable_activeevents()->add_activeevent();
-      eData->set_event((CDM_BIND::eEvent)itr.first);
-      time.SetValue(src.m_EventManager->GetEventDuration(itr.first, TimeUnit::s), TimeUnit::s);
-      eData->set_allocated_duration(PBProperty::Unload(time));
-    }
+    dst.set_allocated_activeevents(PBEvents::Unload(*src.m_EventManager, true));
     // Add all Substances/Compunds
     for (SESubstance* s : src.m_Substances->GetSubstances())
       dst.mutable_substance()->AddAllocated(PBSubstance::Unload(*s));
@@ -376,7 +364,7 @@ namespace pulse
     dst.set_allocated_environment(PBEnvironment::Unload(*src.m_EnvironmentModel));
     dst.set_allocated_anesthesiamachine(PBEquipment::Unload(*src.m_AnesthesiaMachineModel));
     dst.set_allocated_bagvalvemask(PBEquipment::Unload(*src.m_BagValveMaskModel));
-    dst.set_allocated_ecmo(PBEquipment::Unload(*src.m_ECMOModel));
+    dst.set_allocated_extracorporealmembraneoxygenationdevice(PBEquipment::Unload(*src.m_ExtracorporealMembraneOxygenationDeviceModel));
     dst.set_allocated_electrocardiogram(PBEquipment::Unload(*src.m_ElectroCardioGramModel));
     dst.set_allocated_inhaler(PBEquipment::Unload(*src.m_InhalerModel));
     dst.set_allocated_mechanicalventilator(PBEquipment::Unload(*src.m_MechanicalVentilatorModel));

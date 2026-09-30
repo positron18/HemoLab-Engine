@@ -5,7 +5,7 @@
 #include "engine/common/system/environment/EnvironmentModel.h"
 #include "engine/common/system/equipment/AnesthesiaMachineModel.h"
 #include "engine/common/system/equipment/BagValveMaskModel.h"
-#include "engine/common/system/equipment/ECMOModel.h"
+#include "engine/common/system/equipment/ExtracorporealMembraneOxygenationDeviceModel.h"
 #include "engine/common/system/equipment/ElectroCardioGramModel.h"
 #include "engine/common/system/equipment/InhalerModel.h"
 #include "engine/common/system/equipment/MechanicalVentilatorModel.h"
@@ -29,13 +29,14 @@
 #include "cdm/engine/SEPatientConfiguration.h"
 #include "cdm/engine/SEConditionManager.h"
 #include "cdm/engine/SEActionManager.h"
-#include "cdm/engine/SEEngineTracker.h"
 #include "cdm/engine/SEDataRequested.h"
 #include "cdm/engine/SEDataRequestManager.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEAdvanceTime.h"
 #include "cdm/engine/SEAdvanceUntilStable.h"
 #include "cdm/engine/SESerializeRequested.h"
 #include "cdm/engine/SESerializeState.h"
+#include "cdm/engine/SELiquidCompartmentsSubstanceModification.h"
 #include "cdm/engine/SEOverrides.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/engine/SEAdvanceHandler.h"
@@ -49,6 +50,7 @@
 #include "cdm/patient/assessments/SECompleteBloodCount.h"
 #include "cdm/patient/assessments/SEComprehensiveMetabolicPanel.h"
 #include "cdm/patient/assessments/SEUrinalysis.h"
+#include "cdm/properties/SEScalarFrequency.h"
 #include "cdm/utils/FileUtils.h"
 
 namespace pulse
@@ -59,7 +61,7 @@ namespace pulse
     m_State = EngineState::NotReady;
     m_AirwayMode = eAirwayMode::Free;
     m_Intubation = eSwitch::Off;
-    m_EngineTrack = nullptr;
+    m_EngineTracker = nullptr;
     m_DataRequested = nullptr;
     m_AdvanceHandler = nullptr;
 
@@ -72,7 +74,7 @@ namespace pulse
   }
   Data::~Data()
   {
-    SAFE_DELETE(m_EngineTrack);
+    SAFE_DELETE(m_EngineTracker);
     SAFE_DELETE(m_DataRequested);
   }
 
@@ -107,18 +109,58 @@ namespace pulse
 
   void Data::SetupTracker()
   {
-    m_EngineTrack = new SEEngineTracker(*m_CurrentPatient, *m_Actions, *m_Substances, *m_Compartments, m_Logger);
-    for (auto model : m_Models)
-    {
-      SESystem* s = dynamic_cast<SESystem*>(model);
-      if (s == nullptr)
-        throw CommonDataModelException("Setting up an engine with a model that is not an SESystem");
-      m_EngineTrack->AddSystem(*s);
-    }
+    if (m_EnvironmentModel)
+      m_EngineTracker->SetEnvironment(*m_EnvironmentModel);
+    if (m_CurrentPatient)
+      m_EngineTracker->SetPatient(*m_CurrentPatient);
+    // Physiology
+    if (m_BloodChemistryModel)
+      m_EngineTracker->AddPhysiologySystem(*m_BloodChemistryModel);
+    if (m_CardiovascularModel)
+      m_EngineTracker->AddPhysiologySystem(*m_CardiovascularModel);
+    if (m_EndocrineModel)
+      m_EngineTracker->AddPhysiologySystem(*m_EndocrineModel);
+    if (m_EnergyModel)
+      m_EngineTracker->AddPhysiologySystem(*m_EnergyModel);
+    if (m_GastrointestinalModel)
+      m_EngineTracker->AddPhysiologySystem(*m_GastrointestinalModel);
+    if (m_HepaticModel)
+      m_EngineTracker->AddPhysiologySystem(*m_HepaticModel);
+    if (m_NervousModel)
+      m_EngineTracker->AddPhysiologySystem(*m_NervousModel);
+    if (m_RenalModel)
+      m_EngineTracker->AddPhysiologySystem(*m_RenalModel);
+    if (m_RespiratoryModel)
+      m_EngineTracker->AddPhysiologySystem(*m_RespiratoryModel);
+    if (m_DrugModel)
+      m_EngineTracker->AddPhysiologySystem(*m_DrugModel);
+    if (m_TissueModel)
+      m_EngineTracker->AddPhysiologySystem(*m_TissueModel);
+    // Equipment
+    if (m_AnesthesiaMachineModel)
+      m_EngineTracker->SetAnesthesiaMachine(*m_AnesthesiaMachineModel);
+    if (m_BagValveMaskModel)
+      m_EngineTracker->SetBagValveMask(*m_BagValveMaskModel);
+    if (m_ElectroCardioGramModel)
+      m_EngineTracker->SetElectroCardioGram(*m_ElectroCardioGramModel);
+    if (m_ExtracorporealMembraneOxygenationDeviceModel)
+      m_EngineTracker->SetExtracorporealMembraneOxygenationDevice(*m_ExtracorporealMembraneOxygenationDeviceModel);
+    if (m_InhalerModel)
+      m_EngineTracker->SetInhaler(*m_InhalerModel);
+    if (m_MechanicalVentilatorModel)
+      m_EngineTracker->SetMechanicalVentilator(*m_MechanicalVentilatorModel);
+    // Managers
+    if (m_Actions)
+      m_EngineTracker->SetActionManager(*m_Actions);
+    if (m_Substances)
+      m_EngineTracker->SetSubstanceManager(*m_Substances);
+    if (m_Compartments)
+      m_EngineTracker->SetCompartmentManager(*m_Compartments);
   }
 
-  SEEngineTracker& Data::GetEngineTracker() const { return *m_EngineTrack; }
-  DataTrack& Data::GetDataTrack() const { return m_EngineTrack->GetDataTrack(); }
+  DataTrack& Data::GetDataTrack() const { return m_EngineTracker->GetDataTrack(); }
+  SEEngineTracker& Data::GetEngineTracker() const { return *m_EngineTracker; }
+
   SaturationCalculator& Data::GetSaturationCalculator() const { return *m_SaturationCalculator; }
 
   SubstanceManager& Data::GetSubstances() const { return *m_Substances; }
@@ -157,8 +199,8 @@ namespace pulse
   SEBagValveMask& Data::GetBagValveMask() const { return *m_BagValveMaskModel; }
   bool Data::HasECG() const { return m_ElectroCardioGramModel != nullptr; }
   SEElectroCardioGram& Data::GetECG() const { return *m_ElectroCardioGramModel; }
-  bool Data::HasECMO() const { return m_ECMOModel != nullptr; }
-  SEECMO& Data::GetECMO() const { return *m_ECMOModel; }
+  bool Data::HasExtracorporealMembraneOxygenationDevice() const { return m_ExtracorporealMembraneOxygenationDeviceModel != nullptr; }
+  SEExtracorporealMembraneOxygenationDevice& Data::GetExtracorporealMembraneOxygenationDevice() const { return *m_ExtracorporealMembraneOxygenationDeviceModel; }
   bool Data::HasInhaler() const { return m_InhalerModel != nullptr; }
   SEInhaler& Data::GetInhaler() const { return *m_InhalerModel; }
   bool Data::HasMechanicalVentilator() const { return m_MechanicalVentilatorModel != nullptr; }
@@ -180,6 +222,12 @@ namespace pulse
 
   const SEScalarTime& Data::GetEngineTime() const { return m_CurrentTime; }
   const SEScalarTime& Data::GetSimulationTime() const { return m_SimulationTime; }
+  double Data::GetSimulationTime_s() const
+  {
+    double currentSimTime_s = m_SimulationTime.GetValue(TimeUnit::s);
+    // Round sim time to nearest hundredth, TODO to nearest time step?
+    return std::ceil(currentSimTime_s * 100.0) / 100.0;
+  }
   const SEScalarTime& Data::GetStabilizationTime() const { return m_StabilizationTime; }
   const SEScalarTime& Data::GetTimeStep() const { return m_Config->GetTimeStep(); }
   double Data::GetTimeStep_s() const { return GetTimeStep().GetValue(TimeUnit::s); }
@@ -193,6 +241,7 @@ namespace pulse
   Controller::~Controller()
   {
     m_Logger->RemoveForward(m_LogForward);
+    m_Logger->RemoveForward(m_DataRequested);
     SAFE_DELETE(m_LogForward);
 
     SAFE_DELETE(m_Stabilizer);
@@ -225,7 +274,7 @@ namespace pulse
 
     SAFE_DELETE(m_AnesthesiaMachineModel);
     SAFE_DELETE(m_BagValveMaskModel);
-    SAFE_DELETE(m_ECMOModel);
+    SAFE_DELETE(m_ExtracorporealMembraneOxygenationDeviceModel);
     SAFE_DELETE(m_ElectroCardioGramModel);
     SAFE_DELETE(m_InhalerModel);
     SAFE_DELETE(m_MechanicalVentilatorModel);
@@ -269,8 +318,10 @@ namespace pulse
     GetLogger()->AddForward(m_DataRequested);
     m_EventManager->ForwardEvents(m_DataRequested);
 
-    m_LogForward = new pulse::FatalListner(*m_EventManager, m_CurrentTime);
+    m_LogForward = new pulse::FatalListner(*m_EventManager);
     m_Logger->AddForward(m_LogForward);
+
+    m_EngineTracker = new SEEngineTracker(m_Logger);
   }
 
   bool Controller::SetConfigurationOverride(const SEEngineConfiguration* config)
@@ -289,7 +340,7 @@ namespace pulse
     return true;
   }
 
-  bool Controller::SerializeFromFile(const std::string& filename)
+  bool Controller::SerializeFromFile(const std::string& filename, const SEDataRequestManager* drMgr)
   {
     Info("[SerializingFromFile] " + filename);
     LogBuildInfo();
@@ -298,6 +349,10 @@ namespace pulse
       m_EngineInitializationState = eEngineInitializationState::FailedState;
       return false;
     }
+    if (drMgr)
+      m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());
+    Info("[Initial SimTime(s)] " + m_SimulationTime.ToString());
+    m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s));
     return true;
   }
   bool Controller::SerializeToFile(const std::string& filename) const
@@ -306,7 +361,7 @@ namespace pulse
     return PBState::SerializeToFile(*this, filename);
   }
 
-  bool Controller::SerializeFromString(const std::string& src, eSerializationFormat m)
+  bool Controller::SerializeFromString(const std::string& src, eSerializationFormat m, const SEDataRequestManager* drMgr)
   {
     Info("[SerializingFromString]");
     LogBuildInfo();
@@ -315,6 +370,10 @@ namespace pulse
       m_EngineInitializationState = eEngineInitializationState::FailedState;
       return false;
     }
+    if (drMgr)
+      m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());
+    Info("[Initial SimTime(s)] " + m_SimulationTime.ToString());
+    m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s));
     return true;
   }
   bool Controller::SerializeToString(std::string& output, eSerializationFormat m) const
@@ -323,19 +382,13 @@ namespace pulse
     return PBState::SerializeToString(*this, output, m);
   }
 
-  bool Controller::InitializeEngine(const std::string& patient_configuration, eSerializationFormat m)
-  {
-    SEPatientConfiguration pc(GetLogger());
-    pc.SerializeFromString(patient_configuration, m, *m_Substances);
-    return InitializeEngine(pc);
-  }
-
-  bool Controller::InitializeEngine(const SEPatientConfiguration& patient_configuration)
+  bool Controller::InitializeEngine(const SEPatientConfiguration& patient_configuration, const SEDataRequestManager* drMgr)
   {
     Clear();
     Info("Initializing engine");
     LogBuildInfo();
 
+    m_Tracking = eSwitch::Off;
     m_State = EngineState::NotReady;
 
     m_SpareAdvanceTime_s = 0;
@@ -349,13 +402,12 @@ namespace pulse
     Info("Looking for files in " + patient_configuration.GetDataRoot());
     m_DataDir = patient_configuration.GetDataRoot();
 
-    m_EngineTrack->ResetFile();
     m_Config->Initialize();
     m_State = EngineState::Initialization;
 
     if (patient_configuration.HasPatient())
     {
-      if (!Initialize(*patient_configuration.GetPatient()))
+      if (!Initialize(*patient_configuration.GetPatient(), patient_configuration.BoundsDisabled()))
       {
         m_EngineInitializationState = eEngineInitializationState::FailedPatientSetup;
         return false;
@@ -381,7 +433,7 @@ namespace pulse
         m_EngineInitializationState = eEngineInitializationState::FailedPatientSetup;
         return false;
       }
-      if (!Initialize(patient))
+      if (!Initialize(patient, patient_configuration.BoundsDisabled()))
       {
         m_EngineInitializationState = eEngineInitializationState::FailedPatientSetup;
         return false;
@@ -396,9 +448,20 @@ namespace pulse
     InitializeModels();
     AdvanceCallback(-1);
 
+    if (drMgr != nullptr)
+      m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());
+
     // We don't capture events during initialization
     SEEventHandler* event_handler = m_EventManager->GetEventHandler();
     m_EventManager->ForwardEvents(nullptr);
+
+    if (m_Config->IsTrackingStabilization())
+    {
+      m_Tracking = eSwitch::On;
+      m_SimulationTime.SetValue(0, TimeUnit::s);
+      m_EngineTracker->TrackData(0);
+      Info("Tracking stabilization");
+    }
 
     if (!Stabilize(patient_configuration))
     {
@@ -412,28 +475,45 @@ namespace pulse
     m_Circuits->SetReadOnly(true);
 
     m_StabilizationTime.Set(m_SimulationTime);
-    if (!m_Config->GetStabilization()->IsTrackingStabilization())
+
+    if (!m_Config->IsTrackingStabilization())
     {
+      m_Tracking = eSwitch::On;
       m_SimulationTime.SetValue(0, TimeUnit::s);
-      // Track Time 0
-      GetEngineTracker().TrackData(0);
+      m_EngineTracker->TrackData(0);
+      Info("Tracking post stabilization");
     }
+
     // Hook up the handlers (Note events will still be in the log)
     m_EventManager->ForwardEvents(event_handler);
     // Ready to go!
     AtSteadyState(EngineState::Active);
+    Info("[Initial SimTime(s)] " + m_SimulationTime.ToString());
     return true;
   }
 
-  bool Controller::Initialize(SEPatient const& patient)
+  bool Controller::Initialize(SEPatient const& patient, bool ignoreBoundsChecks)
   {
-    m_ss << "[Provided Patient] " << patient;
+    std::string provided_patient_str;
+    patient.SerializeToString(provided_patient_str, eSerializationFormat::JSON);
+    Info("[Provided Patient] \n" + provided_patient_str);
+
     Info(m_ss);
     if (!SetupPatient(patient))
-      return false;
-    std::string str;
-    m_InitialPatient->SerializeToString(str, eSerializationFormat::JSON);
-    Info("[Patient] \n" + str);
+    {
+      if (ignoreBoundsChecks)
+      {
+        m_Logger->Warning("Patient bounds exceeded. No guarantees of model validity.");
+      }
+      else
+      {
+        return false;
+      }
+    }
+
+    std::string full_patient_str;
+    m_InitialPatient->SerializeToString(full_patient_str, eSerializationFormat::JSON);
+    Info("[Patient] \n" + full_patient_str);
 
     Info("Resetting Substances");
     m_Substances->LoadSubstanceDirectory(m_DataDir);
@@ -450,13 +530,13 @@ namespace pulse
     Info("Merging OnDisk Configuration");
     PulseConfiguration cFile(GetLogger());
     cFile.SerializeFromFile("PulseConfiguration.json", *m_Substances);
-    m_Config->Merge(cFile, *m_Substances);
+    m_Config->Merge(cFile, *m_Substances, true);
 
     // Now, override anything with a configuration provided by the user or scenario
     if (m_ConfigOverride != nullptr)
     {
-      Info("Merging Provided Configuration");
-      m_Config->Merge(*m_ConfigOverride, *m_Substances);
+      Info("Merging Provided Configuration Overrides");
+      m_Config->Merge(*m_ConfigOverride, *m_Substances, true);
     }
 
     if (!m_Config->IsPDEnabled())
@@ -504,7 +584,7 @@ namespace pulse
 
   bool Controller::Stabilize(const SEPatientConfiguration& patient_configuration)
   {
-    m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
+    m_EventManager->SetEvent(eEvent::Stabilizing, true);
     // Stabilize the engine to a resting state (with a standard meal and environment)
     if (!m_Config->HasStabilization())
     {
@@ -518,6 +598,14 @@ namespace pulse
 
     // Copy any changes to the current patient to the initial patient
     m_InitialPatient->Copy(*m_CurrentPatient);
+
+    // Log the patient differences
+    Info("Stabilized to heathly baselines");
+    LogPatientStabilizationDiffs();
+
+    // Cache the healthy requested values before we apply any conditions
+    // Note, this should not cost much, but we could make this happen if a config v&v flag is enabled
+    m_DataRequested->PullDataRequested(-1, -1, GetDataTrack());
 
     // Apply conditions and anything else to the physiology
     // now that it's steady with provided patient, environment, and feedback
@@ -534,9 +622,96 @@ namespace pulse
         return false;
     }
     AtSteadyState(EngineState::AtSecondaryStableState);
-    m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+
+    Info("Starting Feedback Stabilization");
+    // Now that everything has been set and baselined, run another round of resting
+    if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::Feedback))
+      return false;
+
+    m_EventManager->SetEvent(eEvent::Stabilizing, false);
+    Info("Stabilization Complete");
+
     return true;
   }
+
+  void Controller::LogPatientStabilizationDiffs()
+  {
+    double pd, s, t;
+    std::stringstream ss;
+
+    if (m_InitialPatient->HasBloodVolumeBaseline())
+    {
+      s = m_InitialPatient->GetBloodVolumeBaseline(VolumeUnit::mL);
+      t = m_CardiovascularModel->GetBloodVolume(VolumeUnit::mL);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "BloodVolume: Expected: " << s << "mL, Engine: " << t << "mL: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasDiastolicArterialPressureBaseline())
+    {
+      s = m_InitialPatient->GetDiastolicArterialPressureBaseline(PressureUnit::mmHg);
+      t = m_CardiovascularModel->GetDiastolicArterialPressure(PressureUnit::mmHg);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "DiastolicArterialPressure: Expected: " << s << "mmHg, Engine: " << t << "mmHg: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasHeartRateBaseline())
+    {
+      s = m_InitialPatient->GetHeartRateBaseline(FrequencyUnit::Per_min);
+      t = m_CardiovascularModel->GetHeartRate(FrequencyUnit::Per_min);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "HeartRate: Expected: " << s << "bpm, Engine: " << t << "bpm: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasMeanArterialPressureBaseline())
+    {
+      s = m_InitialPatient->GetMeanArterialPressureBaseline(PressureUnit::mmHg);
+      t = m_CardiovascularModel->GetMeanArterialPressure(PressureUnit::mmHg);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "MeanArterialPressure: Expected: " << s << "mmHg, Engine: " << t << "mmHg: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasPulsePressureBaseline())
+    {
+      s = m_InitialPatient->GetPulsePressureBaseline(PressureUnit::mmHg);
+      t = m_CardiovascularModel->GetPulsePressure(PressureUnit::mmHg);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "PulsePressure: Expected: " << s << "mmHg, Engine: " << t << "mmHg: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasRespirationRateBaseline())
+    {
+      s = m_InitialPatient->GetRespirationRateBaseline(FrequencyUnit::Per_min);
+      t = m_RespiratoryModel->GetRespirationRate(FrequencyUnit::Per_min);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "RespirationRate: Expected: " << s << "bpm, Engine: " << t << "bpm: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasSystolicArterialPressureBaseline())
+    {
+      s = m_InitialPatient->GetSystolicArterialPressureBaseline(PressureUnit::mmHg);
+      t = m_CardiovascularModel->GetSystolicArterialPressure(PressureUnit::mmHg);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "SystolicArterialPressure: Expected: " << s << "mmHg, Engine: " << t << "mmHg: %Diff: " << pd;
+      Info(ss);
+    }
+
+    if (m_InitialPatient->HasTidalVolumeBaseline())
+    {
+      s = m_InitialPatient->GetTidalVolumeBaseline(VolumeUnit::mL);
+      t = m_RespiratoryModel->GetTidalVolume(VolumeUnit::mL);
+      pd = GeneralMath::PercentDifference(s, t);
+      ss << "TidalVolume: Expected: " << s << "mL, Engine: " << t << "mL: %Diff: " << pd;
+      Info(ss);
+    }
+  }
+
 
   void Controller::SetSimulationTime(const SEScalarTime& time)
   {
@@ -570,8 +745,7 @@ namespace pulse
     m_EngineInitializationState = eEngineInitializationState::Uninitialized;
     m_AirwayMode = eAirwayMode::Free;
     m_Intubation = eSwitch::Off;
-    if (m_EngineTrack)
-      m_EngineTrack->ResetFile();
+    m_EngineTracker->Reset();
 
     m_CurrentTime.SetValue(0, TimeUnit::s);
     m_SimulationTime.SetValue(0, TimeUnit::s);
@@ -603,16 +777,19 @@ namespace pulse
     if (!IsReady())
       return false;
 
-    try
-    {
-      CheckIntubation();
-      PreProcess();
-      Process();
-      PostProcess();
-    }catch (IrreversibleStateException&) { }
+    CheckIntubation();
+    PreProcess();
+
+    // Put after preprocess to ensure probes are captured in the csv
+    if (m_Tracking == eSwitch::On)// Create results file if we need to
+      m_EngineTracker->OpenResultsFile(m_SimulationTime.GetValue(TimeUnit::s));
+
+    Process();
+    PostProcess();
 
     if (m_EventManager->IsEventActive(eEvent::IrreversibleState))
     {
+      Fatal("We gotta stop!!!");
       m_State = EngineState::Fatal;
       return false;
     }
@@ -621,8 +798,11 @@ namespace pulse
     m_CurrentTime.Increment(m_Config->GetTimeStep());
     m_SimulationTime.Increment(m_Config->GetTimeStep());
 
+    if (m_Tracking == eSwitch::On)
+      m_EngineTracker->TrackData(m_SimulationTime.GetValue(TimeUnit::s));
+
     if (m_AdvanceHandler)
-      m_AdvanceHandler->OnAdvance(m_CurrentTime.GetValue(TimeUnit::s));
+      m_AdvanceHandler->OnAdvance(m_SimulationTime.GetValue(TimeUnit::s));
 
     // TODO Figure out a way to track what overrides were used and which were not
     m_ScalarOverrides.clear();
@@ -672,21 +852,28 @@ namespace pulse
     const SEAdvanceUntilStable* adv2Stable = dynamic_cast<const SEAdvanceUntilStable*>(&action);
     if (adv2Stable != nullptr)
     {
-      m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
-      m_Config->GetStabilization()->TrackStabilization(eSwitch::On);
-      std::string criteria = SEEngineStabilization::AdvanceUntilStable;
+      m_EventManager->SetEvent(eEvent::Stabilizing, true);
+      std::string criteria;
       if (adv2Stable->HasCriteria())
         criteria = adv2Stable->GetCriteria();
+      else
+      {
+        criteria = SEEngineStabilization::AdvanceUntilStable;
+        Warning("AdvanceUntilStable does not have a criteria, using default criteria.");
+      }
       if (!m_Config->GetStabilization()->HasConvergenceCriteria(criteria))
         Error("Provided criteria not found: " + criteria);
       else
       {
         Info("Advancing until stable using criteria: " + criteria);
         if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, criteria))
+        {
           Error("Engine was unable to AdvanceUntilStable");
+          return false;
+        }
       }
 
-      m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, false);
       return true;
     }
 
@@ -694,8 +881,7 @@ namespace pulse
     if (serializeRequested != nullptr)
     {
       std::string output;
-      double currentSimTime_s = GetSimulationTime().GetValue(TimeUnit::s);
-      GetEngineTracker().PullData(currentSimTime_s);
+      double currentSimTime_s = GetSimulationTime_s();
       if(serializeRequested->GetClearCache())
         m_DataRequested->ClearDataRequested();
       m_DataRequested->PullDataRequested(serializeRequested->GetID(), currentSimTime_s, GetDataTrack());
@@ -738,8 +924,44 @@ namespace pulse
         }
       }
       else
-        return SerializeFromFile(serializeState->GetFilename());
+        return SerializeFromFile(serializeState->GetFilename(), &m_EngineTracker->GetDataRequestManager());
       return true;
+    }
+
+    const SELiquidCompartmentsSubstanceModification* lqCmptSubMod = dynamic_cast<const SELiquidCompartmentsSubstanceModification*>(&action);
+    if (lqCmptSubMod != nullptr)
+    {
+      // This is not optimal, but using this action is kind of a hack
+      // We could probably optimize it some, but string lookups are going to have to happen
+
+      for (const auto modifier : lqCmptSubMod->GetModifiers())
+      {
+        const SESubstance* s = GetSubstances().GetSubstance(modifier->Substance);
+        if (s == nullptr)
+        {
+          Error("Unknown substance provided for SELiquidCompartmentsSubstanceModification: " + modifier->Substance);
+          return false;
+        }
+        SELiquidCompartment* cmpt = GetCompartments().GetLiquidCompartment(modifier->Compartment);
+        if (cmpt == nullptr)
+        {
+          Error("Unknown compartment provided for SELiquidCompartmentsSubstanceModification: " + modifier->Compartment);
+          return false;
+        }
+        bool modified = false;
+        if (modifier->MassIncrement.IsValid())
+        {
+          SELiquidSubstanceQuantity* subQ = cmpt->GetSubstanceQuantity(*s);
+          subQ->GetMassDeposited().Increment(modifier->MassIncrement);
+          subQ->GetMass().Increment(modifier->MassIncrement);
+          subQ->Balance(BalanceLiquidBy::Mass);
+          modified = true;
+        }
+        if (!modified)
+        {
+          Warning("Modifier did not modify anything: " + modifier->Compartment + " " + modifier->Substance);
+        }
+      }
     }
 
     const SEPatientAssessmentRequest* patientAss = dynamic_cast<const SEPatientAssessmentRequest*>(&action);
@@ -752,7 +974,7 @@ namespace pulse
         SEArterialBloodGasTest abg(m_Logger);
         if (GetPatientAssessment(abg))
         {
-          std::string abgFile = GetEngineTracker().GetDataRequestManager().GetResultFilename();
+          std::string abgFile = m_EngineTracker->GetDataRequestManager().GetResultFilename();
           if (abgFile.empty())
             abgFile = "ArterialBloodGasTest";
           m_ss << "ABG@" << GetSimulationTime().GetValue(TimeUnit::s) << "s";
@@ -769,7 +991,7 @@ namespace pulse
         SECompleteBloodCount cbc(m_Logger);
         if (GetPatientAssessment(cbc))
         {
-          std::string cbcFile = GetEngineTracker().GetDataRequestManager().GetResultFilename();
+          std::string cbcFile = m_EngineTracker->GetDataRequestManager().GetResultFilename();
           if (cbcFile.empty())
             cbcFile = "CompleteBloodCount";
           m_ss << "CBC@" << GetSimulationTime().GetValue(TimeUnit::s) << "s";
@@ -786,7 +1008,7 @@ namespace pulse
         SEComprehensiveMetabolicPanel mp(m_Logger);
         if (GetPatientAssessment(mp))
         {
-          std::string mpFile = GetEngineTracker().GetDataRequestManager().GetResultFilename();
+          std::string mpFile = m_EngineTracker->GetDataRequestManager().GetResultFilename();
           if (mpFile.empty())
             mpFile = "ComprehensiveMetabolicPanel";
           m_ss << "CMP@" << GetSimulationTime().GetValue(TimeUnit::s) << "s";
@@ -803,7 +1025,7 @@ namespace pulse
         SEUrinalysis upan(m_Logger);
         if (GetPatientAssessment(upan))
         {
-          std::string upanFile = GetEngineTracker().GetDataRequestManager().GetResultFilename();
+          std::string upanFile = m_EngineTracker->GetDataRequestManager().GetResultFilename();
           if (upanFile.empty())
             upanFile = "Urinalysis";
           m_ss << "Urinalysis@" << GetSimulationTime().GetValue(TimeUnit::s) << "s";
@@ -831,10 +1053,9 @@ namespace pulse
     const SECardiovascularMechanicsModification* cvMod = dynamic_cast<const SECardiovascularMechanicsModification*>(&action);
     if (cvMod != nullptr && !cvMod->GetIncremental())
     {
-      m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, true);
       m_NervousModel->SetBaroreceptorFeedback(eSwitch::Off);
       m_NervousModel->SetChemoreceptorFeedback(eSwitch::Off);
-      m_Config->GetStabilization()->TrackStabilization(eSwitch::On);
       if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::AdvanceUntilStable))
         Error("Unable to restabilize to provided cardiovascular modifiers");
       m_Actions->GetPatientActions().GetCardiovascularMechanicsModification().SetIncremental(true);
@@ -845,18 +1066,17 @@ namespace pulse
       GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetCardiovascular().GetSystolicArterialPressure());
       GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetCardiovascular().GetDiastolicArterialPressure());
 
-      m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, false);
     }
 
     const SERespiratoryMechanicsModification* rMod = dynamic_cast<const SERespiratoryMechanicsModification*>(&action);
     if (rMod != nullptr && !rMod->GetIncremental())
     {
-      m_EventManager->SetEvent(eEvent::Stabilizing, true, m_SimulationTime);
-      m_Config->GetStabilization()->TrackStabilization(eSwitch::On);
+      m_EventManager->SetEvent(eEvent::Stabilizing, true);
       if (!m_Config->GetStabilization()->Stabilize(*m_Stabilizer, SEEngineStabilization::AdvanceUntilStable))
         Error("Unable to restabilize to provided respiratory modifiers");
       m_Actions->GetPatientActions().GetRespiratoryMechanicsModification().SetIncremental(true);
-      m_EventManager->SetEvent(eEvent::Stabilizing, false, m_SimulationTime);
+      m_EventManager->SetEvent(eEvent::Stabilizing, false);
     }
 
     return true;

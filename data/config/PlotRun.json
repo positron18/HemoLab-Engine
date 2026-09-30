@@ -4,29 +4,6 @@
     {
       "MultiHeaderSeriesPlotter":
       {
-        "Comment": "Blood Chemistry Methodology Report",
-        "PlotConfig":
-        {
-          "ImageProperties": { "Height_inch": 4, "Width_inch": 11 }, "LegendMode": "NoLegends",
-          "OutputPathOverride": "./docs/html/plots/BloodChemistry/", "PlotActions": true, "PlotEvents": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageClass2SalineResults.csv" }
-        ],
-        "Series":
-        [
-          { "Title": "Volume", "YHeader": [ "BloodVolume(L)" ] },
-          { "Title": "Hemoglobin", "YHeader": [ "HemoglobinContent(g)" ] },
-          { "OutputFilename": "BloodChemistryLegend",
-              "PlotConfig": { "ImageProperties": { "DimensionMode": "Unbound" }, "LegendMode": "OnlyActionEventLegend",
-                "PlotEvents": false } }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
         "Comment": "Elastance/Compliance plot",
         "PlotConfig": { "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Cardiovascular/" },
         "PlotSource":
@@ -281,152 +258,6 @@
         [
           { "OutputFilename": "Asystole_Engine", "Title": "", "XBounds": { "LowerBound": 140, "UpperBound": 146 },
               "YBounds": { "LowerBound": -0.1, "UpperBound": 0.7 }, "YHeader": [ "ECG-Lead3ElectricPotential(mV)" ] }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Hemorrhages - Class 2 Blood",
-        "PlotConfig":
-        {
-          "ImageProperties": { "Height_inch": 7, "Width_inch": 11 }, "LegendMode": "NoLegends",
-          "OutputPathOverride": "./docs/html/plots/Cardiovascular/", "PlotActions": true, "PlotEvents": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageClass2BloodResults.csv" }
-        ],
-        "Series":
-        [
-          { "OutputFilename": "Class2Blood_BloodVolume", "Title": "", "YHeader": [ "BloodVolume(L)" ] },
-          { "OutputFilename": "Class2Blood_Hb", "Title": "", "YHeader": [ "HemoglobinContent(g)" ] },
-          { "OutputFilename": "Class2Blood_Systolic", "Title": "", "YHeader": [ "SystolicArterialPressure(mmHg)" ] },
-          { "OutputFilename": "Class2Blood_Diastolic", "Title": "", "YHeader": [ "DiastolicArterialPressure(mmHg)" ] },
-          { "OutputFilename": "Class2Blood_Legend",
-              "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                 "ImageProperties": { "DimensionMode": "Unbound" }, "PlotEvents": false } }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Hemorrhages - Class 2 Saline",
-        "PlotConfig":
-        {
-          "ImageProperties": { "Height_inch": 7, "Width_inch": 11 }, "LegendMode": "NoLegends",
-          "OutputPathOverride": "./docs/html/plots/Cardiovascular/", "PlotActions": true, "PlotEvents": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageClass2SalineResults.csv" }
-        ],
-        "Series":
-        [
-          { "OutputFilename": "Class2Saline_BloodVolume", "Title": "", "YHeader": [ "BloodVolume(L)" ] },
-          { "OutputFilename": "Class2Saline_Hb", "Title": "", "YHeader": [ "HemoglobinContent(g)" ] },
-          { "OutputFilename": "Class2Saline_Legend",
-              "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                 "ImageProperties": { "DimensionMode": "Unbound" }, "PlotEvents": false } }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Hemorrhages - To Shock",
-        "PlotConfig":
-        {
-          "ImageProperties": { "Height_inch": 7, "Width_inch": 11 }, "LegendMode": "NoLegends",
-          "OutputPathOverride": "./docs/html/plots/Cardiovascular/", "PlotActions": true, "PlotEvents": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageToShockResults.csv" }
-        ],
-        "Series":
-        [
-          { "OutputFilename": "Class4NoFluid_BloodVolume", "Title": "", "YHeader": [ "BloodVolume(L)" ] },
-          { "OutputFilename": "Class4NoFluid_Hb", "Title": "", "YHeader": [ "HemoglobinContent(g)" ] },
-          { "OutputFilename": "Class4NoFluid_Legend",
-              "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                 "ImageProperties": { "DimensionMode": "Unbound" }, "PlotEvents": false } }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Hemorrhages - Class 4 No Fluid",
-        "PlotConfig":
-        {
-          "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Cardiovascular", "PercentOfBaselineMode": "All"
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageClass4NoFluidResults.csv" }
-        ],
-        "ValidationSource": { "CSVData": "$VALIDATION_DIR/Cardiovascular/HemorrhagicCardiacOutputShockValidation.csv" },
-        "Series":
-        [
-          { "Title": "Cardiac Output - Response to Hemorrhage", "OutputFilename": "CardiacOutputShock",
-              "XHeader": "BloodVolume(L)", "XLabel": "Percent Of Blood Loss",
-              "XBounds": { "LowerBound": 0, "UpperBound": 50 }, "YHeader": [ "CardiacOutput(L/min)" ],
-              "YLabel": "Pulse Normalized Cardiac Output", "X2Header": "BloodVolumeLost(%)",
-              "Y2Header": [ "NormalizedCardiacOutput" ], "Y2Label": "Validation Normalized Cardiac Output" }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Hemorrhages - Class 4 No Fluid",
-        "PlotConfig":
-        {
-          "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Cardiovascular", "PercentOfBaselineMode": "All"
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageClass4NoFluidResults.csv" }
-        ],
-        "ValidationSource":
-        {
-          "CSVData": "$VALIDATION_DIR/Cardiovascular/HemorrhagicMeanArterialPressureShockValidation.csv"
-        },
-        "Series":
-        [
-          { "Title": "Mean Arterial Pressure - Response to Hemorrhage", "OutputFilename": "MeanArterialPressureShock",
-              "XHeader": "BloodVolume(L)", "XLabel": "Percent Of Blood Loss",
-              "XBounds": { "LowerBound": 0, "UpperBound": 50 }, "YHeader": [ "MeanArterialPressure(mmHg)" ],
-              "YLabel": "Pulse Normalized Mean Arterial Pressure", "X2Header": "BloodVolumeLost(%)",
-              "Y2Header": [ "NormalizedMeanArterialPressure" ],
-              "Y2Label": "Validation Normalized Mean Arterial Pressure" }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Hemorrhage Groups",
-        "PlotConfig":
-        {
-          "Gridlines": true, "OutputPathOverride": "./docs/html/plots/Cardiovascular", "PercentOfBaselineMode": "OnlyY"
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageGroup1Results.csv", "Label": "Group 1" },
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageGroup2Results.csv", "Label": "Group 2" },
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageGroup3Results.csv", "Label": "Group 3" },
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageGroup4Results.csv", "Label": "Group 4" },
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageGroup5Results.csv", "Label": "Group 5" },
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageGroup6Results.csv", "Label": "Group 6" }
-        ],
-        "Series":
-        [
-          { "Title": "Cardiovascular Hemorrhage Groups", "OutputFilename": "HemorrhageGroups",
-              "YHeader": [ "MeanArterialPressure(mmHg)" ], "YLabel": "Mean Arterial Pressure Delta",
-              "YBounds": { "LowerBound": 0, "UpperBound": 105 } }
         ]
       }
     },
@@ -934,7 +765,7 @@
           { "Title": "Avleoli Mass Deposited", "OutputFilename": "AvleoliMassDeposited",
               "YHeader": [ "RightAlveoli-ForestFireParticulate-MassDeposited(ug)" ], "YLabel": "MassDeposited(ug)" },
           { "Title": "Dead Space Mass Deposited", "OutputFilename": "DeadSpaceMassDeposited",
-              "YHeader": [ "RightAnatomicDeadSpace-ForestFireParticulate-MassDeposited(ug)" ],
+              "YHeader": [ "RightConductingAirways-ForestFireParticulate-MassDeposited(ug)" ],
               "YLabel": "DeadSpaceMassDeposited(ug)" }
         ]
       }
@@ -1129,32 +960,6 @@
     {
       "MultiHeaderSeriesPlotter":
       {
-        "Comment": "Renal Methodology Report - Hemorrhage Class 3",
-        "PlotConfig":
-        {
-          "FontSize": 10, "ImageProperties": { "Height_inch": 4, "Width_inch": 8 }, "LegendMode": "NoLegends",
-          "OutputPathOverride": "./docs/html/plots/Renal/", "PlotActions": true, "PlotEvents": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/patient/HemorrhageClass3NoFluidResults.csv" }
-        ],
-        "Series":
-        [
-          { "Title": "", "OutputFilename": "HemorrhageMAP", "YHeader": [ "MeanArterialPressure(mmHg)" ]},
-          { "Title": "", "OutputFilename": "HemorrhageGFR", "YHeader": [ "GlomerularFiltrationRate(mL/min)" ] },
-          { "Title": "", "OutputFilename": "HemorrhageRBF", "YHeader": [ "RenalBloodFlow(L/min)" ] },
-          { "Title": "", "OutputFilename": "HemorrhageArterioleResistance",
-              "YHeader": [ "RightAfferentArterioleResistance(mmHg_min/mL)" ] },
-          { "OutputFilename": "HemorrhageClass3NoFluidLegend",
-              "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                "ImageProperties": { "DimensionMode": "Unbound" }, "PlotEvents": false } }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
         "Comment": "Renal Methodology Report - High Altitude Environment Change",
         "PlotConfig":
         {
@@ -1341,7 +1146,7 @@
               "XBounds": { "LowerBound": 39.6, "UpperBound": 54.6 }, "YHeader": [ "TotalLungVolume(L)" ],
               "Y2Header": [ "TidalVolume(mL)" ], "PlotConfig" : { "LegendMode": "NoLegends" } },
           { "Title": "Alveoli and Dead Space Volumes", "XBounds": { "LowerBound": 39.6, "UpperBound": 54.6 },
-              "YHeader": [ "LeftAnatomicDeadSpace-Volume(L)", "RightAnatomicDeadSpace-Volume(L)",
+              "YHeader": [ "LeftConductingAirways-Volume(L)", "RightConductingAirways-Volume(L)",
                 "LeftAlveoli-Volume(L)", "RightAlveoli-Volume(L)" ],
               "YLabel": "Volumes(mL)" },
           { "Title": "Total Flow Through Trachea", "XBounds": { "LowerBound": 39.6, "UpperBound": 44.6 },
@@ -1364,10 +1169,10 @@
                 "RightAlveoli-CarbonDioxide-PartialPressure(mmHg)" ],
               "YLabel": "Alveoli-CarbonDioxide-PartialPressure(mmHg)" },
           { "Title": "Trachea Carbon Dioxide Partial Pressure", "XBounds": { "LowerBound": 39.6, "UpperBound": 44.6 },
-              "YHeader": [ "Carina-CarbonDioxide-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
+              "YHeader": [ "Trachea-CarbonDioxide-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
               "PlotConfig" : { "LegendMode": "NoLegends" }  },
           { "Title": "Trachea Oxygen Partial Pressure", "XBounds": { "LowerBound": 39.6, "UpperBound": 44.6 },
-              "YHeader": [ "Carina-Oxygen-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
+              "YHeader": [ "Trachea-Oxygen-PartialPressure(mmHg)" ], "Y2Header": [ "TotalLungVolume(L)" ],
               "PlotConfig" : { "LegendMode": "NoLegends" }  },
           { "Title": "Engine Pulmonary Compliance", "XHeader": "LeftPleuralCavity-Pressure(cmH2O)",
               "YHeader": [ "TotalLungVolume(L)" ],
@@ -1607,7 +1412,7 @@
         "Series":
         [
           { "OutputFilename": "EsophagealIntubation_TotalLungVolume", "YHeader": [ "TotalLungVolume(mL)" ] },
-          { "OutputFilename": "EsophagealIntubation_StomachInflow", "YHeader": [ "Stomach-InFlow(L/min)" ] },
+          { "OutputFilename": "EsophagealIntubation_StomachInflow", "YHeader": [ "Stomach-Inflow(L/min)" ] },
           { "OutputFilename": "EsophagealIntubation_MAP", "YHeader": [ "MeanArterialPressure(mmHg)" ] },
           { "OutputFilename": "EsophagealIntubation_O2Sat", "YHeader": [ "OxygenSaturation" ] },
           { "OutputFilename": "EsophagealIntubationLegend",
@@ -1808,7 +1613,7 @@
         ],
         "Series":
         [
-          { "OutputFilename": "MaskLeakVaried_Inflow", "YHeader": [ "AnesthesiaMachineConnection-InFlow(L/min)" ] },
+          { "OutputFilename": "MaskLeakVaried_Inflow", "YHeader": [ "AnesthesiaMachineConnection-Inflow(L/min)" ] },
           { "OutputFilename": "MaskLeakVaried_TotalLungVolume", "YHeader": [ "TotalLungVolume(mL)" ] },
           { "OutputFilename": "MaskLeakVaried_O2Sat", "YHeader": [ "OxygenSaturation" ] },
           { "OutputFilename": "MaskLeakVaried_CO2PP", "YHeader": [ "Aorta-CarbonDioxide-PartialPressure(mmHg)" ] },
@@ -1833,7 +1638,7 @@
         "Series":
         [
           { "OutputFilename": "ExpiratoryValveLeakVaried_Inflow",
-              "YHeader": [ "AnesthesiaMachineInspiratoryLimb-InFlow(L/min)" ] },
+              "YHeader": [ "AnesthesiaMachineInspiratoryLimb-Inflow(L/min)" ] },
           { "OutputFilename": "ExpiratoryValveLeakVaried_EndTidalCO2", "YHeader": [ "EndTidalCarbonDioxideFraction" ] },
           { "OutputFilename": "ExpiratoryValveLeakVaried_O2PP", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
           { "OutputFilename": "ExpiratoryValveLeakVaried_CO2PP",
@@ -1859,7 +1664,7 @@
         "Series":
         [
           { "OutputFilename": "InspiratoryValveLeakVaried_Inflow",
-              "YHeader": [ "AnesthesiaMachineExpiratoryLimb-InFlow(L/min)" ] },
+              "YHeader": [ "AnesthesiaMachineExpiratoryLimb-Inflow(L/min)" ] },
           { "OutputFilename": "InspiratoryValveLeakVaried_EndTidalCO2",
               "YHeader": [ "EndTidalCarbonDioxideFraction" ] },
           { "OutputFilename": "InspiratoryValveLeakVaried_O2PP", "YHeader": [ "Aorta-Oxygen-PartialPressure(mmHg)" ] },
@@ -1888,7 +1693,7 @@
         "Series":
         [
           { "OutputFilename": "ExpiratoryValveObstructionVaried_Inflow",
-              "YHeader": [ "AnesthesiaMachineExpiratoryLimb-InFlow(L/min)" ] },
+              "YHeader": [ "AnesthesiaMachineExpiratoryLimb-Inflow(L/min)" ] },
           { "OutputFilename": "ExpiratoryValveObstructionVaried_EndTidalCO2",
               "YHeader": [ "EndTidalCarbonDioxideFraction" ] },
           { "OutputFilename": "ExpiratoryValveObstructionVaried_O2PP",
@@ -1918,7 +1723,7 @@
         "Series":
         [
           { "OutputFilename": "InspiratoryValveObstructionVaried_Inflow",
-              "YHeader": [ "AnesthesiaMachineInspiratoryLimb-InFlow(L/min)" ] },
+              "YHeader": [ "AnesthesiaMachineInspiratoryLimb-Inflow(L/min)" ] },
           { "OutputFilename": "InspiratoryValveObstructionVaried_EndTidalCO2",
               "YHeader": [ "EndTidalCarbonDioxideFraction" ] },
           { "OutputFilename": "InspiratoryValveObstructionVaried_O2PP",
@@ -2145,64 +1950,6 @@
           { "OutputFilename": "Inhaler_TwoActuations_TotalLungVolume", "YHeader": [ "TotalLungVolume(mL)" ] },
           { "OutputFilename": "Inhaler_TwoActuations_AlbuterolConcentration",
               "YHeader": [ "Albuterol-PlasmaConcentration(ug/L)" ] }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Mechanical Ventilator Methodology Report - Validation - PC-CMV Varied",
-        "PlotConfig":
-        {
-          "LegendMode": "NoLegends", "OutputPathOverride": "./docs/html/plots/MechanicalVentilator/",
-          "PlotActions": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/equipment/MechanicalVentilator_PC-CMV_VariedResults.csv" }
-        ],
-        "Series":
-        [
-          { "OutputFilename": "MechanicalVentilatorPressureControlledVaried_TotalLungVolume",
-              "YHeader": [ "TotalLungVolume(mL)" ] },
-          { "OutputFilename": "MechanicalVentilatorPressureControlledVaried_RR",
-              "YHeader": [ "RespirationRate(1/min)" ] },
-          { "OutputFilename": "MechanicalVentilatorPressureControlledVaried_TidalVolume",
-              "YHeader": [ "TidalVolume(mL)" ] },
-          { "OutputFilename": "MechanicalVentilatorPressureControlledVaried_InspiratoryExpiratoryRatio",
-              "YHeader": [ "InspiratoryExpiratoryRatio" ] },
-          { "OutputFilename": "MechanicalVentilatorPressureControlledVariedLegend",
-              "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                "ImageProperties": { "DimensionMode": "Unbound" } } }
-        ]
-      }
-    },
-    {
-      "MultiHeaderSeriesPlotter":
-      {
-        "Comment": "Mechanical Ventilator Methodology Report - Validation - VC-AC ARDS",
-        "PlotConfig":
-        {
-          "LegendMode": "NoLegends", "OutputPathOverride": "./docs/html/plots/MechanicalVentilator/",
-          "PlotActions": true
-        },
-        "PlotSource":
-        [
-          { "CSVData": "$VERIFICATION_DIR/scenarios/equipment/MechanicalVentilator_VC-AC_ARDSResults.csv" }
-        ],
-        "Series":
-        [
-          { "OutputFilename": "MechanicalVentilatorVolumeControlledARDS_TotalLungVolume",
-              "YHeader": [ "TotalLungVolume(mL)" ] },
-          { "OutputFilename": "MechanicalVentilatorVolumeControlledARDS_RR",
-              "YHeader": [ "RespirationRate(1/min)" ] },
-          { "OutputFilename": "MechanicalVentilatorVolumeControlledARDS_TidalVolume",
-              "YHeader": [ "TidalVolume(mL)" ] },
-          { "OutputFilename": "MechanicalVentilatorVolumeControlledARDS_InspiratoryExpiratoryRatio",
-              "YHeader": [ "InspiratoryExpiratoryRatio" ] },
-          { "OutputFilename": "MechanicalVentilatorVolumeControlledARDSLegend",
-              "PlotConfig": { "LegendMode": "OnlyActionEventLegend",
-                "ImageProperties": { "DimensionMode": "Unbound" } } }
         ]
       }
     },

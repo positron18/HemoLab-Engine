@@ -42,10 +42,14 @@ public:
   virtual SEScalarPressure& GetPressure();
   virtual double GetPressure(const PressureUnit& unit) const;
 
+  virtual bool HasMechanicalDeadSpaceVolume() const;
+  virtual SEScalarVolume& GetMechanicalDeadSpaceVolume();
+  virtual double GetMechanicalDeadSpaceVolume(const VolumeUnit& unit) const;
+
   bool HasGasFraction() const;
   bool HasGasFraction(const SESubstance& substance) const;
   const std::vector<SESubstanceFraction*>& GetGasFractions();
-  const std::vector<const SESubstanceFraction*>& GetGasFractions() const;
+  const std::vector<SESubstanceFraction*>& GetGasFractions() const;
   SESubstanceFraction& GetGasFraction(const SESubstance& substance);
   const SESubstanceFraction* GetGasFraction(const SESubstance& substance) const;
   void RemoveGasFraction(const SESubstance& substance);
@@ -54,7 +58,7 @@ public:
   bool HasAerosol() const;
   bool HasAerosol(const SESubstance& substance) const;
   const std::vector<SESubstanceConcentration*>& GetAerosols();
-  const std::vector<const SESubstanceConcentration*>& GetAerosols() const;
+  const std::vector<SESubstanceConcentration*>& GetAerosols() const;
   SESubstanceConcentration& GetAerosol(const SESubstance& substance);
   const SESubstanceConcentration* GetAerosol(const SESubstance& substance) const;
   void RemoveAerosol(const SESubstance& substance);
@@ -65,10 +69,8 @@ protected:
   eSwitch                 m_State;
   SEScalarVolumePerTime*  m_Flow;
   SEScalarPressure*       m_Pressure;
+  SEScalarVolume*         m_MechanicalDeadSpaceVolume;
 
   std::vector<SESubstanceFraction*>       m_GasFractions;
-  std::vector<const SESubstanceFraction*> m_cGasFractions;
-
-  std::vector<SESubstanceConcentration*>       m_Aerosols;
-  std::vector<const SESubstanceConcentration*> m_cAerosols;
+  std::vector<SESubstanceConcentration*>  m_Aerosols;
 };

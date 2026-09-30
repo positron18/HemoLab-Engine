@@ -32,7 +32,7 @@
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
 #include "cdm/compartment/substances/SELiquidSubstanceQuantity.h"
 #include "cdm/substance/SESubstance.h"
-#include "cdm/substance/SESubstanceAerosolization.h"
+#include "cdm/substance/SESubstanceAerosol.h"
 #include "cdm/substance/SESubstanceFraction.h"
 #include "cdm/substance/SESubstanceConcentration.h"
 #include "cdm/properties/SEScalarVolume.h"
@@ -196,14 +196,33 @@ namespace pulse
     // you need to provide a zero concentration.
     for (auto s : GetEnvironmentalConditions().GetAmbientAerosols())
     {
-      const SESubstance& sub = s->GetSubstance();
-      if (!sub.HasAerosolization())
+      // Check if aerosol info is valid.
+      // We will provide an error if aerosol data is bad during an action
+      // If you are reusing an engine where you dynamicall added aersol info to a substance
+      // That info will still be in the system, but invalid, so this is meant to skip those invalid ambient aerosols
+      // Once we allocate objects, we resuse them (no delete) until engine death
+      // SO this object is allocated but no longer valid for this engine usage
+      if (!s->IsValid())
+        continue;
+      // We are allowing a user to modify the aerosolization parameters on the substance.
+      // Aerosol parameters can vary in the environment, (ex. concentration and size)
+      // We may want to decouple these from the substance all together and put them on the exposure method
+      // such as the environment, and equipment (i.e. ventilator)
+      // But for now, just modify these values on the substance directly from what is provided in the environment
+      // If we decouple we would need to refactor the Respiratory::ProcessAerosolSubstance methodology
+      const SESubstance* sub = m_data.GetSubstances().GetAerosolizedSubstance(*s);
+      if (!sub)
       {
-        Error("Ignorning environment aerosol as it does not have any aerosol data : " + sub.GetName());
+        Error("Ignorning environment aerosol of unknown substance : " + s->GetSubstanceName());
         continue;
       }
-      m_data.GetSubstances().AddActiveSubstance(sub);
-      SELiquidSubstanceQuantity* subQ = m_AmbientAerosols->GetSubstanceQuantity(sub);
+      if (!sub->HasAerosolization())
+      {
+        Error("Ignorning environment aerosol as it does not have any aerosol data : " + sub->GetName());
+        continue;
+      }
+      m_data.GetSubstances().AddActiveAerosol(*sub);
+      SELiquidSubstanceQuantity* subQ = m_AmbientAerosols->GetSubstanceQuantity(*sub);
       subQ->GetConcentration().Set(s->GetConcentration());
     }
   }
@@ -552,7 +571,8 @@ namespace pulse
       }
       else
       {
-        dResistance_K_Per_W = dSurfaceArea_m2 / dRadiativeHeatTransferCoefficient_WPerM2_K;
+        //Clothing insulation is already in series here as the skin to clothing resistance, so don't double count
+        dResistance_K_Per_W = 1.0 / (dRadiativeHeatTransferCoefficient_WPerM2_K * dSurfaceArea_m2);
       }
 
       dResistance_K_Per_W = MAX(dResistance_K_Per_W, m_data.GetConfiguration().GetDefaultClosedHeatResistance(HeatResistanceUnit::K_Per_W));
@@ -617,9 +637,15 @@ namespace pulse
       //Infinite resistance
       dResistance_K_Per_W = m_data.GetConfiguration().GetDefaultOpenHeatResistance(HeatResistanceUnit::K_Per_W);
     }
+    else if (GetEnvironmentalConditions().GetSurroundingType() == eSurroundingType::Water)
+    {
+      //The submerged correlation is empirical and was fit against this form
+      dResistance_K_Per_W = dSurfaceArea_m2 / dConvectiveHeatTransferCoefficient_WPerM2_K;
+    }
     else
     {
-      dResistance_K_Per_W = dSurfaceArea_m2 / dConvectiveHeatTransferCoefficient_WPerM2_K;
+      //Clothing insulation is already in series here as the skin to clothing resistance, so don't double count
+      dResistance_K_Per_W = 1.0 / (dConvectiveHeatTransferCoefficient_WPerM2_K * dSurfaceArea_m2);
     }
 
     dResistance_K_Per_W = MAX(dResistance_K_Per_W, m_data.GetConfiguration().GetDefaultClosedHeatResistance(HeatResistanceUnit::K_Per_W));
@@ -663,31 +689,28 @@ namespace pulse
     }
     else //Air
     {
-      //Calculate the coefficient
+      //The Lewis relation gives a mass transfer coefficient
       double dConvectiveTransferCoefficient_WPerM2_K = GetConvectiveHeatTranferCoefficient(HeatConductancePerAreaUnit::W_Per_m2_K);
-      double dEvaporativeHeatTransferCoefficient_WPerM2_K = m_dLewisRelation * dConvectiveTransferCoefficient_WPerM2_K;
-      GetEvaporativeHeatTranferCoefficient().SetValue(dEvaporativeHeatTransferCoefficient_WPerM2_K, HeatConductancePerAreaUnit::W_Per_m2_K);
+      double dAmbientTemperature_K = GetEnvironmentalConditions().GetAmbientTemperature(TemperatureUnit::K);
+      double dVaporToHeatFlux_kg_Per_J = m_data.GetConfiguration().GetMolarMassOfWaterVapor(MassPerAmountUnit::kg_Per_mol) /
+        (m_data.GetConfiguration().GetUniversalGasConstant(HeatCapacitancePerAmountUnit::J_Per_K_mol) * dAmbientTemperature_K);
+      //Heat flux per unit of vapor pressure difference
+      double dEvaporativeTransferCoefficient_WPerM2_Pa = m_dLewisRelation * dConvectiveTransferCoefficient_WPerM2_K *
+        dVaporToHeatFlux_kg_Per_J * m_dHeatOfVaporizationOfWater_J_Per_kg;
 
       //Calculate the source
-      double dClothingResistance_rsi = GetEnvironmentalConditions().GetClothingResistance(HeatResistanceAreaUnit::rsi); //1 rsi = 1 m^2-K/W
-      double dFactorOfReduction = 1.0 / (1.0 + 2.22 * dConvectiveTransferCoefficient_WPerM2_K * dClothingResistance_rsi);
+      double dFactorOfReduction = ClothingFactorOfReduction();
 
       double dSurfaceArea_m2 = m_data.GetCurrentPatient().GetSkinSurfaceArea(AreaUnit::m2);
 
-      //Scale/dampen based on temperature gradient
-      //Should be 0 if the same tempeature
-      //Diffusion can't occur if the skin isn't warmer than the air
-      double airTemperature_C = m_ThermalEnvironment->GetTemperature().GetValue(TemperatureUnit::C);
-      double skinTemperature_C = m_SkinNode->GetTemperature().GetValue(TemperatureUnit::C);
-      double temperatureGradient = (skinTemperature_C - airTemperature_C) / airTemperature_C;
-      temperatureGradient *= 2.0; //Calibration factor
-      temperatureGradient = LIMIT(temperatureGradient, 0.0, 1.0);
-
+      //The environment sets the ceiling on evaporation through the skin to air water vapor pressure difference.
+      //Sweat produced beyond that ceiling drips off, taking mass but no heat with it.
       double EvaporativeHeatLossFromSkin_W = 0.0;
-      if (temperatureGradient > 0.0)
+      //The air is at the environment's relative humidity, not saturated
+      double dAmbientVaporPressure_Pa = GetEnvironmentalConditions().GetRelativeHumidity().GetValue() * m_dWaterVaporPressureInAmbientAir_Pa;
+      double dMaxEvaporativePotential = dEvaporativeTransferCoefficient_WPerM2_Pa * dFactorOfReduction * (m_dWaterVaporPressureAtSkin_Pa - dAmbientVaporPressure_Pa);
+      if (dMaxEvaporativePotential > 0.0)
       {
-        double dMaxEvaporativePotential = dEvaporativeHeatTransferCoefficient_WPerM2_K * dFactorOfReduction * (m_dWaterVaporPressureAtSkin_Pa - m_dWaterVaporPressureInAmbientAir_Pa);
-
         double dSweatRate_kgPers = 0.0;
         if (m_data.GetEnergy().HasSweatRate())
         {
@@ -695,15 +718,21 @@ namespace pulse
         }
 
         double dSweatingControlMechanisms = dSweatRate_kgPers * m_dHeatOfVaporizationOfWater_J_Per_kg;
-        double dWettedPortion = 0.0;
-        if (dMaxEvaporativePotential != 0.0)
-        {
-          dWettedPortion = dSweatingControlMechanisms / dMaxEvaporativePotential;
-        }
+        double dWettedPortion = MIN(dSweatingControlMechanisms / dMaxEvaporativePotential, 1.0);
+        double dEvaporatedSweat = MIN(dSweatingControlMechanisms, dMaxEvaporativePotential);
         double dDiffusionOfWater = (1.0 - dWettedPortion) * 0.06 * dMaxEvaporativePotential;
-        EvaporativeHeatLossFromSkin_W = dSweatingControlMechanisms + dDiffusionOfWater;
-        EvaporativeHeatLossFromSkin_W *= temperatureGradient;
+        EvaporativeHeatLossFromSkin_W = dEvaporatedSweat + dDiffusionOfWater;
       }
+
+      //Publish the evaporative loss as a per-area conductance referenced to the skin to air temperature
+      //difference, which is what this property's type and units describe and what makes it comparable
+      //with the convective and radiative coefficients beside it
+      double dSkinToAirGradient_K = m_SkinNode->GetTemperature().GetValue(TemperatureUnit::C) -
+        m_ThermalEnvironment->GetTemperature().GetValue(TemperatureUnit::C);
+      double dEvaporativeConductance_WPerM2_K = 0.0;
+      if (dSkinToAirGradient_K > ZERO_APPROX)
+        dEvaporativeConductance_WPerM2_K = EvaporativeHeatLossFromSkin_W / dSkinToAirGradient_K;
+      GetEvaporativeHeatTranferCoefficient().SetValue(dEvaporativeConductance_WPerM2_K, HeatConductancePerAreaUnit::W_Per_m2_K);
 
       double heatFlow_W = dSurfaceArea_m2 * EvaporativeHeatLossFromSkin_W;
       m_EnvironmentSkinToGroundPath->GetNextHeatSource().SetValue(heatFlow_W, PowerUnit::W);
@@ -759,6 +788,29 @@ namespace pulse
 
     //Set the total heat lost
     GetRespirationHeatLoss().SetValue(dTotalHeatLoss_W, PowerUnit::W);
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// The fraction of bare skin evaporative transfer that survives the clothing layer.
+  ///
+  /// \details
+  /// Only the evaporative pathway needs this. Convection and radiation leave the clothing node and
+  /// already see the clothing ensemble as a series resistance, whereas the evaporative heat source
+  /// is drawn straight off the skin node and would otherwise ignore clothing entirely.
+  //--------------------------------------------------------------------------------------------------
+  double EnvironmentModel::ClothingFactorOfReduction()
+  {
+    //Submerged clothing is handled by the skin to clothing path alone; this air correlation
+    //would drive the reduction to nearly zero against a water film coefficient
+    if (GetEnvironmentalConditions().GetSurroundingType() == eSurroundingType::Water)
+      return 1.0;
+
+    double dConvectiveTransferCoefficient_WPerM2_K = 0.0;
+    if (HasConvectiveHeatTranferCoefficient())
+      dConvectiveTransferCoefficient_WPerM2_K = GetConvectiveHeatTranferCoefficient(HeatConductancePerAreaUnit::W_Per_m2_K);
+    double dClothingResistance_rsi = GetEnvironmentalConditions().GetClothingResistance(HeatResistanceAreaUnit::rsi); //1 rsi = 1 m^2-K/W
+    return 1.0 / (1.0 + 2.22 * dConvectiveTransferCoefficient_WPerM2_K * dClothingResistance_rsi);
   }
 
   //--------------------------------------------------------------------------------------------------

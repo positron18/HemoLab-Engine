@@ -1,0 +1,28 @@
+{
+  "DataRequest":
+  [
+      { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology",                           "PropertyName": "BloodPH"                              },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology",                           "PropertyName": "HorowitzIndex",      "Unit": "mmHg"   },
+
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "MyocardiumVasculature",   "SubstanceName": "Oxygen",        "PropertyName": "PartialPressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "BrainVasculature",        "SubstanceName": "Oxygen",        "PropertyName": "PartialPressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "MyocardiumVasculature",   "PropertyName": "Inflow",  "Unit": "mL/min" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "BrainVasculature",        "PropertyName": "Inflow",  "Unit": "mL/min" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava",     "PropertyName": "Inflow",  "Unit": "mL/min" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "RightHeart",   "PropertyName": "Inflow",  "Unit": "mL/min" },
+
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "VenaCava", "SubstanceName": "Lactate", "PropertyName": "Molarity", "Unit": "mmol/L" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "Physiology", "PropertyName": "BaseExcess", "Unit": "mmol/L" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "TotalHemorrhageRate", "Unit": "mL/s"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "TotalHemorrhagedVolume", "Unit": "mL"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "BaseExcess", "Unit": "mEq/L"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "PulmonaryCapillariesWedgePressure", "Unit": "mmHg"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "PulmonaryMeanArterialPressure", "Unit": "mmHg"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "MeanCentralVenousPressure", "Unit": "mmHg"},
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "ClinicalShuntFraction", "Unit": "unitless"},
+
+      { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Hemoglobin","PropertyName": "BloodConcentration", "Unit": "g/dL" },
+      { "DecimalFormat": { "Precision": 6 }, "Category": "Substance", "SubstanceName": "Lactate",   "PropertyName": "BloodConcentration", "Unit": "mg/L" }
+  ]
+}

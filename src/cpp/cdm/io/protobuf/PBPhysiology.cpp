@@ -10,6 +10,7 @@ POP_PROTO_WARNINGS
 #include "cdm/io/protobuf/PBProperties.h"
 #include "cdm/io/protobuf/PBUtils.h"
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
+#include "cdm/system/physiology/SECardiovascularMechanics.h"
 #include "cdm/system/physiology/SECardiovascularMechanicsModifiers.h"
 #include "cdm/system/physiology/SECardiovascularSystem.h"
 #include "cdm/system/physiology/SEDrugSystem.h"
@@ -32,6 +33,12 @@ void PBPhysiology::Load(const CDM_BIND::BloodChemistrySystemData& src, SEBloodCh
 }
 void PBPhysiology::Serialize(const CDM_BIND::BloodChemistrySystemData& src, SEBloodChemistrySystem& dst)
 {
+  if (src.has_clinicalshuntfraction())
+    PBProperty::Load(src.clinicalshuntfraction(), dst.GetClinicalShuntFraction());
+  if (src.has_arterialoxygencontent())
+    PBProperty::Load(src.arterialoxygencontent(), dst.GetArterialOxygenContent());
+  if (src.has_arteriovenousoxygendifference())
+    PBProperty::Load(src.arteriovenousoxygendifference(), dst.GetArteriovenousOxygenDifference());
   if (src.has_baseexcess())
     PBProperty::Load(src.baseexcess(), dst.GetBaseExcess());
   if (src.has_blooddensity())
@@ -50,6 +57,14 @@ void PBPhysiology::Serialize(const CDM_BIND::BloodChemistrySystemData& src, SEBl
     PBProperty::Load(src.hematocrit(), dst.GetHematocrit());
   if (src.has_hemoglobincontent())
     PBProperty::Load(src.hemoglobincontent(), dst.GetHemoglobinContent());
+  if (src.has_mixedvenousoxygencontent())
+    PBProperty::Load(src.mixedvenousoxygencontent(), dst.GetMixedVenousOxygenContent());
+  if (src.has_clinicaloxygenconsumption())
+    PBProperty::Load(src.clinicaloxygenconsumption(), dst.GetClinicalOxygenConsumption());
+  if (src.has_oxygendelivery())
+    PBProperty::Load(src.oxygendelivery(), dst.GetOxygenDelivery());
+  if (src.has_oxygendeliverytooxygenconsumptionratio())
+    PBProperty::Load(src.oxygendeliverytooxygenconsumptionratio(), dst.GetOxygenDeliveryToOxygenConsumptionRatio());
   if (src.has_oxygensaturation())
     PBProperty::Load(src.oxygensaturation(), dst.GetOxygenSaturation());
   if (src.has_phosphate())
@@ -60,8 +75,8 @@ void PBPhysiology::Serialize(const CDM_BIND::BloodChemistrySystemData& src, SEBl
     PBProperty::Load(src.pulseoximetry(), dst.GetPulseOximetry());
   if (src.has_redbloodcellcount())
     PBProperty::Load(src.redbloodcellcount(), dst.GetRedBloodCellCount());
-  if (src.has_shuntfraction())
-    PBProperty::Load(src.shuntfraction(), dst.GetShuntFraction());
+  if (src.has_anatomicshuntfraction())
+    PBProperty::Load(src.anatomicshuntfraction(), dst.GetAnatomicShuntFraction());
   if (src.has_strongiondifference())
     PBProperty::Load(src.strongiondifference(), dst.GetStrongIonDifference());
   if (src.has_totalproteinconcentration())
@@ -99,6 +114,12 @@ CDM_BIND::BloodChemistrySystemData* PBPhysiology::Unload(const SEBloodChemistryS
 }
 void PBPhysiology::Serialize(const SEBloodChemistrySystem& src, CDM_BIND::BloodChemistrySystemData& dst)
 {
+  if (src.HasClinicalShuntFraction())
+    dst.set_allocated_clinicalshuntfraction(PBProperty::Unload(*src.m_ClinicalShuntFraction));
+  if (src.HasArterialOxygenContent())
+    dst.set_allocated_arterialoxygencontent(PBProperty::Unload(*src.m_ArterialOxygenContent));
+  if (src.HasArteriovenousOxygenDifference())
+    dst.set_allocated_arteriovenousoxygendifference(PBProperty::Unload(*src.m_ArteriovenousOxygenDifference));
   if (src.HasBaseExcess())
     dst.set_allocated_baseexcess(PBProperty::Unload(*src.m_BaseExcess));
   if (src.HasBloodDensity())
@@ -117,6 +138,14 @@ void PBPhysiology::Serialize(const SEBloodChemistrySystem& src, CDM_BIND::BloodC
     dst.set_allocated_hematocrit(PBProperty::Unload(*src.m_Hematocrit));
   if (src.HasHemoglobinContent())
     dst.set_allocated_hemoglobincontent(PBProperty::Unload(*src.m_HemoglobinContent));
+  if (src.HasMixedVenousOxygenContent())
+    dst.set_allocated_mixedvenousoxygencontent(PBProperty::Unload(*src.m_MixedVenousOxygenContent));
+  if (src.HasClinicalOxygenConsumption())
+    dst.set_allocated_clinicaloxygenconsumption(PBProperty::Unload(*src.m_ClinicalOxygenConsumption));
+  if (src.HasOxygenDelivery())
+    dst.set_allocated_oxygendelivery(PBProperty::Unload(*src.m_OxygenDelivery));
+  if (src.HasOxygenDeliveryToOxygenConsumptionRatio())
+    dst.set_allocated_oxygendeliverytooxygenconsumptionratio(PBProperty::Unload(*src.m_OxygenDeliveryToOxygenConsumptionRatio));
   if (src.HasOxygenSaturation())
     dst.set_allocated_oxygensaturation(PBProperty::Unload(*src.m_OxygenSaturation));
   if (src.HasPhosphate())
@@ -127,8 +156,8 @@ void PBPhysiology::Serialize(const SEBloodChemistrySystem& src, CDM_BIND::BloodC
     dst.set_allocated_pulseoximetry(PBProperty::Unload(*src.m_PulseOximetry));
   if (src.HasRedBloodCellCount())
     dst.set_allocated_redbloodcellcount(PBProperty::Unload(*src.m_RedBloodCellCount));
-  if (src.HasShuntFraction())
-    dst.set_allocated_shuntfraction(PBProperty::Unload(*src.m_ShuntFraction));
+  if (src.HasAnatomicShuntFraction())
+    dst.set_allocated_anatomicshuntfraction(PBProperty::Unload(*src.m_AnatomicShuntFraction));
   if (src.HasStrongIonDifference())
     dst.set_allocated_strongiondifference(PBProperty::Unload(*src.m_StrongIonDifference));
   if (src.HasTotalProteinConcentration())
@@ -156,6 +185,107 @@ void PBPhysiology::Serialize(const SEBloodChemistrySystem& src, CDM_BIND::BloodC
     dst.set_allocated_venouscarbondioxidepressure(PBProperty::Unload(*src.m_VenousCarbonDioxidePressure));
   if (src.HasVenousOxygenPressure())
     dst.set_allocated_venousoxygenpressure(PBProperty::Unload(*src.m_VenousOxygenPressure));
+}
+
+void PBPhysiology::Load(const CDM_BIND::CardiovascularMechanicsData& src, SECardiovascularMechanics& dst)
+{
+  dst.Clear();
+  PBPhysiology::Serialize(src, dst);
+}
+void PBPhysiology::Serialize(const CDM_BIND::CardiovascularMechanicsData& src, SECardiovascularMechanics& dst)
+{
+  dst.m_Active = (eSwitch)src.active();
+
+  if (src.has_arterialcompliance())
+    PBProperty::Load(src.arterialcompliance(), dst.GetArterialCompliance());
+  if (src.has_pulmonarycompliance())
+    PBProperty::Load(src.pulmonarycompliance(), dst.GetPulmonaryCompliance());
+  if (src.has_systemiccompliance())
+    PBProperty::Load(src.systemiccompliance(), dst.GetSystemicCompliance());
+  if (src.has_venouscompliance())
+    PBProperty::Load(src.venouscompliance(), dst.GetVenousCompliance());
+
+  if (src.has_arterialresistance())
+    PBProperty::Load(src.arterialresistance(), dst.GetArterialResistance());
+  if (src.has_pulmonaryresistance())
+    PBProperty::Load(src.pulmonaryresistance(), dst.GetPulmonaryResistance());
+  if (src.has_systemicresistance())
+    PBProperty::Load(src.systemicresistance(), dst.GetSystemicResistance());
+  if (src.has_venousresistance())
+    PBProperty::Load(src.venousresistance(), dst.GetVenousResistance());
+
+  if (src.has_heartrate())
+    PBProperty::Load(src.heartrate(), dst.GetHeartRate());
+  if (src.has_leftheartpeakelastance())
+    PBProperty::Load(src.leftheartpeakelastance(), dst.GetLeftHeartPeakElastance());
+  if (src.has_rightheartpeakelastance())
+    PBProperty::Load(src.rightheartpeakelastance(), dst.GetRightHeartPeakElastance());
+}
+
+CDM_BIND::CardiovascularMechanicsData* PBPhysiology::Unload(const SECardiovascularMechanics& src)
+{
+  CDM_BIND::CardiovascularMechanicsData* dst = new CDM_BIND::CardiovascularMechanicsData();
+  PBPhysiology::Serialize(src, *dst);
+  return dst;
+}
+void PBPhysiology::Serialize(const SECardiovascularMechanics& src, CDM_BIND::CardiovascularMechanicsData& dst)
+{
+  dst.set_active((CDM_BIND::eSwitch)src.m_Active);
+
+  if (src.HasArterialCompliance())
+    dst.set_allocated_arterialcompliance(PBProperty::Unload(*src.m_ArterialCompliance));
+  if (src.HasPulmonaryCompliance())
+    dst.set_allocated_pulmonarycompliance(PBProperty::Unload(*src.m_PulmonaryCompliance));
+  if (src.HasSystemicCompliance())
+    dst.set_allocated_systemiccompliance(PBProperty::Unload(*src.m_SystemicCompliance));
+  if (src.HasVenousCompliance())
+    dst.set_allocated_venouscompliance(PBProperty::Unload(*src.m_VenousCompliance));
+
+  if (src.HasArterialResistance())
+    dst.set_allocated_arterialresistance(PBProperty::Unload(*src.m_ArterialResistance));
+  if (src.HasPulmonaryResistance())
+    dst.set_allocated_pulmonaryresistance(PBProperty::Unload(*src.m_PulmonaryResistance));
+  if (src.HasSystemicResistance())
+    dst.set_allocated_systemicresistance(PBProperty::Unload(*src.m_SystemicResistance));
+  if (src.HasVenousResistance())
+    dst.set_allocated_venousresistance(PBProperty::Unload(*src.m_VenousResistance));
+
+  if (src.HasHeartRate())
+    dst.set_allocated_heartrate(PBProperty::Unload(*src.m_HeartRate));
+  if (src.HasLeftHeartPeakElastance())
+    dst.set_allocated_leftheartpeakelastance(PBProperty::Unload(*src.m_LeftHeartPeakElastance));
+  if (src.HasRightHeartPeakElastance())
+    dst.set_allocated_rightheartpeakelastance(PBProperty::Unload(*src.m_RightHeartPeakElastance));
+}
+
+bool PBPhysiology::SerializeToString(const SECardiovascularMechanics& src, std::string& output, eSerializationFormat m)
+{
+  CDM_BIND::CardiovascularMechanicsData data;
+  PBPhysiology::Serialize(src, data);
+  return PBUtils::SerializeToString(data, output, m, src.GetLogger());
+}
+bool PBPhysiology::SerializeToFile(const SECardiovascularMechanics& src, const std::string& filename)
+{
+  CDM_BIND::CardiovascularMechanicsData data;
+  PBPhysiology::Serialize(src, data);
+  return PBUtils::SerializeToFile(data, filename, src.GetLogger());
+}
+
+bool PBPhysiology::SerializeFromString(const std::string& src, SECardiovascularMechanics& dst, eSerializationFormat m)
+{
+  CDM_BIND::CardiovascularMechanicsData data;
+  if (!PBUtils::SerializeFromString(src, data, m, dst.GetLogger()))
+    return false;
+  PBPhysiology::Load(data, dst);
+  return true;
+}
+bool PBPhysiology::SerializeFromFile(const std::string& filename, SECardiovascularMechanics& dst)
+{
+  CDM_BIND::CardiovascularMechanicsData data;
+  if (!PBUtils::SerializeFromFile(filename, data, dst.GetLogger()))
+    return false;
+  PBPhysiology::Load(data, dst);
+  return true;
 }
 
 void PBPhysiology::Load(const CDM_BIND::CardiovascularMechanicsModifiersData& src, SECardiovascularMechanicsModifiers& dst)
@@ -291,6 +421,10 @@ void PBPhysiology::Serialize(const CDM_BIND::CardiovascularSystemData& src, SECa
     PBProperty::Load(src.meanarterialcarbondioxidepartialpressure(), dst.GetMeanArterialCarbonDioxidePartialPressure());
   if (src.has_meanarterialcarbondioxidepartialpressuredelta())
     PBProperty::Load(src.meanarterialcarbondioxidepartialpressuredelta(), dst.GetMeanArterialCarbonDioxidePartialPressureDelta());
+  if (src.has_meanarterialoxygenpartialpressure())
+    PBProperty::Load(src.meanarterialoxygenpartialpressure(), dst.GetMeanArterialOxygenPartialPressure());
+  if (src.has_meanarterialoxygenpartialpressuredelta())
+    PBProperty::Load(src.meanarterialoxygenpartialpressuredelta(), dst.GetMeanArterialOxygenPartialPressureDelta());
   if (src.has_meancentralvenouspressure())
     PBProperty::Load(src.meancentralvenouspressure(), dst.GetMeanCentralVenousPressure());
   if (src.has_meanskinflow())
@@ -333,6 +467,9 @@ void PBPhysiology::Serialize(const CDM_BIND::CardiovascularSystemData& src, SECa
     PBProperty::Load(src.totalhemorrhagedvolume(), dst.GetTotalHemorrhagedVolume());
   if (src.has_totalpulmonaryperfusion())
     PBProperty::Load(src.totalpulmonaryperfusion(), dst.GetTotalPulmonaryPerfusion());
+
+  if (src.has_mechanics())
+    PBPhysiology::Load(src.mechanics(), dst.GetMechanics());
 }
 
 CDM_BIND::CardiovascularSystemData* PBPhysiology::Unload(const SECardiovascularSystem& src)
@@ -369,7 +506,7 @@ void PBPhysiology::Serialize(const SECardiovascularSystem& src, CDM_BIND::Cardio
     dst.set_allocated_heartejectionfraction(PBProperty::Unload(*src.m_HeartEjectionFraction));
   if (src.HasHeartRate())
     dst.set_allocated_heartrate(PBProperty::Unload(*src.m_HeartRate));
-  dst.set_heartrhythm((CDM_BIND::eHeartRhythm)src.m_HeartRhythm);
+  dst.set_heartrhythm((CDM_BIND::eHeartRhythm)src.m_HeartRhythm.GetEnum());
   if (src.HasHeartStrokeVolume())
     dst.set_allocated_heartstrokevolume(PBProperty::Unload(*src.m_HeartStrokeVolume));
   if (src.HasIntracranialPressure())
@@ -380,6 +517,10 @@ void PBPhysiology::Serialize(const SECardiovascularSystem& src, CDM_BIND::Cardio
     dst.set_allocated_meanarterialcarbondioxidepartialpressure(PBProperty::Unload(*src.m_MeanArterialCarbonDioxidePartialPressure));
   if (src.HasMeanArterialCarbonDioxidePartialPressureDelta())
     dst.set_allocated_meanarterialcarbondioxidepartialpressuredelta(PBProperty::Unload(*src.m_MeanArterialCarbonDioxidePartialPressureDelta));
+  if (src.HasMeanArterialOxygenPartialPressure())
+    dst.set_allocated_meanarterialoxygenpartialpressure(PBProperty::Unload(*src.m_MeanArterialOxygenPartialPressure));
+  if (src.HasMeanArterialOxygenPartialPressureDelta())
+    dst.set_allocated_meanarterialoxygenpartialpressuredelta(PBProperty::Unload(*src.m_MeanArterialOxygenPartialPressureDelta));
   if (src.HasMeanCentralVenousPressure())
     dst.set_allocated_meancentralvenouspressure(PBProperty::Unload(*src.m_MeanCentralVenousPressure));
   if (src.HasMeanSkinFlow())
@@ -418,6 +559,9 @@ void PBPhysiology::Serialize(const SECardiovascularSystem& src, CDM_BIND::Cardio
     dst.set_allocated_totalhemorrhagedvolume(PBProperty::Unload(*src.m_TotalHemorrhagedVolume));
   if (src.HasTotalPulmonaryPerfusion())
     dst.set_allocated_totalpulmonaryperfusion(PBProperty::Unload(*src.m_TotalPulmonaryPerfusion));
+
+  if (src.HasMechanics())
+    dst.set_allocated_mechanics(PBPhysiology::Unload(*src.m_Mechanics));
 }
 
 
@@ -1190,6 +1334,8 @@ void PBPhysiology::Serialize(const CDM_BIND::RespiratorySystemData& src, SERespi
     PBProperty::Load(src.alveolardeadspace(), dst.GetAlveolarDeadSpace());
   if (src.has_anatomicdeadspace())
     PBProperty::Load(src.anatomicdeadspace(), dst.GetAnatomicDeadSpace());
+  if (src.has_clinicalphysiologicdeadspacetidalvolumeratio())
+    PBProperty::Load(src.clinicalphysiologicdeadspacetidalvolumeratio(), dst.GetClinicalPhysiologicDeadSpaceTidalVolumeRatio());
   if (src.has_horowitzindex())
     PBProperty::Load(src.horowitzindex(), dst.GetHorowitzIndex());
   if (src.has_chestwallcompliance())
@@ -1252,6 +1398,8 @@ void PBPhysiology::Serialize(const CDM_BIND::RespiratorySystemData& src, SERespi
     PBProperty::Load(src.physiologicdeadspace(), dst.GetPhysiologicDeadSpace());
   if (src.has_physiologicdeadspacetidalvolumeratio())
     PBProperty::Load(src.physiologicdeadspacetidalvolumeratio(), dst.GetPhysiologicDeadSpaceTidalVolumeRatio());
+  if (src.has_physiologicshuntfraction())
+    PBProperty::Load(src.physiologicshuntfraction(), dst.GetPhysiologicShuntFraction());
   if (src.has_respiratorycompliance())
     PBProperty::Load(src.respiratorycompliance(), dst.GetRespiratoryCompliance());
   if (src.has_respiratoryelastance())
@@ -1270,6 +1418,8 @@ void PBPhysiology::Serialize(const CDM_BIND::RespiratorySystemData& src, SERespi
     PBProperty::Load(src.respiratorymusclepressure(), dst.GetRespiratoryMusclePressure());
   if (src.has_saturationandfractionofinspiredoxygenratio())
     PBProperty::Load(src.saturationandfractionofinspiredoxygenratio(), dst.GetSaturationAndFractionOfInspiredOxygenRatio());
+  if (src.has_physiologicshuntfraction())
+    PBProperty::Load(src.physiologicshuntfraction(), dst.GetPhysiologicShuntFraction());
   if (src.has_specificventilation())
     PBProperty::Load(src.specificventilation(), dst.GetSpecificVentilation());
   if (src.has_tidalvolume())
@@ -1325,6 +1475,8 @@ void PBPhysiology::Serialize(const SERespiratorySystem& src, CDM_BIND::Respirato
     dst.set_allocated_alveolardeadspace(PBProperty::Unload(*src.m_AlveolarDeadSpace));
   if (src.HasAnatomicDeadSpace())
     dst.set_allocated_anatomicdeadspace(PBProperty::Unload(*src.m_AnatomicDeadSpace));
+  if (src.HasClinicalPhysiologicDeadSpaceTidalVolumeRatio())
+    dst.set_allocated_clinicalphysiologicdeadspacetidalvolumeratio(PBProperty::Unload(*src.m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio));
   if (src.HasHorowitzIndex())
     dst.set_allocated_horowitzindex(PBProperty::Unload(*src.m_HorowitzIndex));
   if (src.HasChestWallCompliance())
@@ -1387,6 +1539,8 @@ void PBPhysiology::Serialize(const SERespiratorySystem& src, CDM_BIND::Respirato
     dst.set_allocated_physiologicdeadspace(PBProperty::Unload(*src.m_PhysiologicDeadSpace));
   if (src.HasPhysiologicDeadSpaceTidalVolumeRatio())
     dst.set_allocated_physiologicdeadspacetidalvolumeratio(PBProperty::Unload(*src.m_PhysiologicDeadSpaceTidalVolumeRatio));
+  if (src.HasPhysiologicShuntFraction())
+    dst.set_allocated_physiologicshuntfraction(PBProperty::Unload(*src.m_PhysiologicShuntFraction));
   if (src.HasRespiratoryCompliance())
     dst.set_allocated_respiratorycompliance(PBProperty::Unload(*src.m_RespiratoryCompliance));
   if (src.HasRespiratoryElastance())
@@ -1405,6 +1559,8 @@ void PBPhysiology::Serialize(const SERespiratorySystem& src, CDM_BIND::Respirato
     dst.set_allocated_respiratorymusclepressure(PBProperty::Unload(*src.m_RespiratoryMusclePressure));
   if (src.HasSaturationAndFractionOfInspiredOxygenRatio())
     dst.set_allocated_saturationandfractionofinspiredoxygenratio(PBProperty::Unload(*src.m_SaturationAndFractionOfInspiredOxygenRatio));
+  if (src.HasPhysiologicShuntFraction())
+    dst.set_allocated_physiologicshuntfraction(PBProperty::Unload(*src.m_PhysiologicShuntFraction));
   if (src.HasSpecificVentilation())
     dst.set_allocated_specificventilation(PBProperty::Unload(*src.m_SpecificVentilation));
   if (src.HasTidalVolume())

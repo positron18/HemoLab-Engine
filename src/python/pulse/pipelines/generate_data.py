@@ -9,7 +9,7 @@ from pulse.cdm.io.engine import serialize_data_request_list_to_file
 if __name__ == "__main__":
 
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     # Generate Data Requests
     xls_file = Path(get_validation_dir()) / "SystemValidationData.xlsx"
@@ -38,14 +38,21 @@ if __name__ == "__main__":
         generate_data_request("Physiology", "RespiratoryMusclePressure", "cmH2O", 4),
     ]
     logging.info(f"Writing validation\\requests\\Patient.json")
-    serialize_data_request_list_to_file(patient_drs, Path("./validation/requests/Patient.json"))
+    serialize_data_request_list_to_file(patient_drs, "./validation/requests/Patient.json")
 
-    # In the future, we will do all xlsx in the data/validation dir
-    # But for now, we are just hard coding the automated xlsx files
-    xls_files = ["AirwayObstruction.xlsx", "Dehydration.xlsx", "MechanicalVentilator.xlsx", "CSTARS.xlsx"]
+    # In the future, we will do all folders in the data/validation dir
+    # But for now, we are just hard coding the automated directories
+    folders = ["AirwayObstruction",
+               "Burn",
+               "Dehydration",
+               "ECMO",
+               "Hemorrhage",
+               "EnRouteCare",
+               "MechanicalVentilator",
+               ]
 
-    for xls_file in xls_files:
+    for folder in folders:
         segment_validation_pipeline(
-            xls_file=Path(xls_file),
+            folder=Path(folder),
             exec_opt=eExecOpt.GenerateOnly
         )

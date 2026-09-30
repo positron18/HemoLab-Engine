@@ -11,13 +11,14 @@
 #include "engine/common/controller/SubstanceManager.h"
 
 // CDM
-class DataTrack;
-class SEActionManager;
-class SEConditionManager;
-class SEDataRequested;
-class SEEngineTracker;
-#include "cdm/engine/SEEventManager.h"
+#include "cdm/engine/SEActionManager.h"
+#include "cdm/engine/SEConditionManager.h"
+#include "cdm/engine/SEDataRequested.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEngineStabilization.h"
+#include "cdm/engine/SEEventManager.h"
+#include "cdm/engine/SEPatientConfiguration.h"
+#include "cdm/patient/SEPatient.h"
 #include "cdm/properties/SEScalarTime.h"
 
 namespace pulse
@@ -41,7 +42,7 @@ namespace pulse
 
   class AnesthesiaMachineModel;
   class BagValveMaskModel;
-  class ECMOModel;
+  class ExtracorporealMembraneOxygenationDeviceModel;
   class ElectroCardioGramModel;
   class InhalerModel;
   class MechanicalVentilatorModel;
@@ -90,8 +91,9 @@ namespace pulse
 
     virtual EngineState                   GetState() const { return m_State; }
 
-    virtual SEEngineTracker&              GetEngineTracker() const;
     virtual DataTrack&                    GetDataTrack() const;
+    virtual SEEngineTracker&              GetEngineTracker() const;
+
     virtual SaturationCalculator&         GetSaturationCalculator() const;
 
     virtual SubstanceManager&             GetSubstances() const;
@@ -130,8 +132,8 @@ namespace pulse
     virtual SEBagValveMask&               GetBagValveMask() const;
     virtual bool                          HasECG() const;
     virtual SEElectroCardioGram&          GetECG() const;
-    virtual bool                          HasECMO() const;
-    virtual SEECMO&                       GetECMO() const;
+    virtual bool                          HasExtracorporealMembraneOxygenationDevice() const;
+    virtual SEExtracorporealMembraneOxygenationDevice& GetExtracorporealMembraneOxygenationDevice() const;
     virtual bool                          HasInhaler() const;
     virtual SEInhaler&                    GetInhaler() const;
     virtual bool                          HasMechanicalVentilator() const;
@@ -155,6 +157,7 @@ namespace pulse
     virtual const SEScalarTime&           GetTimeStep() const;
     virtual const SEScalarTime&           GetEngineTime() const;
     virtual const SEScalarTime&           GetSimulationTime() const;
+    virtual double                        GetSimulationTime_s() const;
     virtual const SEScalarTime&           GetStabilizationTime() const;
 
     virtual bool                          IsAirwayModeSupported(eAirwayMode /*mode*/) { return true; }
@@ -172,10 +175,7 @@ namespace pulse
     virtual void                          SetupTracker();
 
     EngineState                           m_State;
-    SEEngineTracker*                      m_EngineTrack;
-    SEDataRequested*                      m_DataRequested;
     eEngineInitializationState            m_EngineInitializationState;
-
     SEScalarTime                          m_CurrentTime;
     SEScalarTime                          m_SimulationTime;
     SEScalarTime                          m_StabilizationTime;
@@ -184,6 +184,10 @@ namespace pulse
     eSwitch                               m_Intubation;
 
     PulseConfiguration*                   m_Config = nullptr;
+
+    SEDataRequested*                      m_DataRequested = nullptr;
+    SEEngineTracker*                      m_EngineTracker = nullptr;
+
     SaturationCalculator*                 m_SaturationCalculator = nullptr;
 
     SubstanceManager*                     m_Substances = nullptr;
@@ -210,7 +214,7 @@ namespace pulse
 
     AnesthesiaMachineModel*               m_AnesthesiaMachineModel = nullptr;
     BagValveMaskModel*                    m_BagValveMaskModel = nullptr;
-    ECMOModel*                            m_ECMOModel = nullptr;
+    ExtracorporealMembraneOxygenationDeviceModel* m_ExtracorporealMembraneOxygenationDeviceModel = nullptr;
     ElectroCardioGramModel*               m_ElectroCardioGramModel = nullptr;
     InhalerModel*                         m_InhalerModel = nullptr;
     MechanicalVentilatorModel*            m_MechanicalVentilatorModel = nullptr;
@@ -246,14 +250,13 @@ namespace pulse
     virtual Data& GetData() { return (*this); }
     virtual const Data& GetData() const { return (*this); }
 
-    virtual bool SerializeFromFile(const std::string& file);
+    virtual bool SerializeFromFile(const std::string& file, const SEDataRequestManager* drMgr=nullptr);
     virtual bool SerializeToFile(const std::string& file) const;
 
-    virtual bool SerializeFromString(const std::string& state, eSerializationFormat m);
+    virtual bool SerializeFromString(const std::string& state, eSerializationFormat m, const SEDataRequestManager* drMgr=nullptr);
     virtual bool SerializeToString(std::string& state, eSerializationFormat m) const;
 
-    virtual bool InitializeEngine(const std::string& patient_configuration, eSerializationFormat m);
-    virtual bool InitializeEngine(const SEPatientConfiguration& patient_configuration);
+    virtual bool InitializeEngine(const SEPatientConfiguration& patient_configuration, const SEDataRequestManager* drMgr=nullptr);
     virtual bool IsReady() const;
     virtual eEngineInitializationState GetInitializationState() const;
 
@@ -283,11 +286,11 @@ namespace pulse
     virtual void SetupTissue();
     virtual void SetupCerebrospinalFluid();
 
-    // Optional Expanded Cardiovascular Circuit Setup Methods
-    virtual void SetupExpandedCardiovascular();
-    virtual void SetupExpandedCardiovascularRenal();
-    virtual void SetupExpandedCardiovascularTissue();
-    virtual void SetupExpandedCardiovascularCerebrospinalFluid();
+    // Optional ComputationalLife Expansion Setup Methods
+    virtual void SetupComputationalLifeCardiovascular();
+    virtual void SetupComputationalLifeRenal();
+    virtual void SetupComputationalLifeTissue();
+    virtual void SetupComputationalLifeCerebrospinalFluid();
 
     // Default/Optimal Gastrointestinal
     virtual void SetupGastrointestinal();
@@ -295,14 +298,14 @@ namespace pulse
     // Default/Optimal Respiratory
     virtual void SetupRespiratory();
 
-    // Optional Expanded Respiratory and Cardiovascular Circuit Setup Methods
-    virtual void SetupExpandedPulmonaryRespiratory();
-    virtual void SetupExpandedPulmonaryCardiovascular();
+    // Optional Expanded Lungs Respiratory and Cardiovascular Circuit Setup Methods
+    virtual void SetupExpandedLungsRespiratory();
+    virtual void SetupExpandedLungsCardiovascular();
 
     // Default/Optimal Equipment
     virtual void SetupAnesthesiaMachine();
     virtual void SetupBagValveMask();
-    virtual void SetupECMO();
+    virtual void SetupExtracorporealMembraneOxygenationDevice();
     virtual void SetupInhaler();
     virtual void SetupMechanicalVentilation();
     virtual void SetupMechanicalVentilator();
@@ -317,8 +320,9 @@ namespace pulse
     virtual bool OverrideCircuits();
     virtual bool ModifyCircuits(const SEScalarProperties& modifiers);
 
-    virtual bool Initialize(const SEPatient& patient);
+    virtual bool Initialize(const SEPatient& patient, bool ignoreBoundsChecks=false);
     virtual bool Stabilize(const SEPatientConfiguration& patient_configuration);
+    virtual void LogPatientStabilizationDiffs();
 
     // Allocate all the models this engine supports
     virtual void Allocate();
@@ -333,6 +337,7 @@ namespace pulse
 
     PulseConfiguration const*m_ConfigOverride = nullptr;
     StabilizationController *m_Stabilizer = nullptr;
+    eSwitch m_Tracking = eSwitch::On;
   };
 
   class PULSE_DECL StabilizationController : public SEEngineStabilization::Controller
@@ -362,7 +367,7 @@ namespace pulse
   class FatalListner : public LoggerForward
   {
   public:
-    FatalListner(SEEventManager& mgr, SEScalarTime& ct) : m_Events(mgr), m_CurrentTime(ct) {};
+    FatalListner(SEEventManager& mgr) : m_Events(mgr) {};
     ~FatalListner() = default;
 
     void ForwardDebug(const std::string& /*msg*/) override { }
@@ -371,12 +376,10 @@ namespace pulse
     void ForwardError(const std::string& /*msg*/) override  { }
     void ForwardFatal(const std::string& /*msg*/) override
     {
-      m_Events.SetEvent(eEvent::IrreversibleState, true, m_CurrentTime);
-      throw IrreversibleStateException(); // Caught in Common::AdvanceModelTime, so we do not do anything more in the engine
+      m_Events.SetEvent(eEvent::IrreversibleState, true);
     }
 
   protected:
     SEEventManager& m_Events;
-    SEScalarTime& m_CurrentTime;
   };
 END_NAMESPACE

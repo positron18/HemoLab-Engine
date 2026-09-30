@@ -4,6 +4,7 @@
 #pragma once
 class SESubstance;
 class SESubstanceCompound;
+class SESubstanceAerosol;
 
 class CDM_DECL SESubstanceManager : public Loggable
 {
@@ -18,32 +19,38 @@ public:
   virtual bool                                           LoadSubstanceDirectory(const std::string& data_dir="./");
 
   virtual const std::vector<SESubstance*>&               GetSubstances();
-  virtual const std::vector<const SESubstance*>&         GetSubstances() const;
+  virtual const std::vector<SESubstance*>&               GetSubstances() const;
   virtual bool                                           HasSubstance(const std::string& name) const;
   virtual SESubstance*                                   GetSubstance(const std::string& name);
   virtual const SESubstance*                             GetSubstance(const std::string& name) const;
 
   virtual bool                                           IsActive(const SESubstance& substance) const;
   virtual const std::vector<SESubstance*>&               GetActiveSubstances();
-  virtual const std::vector<const SESubstance*>&         GetActiveSubstances() const;
+  virtual const std::vector<SESubstance*>&               GetActiveSubstances() const;
   virtual void                                           AddActiveSubstance(const SESubstance& substance);
   virtual void                                           RemoveActiveSubstance(const SESubstance& substance);
   virtual void                                           RemoveActiveSubstances();
+
   
   virtual const std::vector<SESubstance*>&               GetActiveGases();
-  virtual const std::vector<const SESubstance*>&         GetActiveGases() const;
+  virtual const std::vector<SESubstance*>&               GetActiveGases() const;
   virtual const std::vector<SESubstance*>&               GetActiveLiquids();
-  virtual const std::vector<const SESubstance*>&         GetActiveLiquids() const;
+  virtual const std::vector<SESubstance*>&               GetActiveLiquids() const;
+  virtual const std::vector<SESubstance*>&               GetActiveAerosols();
+  virtual const std::vector<SESubstance*>&               GetActiveAerosols() const;
+  virtual bool                                           IsActiveAerosol(const SESubstance& substance) const;
+  virtual void                                           AddActiveAerosol(const SESubstance& substance);
+  virtual const SESubstance*                             GetAerosolizedSubstance(const SESubstanceAerosol& a);
 
   virtual const std::vector<SESubstanceCompound*>&       GetCompounds();
-  virtual const std::vector<const SESubstanceCompound*>& GetCompounds() const;
+  virtual const std::vector<SESubstanceCompound*>&       GetCompounds() const;
   virtual bool                                           HasCompound(const std::string& name) const;
   virtual SESubstanceCompound*                           GetCompound(const std::string& name);
   virtual const SESubstanceCompound*                     GetCompound(const std::string& name) const;
 
   virtual bool                                           IsActive(const SESubstanceCompound& compound) const;
   virtual const std::vector<SESubstanceCompound*>&       GetActiveCompounds();
-  virtual const std::vector<const SESubstanceCompound*>& GetActiveCompounds() const;
+  virtual const std::vector<SESubstanceCompound*>&       GetActiveCompounds() const;
   virtual void                                           AddActiveCompound(const SESubstanceCompound& compound);
   virtual void                                           RemoveActiveCompound(const SESubstanceCompound& compound);
   virtual void                                           RemoveActiveCompounds(const std::vector<SESubstanceCompound*>& compounds);
@@ -74,16 +81,11 @@ protected:
   // So will just leave it as it now
 
   std::vector<SESubstance*>                m_Substances;
-  std::vector<const SESubstance*>          m_cSubstances;
   std::vector<SESubstance*>                m_ActiveSubstances;
-  std::vector<const SESubstance*>          m_cActiveSubstances;
   std::vector<SESubstance*>                m_ActiveGases;
-  std::vector<const SESubstance*>          m_cActiveGases;
   std::vector<SESubstance*>                m_ActiveLiquids;
-  std::vector<const SESubstance*>          m_cActiveLiquids;
+  std::vector<SESubstance*>                m_ActiveAerosols;
 
   std::vector<SESubstanceCompound*>        m_Compounds;
-  std::vector<const SESubstanceCompound*>  m_cCompounds;
   std::vector<SESubstanceCompound*>        m_ActiveCompounds;
-  std::vector<const SESubstanceCompound*>  m_cActiveCompounds;
 };

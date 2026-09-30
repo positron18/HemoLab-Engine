@@ -12,15 +12,18 @@ void SEValidationTarget::Clear()
   m_Header = "";
   m_Reference = "";
   m_Notes = "";
+  m_TableFormatting = "";
 
-  m_Target = SEScalar::dNaN();
-  m_TargetMaximum = SEScalar::dNaN();
-  m_TargetMinimum = SEScalar::dNaN();
+  m_GoodPercentError = SEScalar::dNaN();
+  m_FairPercentError = SEScalar::dNaN();
+
+  m_ComputedEnum = "";
+  m_ComputedValue = SEScalar::dNaN();
+
+  m_Grade = eValidationGrade::Bad;
 }
 bool SEValidationTarget::IsValid()
 {
-  if (std::isnan(m_Target) && std::isnan(m_TargetMaximum))
-    return false;
   return true;
 }
 
@@ -28,11 +31,15 @@ SESegmentValidationTarget::SESegmentValidationTarget() : SEValidationTarget()
 {
   Clear();
 }
+SESegmentValidationTarget::~SESegmentValidationTarget()
+{
+
+}
 void SESegmentValidationTarget::Clear()
 {
   SEValidationTarget::Clear();
-  m_ComparisonType = eComparisonType::None;
-  m_TargetSegment = 0;
+  m_ComparisonFormula = "";
+  m_ExpressionJoin = "";
 }
 bool SESegmentValidationTarget::SerializeToString(const std::vector<const SESegmentValidationTarget*>& src, std::string& output, eSerializationFormat m, Logger* logger)
 {
@@ -50,97 +57,28 @@ bool SESegmentValidationTarget::SerializeFromFile(const std::string& filename, s
 {
   return PBValidation::SerializeFromFile(filename, dst, logger);
 }
-void SESegmentValidationTarget::SetEqualToSegment(int s)
-{
-  m_ComparisonType = eComparisonType::EqualToSegment;
-  m_Target = SEScalar::dNaN();
-  m_TargetMaximum = SEScalar::dNaN();
-  m_TargetMinimum = SEScalar::dNaN();
-  m_TargetSegment = s;
-}
-void SESegmentValidationTarget::SetEqualToValue(double d)
-{
-  m_ComparisonType = eComparisonType::EqualToValue;
-  m_Target = d;
-  m_TargetMaximum = d;
-  m_TargetMinimum = d;
-  m_TargetSegment = 0;
-}
-void SESegmentValidationTarget::SetGreaterThanSegment(int s)
-{
-  m_ComparisonType = eComparisonType::GreaterThanSegment;
-  m_Target = SEScalar::dNaN();
-  m_TargetMaximum = SEScalar::dNaN();
-  m_TargetMinimum = SEScalar::dNaN();
-  m_TargetSegment = s;
-}
-void SESegmentValidationTarget::SetGreaterThanValue(double d)
-{
-  m_ComparisonType = eComparisonType::GreaterThanValue;
-  m_Target = d;
-  m_TargetMaximum = d;
-  m_TargetMinimum = d;
-  m_TargetSegment = 0;
-}
-void SESegmentValidationTarget::SetLessThanSegment(int s)
-{
-  m_ComparisonType = eComparisonType::LessThanSegment;
-  m_Target = SEScalar::dNaN();
-  m_TargetMaximum = SEScalar::dNaN();
-  m_TargetMinimum = SEScalar::dNaN();
-  m_TargetSegment = s;
-}
-void SESegmentValidationTarget::SetLessThanValue(double d)
-{
-  m_ComparisonType = eComparisonType::LessThanValue;
-  m_Target = d;
-  m_TargetMaximum = d;
-  m_TargetMinimum = d;
-  m_TargetSegment = 0;
-}
-void SESegmentValidationTarget::SetTrendsToSegment(int s)
-{
-  m_ComparisonType = eComparisonType::TrendsToSegment;
-  m_Target = SEScalar::dNaN();
-  m_TargetMaximum = SEScalar::dNaN();
-  m_TargetMinimum = SEScalar::dNaN();
-  m_TargetSegment = s;
-}
-void SESegmentValidationTarget::SetTrendsToValue(double d)
-{
-  m_ComparisonType = eComparisonType::TrendsToValue;
-  m_Target = d;
-  m_TargetMaximum = d;
-  m_TargetMinimum = d;
-  m_TargetSegment = 0;
-}
-void SESegmentValidationTarget::SetRange(double min, double max)
-{
-  m_ComparisonType = eComparisonType::Range;
-  m_Target = SEScalar::dNaN();
-  m_TargetMaximum = max;
-  m_TargetMinimum = min;
-  m_TargetSegment = 0;
-}
 
 SETimeSeriesValidationTarget::SETimeSeriesValidationTarget() : SEValidationTarget()
 {
-  m_TargetType = eTargetType::Mean;
-  m_Error = 100;
-  m_ComparisonValue = 0;
+  Clear();
 }
 void SETimeSeriesValidationTarget::Clear()
 {
   SEValidationTarget::Clear();
   m_ComparisonType = eComparisonType::None;
-  m_TargetType = eTargetType::Mean;
-  m_Target = SEScalar::dNaN();
+  m_EvaluationType = eEvaluationType::Mean;
+
+  m_Assessment = "";
+  m_PatientSpecific = false;
+
+  m_TargetEnum = "";
+  m_TargetValue = SEScalar::dNaN();
   m_TargetMaximum = SEScalar::dNaN();
   m_TargetMinimum = SEScalar::dNaN();
 
   m_Error = SEScalar::dNaN();
+
   m_Data.clear();
-  m_ComparisonValue = SEScalar::dNaN();
 }
 bool SETimeSeriesValidationTarget::SerializeToString(const std::vector<const SETimeSeriesValidationTarget*>& src, std::string& output, eSerializationFormat m, Logger* logger)
 {
@@ -158,39 +96,50 @@ bool SETimeSeriesValidationTarget::SerializeFromFile(const std::string& filename
 {
   return PBValidation::SerializeFromFile(filename, dst, logger);
 }
-void SETimeSeriesValidationTarget::SetEqualTo(double d, eTargetType t)
+void SETimeSeriesValidationTarget::SetTargetEnum(const std::string& s)
 {
-  m_ComparisonType = eComparisonType::EqualToValue;
-  m_TargetType = t;
-  m_Target = d;
+  m_ComparisonType = eComparisonType::TargetValue;
+  m_EvaluationType = eEvaluationType::Enumeration;
+  m_TargetEnum = s;
+  m_TargetValue = SEScalar::dNaN();
+  m_TargetMaximum = SEScalar::dNaN();
+  m_TargetMinimum = SEScalar::dNaN();
+}
+void SETimeSeriesValidationTarget::SetTargetValue(double d, eEvaluationType t)
+{
+  m_ComparisonType = eComparisonType::TargetValue;
+  m_EvaluationType = t;
+  m_TargetEnum = "";
+  m_TargetValue = d;
   m_TargetMaximum = d;
   m_TargetMinimum = d;
 }
-void SETimeSeriesValidationTarget::SetRange(double min, double max, eTargetType t)
+void SETimeSeriesValidationTarget::SetTargetRange(double min, double max, eEvaluationType t)
 {
-  m_ComparisonType = eComparisonType::Range;
-  m_TargetType = t;
-  m_Target = SEScalar::dNaN();
+  m_ComparisonType = eComparisonType::TargetRange;
+  m_EvaluationType = t;
+  m_TargetEnum = "";
+  m_TargetValue = SEScalar::dNaN();
   m_TargetMaximum = max;
   m_TargetMinimum = min;
 }
 bool SETimeSeriesValidationTarget::ComputeError()
 {
-  switch (m_TargetType)
+  switch (m_EvaluationType)
   {
-  case eTargetType::Minimum:
+  case eEvaluationType::Minimum:
   {
-    m_ComparisonValue = *std::min_element(m_Data.begin(), m_Data.end());
+    m_ComputedValue = *std::min_element(m_Data.begin(), m_Data.end());
     break;
   }
-  case eTargetType::Maximum:
+  case eEvaluationType::Maximum:
   {
-    m_ComparisonValue = *std::max_element(m_Data.begin(), m_Data.end());
+    m_ComputedValue = *std::max_element(m_Data.begin(), m_Data.end());
     break;
   }
-  case eTargetType::Mean:
+  case eEvaluationType::Mean:
   {
-    m_ComparisonValue = (double)(std::accumulate(m_Data.begin(), m_Data.end(),0) / m_Data.size());
+    m_ComputedValue = (double)(std::accumulate(m_Data.begin(), m_Data.end(),0) / m_Data.size());
     break;
   }
   default:
@@ -199,17 +148,17 @@ bool SETimeSeriesValidationTarget::ComputeError()
   }
   }
   // NOTE: We could use PercentTolerance too
-  double minError = GeneralMath::PercentTolerance(m_TargetMinimum, m_ComparisonValue, 1e-9);
-  double maxError = GeneralMath::PercentTolerance(m_TargetMaximum, m_ComparisonValue, 1e-9);
+  double minError = GeneralMath::PercentTolerance(m_TargetMinimum, m_ComputedValue, 1e-9);
+  double maxError = GeneralMath::PercentTolerance(m_TargetMaximum, m_ComputedValue, 1e-9);
   // No error if we are in range
-  if (m_ComparisonValue >= m_TargetMinimum && m_ComparisonValue <= m_TargetMaximum)
+  if (m_ComputedValue >= m_TargetMinimum && m_ComputedValue <= m_TargetMaximum)
   {
     m_Error = 0;
     return true;
   }
-  else if (m_ComparisonValue > m_TargetMaximum)
+  else if (m_ComputedValue > m_TargetMaximum)
     m_Error = maxError;
-  else if (m_ComparisonValue < m_TargetMinimum)
+  else if (m_ComputedValue < m_TargetMinimum)
     m_Error = minError;
 
   if (std::abs(m_Error) < 1e-15)

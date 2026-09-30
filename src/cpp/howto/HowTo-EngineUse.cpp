@@ -16,7 +16,7 @@
 #include "cdm/system/physiology/SERespiratorySystem.h"
 #include "cdm/substance/SESubstanceManager.h"
 #include "cdm/substance/SESubstance.h"
-#include "cdm/engine/SEEngineTracker.h"
+#include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEventManager.h"
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarFrequency.h"
@@ -72,11 +72,15 @@ public:
 /// The provided methods will be called at the end of the time step when the event was triggered
 /// This allows a calling program to be notified of events in order to handle them as needed.
 //--------------------------------------------------------------------------------------------------
-class MyEventHandler : public SEEventHandler
+class MyEventHandler : public SEEventHandler, Loggable // We want to gain easy access to the engine logger
 {
 public:
-  MyEventHandler() : SEEventHandler() {}
-  void HandleEvent(eEvent type, bool active, const SEScalarTime* time = nullptr) override {}
+  MyEventHandler(Logger* logger) : SEEventHandler(), Loggable(logger) {};
+  void HandleEvent(eEvent type, bool active) override
+  {
+    if (type != eEvent::StartOfCardiacCycle && type != eEvent::StartOfExhale && type != eEvent::StartOfInhale)
+      GetLogger()->Info(std::stringstream() << "Recieved Event : " << eEvent_Name(type) << " " << active);
+  }
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -130,14 +134,32 @@ void HowToEngineUse()
 
   // NOTE, setting the LogLevel, Forwarder, EventHandler can be done after initialize and as many times as you want
 
-  // The first order of business is to initialize the engine by loading a patient state.
+  // OPTIONAL: Create data requests for each value that should be written to the output log as the engine is executing
+  SEDataRequestManager drMgr(pe->GetLogger());
+  drMgr.CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
+  drMgr.CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
+  drMgr.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
+  drMgr.CreatePhysiologyDataRequest("TidalVolume", VolumeUnit::mL);
+  drMgr.CreatePhysiologyDataRequest("TotalLungVolume", VolumeUnit::mL);
+  drMgr.CreatePhysiologyDataRequest("OxygenSaturation");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Oxygen", "PartialPressure");
+  drMgr.CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "CarbonDioxide", "PartialPressure");
+  drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Lungs, "Volume");
+  drMgr.CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Trachea, "Inflow");
+  drMgr.SetResultsFilename("./test_results/howto/HowToEngineUse.cpp/HowToEngineUse.csv");
+
+  // Initialize the engine by loading a patient state.
   // Patient states provided in the SDK are the state of the engine at the time they stabilize
   // More details on creating a patient and stabilizing the engine can be found in HowTo-CreateAPatient.cpp
-  if (!pe->SerializeFromFile("./states/StandardMale@0s.json"))
+
+  if (!pe->SerializeFromFile("./states/StandardMale@0s.json", &drMgr))
   {
     pe->GetLogger()->Error("Could not load state, check the error");
     return;
   }
+  // Here is an example of pulling data directly from the API
   pe->GetEnvironment()->GetEnvironmentalConditions()->GetMechanicalDeadSpace(VolumeUnit::mL);
 
   // You can specify a specific simulation time for the engine to use as its initial simulation time
@@ -152,7 +174,7 @@ void HowToEngineUse()
   // You can either poll/query the patient object to see if it is in a specific state
   pe->GetEventManager().IsEventActive(eEvent::CardiacArrest);
   // You can also derive a callback class that will be called whenever an Event is entered or exited by the engine
-  MyEventHandler myEventHandler;
+  MyEventHandler myEventHandler(pe->GetLogger());
   pe->GetEventManager().ForwardEvents(&myEventHandler);
 
   // We are interested in 2 substances and their amounts in compartments
@@ -163,26 +185,9 @@ void HowToEngineUse()
   const SESubstance* O2 = pe->GetSubstanceManager().GetSubstance("Oxygen");
   const SESubstance* CO2 = pe->GetSubstanceManager().GetSubstance("CarbonDioxide");
 
-  // Create data requests for each value that should be written to the output log as the engine is executing
-  SEDataRequest& hrDR = 
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("HeartRate", FrequencyUnit::Per_min);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("MeanArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("SystolicArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("DiastolicArterialPressure", PressureUnit::mmHg);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit::Per_min);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("TidalVolume", VolumeUnit::mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("TotalLungVolume", VolumeUnit::mL);
-  pe->GetEngineTracker()->GetDataRequestManager().CreatePhysiologyDataRequest("OxygenSaturation");  
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "Oxygen", "PartialPressure");
-  pe->GetEngineTracker()->GetDataRequestManager().CreateLiquidCompartmentDataRequest(pulse::VascularCompartment::Aorta, "CarbonDioxide", "PartialPressure");
-  pe->GetEngineTracker()->GetDataRequestManager().CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Lungs, "Volume");
-  pe->GetEngineTracker()->GetDataRequestManager().CreateGasCompartmentDataRequest(pulse::PulmonaryCompartment::Carina, "InFlow");
-
-  pe->GetEngineTracker()->GetDataRequestManager().SetResultsFilename("./test_results/howto/HowToEngineUse.csv");
-
   // We are ready to execute the engine
   // simply tell the engine how long you would like it to execute
-  if (!AdvanceAndTrackTime_s(5, *pe))// Note this tracker class takes in seconds
+  if (!pe->AdvanceModelTime(5, TimeUnit::s))// Note this tracker class takes in seconds
   {
     pe->GetLogger()->Fatal("Unable to advance engine time");
     return;
@@ -255,16 +260,16 @@ void HowToEngineUse()
 
   // Using the compartment we can get more detailed respiratory information
   // Here we will test the flow of air in the carina compartment. A positive flow is an inhale and a negative flow is an exhale.
-  // We can get the amount of CO2 exhaled and O2 inhaled by looking at the volume fraction of the carina of a particular substance
-    
-  const SEGasCompartment* carina = pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Carina);
-  if (carina->GetInFlow(VolumePerTimeUnit::L_Per_s)>0)
+  // We can get the amount of CO2 exhaled and O2 inhaled by looking at the volume fraction of the trachea of a particular substance
+
+  const SEGasCompartment* trachea = pe->GetCompartments().GetGasCompartment(pulse::PulmonaryCompartment::Trachea);
+  if (trachea->GetInflow(VolumePerTimeUnit::L_Per_s)>0)
   {// We are inhaling, so let's grab the amount of O2 coming into the body
-    pe->GetLogger()->Info(std::stringstream() << "O2 Inhaled " << carina->GetSubstanceQuantity(*O2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
+    pe->GetLogger()->Info(std::stringstream() << "O2 Inhaled " << trachea->GetSubstanceQuantity(*O2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
   }
   else
   {// We are exhaling, so let's grab the amount of CO2 that is leaving the body
-    pe->GetLogger()->Info(std::stringstream() << "CO2 Exhaled " << carina->GetSubstanceQuantity(*CO2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
+    pe->GetLogger()->Info(std::stringstream() << "CO2 Exhaled " << trachea->GetSubstanceQuantity(*CO2)->GetVolume(VolumeUnit::mL) << VolumeUnit::mL);
   }
 
   pe->GetLogger()->Info(std::stringstream() << "OxygenSaturation : " << pe->GetBloodChemistrySystem()->GetOxygenSaturation());
@@ -274,7 +279,7 @@ void HowToEngineUse()
   pe->GetLogger()->Info(std::stringstream() << "Core Body Temperature : " << pe->GetEnergySystem()->GetCoreTemperature(TemperatureUnit::C) << TemperatureUnit::C);
 
   // Here is how we can pull data from the engine using a data request
-  double hr = pe->GetEngineTracker()->GetValue(hrDR);
+  double hr = pe->GetDataRequestTracker().GetValue(0); // Index order is the order of creation
 
   // Save the state of the engine
   pe->SerializeToFile("./test_results/howto/HowToEngineUse-FinalState.json");

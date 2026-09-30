@@ -8,14 +8,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "Ambient",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "Ambient",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -76,35 +76,35 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
-      "PropertyName": "InFlow",
+      "CompartmentName": "Mouth",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
-      "PropertyName": "OutFlow",
+      "CompartmentName": "Mouth",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "PropertyName": "Pressure",
       "Unit": "mmHg"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "PropertyName": "Volume",
       "Unit": "mL"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "Oxygen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -113,14 +113,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "Oxygen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "Oxygen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -128,7 +128,7 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -137,14 +137,14 @@
         "Precision": 4
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -152,7 +152,7 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "Nitrogen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -161,14 +161,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "Nitrogen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Airway",
+      "CompartmentName": "Mouth",
       "SubstanceName": "Nitrogen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -176,35 +176,35 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
-      "PropertyName": "InFlow",
+      "CompartmentName": "NasalCavity",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
-      "PropertyName": "OutFlow",
+      "CompartmentName": "NasalCavity",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "NasalCavity",
       "PropertyName": "Pressure",
       "Unit": "mmHg"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "NasalCavity",
       "PropertyName": "Volume",
       "Unit": "mL"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "NasalCavity",
       "SubstanceName": "Oxygen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -213,14 +213,314 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "NasalCavity",
       "SubstanceName": "Oxygen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 4
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 3
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "NasalCavity",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "PropertyName": "Inflow",
+      "Unit": "mL/s"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "PropertyName": "Outflow",
+      "Unit": "mL/s"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "PropertyName": "Pressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 3
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 4
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 3
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Pharynx",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "PropertyName": "Inflow",
+      "Unit": "mL/s"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "PropertyName": "Outflow",
+      "Unit": "mL/s"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "PropertyName": "Pressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 3
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 4
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "CarbonDioxide",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 3
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Larynx",
+      "SubstanceName": "Nitrogen",
+      "PropertyName": "PartialPressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
+      "PropertyName": "Inflow",
+      "Unit": "mL/s"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
+      "PropertyName": "Outflow",
+      "Unit": "mL/s"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
+      "PropertyName": "Pressure",
+      "Unit": "mmHg"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "Volume",
+      "Unit": "mL"
+    }, {
+      "DecimalFormat": {
+        "Precision": 3
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
+      "SubstanceName": "Oxygen",
+      "PropertyName": "VolumeFraction"
+    }, {
+      "DecimalFormat": {
+      },
+      "Category": "GasCompartment",
+      "CompartmentName": "Trachea",
       "SubstanceName": "Oxygen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -229,7 +529,7 @@
         "Precision": 2
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "Trachea",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -238,14 +538,14 @@
         "Precision": 4
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "Trachea",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "Trachea",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -253,7 +553,7 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "Trachea",
       "SubstanceName": "Nitrogen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -262,14 +562,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "Trachea",
       "SubstanceName": "Nitrogen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "Carina",
+      "CompartmentName": "Trachea",
       "SubstanceName": "Nitrogen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -278,14 +578,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "PulmonaryLungs",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "PulmonaryLungs",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -378,14 +678,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "LeftLungPulmonary",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "LeftLungPulmonary",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -477,35 +777,35 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
-      "PropertyName": "InFlow",
+      "CompartmentName": "LeftConductingAirways",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
-      "PropertyName": "OutFlow",
+      "CompartmentName": "LeftConductingAirways",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "PropertyName": "Pressure",
       "Unit": "mmHg"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "PropertyName": "Volume",
       "Unit": "mL"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "Oxygen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -514,14 +814,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "Oxygen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "Oxygen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -530,7 +830,7 @@
         "Precision": 1
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -539,14 +839,14 @@
         "Precision": 4
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -554,7 +854,7 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "Nitrogen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -563,14 +863,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "Nitrogen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "LeftAnatomicDeadSpace",
+      "CompartmentName": "LeftConductingAirways",
       "SubstanceName": "Nitrogen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -579,14 +879,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "LeftAlveoli",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "LeftAlveoli",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -681,14 +981,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "RightLungPulmonary",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "RightLungPulmonary",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -780,35 +1080,35 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
-      "PropertyName": "InFlow",
+      "CompartmentName": "RightConductingAirways",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
-      "PropertyName": "OutFlow",
+      "CompartmentName": "RightConductingAirways",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "PropertyName": "Pressure",
       "Unit": "mmHg"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "PropertyName": "Volume",
       "Unit": "mL"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "Oxygen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -817,14 +1117,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "Oxygen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "Oxygen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -833,7 +1133,7 @@
         "Precision": 1
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -842,14 +1142,14 @@
         "Precision": 4
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "CarbonDioxide",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -857,7 +1157,7 @@
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "Nitrogen",
       "PropertyName": "Volume",
       "Unit": "mL"
@@ -866,14 +1166,14 @@
         "Precision": 3
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "Nitrogen",
       "PropertyName": "VolumeFraction"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
-      "CompartmentName": "RightAnatomicDeadSpace",
+      "CompartmentName": "RightConductingAirways",
       "SubstanceName": "Nitrogen",
       "PropertyName": "PartialPressure",
       "Unit": "mmHg"
@@ -882,14 +1182,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "RightAlveoli",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "RightAlveoli",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -983,14 +1283,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "Stomach",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "Stomach",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -1083,14 +1383,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "PleuralCavity",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "PleuralCavity",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -1111,14 +1411,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "LeftPleuralCavity",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "LeftPleuralCavity",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
@@ -1139,14 +1439,14 @@
       },
       "Category": "GasCompartment",
       "CompartmentName": "RightPleuralCavity",
-      "PropertyName": "InFlow",
+      "PropertyName": "Inflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {
       },
       "Category": "GasCompartment",
       "CompartmentName": "RightPleuralCavity",
-      "PropertyName": "OutFlow",
+      "PropertyName": "Outflow",
       "Unit": "mL/s"
     }, {
       "DecimalFormat": {

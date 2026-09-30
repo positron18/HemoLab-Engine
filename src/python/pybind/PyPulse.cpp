@@ -26,7 +26,10 @@ double convert(double val, const std::string& from, const std::string& to)
 
 bool execute_scenario(const std::string& exec_str, eSerializationFormat fmt)
 {
-  return PulseEngineThunk::ExecuteScenario(exec_str, fmt, nullptr);
+  Logger log;
+  log.LogToConsole(false);
+  log.SetLogFile("PyPulse.log");
+  return PulseEngineThunk::ExecuteScenario(exec_str, fmt, &log);
 }
 
 PYBIND11_MODULE(PyPulse, m)

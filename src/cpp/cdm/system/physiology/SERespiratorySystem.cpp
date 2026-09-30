@@ -45,6 +45,7 @@ SERespiratorySystem::SERespiratorySystem(Logger* logger) : SESystem(logger)
   m_AlveolarArterialGradient = nullptr;
   m_AlveolarDeadSpace = nullptr;
   m_AnatomicDeadSpace = nullptr;
+  m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio = nullptr;
   m_HorowitzIndex = nullptr;
   m_ChestWallCompliance = nullptr;
   m_ElasticWorkOfBreathing = nullptr;
@@ -76,6 +77,7 @@ SERespiratorySystem::SERespiratorySystem(Logger* logger) : SESystem(logger)
   m_PeakInspiratoryPressure = nullptr;
   m_PhysiologicDeadSpace = nullptr;
   m_PhysiologicDeadSpaceTidalVolumeRatio = nullptr;
+  m_PhysiologicShuntFraction = nullptr;
   m_RespiratoryCompliance = nullptr;
   m_RespiratoryElastance = nullptr;
   m_RelativeTotalLungVolume = nullptr;
@@ -112,6 +114,7 @@ SERespiratorySystem::~SERespiratorySystem()
   SAFE_DELETE(m_AlveolarArterialGradient);
   SAFE_DELETE(m_AlveolarDeadSpace);
   SAFE_DELETE(m_AnatomicDeadSpace);
+  SAFE_DELETE(m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio);
   SAFE_DELETE(m_HorowitzIndex);
   SAFE_DELETE(m_ChestWallCompliance);
   SAFE_DELETE(m_ElasticWorkOfBreathing);
@@ -143,6 +146,7 @@ SERespiratorySystem::~SERespiratorySystem()
   SAFE_DELETE(m_PeakInspiratoryPressure);
   SAFE_DELETE(m_PhysiologicDeadSpace);
   SAFE_DELETE(m_PhysiologicDeadSpaceTidalVolumeRatio);
+  SAFE_DELETE(m_PhysiologicShuntFraction);
   SAFE_DELETE(m_RespiratoryCompliance);
   SAFE_DELETE(m_RespiratoryElastance);
   SAFE_DELETE(m_RelativeTotalLungVolume);
@@ -181,6 +185,7 @@ void SERespiratorySystem::Clear()
   INVALIDATE_PROPERTY(m_AlveolarArterialGradient);
   INVALIDATE_PROPERTY(m_AlveolarDeadSpace);
   INVALIDATE_PROPERTY(m_AnatomicDeadSpace);
+  INVALIDATE_PROPERTY(m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio);
   INVALIDATE_PROPERTY(m_HorowitzIndex);
   INVALIDATE_PROPERTY(m_ChestWallCompliance);
   INVALIDATE_PROPERTY(m_ElasticWorkOfBreathing);
@@ -212,6 +217,7 @@ void SERespiratorySystem::Clear()
   INVALIDATE_PROPERTY(m_PeakInspiratoryPressure);
   INVALIDATE_PROPERTY(m_PhysiologicDeadSpace);
   INVALIDATE_PROPERTY(m_PhysiologicDeadSpaceTidalVolumeRatio);
+  INVALIDATE_PROPERTY(m_PhysiologicShuntFraction);
   INVALIDATE_PROPERTY(m_RespiratoryCompliance);
   INVALIDATE_PROPERTY(m_RespiratoryElastance);
   INVALIDATE_PROPERTY(m_RelativeTotalLungVolume);
@@ -253,6 +259,8 @@ const SEScalar* SERespiratorySystem::GetScalar(const std::string& name)
     return &GetAlveolarDeadSpace();
   if (name.compare("AnatomicDeadSpace") == 0)
     return &GetAnatomicDeadSpace();
+  if (name.compare("ClinicalPhysiologicDeadSpaceTidalVolumeRatio") == 0)
+    return &GetClinicalPhysiologicDeadSpaceTidalVolumeRatio();
   if (name.compare("HorowitzIndex") == 0)
     return &GetHorowitzIndex();
   if (name.compare("ChestWallCompliance") == 0)
@@ -315,6 +323,8 @@ const SEScalar* SERespiratorySystem::GetScalar(const std::string& name)
     return &GetPhysiologicDeadSpace();
   if (name.compare("PhysiologicDeadSpaceTidalVolumeRatio") == 0)
     return &GetPhysiologicDeadSpaceTidalVolumeRatio();
+  if (name.compare("PhysiologicShuntFraction") == 0)
+    return &GetPhysiologicShuntFraction();
   if (name.compare("RespiratoryCompliance") == 0)
     return &GetRespiratoryCompliance();
   if (name.compare("RespiratoryElastance") == 0)
@@ -440,6 +450,23 @@ double SERespiratorySystem::GetAnatomicDeadSpace(const VolumeUnit& unit) const
   if (m_AnatomicDeadSpace == nullptr)
     return SEScalar::dNaN();
   return m_AnatomicDeadSpace->GetValue(unit);
+}
+
+bool SERespiratorySystem::HasClinicalPhysiologicDeadSpaceTidalVolumeRatio() const
+{
+  return m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio == nullptr ? false : m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio->IsValid();
+}
+SEScalar& SERespiratorySystem::GetClinicalPhysiologicDeadSpaceTidalVolumeRatio()
+{
+  if (m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio == nullptr)
+    m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio = new SEScalar();
+  return *m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio;
+}
+double SERespiratorySystem::GetClinicalPhysiologicDeadSpaceTidalVolumeRatio() const
+{
+  if (m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio == nullptr)
+    return SEScalar::dNaN();
+  return m_ClinicalPhysiologicDeadSpaceTidalVolumeRatio->GetValue();
 }
 
 bool SERespiratorySystem::HasHorowitzIndex() const
@@ -966,6 +993,23 @@ double SERespiratorySystem::GetPhysiologicDeadSpaceTidalVolumeRatio() const
   if (m_PhysiologicDeadSpaceTidalVolumeRatio == nullptr)
     return SEScalar::dNaN();
   return m_PhysiologicDeadSpaceTidalVolumeRatio->GetValue();
+}
+
+bool SERespiratorySystem::HasPhysiologicShuntFraction() const
+{
+  return m_PhysiologicShuntFraction == nullptr ? false : m_PhysiologicShuntFraction->IsValid();
+}
+SEScalar0To1& SERespiratorySystem::GetPhysiologicShuntFraction()
+{
+  if (m_PhysiologicShuntFraction == nullptr)
+    m_PhysiologicShuntFraction = new SEScalar0To1();
+  return *m_PhysiologicShuntFraction;
+}
+double SERespiratorySystem::GetPhysiologicShuntFraction() const
+{
+  if (m_PhysiologicShuntFraction == nullptr)
+    return SEScalar::dNaN();
+  return m_PhysiologicShuntFraction->GetValue();
 }
 
 bool SERespiratorySystem::HasRespiratoryCompliance() const

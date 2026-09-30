@@ -691,7 +691,7 @@ namespace pulse { namespace human_adult_whole_body
       patient.Warning(ss);
     }
 
-    double tidalVolume_L = 37.0 * idealWeight_kg / 1000.0 - functionalResidualCapacity_L;
+    double tidalVolume_L = 37.0 * idealWeight_kg / 1000.0 - computedFunctionalResidualCapacity_L;
     double vitalCapacity = totalLungCapacity_L - residualVolume_L;
     double expiratoryReserveVolume = functionalResidualCapacity_L - residualVolume_L;
     double inspiratoryReserveVolume = totalLungCapacity_L - functionalResidualCapacity_L - tidalVolume_L;

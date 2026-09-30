@@ -1,10 +1,10 @@
 # Distributed under the Apache License, Version 2.0.
 # See accompanying NOTICE file for details.
 
-from pulse.cdm.engine import eSerializationFormat
 from pulse.cdm.patient_actions import SESubstanceBolus, eSubstance_Administration
 from pulse.cdm.scalars import TimeUnit, MassPerVolumeUnit, VolumeUnit
 from pulse.engine.PulseEngine import PulseEngine
+
 
 def HowTo_SubstanceBolus():
     pulse = PulseEngine()
@@ -17,23 +17,23 @@ def HowTo_SubstanceBolus():
         return
 
     # Get some data from the engine
-    results = pulse.pull_data()
+    pulse.pull_data()
     pulse.print_results()
 
     # Perform an action
     bolus = SESubstanceBolus()
     bolus.set_comment("Patient receives injection of Epinephrine")
-    bolus.set_admin_route(eSubstance_Administration.Intramuscular)
+    bolus.set_admin_route(eSubstance_Administration.Intravenous)  # Default
     # bolus.get_admin_duration().set_value(2, TimeUnit.s) (optional)
     bolus.set_substance("Epinephrine")
-    bolus.get_dose().set_value(1.0, VolumeUnit.mL)
-    bolus.get_concentration().set_value(1.1, MassPerVolumeUnit.ug_Per_L)
+    bolus.get_dose().set_value(10.0, VolumeUnit.mL)
+    bolus.get_concentration().set_value(1.1, MassPerVolumeUnit.ug_Per_mL)
     pulse.process_action(bolus)
 
     # Advance some time and print out the vitals
     pulse.advance_time_s(30)
-    results = pulse.pull_data()
+    pulse.pull_data()
     pulse.print_results()
 
-HowTo_SubstanceBolus()
 
+HowTo_SubstanceBolus()

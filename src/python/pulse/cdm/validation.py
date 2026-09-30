@@ -2,6 +2,7 @@
 # See accompanying NOTICE file for details.
 
 import logging
+import re
 import numpy as np
 from enum import Enum
 from pathlib import Path
@@ -11,6 +12,7 @@ import PyPulse
 from pulse.cdm.patient import SEPatient
 from pulse.cdm.plots import SEPlotter
 from pulse.cdm.utils.file_utils import get_scenario_dir
+from pulse.cdm.utils.math_utils import percent_difference, format_float, format_percent
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.io.engine import serialize_data_request_list_from_file, serialize_data_requested_result_from_file
 
@@ -18,43 +20,105 @@ from pulse.cdm.io.engine import serialize_data_request_list_from_file, serialize
 _pulse_logger = logging.getLogger('pulse')
 
 
+# A BibTeX key, as doxygen's \cite accepts it. Anything else in the References
+# column (ranges, bare values, derivation notes, "N/A") is not a citation.
+_CITATION_KEY = re.compile(r"(?![0-9.\-]+$)[A-Za-z0-9_:.\-]+")
+# Spellings used in the validation spreadsheets to mean "no reference"
+_NO_REFERENCE = {"n/a", "na", "none", "-"}
+# Every table repeats the same reference fields, so only complain about each one once
+_reported_references = set()
+
+
+def cite_references(reference: str) -> str:
+    """
+    Turns the contents of a validation target's Reference field into doxygen \\cite commands.
+
+    :param reference: The raw reference field, one or more comma separated citation keys.
+
+    :returns: The citations to append to a table cell, empty if there are none.
+    """
+    cites = ""
+    for ref in [r.strip() for r in reference.replace("\n", "").split(",")]:
+        # A comma separated range, e.g. [12.8, 42.8], splits across two of these
+        if not ref or '[' in ref or ']' in ref or ref.lower() in _NO_REFERENCE:
+            continue
+        if not _CITATION_KEY.fullmatch(ref):
+            if ref not in _reported_references:
+                _reported_references.add(ref)
+                _pulse_logger.warning(f"Ignoring reference that is not a citation key: {ref}")
+            continue
+        cites += f" @cite {ref}"
+    return cites
+
+
+class eValidationGrade(Enum):
+    Good = 0
+    Fair = 1
+    Bad = 2
+
+
+def span_class(percentage: float, success: float = 10, warning: float = 30):
+    abs_p = abs(percentage)
+    if abs_p <= success:
+        return '"success"'
+    elif abs_p <= warning:
+        return '"warning"'
+    else:
+        return '"danger"'
+
+
+def grade_percentage(percentage: float, success: float, warning: float) -> eValidationGrade:
+    abs_p = abs(percentage)
+    if abs_p <= success:
+        return eValidationGrade.Good
+    elif abs_p <= warning:
+        return eValidationGrade.Fair
+    else:
+        return eValidationGrade.Bad
+
+
+def generate_percentage_span(percentage: float, success: float = 10, warning: float = 30):
+    return f"<span class={span_class(percentage, success, warning)}>{format_percent(percentage)}%</span>"
+
+
+def generate_percent_difference_span(expected: float, calculated: float, epsilon: float,
+                                     success: float = 10, warning: float = 30):
+    percent = percent_difference(expected, calculated, epsilon)
+    return generate_percentage_span(percent, success, warning)
+
+
 class SEValidationTarget:
     __slots__ = ["_header", "_reference", "_notes", "_table_formatting",
-                 "_target", "_target_min", "_target_max", "_target_enum", "_assessment"]
+                 "_computed_value", "_grade",
+                 "_good_percent_error", "_fair_percent_error"
+                 ]
 
     def __init__(self):
-        self.clear()
+        self._header = ""
+        self._reference = ""
+        self._notes = ""
+        self._table_formatting = None
+
+        self._computed_value = None
+        self._good_percent_error = None
+        self._fair_percent_error = None
+        self._grade = None
 
     def __repr__(self) -> str:
         return f'SEValidationTarget({self._header}, {self._reference}, {self._notes}, ' \
                f'{self._table_formatting}, ' \
-               f'{self._target_enum if self._target_enum is not None else self._target}, ' \
-               f'{self._target_min}, {self._target_max})'
+               f'{self._computed_value}, ' \
+               f'{self._good_percent_error} , {self._fair_percent_error})'
 
     def __str__(self) -> str:
         return f'SEValidationTarget:' \
                 f'\n\tHeader: {self._header}' \
                 f'\n\tReference: {self._reference}' \
                 f'\n\tNotes: {self._notes}' \
-                f'\n\tTable Formatting: {self._table_formatting}' \
-                f'\n\tTarget: {(self._target_enum if self._target_enum is not None else self._target)}' \
-                f'\n\tTarget Range: [{self._target_min}, {self._target_max}]'
-
-    def is_valid(self) -> bool:
-        if np.isnan(self._target) and np.isnan(self._target_max) and self._target_enum is not None:
-            return False
-        return True
+                f'\n\tTable Formatting: {self._table_formatting}]'
 
     def clear(self) -> None:
-        self._header = ""
-        self._reference = ""
-        self._notes = ""
-        self._table_formatting = None
-        self._target = np.nan
-        self._target_enum = None
-        self._target_min = np.nan
-        self._target_max = np.nan
-        self._assessment = None
+        self.__init__()
 
     def get_header(self) -> str:
         return self._header
@@ -82,126 +146,112 @@ class SEValidationTarget:
     def invalidate_table_formatting(self) -> None:
         self._table_formatting = None
 
-    def get_target_maximum(self) -> float:
-        return self._target_max
-    def get_target_minimum(self) -> float:
-        return self._target_min
-    def get_target(self):
-        return self._target_enum if self._target_enum is not None else self._target
-
-    def get_assessment(self) -> str:
-        return self._assessment
-    def set_assessment(self, s: str):
-        self._assessment = s
-
-
-class SESegmentValidationTarget(SEValidationTarget):
-    __slots__ = ["_comparison_type", "_target_segment", "_computed_value", "_error_value"]
-
-    class eComparisonType(Enum):
-        NotValidating = 0
-        EqualToValue = 1
-        EqualToSegment = 2
-        GreaterThanValue = 3
-        GreaterThanSegment = 4
-        LessThanValue = 5
-        LessThanSegment = 6
-        TrendsToValue = 7
-        TrendsToSegment = 8
-        Range = 9
-
-    def __init__(self):
-        super().__init__()
-        self.clear()
-
-    def __repr__(self):
-        return f'SESegmentValidationTarget({super().__repr__()}, {self._segment}, {self._comparison_type}' \
-               f'{self._computed_value}, {self._error_value})'
-
-    def clear(self):
-        super().clear()
-        self._comparison_type = self.eComparisonType.NotValidating
-        self._target_segment = np.nan
-        self._computed_value = None
-        self._error_value = None
-
-    def get_comparison_type(self) -> eComparisonType:
-        return self._comparison_type
-    def get_target_segment(self) -> int:
-        return self._target_segment
-
-    def set_equal_to_segment(self, segment: int):
-        self._comparison_type = self.eComparisonType.EqualToSegment
-        self._target = np.nan
-        self._target_max = np.nan
-        self._target_min = np.nan
-        self._target_segment = segment
-    def set_equal_to_value(self, d: float):
-        self._comparison_type = self.eComparisonType.EqualToValue
-        self._target = d
-        self._target_max = d
-        self._target_min = d
-        self._target_segment = 0
-    def set_greater_than_segment(self, segment: int):
-        self._comparison_type = self.eComparisonType.GreaterThanSegment
-        self._target = np.nan
-        self._target_max = np.nan
-        self._target_min = np.nan
-        self._target_segment = segment
-    def set_greater_than_value(self, d: float):
-        self._comparison_type = self.eComparisonType.GreaterThanValue
-        self._target = d
-        self._target_max = d
-        self._target_min = d
-        self._target_segment = 0
-    def set_less_than_segment(self, segment: int):
-        self._comparison_type = self.eComparisonType.LessThanSegment
-        self._target = np.nan
-        self._target_max = np.nan
-        self._target_min = np.nan
-        self._target_segment = segment
-    def set_less_than_value(self, d: float):
-        self._comparison_type = self.eComparisonType.LessThanValue
-        self._target = d
-        self._target_max = d
-        self._target_min = d
-        self._target_segment = 0
-    def set_trends_to_segment(self, segment: int):
-        self._comparison_type = self.eComparisonType.TrendsToSegment
-        self._target = np.nan
-        self._target_max = np.nan
-        self._target_min = np.nan
-        self._target_segment = segment
-    def set_trends_to_value(self, d: float):
-        self._comparison_type = self.eComparisonType.TrendsToValue
-        self._target = d
-        self._target_max = d
-        self._target_min = d
-        self._target_segment = 0
-    def set_range(self, min: float, max: float):
-        self._comparison_type = self.eComparisonType.Range
-        self._target = np.nan
-        self._target_max = max
-        self._target_min = min
-        self._target_segment = 0
-
     def has_computed_value(self) -> bool:
         return self._computed_value is not None
-    def get_computed_value(self) -> Optional[float]:
+    def get_computed_value(self) -> Optional[any]:
         return self._computed_value
-    def set_computed_value(self, val: float) -> None:
+    def set_computed_value(self, val: any) -> None:
         self._computed_value = val
     def invalidate_computed_value(self) -> None:
         self._computed_value = None
 
-    def has_error_value(self) -> bool:
-        return self._error_value is not None
-    def get_error_value(self) -> Optional[float]:
-        return self._error_value
-    def set_error_value(self, err: float) -> None:
-        self._error_value = err
+    def has_good_percent_error(self) -> bool:
+        return self._good_percent_error is not None
+    def get_good_percent_error(self) -> Optional[float]:
+        return self._good_percent_error
+    def set_good_percent_error(self, val: float) -> None:
+        self._good_percent_error = val
+    def invalidate_good_percent_error(self) -> None:
+        self._good_percent_error = None
+
+    def has_fair_percent_error(self) -> bool:
+        return self._fair_percent_error is not None
+    def get_fair_percent_error(self) -> Optional[float]:
+        return self._fair_percent_error
+    def set_fair_percent_error(self, val: float) -> None:
+        self._fair_percent_error = val
+    def invalidate_fair_percent_error(self) -> None:
+        self._fair_percent_error = None
+
+    def has_grade(self) -> bool:
+        return self._grade is not None
+    def get_grade(self) -> eValidationGrade:
+        return self._grade
+    def set_grade(self, g: eValidationGrade) -> None:
+        self._grade = g
     def invalidate_error_value(self) -> None:
-        self._error_value = None
+        self._grade = None
+
+    def grade(self, error: float) -> eValidationGrade:
+        good_percent = 10 if not self.has_good_percent_error() else self.get_good_percent_error()
+        fair_percent = 30 if not self.has_fair_percent_error() else self.get_fair_percent_error()
+        abs_error = abs(error)
+        if abs_error <= good_percent:
+            return eValidationGrade.Good
+        elif abs_error <= fair_percent:
+            return eValidationGrade.Fair
+        else:
+            return eValidationGrade.Bad
+
+
+def format_value(value: any, tgt: SEValidationTarget) -> str:
+    if value is None:
+        return ""
+
+    if isinstance(value, int):
+        return f"{value}"
+    if isinstance(value, float):
+        return format_float(value, tgt.get_table_formatting())
+    if isinstance(value, bool):
+        if value:
+            return "True"
+        else:
+            return "False"
+    if isinstance(value, str):
+        return value
+    return f"{value}"
+
+
+class SESegmentValidationTargetEvaluation:
+    __slots__ = ["change", "error", "grade"]
+
+    def __init__(self):
+        self.change = None
+        self.error = None
+        self.grade = None
+
+
+class SESegmentValidationTarget(SEValidationTarget):
+    __slots__ = ["_comparison_formula", "_expression_join", "_evaluated_expressions"]
+
+    def __init__(self):
+        super().__init__()
+        self._comparison_formula = None
+        self._expression_join = ""
+        self._evaluated_expressions = dict()
+
+    def __repr__(self):
+        return f'SESegmentValidationTarget({super().__repr__()}, {self._comparison_formula}'
+
+    def clear(self):
+        self.__init__()
+
+    def has_comparison_formula(self) -> bool:
+        return self._comparison_formula is not None
+    def get_comparison_formula(self) -> str:
+        return self._comparison_formula
+    def set_comparison_formula(self, formula: str):
+        self._comparison_formula = formula
+
+    def has_expression_join(self) -> bool:
+        return self._expression_join is not None and len(self._expression_join) > 0
+    def get_expression_join(self) -> str:
+        return self._expression_join
+    def set_expression_join(self, j: str):
+        self._expression_join = j
+
+    def add_evaluated_expressions(self, expression: str, evaluation: SESegmentValidationTargetEvaluation):
+        self._evaluated_expressions[expression] = evaluation
 
 
 class SESegmentValidationSegment:
@@ -254,6 +304,7 @@ class SESegmentValidationSegment:
         self._actions = actions
     def invalidate_actions(self) -> None:
         self._actions = []
+
 
 class SESegmentValidationSegmentTable:
     __slots__ = ["_table_name", "_scenario_name", "_segment", "_headers", "_dr_files"]
@@ -335,13 +386,16 @@ class SESegmentValidationSegmentTable:
 
             return [
                 dr_header,
-                f"{engine_val:.{precision}G}" if engine_val != "NaN" else "NaN"
+                f"{format_float(engine_val)}" if engine_val != "NaN" else "NaN"
             ]
 
         table_data = list()
         for header in self.get_headers():
             table_data.append(_get_engine_value(header))
 
+        # Table DataRequest file should either be in:
+        # 1. The same directory as the xlsx
+        # 2. In the source dir where we keep common data request files
         alt_locations = [in_dir, Path(get_scenario_dir())]
         for dr_file in self.get_data_request_files():
             dr_path = Path(dr_file)
@@ -413,8 +467,9 @@ class SESegmentValidationPipelineConfig:
 
 
 class SETimeSeriesValidationTarget(SEValidationTarget):
-    __slots__ = ["_target_type", "_comparison_type", "_patient_specific",
-                 "_computed_value", "_error_value"]
+    __slots__ = ["_evaluation_type", "_comparison_type", "_patient_specific",
+                 "_target_value", "_target_min", "_target_max", "_target_enum",
+                 "_error_value", "_assessment", ]
 
     class eComparisonType(Enum):
         NotValidating = 0
@@ -422,7 +477,7 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
         Range = 2
         EqualToEnum = 3
 
-    class eTargetType(Enum):
+    class eEvaluationType(Enum):
         Mean = 0
         Minimum = 1
         Maximum = 2
@@ -431,18 +486,27 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
         MaxPerIdealWeight_kg = 5
         Enumeration = 6
 
-
     def __init__(self):
         super().__init__()
-        self.clear()
+        self._comparison_type = self.eComparisonType.NotValidating
+        self._evaluation_type = SETimeSeriesValidationTarget.eEvaluationType.Mean
+        self._assessment = None
+        self._patient_specific = None
+
+        self._target_value = np.nan
+        self._target_enum = None
+        self._target_min = np.nan
+        self._target_max = np.nan
+
+        self._error_value = None
 
     def clear(self):
-        super().clear()
-        self._comparison_type = self.eComparisonType.NotValidating
-        self._target_type = SETimeSeriesValidationTarget.eTargetType.Mean
-        self._computed_value = None
-        self._error_value = None
-        self._patient_specific = None
+        self.__init__()
+
+    def is_valid(self) -> bool:
+        if np.isnan(self._target_value) and np.isnan(self._target_max) and self._target_enum is not None:
+            return False
+        return True
 
     def is_evaluated(self) -> bool:
         return self.has_computed_value() and self.has_error_value()
@@ -450,41 +514,39 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
     def get_comparison_type(self) -> eComparisonType:
         return self._comparison_type
 
-    def get_target_type(self) -> eTargetType:
-        return self._target_type
+    def get_evaluation_type(self) -> eEvaluationType:
+        return self._evaluation_type
 
-    def set_equal_to(self, d: float, t: eTargetType):
+    def set_target_value(self, d: float, t: eEvaluationType):
         self._comparison_type = self.eComparisonType.EqualToValue
-        self._target_type = t
+        self._evaluation_type = t
         self._target_enum = None
-        self._target = d
+        self._target_value = d
         self._target_max = d
         self._target_min = d
 
-    def set_equal_to_enum(self, e: str, t: eTargetType):
+    def set_target_enum(self, e: str):
         self._comparison_type = self.eComparisonType.EqualToEnum
-        self._target_type = t
+        self._evaluation_type = self.eEvaluationType.Enumeration
         self._target_enum = e
-        self._target = np.nan
+        self._target_value = np.nan
         self._target_max = np.nan
         self._target_min = np.nan
 
-    def set_range(self, min: float, max: float, t: eTargetType):
+    def set_target_range(self, min_value: float, max_value: float, t: eEvaluationType):
         self._comparison_type = self.eComparisonType.Range
-        self._target_type = t
+        self._evaluation_type = t
         self._target_enum = None
-        self._target = np.nan
-        self._target_max = max
-        self._target_min = min
+        self._target_value = np.nan
+        self._target_max = max_value
+        self._target_min = min_value
 
-    def has_computed_value(self) -> bool:
-        return self._computed_value is not None
-    def get_computed_value(self) -> Optional[float]:
-        return self._computed_value
-    def set_computed_value(self, val: float) -> None:
-        self._computed_value = val
-    def invalidate_computed_value(self) -> None:
-        self._computed_value = None
+    def get_target_maximum(self) -> float:
+        return self._target_max
+    def get_target_minimum(self) -> float:
+        return self._target_min
+    def get_target(self):
+        return self._target_enum if self._target_enum is not None else self._target_value
 
     def has_error_value(self) -> bool:
         return self._error_value is not None
@@ -492,8 +554,18 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
         return self._error_value
     def set_error_value(self, err: float) -> None:
         self._error_value = err
+        self._grade = self.grade(err)
     def invalidate_error_value(self) -> None:
         self._error_value = None
+
+    def has_assessment(self) -> bool:
+        return self._assessment is not None
+    def get_assessment(self) -> str:
+        return self._assessment
+    def set_assessment(self, s: str):
+        self._assessment = s
+    def invalidate_assessment(self, s: str):
+        self._assessment = None
 
     def has_patient_specific_setting(self) -> bool:
         return self._patient_specific is not None

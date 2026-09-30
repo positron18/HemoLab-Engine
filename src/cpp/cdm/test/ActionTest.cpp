@@ -6,6 +6,7 @@
 #include "cdm/substance/SESubstanceConcentration.h"
 #include "cdm/substance/SESubstanceFraction.h"
 
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEAcuteRespiratoryDistressSyndromeExacerbation.h"
 #include "cdm/patient/actions/SEAcuteStress.h"
 #include "cdm/patient/actions/SEAirwayObstruction.h"
@@ -33,6 +34,7 @@
 #include "cdm/patient/actions/SENeedleDecompression.h"
 #include "cdm/patient/actions/SEPatientAssessmentRequest.h"
 #include "cdm/patient/actions/SEPneumoniaExacerbation.h"
+#include "cdm/patient/actions/SEPrimaryBlastLungInjury.h"
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 #include "cdm/patient/actions/SEPulmonaryShuntExacerbation.h"
 #include "cdm/patient/actions/SERespiratoryFatigue.h"
@@ -125,6 +127,11 @@ void CommonDataModelTest::ActionTest(const std::string& rptDirectory)
   ards.GetSeverity(eLungCompartment::LeftLung).SetValue(0.3);
   ards.GetSeverity(eLungCompartment::RightLung).SetValue(0.2);
   TestAction<SEAcuteRespiratoryDistressSyndromeExacerbation>(testSuite.CreateTestCase(), subMgr, ards, "-Severity--LeftLungAffected-RightLungAffected");
+
+  SEAcuteAnemia aa;
+  aa.GetReductionFactor().SetValue(0.3);
+  aa.SetComment("Test Comment");
+  TestAction<SEAcuteAnemia>(testSuite.CreateTestCase(), subMgr, aa, "-ReductionFactor0.3-Comment");
 
   SEAcuteStress as;
   as.GetSeverity().SetValue(0);
@@ -255,6 +262,9 @@ void CommonDataModelTest::ActionTest(const std::string& rptDirectory)
   lpe.GetSeverity(eLungCompartment::LeftLung).SetValue(0.3);
   lpe.GetSeverity(eLungCompartment::RightLung).SetValue(0.3);
   TestAction<SEPneumoniaExacerbation>(testSuite.CreateTestCase(), subMgr, lpe, "-Severity-LeftLungAffected-RightLungAffected");
+
+  //Aaron -do this
+  //SEPrimaryBlastLungInjury
 
   SEMechanicalVentilation mv;
   mv.SetState(eSwitch::On);

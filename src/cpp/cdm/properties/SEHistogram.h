@@ -2,9 +2,9 @@
    See accompanying NOTICE file for details.*/
 
 #pragma once
-#include "cdm/properties/SEProperty.h"
+#include "cdm/properties/SEFunction.h"
 
-class CDM_DECL SEHistogram : public SEProperty
+class CDM_DECL SEHistogram : public SEFunction
 {
   friend class PBProperty;//friend the serialization class
 public:
@@ -12,25 +12,11 @@ public:
   SEHistogram();
   virtual ~SEHistogram();
 
-  virtual void Clear(); //clear memory
-  void Copy(const SEHistogram& s);
+  void                          Copy(const SEHistogram& s);// Copies, even if not valid
+  bool                          Set(const SEHistogram& s); // Returns false if is not invalid (does not copy)
 
   bool                          IsValid() const override;
-  void                          Invalidate() override;
 
-  virtual size_t                        NumberOfBins() const;
-  virtual size_t                        NumberOfBoundaries() const;
-  
-  double                                GetDependentValue(size_t index) const;
-  std::vector<double>&                  GetDependent();      
-  const std::vector<double>&            GetDependent() const;
-
-  double                                GetIndependentValue(size_t index) const;
-  std::vector<double>&                  GetIndependent();
-  const std::vector<double>&            GetIndependent() const;
-  
-protected:
-
-  std::vector<double> m_Dependent;
-  std::vector<double> m_Independent;
+  virtual size_t                NumberOfBins() const;
+  virtual size_t                NumberOfBoundaries() const;
 };

@@ -1424,7 +1424,6 @@ namespace pulse
     //Do the urine specific values
     GetUrineVolume().SetValue(m_bladderNode->GetNextVolume().GetValue(VolumeUnit::mL), VolumeUnit::mL);
     double urineProductionRate_mL_Per_s = m_leftUreterPath->GetNextFlow().GetValue(VolumePerTimeUnit::mL_Per_s) + m_rightUreterPath->GetNextFlow().GetValue(VolumePerTimeUnit::mL_Per_s);
-    GetUrineProductionRate().SetValue(urineProductionRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
 
     // Urine specific gravity is calculated by dividing the mass of all the substances in a fluid & the fluid itself by the weight of just the fluid
     SEScalarMass substanceMass;
@@ -1439,8 +1438,6 @@ namespace pulse
       Error("Unable to calculate specific gravity of bladder substances");
 
     // Urine osmolality is the osmotic pressure of sodium, glucose and urea over the weight of the fluid
-
-
     GeneralMath::CalculateOsmolality(m_bladderSodium->GetMolarity(), m_bladderPotassium->GetMolarity(), m_bladderGlucose->GetMolarity(), m_bladderUrea->GetMolarity(), GetUrineSpecificGravity(), GetUrineOsmolality());
     GeneralMath::CalculateOsmolarity(m_bladderSodium->GetMolarity(), m_bladderPotassium->GetMolarity(), m_bladderGlucose->GetMolarity(), m_bladderUrea->GetMolarity(), GetUrineOsmolarity());
 
@@ -1468,6 +1465,8 @@ namespace pulse
     //Otherwise, they could turn on and off like crazy as the flows fluctuate throughout the cycle
     if (m_data.GetEvents().IsEventActive(eEvent::StartOfCardiacCycle) && m_Urinating == false)
     {
+      GetUrineProductionRate().SetValue(m_urineProductionRate_mL_Per_min_runningAvg->Value(), VolumePerTimeUnit::mL_Per_min);
+
       if (m_data.GetState() > EngineState::InitialStabilization)
       {// Don't throw events if we are initializing
       //Handle Events
@@ -1476,12 +1475,12 @@ namespace pulse
         if (m_urineProductionRate_mL_Per_min_runningAvg->Value() > 2.5)
         {
           //Diuresis occurs when the urine production rate double to around 2.5 ml/min. \cite lahav1992intermittent
-          m_data.GetEvents().SetEvent(eEvent::Diuresis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Diuresis, true);
         }
         else if (m_urineProductionRate_mL_Per_min_runningAvg->Value() < 1.0)
         {
           //Ends when the urine production rate falls below 1.0 mL/min (near normal urine production). \cite lahav1992intermittent
-          m_data.GetEvents().SetEvent(eEvent::Diuresis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Diuresis, false);
         }
 
         /// \cite valtin1995renal
@@ -1490,23 +1489,23 @@ namespace pulse
         if (m_urineProductionRate_mL_Per_min_runningAvg->Value() < 0.5 && m_urineOsmolarity_mOsm_Per_L_runningAvg->Value() > 280)
         {
           //Antidiuresis occurs when urine production rate is less than 0.5 mL/min and the urine osmolarity is hyperosmotic to the plasma \cite valtin1995renal
-          m_data.GetEvents().SetEvent(eEvent::Antidiuresis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Antidiuresis, true);
         }
         else if ((m_urineProductionRate_mL_Per_min_runningAvg->Value() > 0.55 || m_urineOsmolarity_mOsm_Per_L_runningAvg->Value() < 275))
         {
           //Antidiuresis. Ends when urine production rate rises back above 0.55 mL/min or the urine osmolarity falls below that of the plasma \cite valtin1995renal
-          m_data.GetEvents().SetEvent(eEvent::Antidiuresis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Antidiuresis, false);
         }
 
         /// \cite Zager1988HypoperfusionRate
         /// Computing percent decrease as (1-1.6/11.2)*100 = 85 percent decrease or 15% total flow (using 20ml/s as "normal" value, below 3ml/s):
         if (renalBloodFlow_mL_Per_s < 3.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::RenalHypoperfusion, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::RenalHypoperfusion, true);
         }
         else if (renalBloodFlow_mL_Per_s > 4.0)
         {
-          m_data.GetEvents().SetEvent(eEvent::RenalHypoperfusion, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::RenalHypoperfusion, false);
         }
 
         /// \cite moss2014hormonal
@@ -1516,12 +1515,12 @@ namespace pulse
         if (m_sodiumExcretionRate_mg_Per_min_runningAvg->Value() > 14.4)
         {
           //Natriuresis occurs when the sodium excretion rate rises above 14.4 mg/min \cite moss2013hormonal
-          m_data.GetEvents().SetEvent(eEvent::Natriuresis, true, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Natriuresis, true);
         }
         else if (m_sodiumExcretionRate_mg_Per_min_runningAvg->Value() < 14.0)
         {
           //Ends when the sodium excretion rate falls below 14.0 mg/min \cite moss2013hormonal
-          m_data.GetEvents().SetEvent(eEvent::Natriuresis, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::Natriuresis, false);
         }
       }
 
@@ -1552,7 +1551,7 @@ namespace pulse
     //Check and see if the bladder is overfull or if there is an action called
     if (m_bladderNode->GetNextVolume().GetValue(VolumeUnit::mL) > bladderMaxVolume_mL)
     {
-      m_data.GetEvents().SetEvent(eEvent::FunctionalIncontinence, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::FunctionalIncontinence, true);
       m_Urinating = true;
     }
 
@@ -1574,7 +1573,7 @@ namespace pulse
         //Turn off the event
         if (m_data.GetEvents().IsEventActive(eEvent::FunctionalIncontinence))
         {
-          m_data.GetEvents().SetEvent(eEvent::FunctionalIncontinence, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::FunctionalIncontinence, false);
         }
       }
       else

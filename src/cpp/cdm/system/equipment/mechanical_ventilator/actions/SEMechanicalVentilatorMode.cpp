@@ -6,56 +6,71 @@
 
 SEMechanicalVentilatorMode::SEMechanicalVentilatorMode(Logger* logger) : SEMechanicalVentilatorAction(logger)
 {
-  m_Connection = eSwitch::Off;
   m_SupplementalSettings = nullptr;
+  m_SupplementalSettingsFile = "";
+  m_MergeType = eMergeType::Replace;
 }
 
 SEMechanicalVentilatorMode::~SEMechanicalVentilatorMode()
 {
-  m_Connection = eSwitch::Off;
   m_SupplementalSettings = nullptr;
+  m_SupplementalSettingsFile = "";
+  m_MergeType = eMergeType::Replace;
 }
 
 void SEMechanicalVentilatorMode::Clear()
 {
   SEMechanicalVentilatorAction::Clear();
-  m_Connection = eSwitch::Off;
   if (m_SupplementalSettings)
     m_SupplementalSettings->Clear();
+  m_SupplementalSettingsFile = "";
+  m_MergeType = eMergeType::Replace;
 }
 
 bool SEMechanicalVentilatorMode::IsValid() const
 {
-  if (m_Connection == eSwitch::NullSwitch)
-    return false;
-  return SEMechanicalVentilatorAction::IsValid();
+  if (HasSupplementalSettingsFile())
+    return SEMechanicalVentilatorAction::IsValid();
+  if (HasSupplementalSettings() && GetSupplementalSettings()->HasConnection())
+    return SEMechanicalVentilatorAction::IsValid();
+  return false;
 }
 
 bool SEMechanicalVentilatorMode::IsActive() const
 {
-  return m_Connection == eSwitch::On;
+  if (HasSupplementalSettings() || HasSupplementalSettingsFile())
+    return SEMechanicalVentilatorAction::IsActive();
+  return false;
 }
 
-bool SEMechanicalVentilatorMode::ToSettings(SEMechanicalVentilatorSettings& s, const SESubstanceManager& subMgr)
+bool SEMechanicalVentilatorMode::ToSettings(SEMechanicalVentilatorSettings& s, SESubstanceManager& subMgr, eMergeType mt)
 {
   if (!IsValid())
     return false;
 
-  s.Clear();
+  if (mt == eMergeType::Replace)
+    s.Clear();
   if (HasSupplementalSettings())
-    s.Copy(*m_SupplementalSettings, subMgr);
-  s.SetConnection(m_Connection);
+    s.Merge(GetSupplementalSettings(), subMgr);
+  else if (HasSupplementalSettingsFile())
+  {
+    // Update the action with the file contents
+    std::string cfg_file = GetSupplementalSettingsFile();
+    if (!GetSupplementalSettings().SerializeFromFile(cfg_file, subMgr))
+      Error("Unable to load settings file");
+    s.Merge(GetSupplementalSettings(), subMgr);
+  }
 
   return true;
 }
 
 void SEMechanicalVentilatorMode::SetConnection(eSwitch c)
 {
-  m_Connection = c;
+  GetSupplementalSettings().SetConnection(c);
 }
 eSwitch SEMechanicalVentilatorMode::GetConnection() const
 {
-  return m_Connection;
+  return GetSupplementalSettings()->GetConnection();
 }
 
 bool SEMechanicalVentilatorMode::HasSupplementalSettings() const
@@ -71,4 +86,26 @@ SEMechanicalVentilatorSettings& SEMechanicalVentilatorMode::GetSupplementalSetti
 const SEMechanicalVentilatorSettings* SEMechanicalVentilatorMode::GetSupplementalSettings() const
 {
   return m_SupplementalSettings;
+}
+
+std::string SEMechanicalVentilatorMode::GetSupplementalSettingsFile() const
+{
+  return m_SupplementalSettingsFile;
+}
+void SEMechanicalVentilatorMode::SetSupplementalSettingsFile(const std::string& fileName)
+{
+  m_SupplementalSettingsFile = fileName;
+}
+bool SEMechanicalVentilatorMode::HasSupplementalSettingsFile() const
+{
+  return !m_SupplementalSettingsFile.empty();
+}
+
+void SEMechanicalVentilatorMode::SetMergeType(eMergeType m)
+{
+  m_MergeType = m;
+}
+eMergeType SEMechanicalVentilatorMode::GetMergeType() const
+{
+  return m_MergeType;
 }

@@ -58,6 +58,13 @@ namespace Pulse
       BaseClear();
     }
 
+    protected abstract bool BaseIsValidPatient(string patient, int patient_format);
+    public bool IsValidPatient(SEPatient patient)
+    {
+      string patient_str = PBPatient.SerializeToString(patient);
+      return BaseIsValidPatient(patient_str, (int)thunk_as);
+    }
+
     protected abstract double BaseGetTimeStep(string unit);
     public double GetTimeStep_s()
     {
@@ -211,18 +218,16 @@ namespace Pulse
       }
     }
 
-    protected abstract void BaseKeepEventChanges(bool keep);
 
     public void SetEventHandler(IEventHandler handler)
     {
       event_handler = handler;
-      BaseKeepEventChanges(event_handler != null);
     }
 
-    protected abstract bool BasePullEvents(int format, out IntPtr event_changes);
+    protected abstract bool BasePullEventChanges(int format, out IntPtr event_changes);
 
     protected abstract bool BasePullActiveEvents(int format, out IntPtr active_events);
-    public bool PullActiveEvents(List<SEActiveEvent> active_events)
+    public bool PullActiveEvents(List<SEEventChange> active_events)
     {
       if (!alive)
         return false;
@@ -283,7 +288,7 @@ namespace Pulse
       if (event_handler != null)
       {
         event_changes.Clear();
-        if (BasePullEvents((int)thunk_as, out str_addr))
+        if (BasePullEventChanges((int)thunk_as, out str_addr))
         {
           string event_changes_str = System.Runtime.InteropServices.Marshal.PtrToStringAnsi(str_addr);
           if (event_changes_str != null)
@@ -291,7 +296,7 @@ namespace Pulse
             PBEvents.SerializeFromString(event_changes_str, event_changes);
             foreach (var change in event_changes)
             {
-              event_handler.HandleEvent(change);
+              event_handler.HandleEvent(change, data_values[0]);
             }
           }
         }
@@ -387,6 +392,13 @@ namespace Pulse
     }
 
     [DllImport(Attribute)]
+    private static extern bool IsValidPatient(IntPtr pulse, string patient, int patient_format);
+    protected override bool BaseIsValidPatient(string patient, int patient_format)
+    {
+      return IsValidPatient(pulse_cptr, patient, patient_format);
+    }
+
+    [DllImport(Attribute)]
     private static extern double GetTimeStep(IntPtr pulse,string unit);
     protected override double BaseGetTimeStep(string unit)
     {
@@ -477,18 +489,12 @@ namespace Pulse
       return PullLogMessages(pulse_cptr, format, out event_changes);
     }
 
-    [DllImport(Attribute)]
-    private static extern void KeepEventChanges(IntPtr pulse, bool keep);// Let the engine know to save events or not
-    protected override void BaseKeepEventChanges(bool keep)
-    {
-      KeepEventChanges(pulse_cptr, keep);
-    }
 
     [DllImport(Attribute)]
-    private static extern bool PullEvents(IntPtr pulse, int format, out IntPtr event_changes);
-    protected override bool BasePullEvents(int format, out IntPtr event_changes)
+    private static extern bool PullEventChanges(IntPtr pulse, int format, out IntPtr event_changes);
+    protected override bool BasePullEventChanges(int format, out IntPtr event_changes)
     {
-      return PullEvents(pulse_cptr, format, out event_changes);
+      return PullEventChanges(pulse_cptr, format, out event_changes);
     }
 
     [DllImport(Attribute)]

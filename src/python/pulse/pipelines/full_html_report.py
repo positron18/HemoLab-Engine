@@ -11,7 +11,7 @@ _pulse_logger = logging.getLogger('pulse')
 if __name__ == "__main__":
 
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-    logging.getLogger("pycel").setLevel(logging.WARNING)
+    logging.getLogger("formulas").setLevel(logging.WARNING)
 
     reports = list()
     reports.append(Path("./test_results/CDMUnitTests.html"))
@@ -28,6 +28,9 @@ if __name__ == "__main__":
     f.write("<body>\n")
     for report in reports:
         f.writelines("<br>\n")
+        if not report.exists():
+            f.write(f"Missing Report: {str(report)}")
+            continue
         with open(report) as file:
             while line := file.readline():
                 line = line.replace("<html>", "")

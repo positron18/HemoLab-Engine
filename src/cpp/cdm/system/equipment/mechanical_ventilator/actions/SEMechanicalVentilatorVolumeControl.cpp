@@ -9,6 +9,7 @@
 #include "cdm/properties/SEScalarVolume.h"
 #include "cdm/properties/SEScalarVolumePerTime.h"
 #include "cdm/io/protobuf/PBEquipmentActions.h"
+#include "cdm/io/protobuf/PBMechanicalVentilator.h"
 
 SEMechanicalVentilatorVolumeControl::SEMechanicalVentilatorVolumeControl(Logger* logger) : SEMechanicalVentilatorMode(logger)
 {
@@ -21,8 +22,8 @@ SEMechanicalVentilatorVolumeControl::SEMechanicalVentilatorVolumeControl(Logger*
   m_InspiratoryPeriod = nullptr;
   m_PositiveEndExpiratoryPressure = nullptr;
   m_RespirationRate = nullptr;
-  m_TidalVolume = nullptr;
   m_Slope = nullptr;
+  m_TidalVolume = nullptr;
 }
 
 SEMechanicalVentilatorVolumeControl::~SEMechanicalVentilatorVolumeControl()
@@ -36,8 +37,8 @@ SEMechanicalVentilatorVolumeControl::~SEMechanicalVentilatorVolumeControl()
   SAFE_DELETE(m_InspiratoryPeriod);
   SAFE_DELETE(m_PositiveEndExpiratoryPressure);
   SAFE_DELETE(m_RespirationRate);
-  SAFE_DELETE(m_TidalVolume);
   SAFE_DELETE(m_Slope);
+  SAFE_DELETE(m_TidalVolume);
 }
 
 void SEMechanicalVentilatorVolumeControl::Clear()
@@ -52,8 +53,8 @@ void SEMechanicalVentilatorVolumeControl::Clear()
   INVALIDATE_PROPERTY(m_InspiratoryPeriod);
   INVALIDATE_PROPERTY(m_PositiveEndExpiratoryPressure);
   INVALIDATE_PROPERTY(m_RespirationRate);
-  INVALIDATE_PROPERTY(m_TidalVolume);
   INVALIDATE_PROPERTY(m_Slope);
+  INVALIDATE_PROPERTY(m_TidalVolume);
 }
 
 void SEMechanicalVentilatorVolumeControl::Copy(const SEMechanicalVentilatorVolumeControl& src, const SESubstanceManager& subMgr, bool /*preserveState*/)
@@ -61,11 +62,46 @@ void SEMechanicalVentilatorVolumeControl::Copy(const SEMechanicalVentilatorVolum
   PBEquipmentAction::Copy(src, *this, subMgr);
 }
 
-bool SEMechanicalVentilatorVolumeControl::ToSettings(SEMechanicalVentilatorSettings& s, const SESubstanceManager& subMgr)
+void SEMechanicalVentilatorVolumeControl::MergeMode(const SEMechanicalVentilatorVolumeControl& src, const SESubstanceManager& subMgr, eMergeType mt)
 {
-  if (!SEMechanicalVentilatorMode::ToSettings(s, subMgr))
+  if (mt == eMergeType::Replace)
+    PBEquipmentAction::Copy(src, *this, subMgr);
+  else
+  {
+    m_Mode = src.m_Mode;
+    if (src.HasFlow())
+      GetFlow().Set(*src.m_Flow);
+    if (src.HasFractionInspiredOxygen())
+      GetFractionInspiredOxygen().Set(*src.m_FractionInspiredOxygen);
+    if (src.HasInspirationWaveform())
+      SetInspirationWaveform(src.m_InspirationWaveform);
+    if (src.HasInspirationPatientTriggerFlow())
+      GetInspirationPatientTriggerFlow().Set(*src.m_InspirationPatientTriggerFlow);
+    if (src.HasInspirationPatientTriggerPressure())
+      GetInspirationPatientTriggerPressure().Set(*src.m_InspirationPatientTriggerPressure);
+    if (src.HasInspiratoryPeriod())
+      GetInspiratoryPeriod().Set(*src.m_InspiratoryPeriod);
+    if (src.HasPositiveEndExpiratoryPressure())
+      GetPositiveEndExpiratoryPressure().Set(*src.m_PositiveEndExpiratoryPressure);
+    if (src.HasRespirationRate())
+      GetRespirationRate().Set(*src.m_RespirationRate);
+    if (src.HasSlope())
+      GetSlope().Set(*src.m_Slope);
+    if (src.HasTidalVolume())
+      GetTidalVolume().Set(*src.m_TidalVolume);
+
+    if (src.HasSupplementalSettings())
+      PBMechanicalVentilator::Copy(*src.GetSupplementalSettings(), GetSupplementalSettings(), subMgr);
+    else if (HasSupplementalSettings())
+      m_SupplementalSettings->Clear();
+  }
+}
+
+bool SEMechanicalVentilatorVolumeControl::ToSettings(SEMechanicalVentilatorSettings& s, SESubstanceManager& subMgr, eMergeType mt)
+{
+  if (!SEMechanicalVentilatorMode::ToSettings(s, subMgr, mt))
     return false;
-  if (SEMechanicalVentilatorMode::IsActive())
+  if (SEMechanicalVentilatorMode::IsActive() && GetSupplementalSettings().GetConnection() != eSwitch::Off)
   {
     // Translate ventilator settings
     double totalPeriod_s = 60.0 / GetRespirationRate(FrequencyUnit::Per_min);
@@ -139,16 +175,24 @@ bool SEMechanicalVentilatorVolumeControl::ToSettings(SEMechanicalVentilatorSetti
 
 bool SEMechanicalVentilatorVolumeControl::IsValid() const
 {
-  if (!IsActive())
-    return true;
+  if (m_MergeType == eMergeType::Replace)
+  {
+    if (!SEMechanicalVentilatorMode::IsValid())
+      return false;
+    if (HasSupplementalSettings())
+      if (GetConnection() == eSwitch::Off)
+        return true;
 
-  return SEMechanicalVentilatorMode::IsValid() &&
-    HasFlow() &&
-    HasFractionInspiredOxygen() &&
-    HasPositiveEndExpiratoryPressure() &&
-    HasRespirationRate() &&
-    HasTidalVolume();
-    // Everything else is optional
+      return HasFlow() &&
+             HasFractionInspiredOxygen() &&
+             HasPositiveEndExpiratoryPressure() &&
+             HasRespirationRate() &&
+             HasTidalVolume();
+             // Everything else is optional
+
+    // Revisit how setting file works when in usage
+  }
+  return true;
 }
 
 bool SEMechanicalVentilatorVolumeControl::IsActive() const

@@ -15,8 +15,10 @@
 // Actions
 #include "cdm/engine/SEActionManager.h"
 #include "cdm/engine/SEPatientActionCollection.h"
+#include "cdm/patient/actions/SEAcuteAnemia.h"
 #include "cdm/patient/actions/SEArrhythmia.h"
 #include "cdm/patient/actions/SEBrainInjury.h"
+#include "cdm/patient/actions/SECardiovascularMechanicsConfiguration.h"
 #include "cdm/patient/actions/SECardiovascularMechanicsModification.h"
 #include "cdm/patient/actions/SEChestCompression.h"
 #include "cdm/patient/actions/SEChestCompressionAutomated.h"
@@ -26,6 +28,7 @@
 #include "cdm/patient/actions/SEPericardialEffusion.h"
 // Dependent Systems
 #include "cdm/system/physiology/SEBloodChemistrySystem.h"
+#include "cdm/system/physiology/SECardiovascularMechanics.h"
 #include "cdm/system/physiology/SECardiovascularMechanicsModifiers.h"
 #include "cdm/system/physiology/SEDrugSystem.h"
 #include "cdm/system/physiology/SEEnergySystem.h"
@@ -46,7 +49,6 @@
 #include "cdm/properties/SEScalarLength.h"
 #include "cdm/properties/SEScalarMass.h"
 #include "cdm/properties/SEScalarMassPerVolume.h"
-#include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarForce.h"
 #include "cdm/properties/SEScalarElectricPotential.h"
 #include "cdm/properties/SEScalarTime.h"
@@ -87,6 +89,7 @@ namespace pulse
     m_CircuitCalculator = new SEFluidCircuitCalculator(VolumePerPressureUnit::mL_Per_mmHg, VolumePerTimeUnit::mL_Per_s, PressureTimeSquaredPerVolumeUnit::mmHg_s2_Per_mL, PressureUnit::mmHg, VolumeUnit::mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL, data.GetLogger());
     m_CardiacCycleArterialPressure_mmHg = new SERunningAverage();
     m_CardiacCycleArterialCO2PartialPressure_mmHg = new SERunningAverage();
+    m_CardiacCycleArterialO2PartialPressure_mmHg = new SERunningAverage();
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg = new SERunningAverage();
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s = new SERunningAverage();
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s = new SERunningAverage();
@@ -98,7 +101,7 @@ namespace pulse
     m_HeartComplianceModifier = new SETemporalInterpolator();
     m_AortaComplianceModifier = new SETemporalInterpolator();
     m_VenaCavaComplianceModifier = new SETemporalInterpolator();
-    m_RespiratoryComplianceModifier = new SETemporalInterpolator();
+    m_PulmonaryComplianceModifier = new SETemporalInterpolator();
     m_SystemicVascularResistanceModifier = new SETemporalInterpolator();
     m_SystemicVascularComplianceModifier = new SETemporalInterpolator();
     Clear();
@@ -112,6 +115,7 @@ namespace pulse
     delete m_CircuitCalculator;
     delete m_CardiacCycleArterialPressure_mmHg;
     delete m_CardiacCycleArterialCO2PartialPressure_mmHg;
+    delete m_CardiacCycleArterialO2PartialPressure_mmHg;
     delete m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg;
     delete m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s;
     delete m_CardiacCyclePulmonaryShuntFlow_mL_Per_s;
@@ -123,7 +127,7 @@ namespace pulse
     delete m_HeartComplianceModifier;
     delete m_AortaComplianceModifier;
     delete m_VenaCavaComplianceModifier;
-    delete m_RespiratoryComplianceModifier;
+    delete m_PulmonaryComplianceModifier;
     delete m_SystemicVascularResistanceModifier;
     delete m_SystemicVascularComplianceModifier;
   }
@@ -159,6 +163,7 @@ namespace pulse
 
     m_Aorta = nullptr;
     m_AortaCO2 = nullptr;
+    m_AortaO2 = nullptr;
     m_Ground = nullptr;
     m_LeftHeart = nullptr;
     m_LeftPulmonaryCapillaries = nullptr;
@@ -188,7 +193,7 @@ namespace pulse
     m_AortaResistancePaths.clear();
     m_VenaCavaCompliancePaths.clear();
     m_VenaCavaResistancePaths.clear();
-    m_RespiratoryCompliancePaths.clear();
+    m_PulmonaryCompliancePaths.clear();
     m_PulmonaryResistancePaths.clear();
     m_SystemicCompliancePaths.clear();
     m_SystemicResistancePaths.clear();
@@ -202,6 +207,7 @@ namespace pulse
 
     m_CardiacCycleArterialPressure_mmHg->Invalidate();
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Invalidate();
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Invalidate();
@@ -216,7 +222,7 @@ namespace pulse
     m_HeartComplianceModifier->Invalidate();
     m_AortaComplianceModifier->Invalidate();
     m_VenaCavaComplianceModifier->Invalidate();
-    m_RespiratoryComplianceModifier->Invalidate();
+    m_PulmonaryComplianceModifier->Invalidate();
     m_SystemicVascularResistanceModifier->Invalidate();
     m_SystemicVascularComplianceModifier->Invalidate();
 
@@ -262,11 +268,12 @@ namespace pulse
 
     m_StabilizedHeartRateBaseline_Per_min = 0;
     m_StabilizedMeanArterialPressureBaseline_mmHg = 0;
+    m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = 0;
     m_HeartRateBaseline_Per_min->Set(m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min));
     m_HeartComplianceModifier->Set(1.0);
     m_AortaComplianceModifier->Set(1.0);
     m_VenaCavaComplianceModifier->Set(1.0);
-    m_RespiratoryComplianceModifier->Set(1.0);
+    m_PulmonaryComplianceModifier->Set(1.0);
     m_SystemicVascularResistanceModifier->Set(1.0);
     m_SystemicVascularComplianceModifier->Set(1.0);
 
@@ -299,6 +306,7 @@ namespace pulse
     // Set system data based on physiology norms
     GetMeanCentralVenousPressure().SetValue(5.0, PressureUnit::mmHg);
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Sample(60.0);
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Sample(60.0);
     m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg = 60.0;
     GetMeanArterialCarbonDioxidePartialPressure().SetValue(60, PressureUnit::mmHg);
     GetMeanArterialCarbonDioxidePartialPressureDelta().SetValue(0.0, PressureUnit::mmHg);
@@ -352,6 +360,7 @@ namespace pulse
     //Compartments
     m_Aorta = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta);
     m_AortaCO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetCO2());
+    m_AortaO2 = m_Aorta->GetSubstanceQuantity(m_data.GetSubstances().GetO2());
     m_Ground = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Ground);
     m_LeftPulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftPulmonaryArteries);
     m_RightPulmonaryArteries = m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::RightPulmonaryArteries);
@@ -384,9 +393,47 @@ namespace pulse
     m_RightPulmonaryVeinsNode = m_CirculatoryCircuit->GetNode(pulse::CardiovascularNode::RightPulmonaryVeins1);
     m_AbdominalCavityNode = m_CirculatoryCircuit->GetNode(pulse::CardiovascularNode::AbdominalCavity1);
     //Paths
-    if (m_data.GetConfiguration().UseExpandedRespiratory() == eSwitch::On)
+    if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::On)
     {
-      //Not yet implemented
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeApicalShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobePosteriorShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeAnteriorShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeLateralShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeMedialShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeSuperiorShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeMedialBasalShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeAnteriorBasalShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeLateralBasalShunt));
+      m_RightPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobePosteriorBasalShunt));
+
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobePosteriorBasalShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeLateralBasalShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeAnteromedialBasalShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeSuperiorShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeInferiorLingulaShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeSuperiorLingulaShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeAnteriorShunt));
+      m_LeftPulmonaryArteriesToVeins.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeApicoposteriorShunt));
+
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightSuperiorLobeApicalPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightSuperiorLobePosteriorPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightSuperiorLobeAnteriorPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightMiddleLobeLateralPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightMiddleLobeMedialPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeSuperiorPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeMedialBasalPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeAnteriorBasalPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeLateralBasalPulmonaryCapillaries));
+      m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobePosteriorBasalPulmonaryCapillaries));
+
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobePosteriorBasalPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobeLateralBasalPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobeAnteromedialBasalPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobeSuperiorPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeInferiorLingulaPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeSuperiorLingulaPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeAnteriorPulmonaryCapillaries));
+      m_LeftPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeApicoposteriorPulmonaryCapillaries));
     }
     else
     {
@@ -425,169 +472,169 @@ namespace pulse
     m_LeftPulmonaryVenousReturnResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryVeins1ToLeftIntermediatePulmonaryVeins1);
 
     // Setup Default vs. Expanded Circuit Parameters
-    if (m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::On)
+    if (m_data.GetConfiguration().UseComputationalLifeExpansion() == eSwitch::On)
     {
       // For Metabolic Tone Response
-      m_AortaToBrain = m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Aorta5ToIntracranial1);
-      m_AortaToMyocardium = m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Aorta5ToMyocardium1);
-      m_BrainToVenaCava = m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial3ToVenaCava2);
-      m_MyocardiumToVenaCava = m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Myocardium3ToVenaCava2);
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoMuscle1));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoMuscle1ToTorso2));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmMuscle1));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmMuscle1ToRightArm2));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmMuscle1));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmMuscle1ToLeftArm2));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegMuscle1));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegMuscle1ToRightLeg2));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegMuscle1));
-      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegMuscle1ToLeftLeg2));
+      m_AortaToBrain = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Aorta5ToIntracranial1);
+      m_AortaToMyocardium = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Aorta5ToMyocardium1);
+      m_BrainToVenaCava = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial3ToVenaCava2);
+      m_MyocardiumToVenaCava = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Myocardium3ToVenaCava2);
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoMuscle1));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoMuscle1ToTorso2));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmMuscle1));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmMuscle1ToRightArm2));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmMuscle1));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmMuscle1ToLeftArm2));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegMuscle1));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegMuscle1ToRightLeg2));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegMuscle1));
+      m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegMuscle1ToLeftLeg2));
 
-      m_Brain = m_data.GetCompartments().GetLiquidCompartment(pulse::ExpandedVascularCompartment::Intracranial);
-      m_BrainResistanceDownstreamPath = m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial2ToIntracranial3);
-      m_BrainResistanceUpstreamPath = m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial1ToIntracranial2);
+      m_Brain = m_data.GetCompartments().GetLiquidCompartment(pulse::ComputationalLifeVascularCompartment::Intracranial);
+      m_BrainResistanceDownstreamPath = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial2ToIntracranial3);
+      m_BrainResistanceUpstreamPath = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial1ToIntracranial2);
 
-      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoSkin1));
-      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmSkin1));
-      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmSkin1));
-      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegSkin1));
-      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegSkin1));
+      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoSkin1));
+      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmSkin1));
+      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmSkin1));
+      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegSkin1));
+      m_SkinPaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegSkin1));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Extracranial1ToExtracranial2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Extracranial2ToExtracranial3));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Extracranial1ToExtracranial2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Extracranial2ToExtracranial3));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial1ToIntracranial2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial2ToIntracranial3));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial1ToIntracranial2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial2ToIntracranial3));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Myocardium1ToMyocardium2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Myocardium2ToMyocardium3));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Myocardium1ToMyocardium2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Myocardium2ToMyocardium3));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Gut1ToLiver1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Gut1ToSplanchnic1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Gut1ToSpleen1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Gut1ToSmallIntestine1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Gut1ToLargeIntestine1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::PortalVein1ToLiver1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Liver1ToLiver2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Gut1ToLiver1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Gut1ToSplanchnic1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Gut1ToSpleen1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Gut1ToSmallIntestine1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Gut1ToLargeIntestine1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::PortalVein1ToLiver1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Liver1ToLiver2));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmBone1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmBone1ToRightArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmFat1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmFat1ToRightArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmMuscle1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmMuscle1ToRightArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmSkin1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmSkin1ToRightArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToRightArmMicrovasculature1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmMicrovasculature1ToRightArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmBone1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmBone1ToRightArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmFat1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmFat1ToRightArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmMuscle1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmMuscle1ToRightArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmSkin1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmSkin1ToRightArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm1ToRightArmMicrovasculature1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmMicrovasculature1ToRightArm2));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmBone1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmBone1ToLeftArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmFat1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmFat1ToLeftArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmMuscle1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmMuscle1ToLeftArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmSkin1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmSkin1ToLeftArm2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToLeftArmMicrovasculature1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmMicrovasculature1ToLeftArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmBone1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmBone1ToLeftArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmFat1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmFat1ToLeftArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmMuscle1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmMuscle1ToLeftArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmSkin1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmSkin1ToLeftArm2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm1ToLeftArmMicrovasculature1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmMicrovasculature1ToLeftArm2));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoBone1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoBone1ToTorso2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoFat1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoFat1ToTorso2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoMuscle1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoMuscle1ToTorso2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoSkin1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoSkin1ToTorso2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToTorsoMicrovasculature1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoMicrovasculature1ToTorso2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoBone1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoBone1ToTorso2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoFat1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoFat1ToTorso2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoMuscle1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoMuscle1ToTorso2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoSkin1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoSkin1ToTorso2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToTorsoMicrovasculature1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoMicrovasculature1ToTorso2));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegBone1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegBone1ToRightLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegFat1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegFat1ToRightLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegMuscle1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegMuscle1ToRightLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegSkin1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegSkin1ToRightLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToRightLegMicrovasculature1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegMicrovasculature1ToRightLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegBone1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegBone1ToRightLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegFat1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegFat1ToRightLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegMuscle1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegMuscle1ToRightLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegSkin1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegSkin1ToRightLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg1ToRightLegMicrovasculature1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegMicrovasculature1ToRightLeg2));
 
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegBone1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegBone1ToLeftLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegFat1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegFat1ToLeftLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegMuscle1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegMuscle1ToLeftLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegSkin1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegSkin1ToLeftLeg2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToLeftLegMicrovasculature1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegMicrovasculature1ToLeftLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegBone1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegBone1ToLeftLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegFat1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegFat1ToLeftLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegMuscle1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegMuscle1ToLeftLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegSkin1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegSkin1ToLeftLeg2));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg1ToLeftLegMicrovasculature1));
+      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegMicrovasculature1ToLeftLeg2));
 
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Extracranial1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Extracranial3ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Intracranial3ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Myocardium1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Myocardium2ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Myocardium3ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Extracranial1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Extracranial3ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Intracranial3ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Myocardium1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Myocardium2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Myocardium3ToGround));
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmBone1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmFat1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmMuscle1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmSkin1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArmMicrovasculature1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightArm2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightArm1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmBone1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmFat1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmMuscle1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmSkin1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArmMicrovasculature1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightArm2ToGround));
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmBone1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmFat1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmMuscle1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmSkin1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArmMicrovasculature1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftArm2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftArm1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmBone1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmFat1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmMuscle1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmSkin1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArmMicrovasculature1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftArm2ToGround));
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoBone1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoFat1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoMuscle1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoSkin1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::TorsoMicrovasculature1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Torso2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoBone1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoFat1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoMuscle1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoSkin1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::TorsoMicrovasculature1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Torso2ToGround));
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegBone1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegFat1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegMuscle1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegSkin1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLegMicrovasculature1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightLeg2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightLeg1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegBone1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegFat1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegMuscle1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegSkin1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLegMicrovasculature1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightLeg2ToGround));
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegBone1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegFat1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegMuscle1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegSkin1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLegMicrovasculature1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftLeg2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftLeg1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegBone1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegFat1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegMuscle1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegSkin1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLegMicrovasculature1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftLeg2ToGround));
 
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Gut1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Liver1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Liver2ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Splanchnic1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::Spleen1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LargeIntestine1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::SmallIntestine1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Gut1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Liver1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Liver2ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Splanchnic1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Spleen1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LargeIntestine1ToGround));
+      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::SmallIntestine1ToGround));
 
-      if (!m_data.GetConfiguration().IsRenalEnabled())
+      if (m_data.GetConfiguration().UseExpandedKidneys() != eSwitch::On)
       {
-        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftKidney1ToLeftKidney2));
-        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightKidney1ToRightKidney2));
-        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::LeftKidney3ToVenaCava2));
-        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedCardiovascularPath::RightKidney3ToVenaCava2));
+        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftKidney1ToLeftKidney2));
+        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightKidney1ToRightKidney2));
+        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::LeftKidney3ToVenaCava2));
+        m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::RightKidney3ToVenaCava2));
 
         m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::RenalPath::LeftRenalArteryCompliance));
         m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::RenalPath::RightRenalArteryCompliance));
@@ -662,7 +709,7 @@ namespace pulse
       m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LargeIntestine1ToGround));
       m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::SmallIntestine1ToGround));
 
-      if (!m_data.GetConfiguration().IsRenalEnabled())
+      if (m_data.GetConfiguration().UseExpandedKidneys() != eSwitch::On)
       {
         m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToLeftKidney1));
         m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToRightKidney1));
@@ -685,25 +732,101 @@ namespace pulse
     m_AortaResistancePaths.push_back(m_AortaResistancePath);
     m_VenaCavaResistancePaths.push_back(m_VenaCavaResistancePath);
 
-    if (m_data.GetConfiguration().UseExpandedRespiratory() == eSwitch::On)
+    if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::On)
     {
-      //Not yet implemented
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeApicalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobePosteriorPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeAnteriorPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeLateralPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeMedialPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeSuperiorPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeMedialBasalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeAnteriorBasalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeLateralBasalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobePosteriorBasalPulmonaryCapillariesToGround));
+
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobePosteriorBasalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeLateralBasalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeAnteromedialBasalPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeSuperiorPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeInferiorLingulaPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeSuperiorLingulaPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeAnteriorPulmonaryCapillariesToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeApicoposteriorPulmonaryCapillariesToGround));
     }
     else
     {
-      m_RespiratoryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryCapillaries1ToGround));
-      m_RespiratoryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryCapillaries1ToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryCapillaries1ToGround));
+      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryCapillaries1ToGround));
     }
 
-    m_RespiratoryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryArteries1ToGround));
-    m_RespiratoryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryArteries1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryArteries1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryArteries1ToGround));
     
-    m_RespiratoryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryVeins1ToGround));
-    m_RespiratoryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryVeins1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryVeins1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryVeins1ToGround));
 
-    if (m_data.GetConfiguration().UseExpandedRespiratory() == eSwitch::On)
+    if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::On)
     {
-      //Not yet implemented
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeApicalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobePosteriorShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeAnteriorShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeLateralShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeMedialShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeSuperiorShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeMedialBasalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeAnteriorBasalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeLateralBasalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobePosteriorBasalShunt));
+
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobePosteriorBasalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeLateralBasalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeAnteromedialBasalShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeSuperiorShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeInferiorLingulaShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeSuperiorLingulaShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeAnteriorShunt));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeApicoposteriorShunt));
+
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightSuperiorLobeApicalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightSuperiorLobePosteriorPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightSuperiorLobeAnteriorPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightMiddleLobeLateralPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightMiddleLobeMedialPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeSuperiorPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeMedialBasalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeAnteriorBasalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobeLateralBasalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightPulmonaryArteries1ToRightInferiorLobePosteriorBasalPulmonaryCapillaries));
+
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobePosteriorBasalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobeLateralBasalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobeAnteromedialBasalPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftInferiorLobeSuperiorPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeInferiorLingulaPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeSuperiorLingulaPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeAnteriorPulmonaryCapillaries));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftPulmonaryArteries1ToLeftSuperiorLobeApicoposteriorPulmonaryCapillaries));
+
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeApicalPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobePosteriorPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightSuperiorLobeAnteriorPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeLateralPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightMiddleLobeMedialPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeSuperiorPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeMedialBasalPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeAnteriorBasalPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobeLateralBasalPulmonaryCapillariesToRightPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::RightInferiorLobePosteriorBasalPulmonaryCapillariesToRightPulmonaryVeins1));
+
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobePosteriorBasalPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeLateralBasalPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeAnteromedialBasalPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftInferiorLobeSuperiorPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeInferiorLingulaPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeSuperiorLingulaPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeAnteriorPulmonaryCapillariesToLeftPulmonaryVeins1));
+      m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::ExpandedLungsCardiovascularPath::LeftSuperiorLobeApicoposteriorPulmonaryCapillariesToLeftPulmonaryVeins1));
     }
     else
     {
@@ -723,7 +846,7 @@ namespace pulse
     m_PulmonaryResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryVeins1ToRightIntermediatePulmonaryVeins1));
 
     // Add the expanded kidney paths
-    if (m_data.GetConfiguration().IsRenalEnabled())
+    if (m_data.GetConfiguration().UseExpandedKidneys() == eSwitch::On)
     {
       SEFluidCircuitPath* p;
       // Add kidney resistance paths
@@ -826,12 +949,20 @@ namespace pulse
       typeString = "Starting ";
     else
     {
-      if (!(m_data.GetState() > EngineState::AtInitialStableState && m_data.GetConditions().HasDehydration()))
+      // Don't set new baselines if the baroreceptors are on during stabilization, it will cause a block of instability
+      if (m_data.GetState() >= EngineState::AtInitialStableState)
       {
+        Info("Resetting cardiovascular baselines");
         m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
         m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());
         m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
         m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
+        m_data.GetCurrentPatient().GetBloodVolumeBaseline().Set(GetBloodVolume());
+        m_data.GetCurrentPatient().GetPulsePressureBaseline().Set(GetPulsePressure());
+
+        // This is used for shunting, this will zero out the delta and remove the shunting
+        m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg = GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
+
         // Keep these for moving between arrhythmia's, note InitialPatient is pre conditions
         m_StabilizedHeartRateBaseline_Per_min = m_data.GetCurrentPatient().GetHeartRateBaseline(FrequencyUnit::Per_min);
         m_HeartRateBaseline_Per_min->Set(m_StabilizedHeartRateBaseline_Per_min);
@@ -842,7 +973,7 @@ namespace pulse
       {// At Resting State, apply conditions if we have them
         typeString = "Initial Stabilization Homeostasis: ";
         if (m_data.GetConditions().HasChronicAnemia())
-          ChronicAnemia();
+          ApplyAnemia(m_data.GetConditions().GetChronicAnemia().GetReductionFactor().GetValue());
         if (m_data.GetConditions().HasChronicRenalStenosis())
           ChronicRenalStenosis();
         if (m_data.GetConditions().HasChronicVentricularSystolicDysfunction())
@@ -874,19 +1005,11 @@ namespace pulse
   /// seen with the reduced viscosity. The oxygen carrying capacity of the blood is reduced due to the
   /// decrease in hemoglobin content.
   //--------------------------------------------------------------------------------------------------
-  void CardiovascularModel::ChronicAnemia()
+  void CardiovascularModel::ApplyAnemia(double reductionFactor)
   {
-    SEChronicAnemia& anemia = m_data.GetConditions().GetChronicAnemia();
-    double rf = anemia.GetReductionFactor().GetValue();
-
-    // Maximum 30% reduction
-    if (rf > 0.3)
-    {
-      Error("Cannot remove more than 30% of hemoglobin in anemia in the Pulse Engine. Setting value to 30% and continuing.");
-      rf = 0.3;
-    }
     // Empirical resistance modification
-    double viscousModifier = 1.0 - (0.15 * rf);
+    double viscousModifier = 1.0 - (0.15 * reductionFactor);
+    viscousModifier = LIMIT(viscousModifier, 0.9, 1.0);
 
     std::vector<SESubstance*> hemoglobinSubs;
     hemoglobinSubs.push_back(&m_data.GetSubstances().GetHb());
@@ -905,7 +1028,7 @@ namespace pulse
       for (SESubstance* subst : hemoglobinSubs)
       {
         subQ = cmpt->GetSubstanceQuantity(*subst);
-        newMass_g = subQ->GetMass(MassUnit::g) * (1 - rf);
+        newMass_g = subQ->GetMass(MassUnit::g) * (1 - reductionFactor);
         subQ->GetMass().SetValue(newMass_g, MassUnit::g);
         subQ->Balance(BalanceLiquidBy::Mass);
       }
@@ -1100,6 +1223,7 @@ namespace pulse
     // Grab data from the circuit in order to calculate a running mean
     const double AortaNodePressure_mmHg = m_Aorta->GetPressure(PressureUnit::mmHg);
     const double AortaNodeCO2PartialPressure_mmHg = m_AortaCO2 == nullptr ? 0 : m_AortaCO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
+    const double AortaNodeO2PartialPressure_mmHg = m_AortaO2 == nullptr ? 0 : m_AortaO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
     const double LeftPulmonaryArteryVolume_mL = m_LeftPulmonaryArteries->GetVolume(VolumeUnit::mL);
     const double RightPulmonaryArteryVolume_mL = m_RightPulmonaryArteries->GetVolume(VolumeUnit::mL);
     const double TotalPulmonaryArteryVolume_mL = LeftPulmonaryArteryVolume_mL + RightPulmonaryArteryVolume_mL;
@@ -1213,6 +1337,7 @@ namespace pulse
     //Get samples for running means
     m_CardiacCycleArterialPressure_mmHg->Sample(AortaNodePressure_mmHg);
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Sample(AortaNodeCO2PartialPressure_mmHg);
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Sample(AortaNodeO2PartialPressure_mmHg);
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Sample(PulmVeinNodePressure_mmHg);
     m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Sample(PulmCapFlow_mL_Per_s);
     m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Sample(PulmShuntFlow_mL_Per_s);
@@ -1233,7 +1358,7 @@ namespace pulse
     GetArterialPressure().SetValue(AortaNodePressure_mmHg, PressureUnit::mmHg);
     GetPulmonaryArterialPressure().SetValue(PulmonaryArteryNodePressure_mmHg, PressureUnit::mmHg);
     GetCentralVenousPressure().SetValue(VenaCavaPressure_mmHg, PressureUnit::mmHg);
-    GetCerebralBloodFlow().Set(m_Brain->GetInFlow());
+    GetCerebralBloodFlow().Set(m_Brain->GetInflow());
     GetIntracranialPressure().Set(m_Brain->GetPressure());
     GetCerebralPerfusionPressure().SetValue(GetMeanArterialPressure(PressureUnit::mmHg) - GetIntracranialPressure(PressureUnit::mmHg), PressureUnit::mmHg);
 
@@ -1243,20 +1368,20 @@ namespace pulse
     // Check for hypovolemic shock
       if (GetBloodVolume().GetValue(VolumeUnit::mL) <= (m_data.GetConfiguration().GetMinimumBloodVolumeFraction() * m_data.GetCurrentPatient().GetBloodVolumeBaseline(VolumeUnit::mL)))
       {
-        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::HypovolemicShock, false);
       }
 
       if (GetMeanArterialPressure().GetValue(PressureUnit::mmHg) <= m_MAPCollapse_mmHg)
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiovascularCollapse, false);
       }
 
       //Check for cardiogenic shock
@@ -1265,40 +1390,40 @@ namespace pulse
         GetPulmonaryCapillariesWedgePressure(PressureUnit::mmHg) > 15.0)
       {
         /// \cite dhakam2008review
-        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, true);
       }
       else
       {
-        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, false, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::CardiogenicShock, false);
       }
     }
 
     if (m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
     {
-      m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-      m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+      m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
     }
-    else if(!m_StartCardiacArrest)
-    {
-      if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
-      {
-        SetHeartRhythm(eHeartRhythm::SinusBradycardia);
-        m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-        m_data.GetEvents().SetEvent(eEvent::Bradycardia, true, m_data.GetSimulationTime());
-      }
-      else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
-      {
-       SetHeartRhythm(eHeartRhythm::SinusTachycardia);
-        m_data.GetEvents().SetEvent(eEvent::Tachycardia, true, m_data.GetSimulationTime());
-        m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
-      }
-      else
-      {
-        SetHeartRhythm(eHeartRhythm::NormalSinus);
-        m_data.GetEvents().SetEvent(eEvent::Tachycardia, false, m_data.GetSimulationTime());
-        m_data.GetEvents().SetEvent(eEvent::Bradycardia, false, m_data.GetSimulationTime());
-      }
-    }
+    else if(!m_StartCardiacArrest && GetHeartRhythm() >= eHeartRhythm::NormalSinus)
+		{
+			if (GetHeartRate().GetValue(FrequencyUnit::Per_min) < 60)
+			{
+				SetHeartRhythm(eHeartRhythm::SinusBradycardia);
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, true);
+			}
+			else  if (GetHeartRate().GetValue(FrequencyUnit::Per_min) > 100)
+			{
+				SetHeartRhythm(eHeartRhythm::SinusTachycardia);
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, true);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
+			}
+			else
+			{
+				SetHeartRhythm(eHeartRhythm::NormalSinus);
+				m_data.GetEvents().SetEvent(eEvent::Tachycardia, false);
+				m_data.GetEvents().SetEvent(eEvent::Bradycardia, false);
+			}
+		}
 
     // Compute blood volume
     double blood_mL = 0;
@@ -1370,7 +1495,7 @@ namespace pulse
     double peripheralPerfusionIndex = (m_PeripheralVolumeHigh_mL - m_PeripheralVolumeLow_mL) / m_PeripheralVolumeLow_mL;
 
     //The normal value of PPI was suggested to range between 0.2% and 20%;
-    // however, an observational study showed a median(quartiles) normal value of PPI of 4.3 (2.9–6.2)
+    // however, an observational study showed a median(quartiles) normal value of PPI of 4.3 (2.9ï¿½6.2)
     ///\cite savastano2021post
 
     //In patients with severe sepsis or septic shock, a PPI < 0.3 can predict the need for vasopressor therapy.
@@ -1460,6 +1585,12 @@ namespace pulse
     GetMeanArterialCarbonDioxidePartialPressureDelta().SetValue(m_CardiacCycleArterialCO2PartialPressure_mmHg->Value() - m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg, PressureUnit::mmHg);
     m_LastCardiacCycleMeanArterialCO2PartialPressure_mmHg = m_CardiacCycleArterialCO2PartialPressure_mmHg->Value();
     m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+    // Mean Aterial O2 Partial Pressure
+    GetMeanArterialOxygenPartialPressure().SetValue(m_CardiacCycleArterialO2PartialPressure_mmHg->Value(), PressureUnit::mmHg);
+    // Mean Aterial O2 Partial Pressure Delta
+    GetMeanArterialOxygenPartialPressureDelta().SetValue(m_CardiacCycleArterialO2PartialPressure_mmHg->Value() - m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg, PressureUnit::mmHg);
+    m_LastCardiacCycleMeanArterialO2PartialPressure_mmHg = m_CardiacCycleArterialO2PartialPressure_mmHg->Value();
+    m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
     // Pulmonary Capillary Wedge Pressure
     GetPulmonaryCapillariesWedgePressure().SetValue(m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Value(), PressureUnit::mmHg);
     m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
@@ -1533,6 +1664,20 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::ProcessActions()
   {
+    // Configure Mechanics
+    if (m_data.GetActions().GetPatientActions().HasCardiovascularMechanicsConfiguration())
+    {
+      GetMechanics().ProcessConfiguration(m_data.GetActions().GetPatientActions().GetCardiovascularMechanicsConfiguration());
+      m_data.GetActions().GetPatientActions().RemoveCardiovascularMechanicsConfiguration();
+    }
+
+    if (m_data.GetActions().GetPatientActions().HasAcuteAnemia())
+    {
+      ApplyAnemia(m_data.GetActions().GetPatientActions().GetAcuteAnemia().GetReductionFactor().GetValue());
+      //Remove the action so we don't apply it again
+      m_data.GetActions().GetPatientActions().GetAcuteAnemia().Clear();
+    }
+
     Arrhythmia();
     TraumaticBrainInjury();
     Hemorrhage();
@@ -1704,8 +1849,8 @@ namespace pulse
       double totalFlow_mL_Per_s = 0;
       for (auto& itr : trk->CmptHemorrhageLinks)
       {
-        if (itr.first->HasAverageInFlow())
-          totalFlow_mL_Per_s += itr.first->GetAverageInFlow(VolumePerTimeUnit::mL_Per_s);
+        if (itr.first->HasAverageInflow())
+          totalFlow_mL_Per_s += itr.first->GetAverageInflow(VolumePerTimeUnit::mL_Per_s);
       }
       if (totalFlow_mL_Per_s == 0)
         continue;// Wait until we have average flow
@@ -1734,7 +1879,7 @@ namespace pulse
             if (!path->HasResistanceBaseline())
             {
               // Compute the baseline resistance
-              double flowRate_L_per_min = cmpt->GetAverageInFlow(VolumePerTimeUnit::L_Per_min);
+              double flowRate_L_per_min = cmpt->GetAverageInflow(VolumePerTimeUnit::L_Per_min);
               //The minimum resistance is associated with the maximum flow rate across the hemorrhage path
               //Check to see if there is a resistance baseline
               double deltaPressure_mmHg = (path->GetSourceNode().GetNextPressure(PressureUnit::mmHg) - path->GetTargetNode().GetNextPressure(PressureUnit::mmHg));
@@ -1766,7 +1911,7 @@ namespace pulse
               Warning("Switching hemorrhage from severity to flow, severity resistance baseline will be removed");
               Warning("If you go back to severity, a new resistance will be calculated based on the state of the vasculature");
             }
-            double mL_Per_s = h->GetFlowRate(VolumePerTimeUnit::mL_Per_s) * (cmpt->GetAverageInFlow(VolumePerTimeUnit::mL_Per_s) / totalFlow_mL_Per_s);
+            double mL_Per_s = h->GetFlowRate(VolumePerTimeUnit::mL_Per_s) * (cmpt->GetAverageInflow(VolumePerTimeUnit::mL_Per_s) / totalFlow_mL_Per_s);
             path->GetNextFlowSource().SetValue(mL_Per_s, VolumePerTimeUnit::mL_Per_s);
           }
         }
@@ -2143,12 +2288,33 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::Arrhythmia()
   {
-    // Only process/transition arrhythmia actions when the heart is fully compressed
-    if(m_data.GetActions().GetPatientActions().HasArrhythmia())
+    if (m_data.GetECG().IsDefibrillating())
+      return;
+
+    if (m_data.GetActions().GetPatientActions().HasArrhythmia())
     {
-      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
+      auto defib = m_data.GetActions().GetPatientActions().GetArrhythmia().GetDefibrillation();
+
+      if (defib == eDefibrillate::Unsynchronized) // Start immediatly
+      {
+        Info("Initiating Unsynchronized Defibrillation");
+        m_data.GetECG().Defibrillate();
+        m_HeartRhythm = eHeartRhythm::Asystole;
+        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::NoShock);
+      }
+
+      // Wait for when the heart is fully compressed
+      if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) && !m_data.GetECG().IsDefibrillating())
         if(!m_FullyCompressedHeart)
           return;
+
+      if (defib == eDefibrillate::Synchronized)
+      {
+        Info("Initiating Synchronized Defibrillation");
+        m_data.GetECG().Defibrillate();
+        m_HeartRhythm = eHeartRhythm::Asystole;
+        m_data.GetActions().GetPatientActions().GetArrhythmia().SetDefibrillation(eDefibrillate::NoShock);
+      }
 
       auto newRhythm = m_data.GetActions().GetPatientActions().GetArrhythmia().GetRhythm();
       m_data.GetActions().GetPatientActions().RemoveArrhythmia();// Done with the action
@@ -2185,7 +2351,7 @@ namespace pulse
           m_HeartComplianceModifier->SetTarget(0.75, 0);
           m_AortaComplianceModifier->SetTarget(1.25, 0);
           m_VenaCavaComplianceModifier->SetTarget(0.25, 0);
-          m_RespiratoryComplianceModifier->SetTarget(0.75, 0);
+          m_PulmonaryComplianceModifier->SetTarget(0.75, 0);
           m_SystemicVascularResistanceModifier->SetTarget(1.5, 0);
           m_SystemicVascularComplianceModifier->SetTarget(1.0, 0);
 
@@ -2207,7 +2373,7 @@ namespace pulse
           m_HeartComplianceModifier->SetTarget(1.0, 30);
           m_AortaComplianceModifier->SetTarget(1.0, 15);
           m_VenaCavaComplianceModifier->SetTarget(1.0, 20);
-          m_RespiratoryComplianceModifier->SetTarget(1.0, 30);
+          m_PulmonaryComplianceModifier->SetTarget(1.0, 30);
           m_SystemicVascularResistanceModifier->SetTarget(1.0, 15);
           m_SystemicVascularComplianceModifier->SetTarget(1.0, 30);
 
@@ -2217,7 +2383,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::SinusBradycardia:
@@ -2230,7 +2396,7 @@ namespace pulse
           m_HeartComplianceModifier->SetTarget(1.0, 30);
           m_AortaComplianceModifier->SetTarget(1.0, 15);
           m_VenaCavaComplianceModifier->SetTarget(1.0, 15);
-          m_RespiratoryComplianceModifier->SetTarget(1.0, 30);
+          m_PulmonaryComplianceModifier->SetTarget(1.0, 30);
           m_SystemicVascularResistanceModifier->SetTarget(1.0, 15);
           m_SystemicVascularComplianceModifier->SetTarget(1.0, 30);
 
@@ -2240,7 +2406,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::SinusTachycardia:
@@ -2254,7 +2420,7 @@ namespace pulse
           m_HeartComplianceModifier->SetTarget(1.05, 30);
           m_AortaComplianceModifier->SetTarget(1.0, 15);
           m_VenaCavaComplianceModifier->SetTarget(1.05, 15);
-          m_RespiratoryComplianceModifier->SetTarget(1.0, 30);
+          m_PulmonaryComplianceModifier->SetTarget(1.0, 30);
           m_SystemicVascularResistanceModifier->SetTarget(0.85, 15);
           m_SystemicVascularComplianceModifier->SetTarget(1.0, 30);
 
@@ -2264,7 +2430,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         case eHeartRhythm::UnstableVentricularTachycardia:
@@ -2277,7 +2443,7 @@ namespace pulse
           m_HeartComplianceModifier->SetTarget(1.25, 30);
           m_AortaComplianceModifier->SetTarget(1.0, 15);
           m_VenaCavaComplianceModifier->SetTarget(1.25, 15);
-          m_RespiratoryComplianceModifier->SetTarget(1.0, 30);
+          m_PulmonaryComplianceModifier->SetTarget(1.0, 30);
           m_SystemicVascularResistanceModifier->SetTarget(0.5, 15);
           m_SystemicVascularComplianceModifier->SetTarget(1.5, 30);
 
@@ -2287,7 +2453,7 @@ namespace pulse
           m_EnableFeedbackAfterArrhythmiaTrasition = eSwitch::On;
           m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
           m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false, m_data.GetSimulationTime());
+          m_data.GetEvents().SetEvent(eEvent::CardiacArrest, false);
           break;
         }
         default:// Any other rhythms take us out of cardiac arrest
@@ -2295,7 +2461,10 @@ namespace pulse
         }
       }
       else
-        Warning("Requesting an arrhytmia that is the current arrhytmia, ignoring this action");
+      {
+        if (defib == eDefibrillate::NoShock)
+          Warning("Requesting an arrhytmia that is the current arrhytmia, ignoring this action");
+      }
     }
     else
     {
@@ -2307,7 +2476,7 @@ namespace pulse
         m_TransitionArrhythmia &= m_HeartComplianceModifier->Transition(dt_s);
         m_TransitionArrhythmia &= m_AortaComplianceModifier->Transition(dt_s);
         m_TransitionArrhythmia &= m_VenaCavaComplianceModifier->Transition(dt_s);
-        m_TransitionArrhythmia &= m_RespiratoryComplianceModifier->Transition(dt_s);
+        m_TransitionArrhythmia &= m_PulmonaryComplianceModifier->Transition(dt_s);
         m_TransitionArrhythmia &= m_SystemicVascularResistanceModifier->Transition(dt_s);
         m_TransitionArrhythmia &= m_SystemicVascularComplianceModifier->Transition(dt_s);
         m_TransitionArrhythmia = !m_TransitionArrhythmia;
@@ -2362,7 +2531,7 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::HeartDriver()
   {
-    m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, false, m_data.GetSimulationTime());
+    m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, false);
 
     if (m_StartCardiacArrest)
     {
@@ -2374,6 +2543,7 @@ namespace pulse
 
       m_CardiacCycleArterialPressure_mmHg->Invalidate();
       m_CardiacCycleArterialCO2PartialPressure_mmHg->Invalidate();
+      m_CardiacCycleArterialO2PartialPressure_mmHg->Invalidate();
       m_CardiacCyclePulmonaryCapillariesWedgePressure_mmHg->Invalidate();
       m_CardiacCyclePulmonaryCapillariesFlow_mL_Per_s->Invalidate();
       m_CardiacCyclePulmonaryShuntFlow_mL_Per_s->Invalidate();
@@ -2382,11 +2552,11 @@ namespace pulse
       m_CardiacCycleSkinFlow_mL_Per_s->Invalidate();
 
       GetHeartRate().SetValue(0.0, FrequencyUnit::Per_min);
-      m_data.GetEvents().SetEvent(eEvent::CardiacArrest, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::CardiacArrest, true);
 
       m_data.GetNervous().SetBaroreceptorFeedback(eSwitch::Off);
       m_data.GetNervous().SetChemoreceptorFeedback(eSwitch::Off);
-      m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, m_data.GetSimulationTime());
+      m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
     }
 
     double LeftHeartCompliance_mL_Per_mmHg;
@@ -2401,7 +2571,7 @@ namespace pulse
         BeginDriverCycle();
         m_StartSystole = false;
         m_CurrentDriverCycleTime_s = 0.0;
-        m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true, m_data.GetSimulationTime());
+        m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
       }
 
       CalculateHeartElastance();
@@ -2477,8 +2647,8 @@ namespace pulse
 
     //Apply heart failure effects
     m_LeftHeartElastanceMax_mmHg_Per_mL *= m_LeftHeartElastanceModifier;
+#endif
 
-    // Custom modifier
     double strokeVolumeMultiplier = m_MechanicsModifiers->GetStrokeVolumeMultiplier().GetValue();
     if (strokeVolumeMultiplier > 1.0)
     {
@@ -2486,8 +2656,18 @@ namespace pulse
     }
     m_LeftHeartElastanceMax_mmHg_Per_mL *= strokeVolumeMultiplier;
     m_RightHeartElastanceMax_mmHg_Per_mL *= strokeVolumeMultiplier;
-#endif
 
+    if (HasActiveMechanics())
+    {
+      if (m_Mechanics->HasLeftHeartPeakElastance())
+      {
+        m_LeftHeartElastanceMax_mmHg_Per_mL = m_Mechanics->GetLeftHeartPeakElastance(PressurePerVolumeUnit::mmHg_Per_mL);
+      }
+      if (m_Mechanics->HasRightHeartPeakElastance())
+      {
+        m_RightHeartElastanceMax_mmHg_Per_mL = m_Mechanics->GetRightHeartPeakElastance(PressurePerVolumeUnit::mmHg_Per_mL);
+      }
+    }
 
     if (m_data.GetState() > EngineState::InitialStabilization && //Only dampen response if we're not initializing
       !m_TransitionArrhythmia) //and not transitioning between arrhythmias
@@ -2496,6 +2676,11 @@ namespace pulse
       double previousHeartDriverFrequency_Per_Min = GetHeartRate(FrequencyUnit::Per_min);
       double dampenFraction_perSec = 2.0;
       HeartDriverFrequency_Per_Min = GeneralMath::Damper(HeartDriverFrequency_Per_Min, previousHeartDriverFrequency_Per_Min, dampenFraction_perSec, m_data.GetTimeStep_s());
+    }
+
+    if (HasActiveMechanics() && m_Mechanics->HasHeartRate())
+    {
+      HeartDriverFrequency_Per_Min = m_Mechanics->GetHeartRate(FrequencyUnit::Per_min);
     }
 
     m_DriverCyclePeriod_s = 60.0 / HeartDriverFrequency_Per_Min;
@@ -2561,15 +2746,6 @@ namespace pulse
     if (metabolicFraction == 1.0)
       return;
 
-    double coreTemp_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C); //Resting: 37.0 degC
-    double coreTempSet_degC = m_data.GetConfiguration().GetCoreTemperatureHigh(TemperatureUnit::C); //37.1 degC
-    double coreTempDelta_degC = MAX(coreTemp_degC - coreTempSet_degC, 0.0);
-    coreTempDelta_degC = MIN(coreTempDelta_degC, 1.0); //A 1 degree increase in core temperature is the where the cardiovascular response on resistances is capped
-    //The skin multiplier is used to increase the skin blood flow resistance, effectively reducing the skin blood flow leading to less heat transfered from core to skin.
-    //double skinMultiplier = 1.0 / MAX((coreTemp_degC - 35.0), 0.001);
-    //double coreTempLow_degC = m_data.GetConfiguration().GetCoreTemperatureLow(TemperatureUnit::C); //36.8 degC
-    /// \cite talebipour2006sauna
-    // double tempMultiplier = 1.0 - 0.4*MIN(coreTempDelta_degC, 1.0); //Approximate 40% reduction in peripheral resistance due to core temperature rise of 1 degree.
     double metabolicModifier = 1.0;
     //The metabolic multiplier is used as a tuned response to represent cardiovascular resistance effects during exercise
     double sp0 = 1.5;
@@ -2665,75 +2841,183 @@ namespace pulse
     }
 
     //Apply modifiers
+    // \todo Figure out how to distribute the active mechanics modifiers appropriately
     for (SEFluidCircuitPath* Path : m_SystemicResistancePaths)
     {
       /// \todo We are treating all systemic resistance paths equally, including the brain.
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= BaroreceptorResistanceScale;
-      UpdatedResistance_mmHg_s_Per_mL *= m_SystemicVascularResistanceModifier->GetCurrent();
-      UpdatedResistance_mmHg_s_Per_mL *= drugSystemicResistanceScale;
-      if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
-        UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasSystemicResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetSystemicResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= BaroreceptorResistanceScale;
+        UpdatedResistance_mmHg_s_Per_mL *= m_SystemicVascularResistanceModifier->GetCurrent();
+        UpdatedResistance_mmHg_s_Per_mL *= drugSystemicResistanceScale;
+        if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
+          UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_SystemicCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= BaroreceptorComplianceScale;
-      UpdatedCompliance_mL_Per_mmHg *= m_SystemicVascularComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetSystemicComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasSystemicCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetSystemicCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= BaroreceptorComplianceScale;
+        UpdatedCompliance_mL_Per_mmHg *= m_SystemicVascularComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetSystemicComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_AortaResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetArterialResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasArterialResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetArterialResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetArterialResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_AortaCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_AortaComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= drugAortaComplianceScale;
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetArterialComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasArterialCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetArterialCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_AortaComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= drugAortaComplianceScale;
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetArterialComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_VenaCavaResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetVenousResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasVenousResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetVenousResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetVenousResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     for (SEFluidCircuitPath* Path : m_VenaCavaCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasVenousCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetVenousCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
     for (SEFluidCircuitPath* Path : m_PulmonaryResistancePaths)
     {
-      UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasPulmonaryResistance())
+      {
+        UpdatedResistance_mmHg_s_Per_mL = m_Mechanics->GetPulmonaryResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      }
+      else
+      {
+        UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+        UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+      }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
-    for (SEFluidCircuitPath* Path : m_RespiratoryCompliancePaths)
+    for (SEFluidCircuitPath* Path : m_PulmonaryCompliancePaths)
     {
-      UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
-      UpdatedCompliance_mL_Per_mmHg *= m_RespiratoryComplianceModifier->GetCurrent();
-      UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetPulmonaryComplianceMultiplier().GetValue();
+      if (HasActiveMechanics() && m_Mechanics->HasPulmonaryCompliance())
+      {
+        UpdatedCompliance_mL_Per_mmHg = m_Mechanics->GetPulmonaryCompliance().GetValue(VolumePerPressureUnit::mL_Per_mmHg);
+      }
+      else
+      {
+        UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
+        UpdatedCompliance_mL_Per_mmHg *= m_PulmonaryComplianceModifier->GetCurrent();
+        UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetPulmonaryComplianceMultiplier().GetValue();
+      }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
 
+    CutaneousVasomotorResponse();
     MetabolicToneResponse();
+  }
+
+  //--------------------------------------------------------------------------------------------------
+  /// \brief
+  /// Dilates the cutaneous vasculature as the core temperature rises and constricts it as the core cools
+  ///
+  /// \details
+  /// The skin path resistances are scaled with core temperature outside the thermoneutral band.
+  /// Vasoconstriction is the first cold defense and shivering only begins below it \cite sessler2008temperature.
+  /// The resulting skin blood flow drives the core to skin heat transfer in the energy system.
+  //--------------------------------------------------------------------------------------------------
+  void CardiovascularModel::CutaneousVasomotorResponse()
+  {
+    if (!m_data.GetEnergy().HasCoreTemperature())
+      return;
+
+    const PulseConfiguration& config = m_data.GetConfiguration();
+    double coreTemperature_degC = m_data.GetEnergy().GetCoreTemperature(TemperatureUnit::C);
+    //No vasomotor response inside the thermoneutral band
+    double dilationSetPoint_degC = config.GetThermoneutralCoreTemperatureHigh(TemperatureUnit::C);
+    double constrictionSetPoint_degC = config.GetThermoneutralCoreTemperatureLow(TemperatureUnit::C);
+
+    double resistanceScale = 1.0;
+    if (coreTemperature_degC > dilationSetPoint_degC)
+    {
+      //Fraction of skin path resistance removed per degC of core temperature rise
+      double vasodilationGain_Per_degC = 0.6;
+      //Floored at a 2.5x increase in cutaneous perfusion \cite charkoudian2003skin
+      double minimumResistanceFraction = 0.4;
+      resistanceScale = MAX(1.0 - vasodilationGain_Per_degC * (coreTemperature_degC - dilationSetPoint_degC), minimumResistanceFraction);
+    }
+    else if (coreTemperature_degC < constrictionSetPoint_degC)
+    {
+      //Multiple of skin path resistance added per degC of core temperature drop
+      double vasoconstrictionGain_Per_degC = 4.0;
+      //Capped at a third of the resting cutaneous perfusion \cite charkoudian2003skin
+      double maximumResistanceMultiple = 3.0;
+      resistanceScale = MIN(1.0 + vasoconstrictionGain_Per_degC * (constrictionSetPoint_degC - coreTemperature_degC), maximumResistanceMultiple);
+    }
+    if (resistanceScale == 1.0)
+      return;
+
+    for (SEFluidCircuitPath* Path : m_SkinPaths)
+    {
+      if (!Path->HasNextResistance())
+        continue;
+      double resistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL) * resistanceScale;
+      resistance_mmHg_s_Per_mL = MAX(resistance_mmHg_s_Per_mL, m_MinIndividialSystemicResistance_mmHg_s_Per_mL);
+      Path->GetNextResistance().SetValue(resistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -2751,57 +3035,52 @@ namespace pulse
     double shuntModifier = 1;
     double coverageModifier = 1;
 
-    double meanArterialPressure_mmHg = m_data.GetCardiovascular().GetMeanArterialPressure(PressureUnit::mmHg);
     double standardPulmonaryCapillaryCoverage = m_data.GetConfiguration().GetStandardPulmonaryCapillaryCoverage();
+    double meanPulmonaryArterialPressure_mmHg = m_data.GetCardiovascular().GetPulmonaryMeanArterialPressure(PressureUnit::mmHg);
 
-    // Set a range between 10% below MAP baseline and Cardiovascular Collapse MAP
-    double shuntEffect_mmHg = m_StabilizedMeanArterialPressureBaseline_mmHg * 0.9;
-    if (meanArterialPressure_mmHg < m_MAPCollapse_mmHg)
-      meanArterialPressure_mmHg = m_MAPCollapse_mmHg;
-    if (meanArterialPressure_mmHg > shuntEffect_mmHg)
+    // Use Pulmonary Pressures to modify the shunt
+    double shuntEffect_mmHg = m_StabilizedMeanPulmonaryArterialPressureBaseline_mmHg * 0.98;
+    if (meanPulmonaryArterialPressure_mmHg > shuntEffect_mmHg)
     {
       GetPulmonaryCapillariesCoverageFraction().SetValue(standardPulmonaryCapillaryCoverage);
     }
     else
     {
-      baseModifier = (meanArterialPressure_mmHg - m_MAPCollapse_mmHg) /
-        (shuntEffect_mmHg - m_MAPCollapse_mmHg);
-      //modifier = MAX(0.02, modifier);
-      //modifier = MIN(modifier, 1.0);
-      coverageModifier = GeneralMath::ExponentialGrowthFunction(10, 0.75, 1.0, baseModifier);
+      baseModifier = 1.0 - ((shuntEffect_mmHg - meanPulmonaryArterialPressure_mmHg) / shuntEffect_mmHg);
+      coverageModifier = coverageModifier = GeneralMath::ExponentialDecayFunction(10, 1.0, 1.5, baseModifier);
 
       // Update the capillary coverage for tissue diffusion
       GetPulmonaryCapillariesCoverageFraction().SetValue(standardPulmonaryCapillaryCoverage * coverageModifier);
 
-      shuntModifier = GeneralMath::ExponentialGrowthFunction(10, 0.5, 1.0, baseModifier);
+      shuntModifier = GeneralMath::ExponentialDecayFunction(10, 1.0, 50.0, baseModifier);
+    }
 
-      for (auto leftShuntPath : m_LeftPulmonaryArteriesToVeins)
-      {
-        // Update the pulmonary shunt
-        double leftPulmonaryShuntResistance = leftShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        leftPulmonaryShuntResistance *= shuntModifier;
-        leftShuntPath->GetNextResistance().SetValue(leftPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
-      for (auto rightShuntPath : m_RightPulmonaryArteriesToVeins)
-      {
-        // Update the pulmonary shunt
-        double rightPulmonaryShuntResistance = rightShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        rightPulmonaryShuntResistance *= shuntModifier;
-        rightShuntPath->GetNextResistance().SetValue(rightPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
+    for (auto leftShuntPath : m_LeftPulmonaryArteriesToVeins)
+    {
+      // Update the pulmonary shunt
+      double leftPulmonaryShuntResistance = leftShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      leftPulmonaryShuntResistance *= shuntModifier;
+      leftShuntPath->GetNextResistance().SetValue(leftPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
+    for (auto rightShuntPath : m_RightPulmonaryArteriesToVeins)
+    {
+      // Update the pulmonary shunt
+      double rightPulmonaryShuntResistance = rightShuntPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      rightPulmonaryShuntResistance *= shuntModifier;
+      rightShuntPath->GetNextResistance().SetValue(rightPulmonaryShuntResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
 
-      for (auto leftPulmonaryCapillaryPath : m_LeftPulmonaryArteriesToCapillaries)
-      {
-        double leftPulmonaryCapillariesResistance = leftPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        leftPulmonaryCapillariesResistance *= 1 / shuntModifier;
-        leftPulmonaryCapillaryPath->GetNextResistance().SetValue(leftPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
-      for (auto rightPulmonaryCapillaryPath : m_RightPulmonaryArteriesToCapillaries)
-      {
-        double rightPulmonaryCapillariesResistance = rightPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        rightPulmonaryCapillariesResistance *= 1 / shuntModifier;
-        rightPulmonaryCapillaryPath->GetNextResistance().SetValue(rightPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-      }
+    for (auto leftPulmonaryCapillaryPath : m_LeftPulmonaryArteriesToCapillaries)
+    {
+      double leftPulmonaryCapillariesResistance = leftPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      leftPulmonaryCapillariesResistance *= 1 / shuntModifier;
+      leftPulmonaryCapillaryPath->GetNextResistance().SetValue(leftPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+    }
+    for (auto rightPulmonaryCapillaryPath : m_RightPulmonaryArteriesToCapillaries)
+    {
+      double rightPulmonaryCapillariesResistance = rightPulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      rightPulmonaryCapillariesResistance *= 1 / shuntModifier;
+      rightPulmonaryCapillaryPath->GetNextResistance().SetValue(rightPulmonaryCapillariesResistance, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
 
     //m_data.GetDataTrack().Probe("baseModifier", baseModifier);
@@ -2815,7 +3094,7 @@ namespace pulse
     //m_data.GetDataTrack().Probe("VenaCavaToRightHeartResistance", m_RightHeartResistance->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL));
     //m_data.GetDataTrack().Probe("VenaCavaCompliance", m_VenaCavaCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
     //m_data.GetDataTrack().Probe("AortaCompliance", m_AortaCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
-    //m_data.GetDataTrack().Probe("LeftPulmonaryArteriesCompliance", m_LeftPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
+    //_data.GetDataTrack().Probe("LeftPulmonaryArteriesCompliance", m_LeftPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
     //m_data.GetDataTrack().Probe("RightPulmonaryArteriesCompliance", m_RightPulmonaryArteriesCompliance->GetNextCapacitance().GetValue(VolumePerPressureUnit::mL_Per_mmHg));
   }
 
@@ -3061,8 +3340,17 @@ namespace pulse
       double rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = m_RightPulmonaryVenousReturnResistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       double leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = m_LeftPulmonaryVenousReturnResistancePath->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
 
+      //Dampen the change to prevent potential craziness
+      //It will only change a fraction as much as it wants to each time step to ensure it's critically damped and doesn't overshoot
+      double dampenFraction_perSec = 0.001 * 50.0;
+
+      double previousRightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL;
       rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL *= resistanceMultiplier;
+      rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL = GeneralMath::Damper(rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, previousRightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, dampenFraction_perSec, m_data.GetTimeStep_s());
+
+      double previousLeftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL;
       leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL *= resistanceMultiplier;
+      leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL = GeneralMath::Damper(leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, previousLeftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, dampenFraction_perSec, m_data.GetTimeStep_s());
 
       m_RightPulmonaryVenousReturnResistancePath->GetNextResistance().SetValue(rightPulmonaryVenousReturnResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_LeftPulmonaryVenousReturnResistancePath->GetNextResistance().SetValue(leftPulmonaryVenousReturnResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
@@ -3075,7 +3363,7 @@ namespace pulse
     double pleuralCavityPressureDiff_cmH2O = std::abs(m_LeftPleuralCavity->GetPressure(PressureUnit::cmH2O) - m_RightPleuralCavity->GetPressure(PressureUnit::cmH2O));
 
     double maxPressureDiff_cmH2O = 10.0;
-    double maxResistanceMultiplier = 6.0;
+    double maxResistanceMultiplier = 12.0;
     pleuralCavityPressureDiff_cmH2O = MIN(pleuralCavityPressureDiff_cmH2O, maxPressureDiff_cmH2O);
 
     double factor = pleuralCavityPressureDiff_cmH2O / maxPressureDiff_cmH2O;
@@ -3313,23 +3601,6 @@ namespace pulse
       m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
       m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
 
-      // Now tune the tissue nodes
-      if (m_data.GetConfiguration().IsTissueEnabled())
-      {
-        TuneTissue(time_s, circuitTrk, circuitFile);
-        m_ss << "Successfully tuned circuit with tissue resistances. Final values : HeartRate(bpm):" << GetHeartRate(FrequencyUnit::Per_min) <<
-          " Systolic(mmHg):" << GetSystolicArterialPressure(PressureUnit::mmHg) <<
-          " Diastolic(mmHg):" << GetDiastolicArterialPressure(PressureUnit::mmHg) <<
-          " Cardiac Output(mL/min):" << GetCardiacOutput(VolumePerTimeUnit::mL_Per_min) <<
-          " Mean CVP(mmHg):" << GetMeanCentralVenousPressure(PressureUnit::mmHg) <<
-          " MAP(mmHg):" << GetMeanArterialPressure(PressureUnit::mmHg) <<
-          " BloodVolume(mL): " << GetBloodVolume(VolumeUnit::mL);
-        Info(m_ss);
-        m_data.GetCurrentPatient().GetHeartRateBaseline().Set(GetHeartRate());
-        m_data.GetCurrentPatient().GetDiastolicArterialPressureBaseline().Set(GetDiastolicArterialPressure());
-        m_data.GetCurrentPatient().GetSystolicArterialPressureBaseline().Set(GetSystolicArterialPressure());
-        m_data.GetCurrentPatient().GetMeanArterialPressureBaseline().Set(GetMeanArterialPressure());
-      }
       // Reset our substance masses to the new volumes
       for (SELiquidCompartment* c : m_data.GetCompartments().GetVascularLeafCompartments())
       {
@@ -3408,275 +3679,6 @@ namespace pulse
       m_RightHeartResistancePath->GetResistanceBaseline().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_RightHeartResistancePath->GetResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       m_RightHeartResistancePath->GetNextResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-    }
-  }
-
-  //--------------------------------------------------------------------------------------------------
-  /// \brief
-  /// Tune the resistance between the CV circuit and Tissue Circuit during stabilization
-  ///
-  /// \details
-  /// Tunes the resistors to achieve a desired flow between tissue and blood compartments
-  //--------------------------------------------------------------------------------------------------
-  void CardiovascularModel::TuneTissue(double time_s, DataTrack& circuitTrk, std::ofstream& circuitFile)
-  {
-    bool stable;
-    bool success = false;
-
-    // Copy all the CV pressures to the associated tissue nodes
-    std::vector<double> flowMax;
-    std::vector<double> flowMin;
-    std::vector<SEFluidCircuitPath*> tissueResistancePaths;
-    std::vector<SEFluidCircuitNode*> tissuePressureCVSources;
-
-    if (m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::On)
-    {
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::TorsoBone1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::BoneT2ToBoneT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::Intracranial2));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::BrainT2ToBrainT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::TorsoFat1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::FatT2ToFatT1));
-
-      // Have to pick one of the 3 nodes GI is mapped to for pressure (Could use Large Intestine | Splanchnic)
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::SmallIntestine1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::GutT2ToGutT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::Liver1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::LiverT2ToLiverT1));
-
-      if (m_data.GetConfiguration().IsRenalEnabled())
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::LeftGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::RightGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-      else
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::LeftKidney2));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::RightKidney2));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::LeftPulmonaryCapillaries1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::LeftLungT2ToLeftLungT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::TorsoMuscle1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::MuscleT2ToMuscleT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::Myocardium2));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::MyocardiumT2ToMyocardiumT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::RightPulmonaryCapillaries1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::RightLungT2ToRightLungT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::TorsoSkin1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::SkinT2ToSkinT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::ExpandedCardiovascularNode::Spleen1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::ExpandedCardiovascularTissuePath::SpleenT2ToSpleenT1));
-    }
-    else
-    {
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Bone1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BoneT2ToBoneT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Brain1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::BrainT2ToBrainT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Fat1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::FatT2ToFatT1));
-
-      // Have to pick one of the 3 nodes GI is mapped to for pressure (Could use Large Intestine | Splanchnic)
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::SmallIntestine1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::GutT2ToGutT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Liver1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LiverT2ToLiverT1));
-
-      if (m_data.GetConfiguration().IsRenalEnabled())
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::LeftGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::RenalNode::RightGlomerularCapillaries));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-      else
-      {
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftKidney1));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftKidneyT2ToLeftKidneyT1));
-
-        tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightKidney1));
-        tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightKidneyT2ToRightKidneyT1));
-      }
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::LeftPulmonaryCapillaries1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::LeftLungT2ToLeftLungT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Muscle1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MuscleT2ToMuscleT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Myocardium1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::MyocardiumT2ToMyocardiumT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::RightPulmonaryCapillaries1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::RightLungT2ToRightLungT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Skin1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SkinT2ToSkinT1));
-
-      tissuePressureCVSources.push_back(m_data.GetCircuits().GetFluidNode(pulse::CardiovascularNode::Spleen1));
-      tissueResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::TissuePath::SpleenT2ToSpleenT1));
-    }
-
-    // Get the tissue resistance paths to decrement until we get a flow of at least (TBD)
-   
-    Info("Tuning Tissue resistances at " + cdm::to_string(time_s) + "s");
-    for (SEFluidCircuitPath* path : tissueResistancePaths)
-    {
-      size_t n = flowMax.size();
-      flowMax.push_back(0);
-      flowMin.push_back(0);
-      path->GetTargetNode().GetPressure().Set(tissuePressureCVSources[n]->GetPressure());
-      path->GetTargetNode().GetNextPressure().Set(tissuePressureCVSources[n]->GetNextPressure());
-      Info("  Initial " + path->GetName() + " Flow : " + path->GetFlow().ToString());
-      Info("  Initial " + path->GetName() + " Resistance : " + path->GetResistance().ToString());
-    }
-
-    // Tuning variables unused
-    //const double pressuretolerance = 0.01;
-    //const double stabPercentTolerance = 0.25;
-    //const double stabCheckTime_s = 15.0;
-
-    double currentStableTime_s;
-    double maxStableTime_s = 20;
-    double maxConfigurations = 50;
-    double resistanceScale = 1.0;
-    for (int i = 0; i < maxConfigurations; i++)
-    {
-      stable = false;
-      currentStableTime_s = 0;
-      for (size_t m = 0; m < flowMax.size(); m++)
-      {
-        flowMax[m] = -1000;
-        flowMin[m] = 1000;
-      }
-
-      while (!stable)
-      {
-        m_data.AdvanceCallback(-1);
-        HeartDriver();
-        m_CircuitCalculator->Process(*m_CirculatoryCircuit, m_data.GetTimeStep_s());
-        CalculateVitalSigns();
-        m_CircuitCalculator->PostProcess(*m_CirculatoryCircuit);
-        //return; //Skip stabelization for debugging
-
-        time_s += m_data.GetTimeStep_s();
-        currentStableTime_s += m_data.GetTimeStep_s();
-
-        for (size_t m = 0; m < tissueResistancePaths.size(); m++)
-        {
-          SEFluidCircuitPath* path = tissueResistancePaths[m];
-          double max = flowMax[m];
-          double min = flowMin[m];
-          double current = path->GetFlow(VolumePerTimeUnit::mL_Per_s);
-          if (current > max)
-            flowMax[m] = current;
-          if (current < min)
-            flowMin[m] = current;
-        }
-
-        if (!m_data.GetConfiguration().CardiovascularTuningFile().empty())
-        {
-          circuitTrk.Track(time_s, *m_CirculatoryCircuit);
-          circuitTrk.Track("MAP_mmHg", time_s, GetMeanArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Systolic_mmHg", time_s, GetSystolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Diastolilc_mmHg", time_s, GetDiastolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("MeanCVP_mmHg", time_s, GetMeanCentralVenousPressure(PressureUnit::mmHg));
-          circuitTrk.Track("CardiacOutput_mL_per_s", time_s, GetCardiacOutput(VolumePerTimeUnit::mL_Per_s));
-          circuitTrk.Track("BloodVolume_mL", time_s, GetBloodVolume(VolumeUnit::mL));
-          circuitTrk.StreamTrackToFile(circuitFile);
-        }
-        if (currentStableTime_s > maxStableTime_s)
-          break;
-      }
-
-      // This configuration did not meet the requests patient baselines, Reduce resistance on the paths
-      size_t pCnt = 0;
-      double sp1_mmHg_s_Per_mL;
-      resistanceScale = 0.5;
-      for (size_t m = 0; m < tissueResistancePaths.size(); m++)
-      {
-        double flowWindow = fabs(flowMax[m] - flowMin[m]);
-        SEFluidCircuitPath* p = tissueResistancePaths[m];
-        sp1_mmHg_s_Per_mL = p->GetResistanceBaseline().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        if (flowWindow < 0.00005)// 0.003 mL/min
-        {
-          pCnt++;
-          sp1_mmHg_s_Per_mL = sp1_mmHg_s_Per_mL - (sp1_mmHg_s_Per_mL * resistanceScale);
-        }
-        if (flowWindow > 0.0005)// 0.03 mL/min
-        {
-          pCnt++;
-          sp1_mmHg_s_Per_mL = sp1_mmHg_s_Per_mL + (sp1_mmHg_s_Per_mL * resistanceScale);
-        }
-        p->GetResistanceBaseline().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        p->GetResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        p->GetNextResistance().SetValue(sp1_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
-        //Info("  " + p->GetName() + " Resistance : " + p->GetResistance().ToString());
-        //Info("  " + p->GetName() + " Flow : " + p->GetFlow().ToString());
-      }
-      Info("Tuning " + std::to_string(pCnt) + "/" + std::to_string(tissueResistancePaths.size()) + " paths at " + cdm::to_string(time_s) + "s");
-
-      if (pCnt == 0)
-      {
-        success = true;
-        break; // Tissue resistances are good
-      }
-    }
-
-    if (!success)
-    {
-      Fatal("Unable to tune circuit at " + cdm::to_string(time_s) + "s");
-    }
-    else
-    {
-      Info("Finalizing CV Circuit...");
-      // Let things settle a bit
-      double extra_s = time_s + 30;
-      while (time_s < extra_s)
-      {
-        m_data.AdvanceCallback(-1);
-        HeartDriver();
-        m_CircuitCalculator->Process(*m_CirculatoryCircuit, m_data.GetTimeStep_s());
-        CalculateVitalSigns();
-        m_CircuitCalculator->PostProcess(*m_CirculatoryCircuit);
-        time_s += m_data.GetTimeStep_s();
-        if (!m_data.GetConfiguration().CardiovascularTuningFile().empty())
-        {
-          circuitTrk.Track(time_s, *m_CirculatoryCircuit);
-          circuitTrk.Track("MAP_mmHg", time_s, GetMeanArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Systolic_mmHg", time_s, GetSystolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("Diastolilc_mmHg", time_s, GetDiastolicArterialPressure(PressureUnit::mmHg));
-          circuitTrk.Track("MeanCVP_mmHg", time_s, GetMeanCentralVenousPressure(PressureUnit::mmHg));
-          circuitTrk.Track("CardiacOutput_mL_per_s", time_s, GetCardiacOutput(VolumePerTimeUnit::mL_Per_s));
-          circuitTrk.Track("BloodVolume_mL", time_s, GetBloodVolume(VolumeUnit::mL));
-          circuitTrk.StreamTrackToFile(circuitFile);
-        }
-      }
-      Info("Successfully tuned tissue circuit at " + cdm::to_string(time_s) + "s");
-    }
-    for (SEFluidCircuitPath* p : tissueResistancePaths)
-    {
-      Info("  Final " + p->GetName() + " Resistance : " + p->GetResistance().ToString());
-      Info("  Final " + p->GetName() + " Flow : " + p->GetFlow().ToString());
     }
   }
 END_NAMESPACE

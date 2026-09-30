@@ -28,9 +28,11 @@ namespace HowTo_Environment
         SEDataRequest.CreatePhysiologyDataRequest("EndTidalCarbonDioxidePressure", PressureUnit.mmHg),
         SEDataRequest.CreatePhysiologyDataRequest("RespirationRate", FrequencyUnit.Per_min),
         SEDataRequest.CreatePhysiologyDataRequest("SkinTemperature", TemperatureUnit.C),
-        SEDataRequest.CreateGasCompartmentDataRequest("Carina", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg),
+        SEDataRequest.CreateGasCompartmentDataRequest("Trachea", "CarbonDioxide", "PartialPressure", PressureUnit.mmHg),
         SEDataRequest.CreatePhysiologyDataRequest("BloodVolume", VolumeUnit.mL),
         SEDataRequest.CreateECGDataRequest("Lead3ElectricPotential", ElectricPotentialUnit.mV),
+        SEDataRequest.CreateLiquidCompartmentDataRequest("LeftLungPulmonary", "Fentanyl", "MassDeposited", MassUnit.ug),
+        SEDataRequest.CreateLiquidCompartmentDataRequest("RightLungPulmonary", "Fentanyl", "MassDeposited", MassUnit.ug),
       };
       SEDataRequestManager data_mgr = new SEDataRequestManager(data_requests);
       // Create a reference to a double[] that will contain the data returned from Pulse
@@ -81,9 +83,13 @@ namespace HowTo_Environment
       // When changing ambient gas mixture, fractions must sum to 1
       envConditions.RemoveAmbientGases();
       envConditions.GetAmbientGas("Nitrogen").GetFractionAmount().SetValue(0.7896);
-      envConditions.GetAmbientGas("Oxygen").GetFractionAmount().SetValue(0.21);
+      envConditions.GetAmbientGas("Oxygen").GetFractionAmount().SetValue(0.20);
       envConditions.GetAmbientGas("CarbonDioxide").GetFractionAmount().SetValue(4.0E-4);
-      // Note CarbonMonoxide can be added to the ambient gas mixture this way
+      envConditions.GetAmbientGas("CarbonMonoxide").GetFractionAmount().SetValue(0.01);
+      // You can add an aerosol too
+      SESubstanceAerosol aerosol = envConditions.GetAmbientAerosol("Fentanyl");
+      aerosol.GetConcentration().SetValue(7, MassPerVolumeUnit.mg_Per_m3);
+      aerosol.GetParticulateSizeDistribution().SetValues(new double[]{1.0}, new double[]{5.0}, LengthUnit.um);
       pulse.ProcessAction(change);
 
       SEThermalApplication ta = new SEThermalApplication();

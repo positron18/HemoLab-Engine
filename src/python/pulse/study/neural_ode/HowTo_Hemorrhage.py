@@ -1,7 +1,7 @@
 # Distributed under the Apache License, Version 2.0.
 # See accompanying NOTICE file for details.
 
-from pulse.cdm.engine import eSerializationFormat
+from pulse.cdm.enums import eSerializationFormat
 from pulse.cdm.patient_actions import SEHemorrhage, eHemorrhageType
 from pulse.engine.PulseEngine import PulseEngine
 from pulse.cdm.scalars import VolumePerTimeUnit
@@ -69,7 +69,7 @@ def run_hemorrhage(initial_state='states/Soldier@0s.json', severity=0.8, freq_hz
     # For this example, you will see a decrease in blood volume
     pulse.advance_time_sample_per_s(time_s, 1./freq_hz)
     results = pulse.pull_data()
-    keys = ['SimulationTime(s)', 'HeartRate (1/min)', 'ArterialPressure (mmHg)', 'MeanArterialPressure (mmHg)', 'SystolicArterialPressure (mmHg)', 'DiastolicArterialPressure (mmHg)', 'OxygenSaturation (None)', 'EndTidalCarbonDioxidePressure (mmHg)', 'RespirationRate (1/min)', 'SkinTemperature (degC)', 'CardiacOutput (L/min)', 'BloodVolume (mL)', 'Lead3ElectricPotential (mV)', 'Carina - CarbonDioxide - PartialPressure (mmHg)']
+    keys = ['SimulationTime(s)', 'HeartRate (1/min)', 'ArterialPressure (mmHg)', 'MeanArterialPressure (mmHg)', 'SystolicArterialPressure (mmHg)', 'DiastolicArterialPressure (mmHg)', 'OxygenSaturation (None)', 'EndTidalCarbonDioxidePressure (mmHg)', 'RespirationRate (1/min)', 'SkinTemperature (degC)', 'CardiacOutput (L/min)', 'BloodVolume (mL)', 'Lead3ElectricPotential (mV)', 'Trachea - CarbonDioxide - PartialPressure (mmHg)']
     tfm = ToTensor()
     tensors = tfm(np.array(list(results.values())).T)
     dset = TensorDataset(*tensors)

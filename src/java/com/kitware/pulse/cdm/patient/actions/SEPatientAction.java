@@ -48,6 +48,12 @@ public abstract class SEPatientAction extends SEAction
       SEPatientAssessmentRequest.load(c.getAssessment(), dst);
       return dst;
     }
+    case ACUTEANEMIA:
+    {
+      SEAcuteAnemia dst = new SEAcuteAnemia();
+      SEAcuteAnemia.load(c.getAcuteAnemia(), dst);
+      return dst;
+    }
     case ACUTERESPIRATORYDISTRESSSYNDROMEEXACERBATION:
     {
       SEAcuteRespiratoryDistressSyndromeExacerbation dst = new SEAcuteRespiratoryDistressSyndromeExacerbation();
@@ -197,6 +203,12 @@ public abstract class SEPatientAction extends SEAction
       SEPneumoniaExacerbation.load(c.getPneumoniaExacerbation(), dst);
       return dst;
     }
+    case PRIMARYBLASTLUNGINJURY:
+    {
+      SEPrimaryBlastLungInjury dst = new SEPrimaryBlastLungInjury();
+      SEPrimaryBlastLungInjury.load(c.getPrimaryBlastLungInjury(), dst);
+      return dst;
+    }
     case PULMONARYSHUNTEXACERBATION:
     {
       SEPulmonaryShuntExacerbation dst = new SEPulmonaryShuntExacerbation();
@@ -252,6 +264,12 @@ public abstract class SEPatientAction extends SEAction
       SETensionPneumothorax.load(c.getTensionPneumothorax(), dst);
       return dst;
     }
+    case THERMALBURN:
+    {
+      SEThermalBurn dst = new SEThermalBurn();
+      SEThermalBurn.load(c.getThermalBurn(), dst);
+      return dst;
+    }
     case TUBETHORACOSTOMY:
     {
       SETubeThoracostomy dst = new SETubeThoracostomy();
@@ -277,6 +295,11 @@ public abstract class SEPatientAction extends SEAction
     if(c instanceof SEPatientAssessmentRequest)
     {
       dst.setAssessment(SEPatientAssessmentRequest.unload((SEPatientAssessmentRequest)c));
+      return dst.build();
+    }
+    if(c instanceof SEAcuteAnemia)
+    {
+      dst.setAcuteAnemia(SEAcuteAnemia.unload((SEAcuteAnemia)c));
       return dst.build();
     }
     if(c instanceof SEAcuteRespiratoryDistressSyndromeExacerbation)
@@ -389,6 +412,11 @@ public abstract class SEPatientAction extends SEAction
       dst.setPneumoniaExacerbation(SEPneumoniaExacerbation.unload((SEPneumoniaExacerbation)c));
       return dst.build();
     }
+    if(c instanceof SEPrimaryBlastLungInjury)
+    {
+      dst.setPrimaryBlastLungInjury(SEPrimaryBlastLungInjury.unload((SEPrimaryBlastLungInjury)c));
+      return dst.build();
+    }
     if(c instanceof SEMechanicalVentilation)
     {
       dst.setMechanicalVentilation(SEMechanicalVentilation.unload((SEMechanicalVentilation)c));
@@ -447,6 +475,11 @@ public abstract class SEPatientAction extends SEAction
     if(c instanceof SETensionPneumothorax)
     {
       dst.setTensionPneumothorax(SETensionPneumothorax.unload((SETensionPneumothorax)c));
+      return dst.build();
+    }
+    if(c instanceof SEThermalBurn)
+    {
+      dst.setThermalBurn(SEThermalBurn.unload((SEThermalBurn)c));
       return dst.build();
     }
     if(c instanceof SETubeThoracostomy)

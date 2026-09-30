@@ -33,9 +33,17 @@ bool PulseScenarioExec::SerializeToString(std::string& output, eSerializationFor
 {
   return pulse::PBScenario::SerializeToString(*this, output, m, logger);
 }
+bool PulseScenarioExec::SerializeToFile(const std::string& filename) const
+{
+  return pulse::PBScenario::SerializeToFile(*this, filename);
+}
 bool PulseScenarioExec::SerializeFromString(const std::string& src, eSerializationFormat m, Logger* logger)
 {
   return pulse::PBScenario::SerializeFromString(src, *this, m, logger);
+}
+bool PulseScenarioExec::SerializeFromFile(const std::string& filename)
+{
+  return pulse::PBScenario::SerializeFromFile(filename, *this);
 }
 
 bool PulseScenarioExec::Execute()
@@ -79,6 +87,7 @@ bool PulseScenarioExec::Execute()
         Fatal("Unable to serialize ScenarioExecListFilename " + GetScenarioExecListFilename());
         return false;
       }
+      Info("Executing " + GetScenarioExecListFilename());
     }
     else if (!GetScenarioDirectory().empty())
     {
@@ -195,7 +204,7 @@ bool PulseScenarioExec::Execute()
 
 bool PulseScenarioExec::Execute(PulseScenario& sce, SEScenarioExecStatus* status)
 {
-  auto pe = CreatePulseEngine(m_ModelType, sce.GetLogger());
+  auto pe = CreatePulseEngine(m_ModelType);
 
   if (!GetEngineConfigurationFilename().empty())
   {
@@ -207,7 +216,7 @@ bool PulseScenarioExec::Execute(PulseScenario& sce, SEScenarioExecStatus* status
   else if (!GetEngineConfigurationContent().empty())
   {
     PulseConfiguration pc(sce.GetLogger());
-    if (!pc.SerializeFromString(GetEngineConfigurationFilename(), GetContentFormat(), sce.GetSubstanceManager()))
+    if (!pc.SerializeFromString(GetEngineConfigurationContent(), GetContentFormat(), sce.GetSubstanceManager()))
       return false;
     sce.GetConfiguration().Merge(pc, sce.GetSubstanceManager());
   }
@@ -271,7 +280,7 @@ void PulseScenarioExec::ControllerLoop(const std::string copy,
       if (status.GetScenarioExecutionState() == eScenarioExecutionState::Waiting)
       {
         found = &status;
-        found->SetScenarioExecutionState(eScenarioExecutionState::Executing);
+        found->SetScenarioExecutionState(eScenarioExecutionState::Running);
         break;
       }
     }
@@ -286,8 +295,11 @@ void PulseScenarioExec::ControllerLoop(const std::string copy,
     if (sce.SerializeFromFile(working.GetScenarioFilename()))
     {
       sce.GetLogger()->AddConsolePrefix("["+sce.GetName()+"] ");
-      //exec.Info("Executing " + working.GetScenarioFilename());
+      exec.Info("Executing " + working.GetScenarioFilename());
       // Check to see if we want scenario's to log to the console or not
+      std::string scenarioPath, scenarioFilename;
+      SplitPathFilename(working.GetScenarioFilename(), scenarioPath, scenarioFilename);
+      exec.GetDataRequestFilesSearch().insert(scenarioPath);
       exec.Execute(sce, &working);
     }
     else

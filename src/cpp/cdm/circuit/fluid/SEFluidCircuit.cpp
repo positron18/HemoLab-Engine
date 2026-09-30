@@ -38,3 +38,25 @@ void SEFluidCircuit::AddCircuit(SEFluidCircuit& circuit)
   for (SEFluidCircuitPath* path : circuit.GetPaths())
     AddPath(*path);
 }
+
+void SEFluidCircuit::RemoveCircuit(SEFluidCircuit& circuit)
+{
+  for (SEFluidCircuitPath* path : circuit.GetPaths())
+  {
+    auto it = std::find(m_Paths.begin(), m_Paths.end(), path);
+    if (it != m_Paths.end())
+    {
+      RemovePath(*path);
+    }
+  }
+  for (SEFluidCircuitNode* node : circuit.GetNodes())
+  {
+    if (node->IsReferenceNode())
+      continue;
+    auto it = std::find(m_Nodes.begin(), m_Nodes.end(), node);
+    if (it != m_Nodes.end())
+    {
+      RemoveNode(*node);
+    }
+  }
+}
