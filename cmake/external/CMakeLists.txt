@@ -100,6 +100,7 @@ ExternalProject_Add( Pulse
     -DPulse_C_AS_STATIC:BOOL=${Pulse_C_AS_STATIC}
     -DPulse_NATIVE_BUILD_DIR:PATH=${Pulse_NATIVE_BUILD_DIR}
     -DPulse_MSVC_STATIC_RUNTIME:BOOL=${Pulse_MSVC_STATIC_RUNTIME}
+    -DPulse_DATASET_MHSRS2025:BOOL=${Pulse_DATASET_MHSRS2025}
     -DEigen3_DIR:PATH=${Eigen3_DIR}
     -Dprotobuf_DIR:PATH=${protobuf_DIR}
     -Dprotobuf_SRC:PATH=${protobuf_SRC}

@@ -3,10 +3,11 @@
 
 import abc
 import dataframe_image as dfi
+import json
 import logging
 import pandas as pd
 
-from enum import Enum
+from pathlib import Path
 from typing import List
 
 import PyPulse
@@ -17,59 +18,6 @@ from pulse.cdm.utils.markdown import table
 
 
 _log = logging.getLogger("pulse")
-
-
-class AVPU(str, Enum):
-    Alert = "Alert"
-    Voice = "Voice"
-    Pain = "Pain"
-    Unresponsive = "Unresponsive"
-
-
-class Intervention(str, Enum):
-    NeedleDecompress = "needle_decompression"
-    RepositionAirway = "reposition_airway"
-    Tourniquet = "tourniquet"
-    WoundPack = "wound_pack"
-
-
-class TriageColor(str, Enum):
-    Green = "Green"
-    Yellow = "Yellow"
-    Red = "Red"
-    Black = "Black"
-
-
-class TriageTag:
-    __slots__ = ["_color", "_reason"]
-
-    def __init__(self):
-        self._color = None
-        self._reason = None
-
-    def apply(self, t: TriageColor, reason: str):
-        if self._color is None:
-            self._color = t
-            self._reason = reason
-            return
-
-        elif self._color == TriageColor.Yellow:
-            if t == TriageColor.Red or TriageColor.Black:
-                self._color = t
-                self._reason = reason
-            return
-
-        elif self._color == TriageColor.Red:
-            if t == TriageColor.Black:
-                self._color = t
-                self._reason = reason
-
-    @property
-    def color(self): return self._color
-
-    @property
-    def reason(self): return self._reason
-
 
 class PulseData:
     __slots__ = ["_values", "_data_requests"]
@@ -168,9 +116,7 @@ class TriageDataset(metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def injury_description(self,
-                           duration_min: float,
                            injuries: List[dict],
-                           actions: List[dict],
                            vitals: dict) -> List[str]:
         pass
 
@@ -187,7 +133,7 @@ class TriageDataset(metaclass=abc.ABCMeta):
         pass
 
     @abc.abstractmethod
-    def injury_interventions(self, synthetic_injuries: list, pulse_injuries: list, vitals: dict):
+    def injury_interventions(self, synthetic_injuries: list, pulse_injuries: list):
         pass
 
 
@@ -226,3 +172,75 @@ def create_report(basename: str, data, fields, headings, widths=None):
     img_filename = str(basename) + ".png"
     _log.info(f"Writing {img_filename}")
     dfi.export(df_styler, img_filename, table_conversion='chrome', chrome_path=None, fontsize=4, max_cols=200, max_rows=200, dpi=600)
+
+
+# Load the versioned dataset and update the json to the latest structure
+def upgrade_mhsrs2025(filename: Path):
+    with open(filename, 'r') as ef:
+        eval_study = json.load(ef)
+    _log.info(f"There are {len(eval_study)} casualties in {filename}")
+    pulse_casualties = 0
+    for pid, run in eval_study.items():
+        # Update the specification
+        spec = run["specification"]
+        # This dataset removed non pulse compatible patients
+        # So mark all patients in this set are Pulse compatible
+        spec["pulse"] = True
+        # Add units to keys
+        if "age" in spec:
+            spec["age_yr"] = spec["age"]
+            spec.pop("age", None)
+        if "height" in spec:
+            spec["height_cm"] = spec["height"]
+            spec.pop("height", None)
+        if "heart_rate" in spec:
+            spec["heart_rate_bpm"] = spec["heart_rate"]
+            spec.pop("heart_rate", None)
+
+        run.pop("final", None)
+        run.pop("death", None)
+
+        visits = run["visits"]
+        if len(visits) == 0:
+            visits["15.0"] = {"triage": {"tags": {"bcd_sieve": {"color": "Black",
+                                                                "reason": "Death"},
+                                                  "salt": {"color": "Black",
+                                                           "reason": "Death"},
+                                                  "start": {"color": "Black",
+                                                            "reason": "Death"}}}}
+        else:
+            for time_s, visit in visits.items():
+                visit.pop("intervention", None)
+                triage = visit["triage"]
+                vitals = triage["vitals"]
+                if "age" in vitals:
+                    vitals["age_yr"] = vitals["age"]
+                    vitals.pop("age", None)
+
+                vitals.pop("iss", None)
+                vitals.pop("visible_hemorrhage_severity", None)
+                # I could transfer these to tag protocols... but I don't think they are needed for making plots
+                vitals.pop("interventions", None)
+                vitals.pop("major_injuries", None)
+                vitals.pop("survivable_injuries", None)
+
+                tags = triage["tags"]
+                if "start_color" in tags:
+                    bcd_sieve = {"color": tags["bcd_sieve"], "reason": tags["bcd_sieve_reason"]}
+                    salt = {"color": tags["salt"], "reason": tags["salt_reason"]}
+                    start = {"color": tags["start"], "reason": tags["start_reason"]}
+                    # No observations or interventions per protocol
+                    tags.clear()
+                    tags["bcd_sieve"] = bcd_sieve
+                    tags["salt"] = salt
+                    tags["start"] = start
+
+    # Replace the file we loaded
+    _log.info(f"Writing updated dict to {filename}...")
+    with open(filename, 'w') as f:
+        json.dump(eval_study, f, indent=2)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s -  %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
+    upgrade_mhsrs2025(Path("./test_results/itm/mhsrs2025_triage_study/10000_casualties.json"))

@@ -47,8 +47,8 @@ AIS values are:
 
 @secreflist
 	@refitem itm_army_example_dataset "Example Dataset"
-	@refitem itm_army_eval1k_dataset "1000 Casualty Evaluation Dataset"
-	@refitem itm_army_eval10k_dataset "10000 Casualty Evaluation Dataset"
+	@refitem itm_army_1k_dataset "1000 Casualty Evaluation Dataset"
+	@refitem itm_army_10k_dataset "10000 Casualty Evaluation Dataset"
 @endsecreflist
 
 <br>

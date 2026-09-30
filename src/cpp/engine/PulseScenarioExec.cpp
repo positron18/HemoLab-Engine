@@ -87,6 +87,7 @@ bool PulseScenarioExec::Execute()
         Fatal("Unable to serialize ScenarioExecListFilename " + GetScenarioExecListFilename());
         return false;
       }
+      Info("Executing " + GetScenarioExecListFilename());
     }
     else if (!GetScenarioDirectory().empty())
     {

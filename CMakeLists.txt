@@ -95,6 +95,11 @@ option(Pulse_PYTHON_API "Build Python API and utils for data generation and test
 option(Pulse_GEN_DATA "Generate Pulse data. Requires JAVA and PYTHON API" ON)
 option(Pulse_DEPENDENT_BUILD "Pulse is being built as part of a different superbuild" OFF)
 option(Pulse_MSVC_STATIC_RUNTIME "Link static runtime libraries" OFF)
+
+# Datasets in our repository
+option(Pulse_DATASET_MHSRS2025 "If enabled, will unzip files to ./install/bin/test_results/itm/mhsrs2025_triage_study" OFF)
+option(Pulse_DATASET_SPRINGER2026 "If enabled, will unzip files to ./install/bin/test_results/itm/mhsrs2025_triage_study" OFF)
+
 # This dir inteded for use during cross compiling, provide the directory to the generated bindings from a native pulse build
 # This will be in a <build>/Innerbuild/src/schema
 set(Pulse_NATIVE_BUILD_DIR "" CACHE PATH "For crosscompiling, provide the root folder of a native build with protobuf bindings")

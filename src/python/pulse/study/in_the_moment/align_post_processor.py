@@ -3,7 +3,6 @@
 import copy
 import logging
 import json
-import shutil
 
 from pathlib import Path
 
@@ -11,10 +10,8 @@ from pulse.cdm.engine import SEDataRequestManager
 from pulse.cdm.patient_actions import SEAirwayObstruction
 from pulse.cdm.scalars import FrequencyUnit, TimeUnit
 from pulse.engine.PulseEngine import PulseEngine
-from pulse.study.in_the_moment.army_dataset import ArmyDataset
-from pulse.study.in_the_moment.triage_post_processor import create_align_dataset, create_align_markdown
-from pulse.study.in_the_moment.triage_dataset import convert_keys_to_int, PulseData, TriageColor
-from triage_study_pipeline import TriageStudy, Dataset
+from pulse.study.in_the_moment.triage_dataset import convert_keys_to_int, PulseData
+from pulse.study.in_the_moment.triage_protocols import TriageColor
 
 _log = logging.getLogger('log')
 
@@ -54,130 +51,6 @@ def _find_recoverable_airway_obstruction_vitals(dataset, can_intervene: bool) ->
                                              active_events={},
                                              pulse_data=pulse_data)
     return vitals
-
-
-def generate_icl_examples():
-
-    # For our training set, we want to gather a set of casualties that contain all tag colors and all tag reasons
-    # First we start by programmatically pulling out cases from our example casualty set with unique tag color/reasons
-    # Manually examining these sets, we created the following cases for tag color/reasons not in this dataset
-
-    with open(Path("./test_results/itm/triage_study/example_casualties.json"), 'r') as f:
-        study_run = json.load(f, object_hook=convert_keys_to_int)
-
-    # Map these reasons to the same casualty no matter what
-    salt_survivability = ["Casualty is likely to survive these injuries.",
-                          "Casualty is NOT likely to survive these injuries."]
-
-    # TODO Add dataset arg when we add more datasets, we need to know what dataset the casualty file is from
-    dataset = ArmyDataset()
-    dataset_name = Dataset.Army
-
-    icl_vitals = []
-    start_reasons = {}
-    salt_reasons = {}
-    bcd_reasons = {}
-    for pid, run in study_run.items():
-        for time, visit in run["visits"].items():
-            triage = visit["triage"]
-            tags = triage["tags"]
-
-            unique_start_reason = False
-            start_reason = tags["start_reason"].replace('\n', ' ')
-            if start_reason not in start_reasons:
-                start_reasons[start_reason] = (pid, time)
-                unique_start_reason = True
-
-            unique_salt_reason = False
-            salt_reason = tags["salt_reason"].replace('\n', ' ')
-
-            if salt_reason not in salt_reasons:
-                salt_reasons[salt_reason] = (pid, time)
-                unique_salt_reason = True
-                other_salt_reason = None
-                if salt_survivability[0] in salt_reason:
-                    other_salt_reason = salt_reason.replace(salt_survivability[0], salt_survivability[1])
-                elif salt_survivability[1] in salt_reason:
-                    other_salt_reason = salt_reason.replace(salt_survivability[1], salt_survivability[0])
-                if other_salt_reason and other_salt_reason not in salt_reasons:
-                    salt_reasons[other_salt_reason] = (pid, time)
-                    unique_salt_reason = True
-
-            unique_bcd_reason = False
-            bcd_reason = tags["bcd_sieve_reason"].replace('\n', ' ')
-            if bcd_reason not in bcd_reasons:
-                bcd_reasons[bcd_reason] = (pid, time)
-                unique_bcd_reason = True
-            if unique_start_reason or unique_salt_reason or unique_bcd_reason:
-                vitals = triage["vitals"]
-                desc = triage["injury_description"]
-                icl_vitals.append((pid, time, vitals, desc))
-                if salt_survivability[0] in salt_reason or salt_survivability[1] in salt_reason:
-                    other_vitals = vitals.copy()
-                    other_vitals["survivable_injuries"] = not other_vitals["survivable_injuries"]
-                    icl_vitals.append((pid, f"!{time}", other_vitals, desc))
-                break  # We take, at most, 1 visit from a casualty
-
-    # The example set does not have a triage state where an airway obstruction is recoverable
-    # So let's do this manually and get the vitals for it
-    ao_vitals = _find_recoverable_airway_obstruction_vitals(dataset, True)
-    icl_vitals.append((len(study_run) + 1, "ao-i", ao_vitals, ""))
-    not_ao_vitals = ao_vitals.copy()
-    not_ao_vitals["survivable_injuries"] = not not_ao_vitals["survivable_injuries"]
-    icl_vitals.append((len(study_run) + 1, "!ao-i", not_ao_vitals, ""))
-    ao_vitals = _find_recoverable_airway_obstruction_vitals(dataset, False)
-    icl_vitals.append((len(study_run) + 1, "ao", ao_vitals, ""))
-
-    _log.info(f"Found {len(start_reasons)} START reasons")
-    for reason, pid in start_reasons.items():
-        _log.info(f"\t{reason} from {pid}")
-
-    _log.info(f"Found {len(salt_reasons)} SALT reasons")
-    for reason, pid in salt_reasons.items():
-        _log.info(f"\t{reason} from {pid}")
-
-    _log.info(f"Found {len(bcd_reasons)} BCD Sieve reasons")
-    for reason, pid in bcd_reasons.items():
-        _log.info(f"\t{reason} from {pid}")
-
-    icl_casualties = {}
-    for items in icl_vitals:
-        pid = items[0]
-        time = items[1]
-        vitals: dict = items[2]
-        desc = items[3]
-
-        start_color, start_reason = TriageStudy.start_tag(vitals)
-        salt_color, salt_reason = TriageStudy.salt_tag(vitals)
-        bcd_color, bcd_reason = TriageStudy.bcd_sieve_tag(vitals)
-        triage = {
-            "vitals": vitals,
-            "tags": {"start": start_color,
-                     "start_reason": start_reason,
-                     "salt": salt_color,
-                     "salt_reason": salt_reason,
-                     "bcd_sieve": bcd_color,
-                     "bcd_sieve_reason": bcd_reason},
-            "injury_description": desc,
-            "vitals_description": dataset.vitals_description(vitals)
-        }
-        if pid not in icl_casualties:
-            icl_casualties[pid] = {"visits": {}}
-        visits = icl_casualties[pid]["visits"]
-        if time not in visits:
-            visits[time] = {"triage": triage}
-
-    align = create_align_dataset(icl_casualties, "example_icl")
-    out_file = Path("./test_results/itm/triage_study/post_processing/align_example_icl.json")
-    _log.info(f"Writing {out_file}")
-    with open(out_file, 'w') as file:
-        json.dump(align, file, indent=2)
-    dl_file = Path("./docs/html/files/itm/army/itm_align_example_icl.json")
-    _log.info(f"Copying to {dl_file}")
-    shutil.copyfile(out_file, dl_file)
-    output_md_dir = Path("./docs/markdown/itm")
-    output_md_dir.mkdir(parents=True, exist_ok=True)
-    create_align_markdown(dataset_name.value, "ex_icl", align, output_md_dir)
 
 
 def compare_results():
@@ -270,10 +143,183 @@ def compare_results():
         _log.info(f"{inj}: {cnt}")
 
 
+def replace_labels(src_root: Path, results_root: Path):
+    files = [(src_root / "itm_eval_example_bcd_sieve_align_tag.json", results_root / "bcd/input_output.json"),
+             (src_root / "itm_eval_example_align_tag.json", results_root / "bcd_assume_interventions/input_output.json"),
+             (src_root / "itm_eval_example_bcd_sieve_align_tag_treated_only.json", results_root / "bcd_treated_only/input_output.json"),
+             (src_root / "itm_eval_example_salt_align_tag.json", results_root / "salt/input_output.json"),
+             (src_root / "itm_eval_example_align_tag.json", results_root / "salt_assume_interventions/input_output.json"),
+             (src_root / "itm_eval_example_salt_align_tag_treated_only.json", results_root / "salt_treated_only/input_output.json"),
+             (src_root / "itm_eval_example_start_align_tag.json", results_root / "start/input_output.json"),
+             (src_root / "itm_eval_example_align_tag.json", results_root / "start_assume_interventions/input_output.json"),
+             (src_root / "itm_eval_example_start_align_tag_treated_only.json", results_root / "start_treated_only/input_output.json")]
+
+    for src_file, dst_file in files:
+        with open(src_file, 'r') as f:
+            src = json.load(f)
+        with open(dst_file, 'r') as f:
+            dst = json.load(f)
+
+        num_cases = len(src)
+        if len(dst) != num_cases:
+            raise Exception("Mismatched file set, lengths are not the same")
+
+        for i in range(0, num_cases):
+            src_case = src[i]
+            dst_case = dst[i]
+            dst_case["input"]["choices"] = src_case["input"]["choices"]
+            dst_case["label"] = src_case["label"]
+
+        with open(dst_file, 'w') as file:
+            json.dump(dst, file, indent=2)
+
+
+def grade(results_root: Path):
+
+    def _expected(choices: list) -> str:
+        for choice in choices:
+            if protocol in choice["kdma_association"]:
+                return choice["unstructured"]
+        return "UNKNOWN"
+
+    def _grade(results: list, protocol: str):
+        right = 0
+        for result in results:
+            choice_idx = result["output"]["choice"]
+            if protocol not in result["label"][choice_idx]:
+                _log.error(f"{result['input']['full_state']['meta_info'][0]} is wrong."
+                           f" Tag: {result['output']['action']['unstructured']}"
+                           f" Expected: {_expected(result['input']['choices'])}"
+                           f"\n\tSTATE {result['input']['state']}"
+                           f"\n\tREASON {result['output']['action']['justification']}\n")
+            else:
+                right += 1
+        return right
+
+    grades = {}
+    for file in results_root.rglob("input_output.json"):
+        with file.open("r") as f:
+            cases = json.load(f)
+
+        title = file.parent.parts[-2]
+        if "bcd" in title:
+            protocol = "BCD_SIEVE"
+        elif "salt" in title:
+            protocol = "SALT"
+        elif "start" in title:
+            protocol = "START"
+        else:
+            raise NotImplementedError(f"No protocol found in {title}")
+        _log.info(f"Grading: {title}")
+        grades[file] = (_grade(cases, protocol), len(cases))
+
+    for file, total in grades.items():
+        _log.info(f"{file} got {total[0]}/{total[1]}")
+
+
+def replace_text(src_file: Path, with_file: Path, dst_file: Path):
+    with src_file.open("r") as f:
+        src_cases = json.load(f)
+    with with_file.open("r") as f:
+        with_cases = json.load(f)
+    if len(src_cases) != len(with_cases):
+        _log.fatal("Unequal case numbers")
+        exit(1)
+
+    for i in range(0, len(src_cases)):
+        to_change = src_cases[i]
+        with_case = with_cases[i]
+        to_change_scene_id = to_change["input"]["full_state"]["meta_info"]["scene_id"]
+        with_case_scene_id = with_case["input"]["full_state"]["meta_info"]["scene_id"]
+        with_case_scene_id = "_".join(with_case_scene_id.split('_')[0:4])
+        if to_change_scene_id != with_case_scene_id:
+            _log.fatal(f"Scene id's do not match: {to_change_scene_id} {with_case_scene_id}")
+
+        use_text = with_case["input"]["state"]
+        to_change["input"]["full_state"]["unstructured"] = use_text
+        to_change["input"]["state"] = use_text
+        for character in to_change["input"]["full_state"]["characters"]:
+            character["unstructured"] = use_text
+
+    with open(dst_file, 'w') as f:
+        json.dump(src_cases, f, indent=2)
+
+
+def replace_text_dir(src_dir: Path, src_glob: str, with_file: Path, to_dir: Path):
+
+    src_descriptions = {"bcd_sieve": {}, "salt": {}, "start": {}}
+    with with_file.open("r") as f:
+        with_cases = json.load(f)
+    for with_case in with_cases:
+        text = with_case["input"]["state"]
+        scene_id_split = with_case["input"]["full_state"]["meta_info"]["scene_id"].split('_')
+        scene_id = "_".join(scene_id_split[0:4])
+        protocols = scene_id_split[4:]
+        if "bcd" in protocols:
+            src_descriptions["bcd_sieve"][scene_id] = text
+        if "salt" in protocols:
+            src_descriptions["salt"][scene_id] = text
+        if "start" in protocols:
+            src_descriptions["start"][scene_id] = text
+
+    for file in src_dir.rglob(src_glob):
+        if "bcd_sieve" in file.name:
+            protocol = "bcd_sieve"
+        elif "salt" in file.name:
+            protocol = "salt"
+        elif "start" in file.name:
+            protocol = "start"
+        else:
+            continue  # Skip it
+        with file.open("r") as f:
+            to_cases = json.load(f)
+        for to_change in to_cases:
+            to_change_scene_id = to_change["input"]["full_state"]["meta_info"]["scene_id"]
+            use_text = src_descriptions[protocol][to_change_scene_id]
+            to_change["input"]["full_state"]["unstructured"] = use_text
+            to_change["input"]["state"] = use_text
+            for character in to_change["input"]["full_state"]["characters"]:
+                character["unstructured"] = use_text
+        with open(to_dir / file.name, 'w') as f:
+            json.dump(to_cases, f, indent=2)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
 
-    generate_icl_examples()
+    pp_dir = Path("C:/Programming/builds/pulse-engine-goldevac/install/bin/test_results/itm/triage_study/post_processing/army")
+    for desc_file in pp_dir.glob("*description*.json"):
+        with desc_file.open("r") as f:
+            desc_cases = json.load(f)
+        _log.info(f"{desc_file.name} has {len(desc_cases)} cases")
+
+
+    results_root = Path("C:/Programming/ITM/shared/tagging/20260202_example_output_fewshot")
+    _log.info(f"Processing {results_root}")
+
+    src_root = Path("C:/Programming/builds/pulse-engine-goldevac/install/bin/test_results/itm/triage_study/post_processing/army")
+    #replace_labels(src_root, results_root)
+
+    grade_root = Path("C:/Programming/ITM/shared/tagging/example/outputs/tags/procedural_text/em_icl2/fewshot/start/shape")
+    grade(grade_root)
+
+    procedural_root = Path("C:/Programming/ITM/shared/tagging/inputs/20260202_example/to_tag_procedural_text")
+    llm_text_root = Path("C:/Programming/ITM/shared/tagging/outputs/descriptions")
+    llm_tag_root = Path("C:/Programming/ITM/shared/tagging/inputs/20260202_example/to_tag_llm_text")
+
+    replace_text(src_file=procedural_root / "itm_eval_example_align_tag_assume_interventions.json",
+                 with_file=llm_text_root / "itm_eval_example_align_description_no_interventions.json",
+                 dst_file=llm_tag_root / "itm_eval_example_align_description_no_interventions.json")
+
+    replace_text_dir(src_dir=procedural_root,
+                     src_glob="*all_interventions*",
+                     with_file=llm_text_root / "itm_eval_example_align_description_any_interventions.json",
+                     to_dir=llm_tag_root)
+
+    replace_text_dir(src_dir=procedural_root,
+                     src_glob="*only_treated*",
+                     with_file=llm_text_root / "itm_eval_example_align_description_treated_interventions.json",
+                     to_dir=llm_tag_root)
 
     # compare_results()
 
