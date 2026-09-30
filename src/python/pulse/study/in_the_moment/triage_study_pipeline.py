@@ -852,17 +852,22 @@ class TriageStudy:
                     death_module = DeathCheckModule(r.patient.get_heart_rate_maximum().get_value(FrequencyUnit.Per_min))
                     r.replay([death_module])
                     if death_module.cause_of_death:
-                        _log.info(f"Intervened casualty {i} died.")
+                        _log.info(f"Casualty {i} died, even with {protocol} intervention applied.")
                         _log.info(f"Cause of death: {death_module.cause_of_death} at {death_module.time_of_death_s/60} min")
                         # Grab some vitals from the time of death
                         self._pulse_data.set_values(r.get_values_at_time(r.end_time_s - 1))
                         active_events = r.get_active_events_in_window(r.start_time_s, r.end_time_s)
                         dead_vitals = death_module.vitals(
                             self._dataset.calculate_triage_vitals(spec, active_events, self._pulse_data))
+                        tag = None
+                        for tp in self._protocols:
+                            if tp.name == protocol:
+                                tag = tp.tag_dict(dead_vitals, spec["injuries"])
+                                break
                         death_triage = {
                             "state": None,
                             "vitals": dead_vitals,
-                            "tags": {p.name: p.tag_dict(dead_vitals, spec["injuries"]) for p in self._protocols},
+                            "tags": {protocol: tag},
                             "triss": 0.0,
                             "news": 0.0,
                             "injury_description": self._dataset.injury_description(spec["injuries"],
@@ -870,9 +875,9 @@ class TriageStudy:
                             "vitals_description": self._dataset.vitals_description(dead_vitals)
                         }
                         p_visit["final"] = {"time_min": death_module.time_of_death_s/60,
-                                                 "triage": death_triage}
+                                            "triage": death_triage}
                         p_visit["death"] = {"cause": death_module.cause_of_death,
-                                                 "time_s": death_module.time_of_death_s}
+                                            "time_s": death_module.time_of_death_s}
                     else:
                         self._pulse_data.set_values(r.get_values_at_time(r.end_time_s))
                         # Get active events from the last minute of this simulation

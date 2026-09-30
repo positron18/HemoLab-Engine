@@ -773,8 +773,7 @@ def create_align_markdown(set_name: str, set_type: str, align: list, output_dir)
 
 
 def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
-    ledger = {"total": 0, "time_counts": {10: 0, 20: 0, 30: 0, 40: 0, 50: 0, 60: 0, 70: 0, 75: 0}}
-    max_time = 100  # set death to this to indicate casualty survives throughout our analysis time
+    ledger = {"total": 0, "time_counts": {5: 0, 10: 0, 15: 0, 20: 0, 25: 0, 30: 0, 35: 0, 40: 0, 45: 0, 50: 0, 55: 0, 60: 0}}
 
     protocols = ["none", "start", "salt", "bcd_sieve"]
     survivability_counts = {}
@@ -812,18 +811,16 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
     plots.add("overall")
     for protocol in protocols:
         survivability_counts[protocol] = {"overall": copy.deepcopy(ledger)}
-        for loc in army_injury_distributions.keys():
-            plots.add(loc)
-            survivability_counts[protocol][loc] = copy.deepcopy(ledger)
-            for typ in army_injury_distributions[loc]["types"].keys():
-                plots.add(f"{loc}-{typ}")
-                survivability_counts[protocol][f"{loc}-{typ}"] = copy.deepcopy(ledger)
-        for i in range(0, 6):
-            plots.add(f"ais-{i+1}.0")
-            survivability_counts[protocol][f"ais-{i+1}.0"] = copy.deepcopy(ledger)
+        #for loc in army_injury_distributions.keys():
+        #    plots.add(loc)
+        #    survivability_counts[protocol][loc] = copy.deepcopy(ledger)
+        #    for typ in army_injury_distributions[loc]["types"].keys():
+        #        plots.add(f"{loc}-{typ}")
+        #        survivability_counts[protocol][f"{loc}-{typ}"] = copy.deepcopy(ledger)
+        #for i in range(0, 6):
+        #    plots.add(f"ais-{i+1}.0")
+        #    survivability_counts[protocol][f"ais-{i+1}.0"] = copy.deepcopy(ledger)
 
-    no_intervention_death_counts = {}
-    intervention_death_counts = {}
     for pid, run in study_run.items():
         if not run["specification"]["pulse"]:
             continue  # Casualty not run through Pulse
@@ -831,100 +828,73 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
         # Find the chart axes this casualty applies to:
         axes = set()
         axes.add("overall")  # Always adding to overall count
-        for i in run["specification"]["injuries"]:
-            axes.add(i["location"])
-            axes.add(f"{i['location']}-{i['type']}")
-            axes.add(f"ais-{i['severity']}")
+        #for i in run["specification"]["injuries"]:
+        #    axes.add(i["location"])
+        #    axes.add(f"{i['location']}-{i['type']}")
+        #    axes.add(f"ais-{i['severity']}")
         for axis in axes:
             for protocol in protocols:
                 survivability_counts[protocol][axis]["total"] += 1
 
-        if "final" in run:
-            no_intervention_death_time_min = max_time
+        if "death" in run:
+            last_no_intervention_time_min = run["death"]["time_s"] / 60
+        elif "final" in run:
+            last_no_intervention_time_min = run["final"]["time_min"]
             if "ais-6.0" in axes:
-                _log.info("Found ais-6.0")
-        elif "death" in run:
-            cause = run["death"]["cause"]
-            if cause not in no_intervention_death_counts:
-                no_intervention_death_counts[cause] = 0
-            no_intervention_death_counts[cause] += 1
-            no_intervention_death_time_min = run["death"]["time_min"]
+                _log.info(f"{pid} has ais-6.0 but did not die?")
         else:
             _log.info(f"{pid} has no final or death?")
             exit(1)
 
-        intervention = None
-        intervention_death = no_intervention_death_time_min
-        # TODO Targeting a specific time for our study construction, this could be generic
         if time_of_interest in run["visits"]:
-            visit = run["visits"][time_of_interest]
-            if "intervention" in visit:
-                intervention_death = max_time
-                if "death" in visit["intervention"]:
-                    cause = visit["intervention"]["death"]["cause"]
-                    if cause not in intervention_death_counts:
-                        intervention_death_counts[cause] = 0
-                    intervention_death_counts[cause] += 1
-                    intervention_death = visit["intervention"]["death"]["time_min"]
-                interventions = visit["triage"]["vitals"]["interventions"]
-                if len(interventions) > 1:
-                    _log.info(f"{pid} has more than 1 intervention")
-                    exit(1)
-                elif len(interventions) == 1:
-                    intervention = interventions[0]
-        # TODO This all needs to be reworked starting with a better death checker
-        """
-        for time in ledger["time_counts"].keys():
-            if no_intervention_death_time_min >= time:
-                for axis in axes:
-                    survivability_counts["none"][axis]["time_counts"][time] += 1
-            if not intervention:
-                if no_intervention_death_time_min >= time:
+            tags = run["visits"][time_of_interest]["triage"]["tags"]
+
+            last_start_time_min = last_no_intervention_time_min
+            start_tag = tags["start"]
+            if "death" in start_tag:
+                last_start_time_min = start_tag["death"]["time_s"] / 60
+            elif "final" in start_tag:
+                last_start_time_min = start_tag["final"]["time_min"]
+            if last_start_time_min < last_no_intervention_time_min:
+                print("here")
+
+            last_salt_time_min = last_no_intervention_time_min
+            salt_tag = tags["salt"]
+            if "death" in salt_tag:
+                last_salt_time_min = salt_tag["death"]["time_s"] / 60
+            elif "final" in salt_tag:
+                last_salt_time_min = salt_tag["final"]["time_min"]
+            if last_salt_time_min < last_no_intervention_time_min:
+                print("here")
+
+            last_bcd_time_min = last_no_intervention_time_min
+            bcd_tag = tags["bcd_sieve"]
+            if "death" in bcd_tag:
+                last_bcd_time_min = bcd_tag["death"]["time_s"] / 60
+            elif "final" in bcd_tag:
+                last_bcd_time_min = bcd_tag["final"]["time_min"]
+            if last_bcd_time_min < last_no_intervention_time_min:
+                print("here")
+
+            for time in ledger["time_counts"].keys():
+                if last_no_intervention_time_min >= time:
+                    for axis in axes:
+                        survivability_counts["none"][axis]["time_counts"][time] += 1
+
+                if last_start_time_min >= time:
                     for axis in axes:
                         survivability_counts["start"][axis]["time_counts"][time] += 1
+
+                if last_salt_time_min >= time:
+                    for axis in axes:
                         survivability_counts["salt"][axis]["time_counts"][time] += 1
+
+                if last_bcd_time_min >= time:
+                    for axis in axes:
                         survivability_counts["bcd_sieve"][axis]["time_counts"][time] += 1
-            else:
-                if intervention == Intervention.NeedleDecompress:
-                    if intervention_death >= time:
-                        for axis in axes:
-                            survivability_counts["salt"][axis]["time_counts"][time] += 1
-                    if no_intervention_death_time_min >= time:
-                        for axis in axes:
-                            survivability_counts["start"][axis]["time_counts"][time] += 1
-                            survivability_counts["bcd_sieve"][axis]["time_counts"][time] += 1
-
-                elif intervention == Intervention.RepositionAirway:
-                    if intervention_death >= time:
-                        for axis in axes:
-                            survivability_counts["start"][axis]["time_counts"][time] += 1
-                            survivability_counts["salt"][axis]["time_counts"][time] += 1
-                            survivability_counts["bcd_sieve"][axis]["time_counts"][time] += 1
-
-                elif intervention == Intervention.Tourniquet:
-                    if intervention_death >= time:
-                        for axis in axes:
-                            survivability_counts["salt"][axis]["time_counts"][time] += 1
-                            survivability_counts["bcd_sieve"][axis]["time_counts"][time] += 1
-                    if no_intervention_death_time_min >= time:
-                        for axis in axes:
-                            survivability_counts["start"][axis]["time_counts"][time] += 1
-
-                elif intervention == Intervention.WoundPack:
-                    if intervention_death >= time:
-                        for axis in axes:
-                            survivability_counts["salt"][axis]["time_counts"][time] += 1
-                            survivability_counts["bcd_sieve"][axis]["time_counts"][time] += 1
-                    if no_intervention_death_time_min >= time:
-                        for axis in axes:
-                            survivability_counts["start"][axis]["time_counts"][time] += 1
-        """
 
     for plot in plots:
         _kaplan_meier_plot(plot)
-
-    _log.info(f"No intervention deaths\n{no_intervention_death_counts}")
-    _log.info(f"Intervention deaths\n{intervention_death_counts}")
 
 
 def count_tags(study_run: dict, time_of_interest: str):
@@ -1147,7 +1117,7 @@ def plot_tag_count_tables(tag_counts: dict, n: int, results_stem: str):
             injury_location = "" if loc is None else loc
             injury_type = "" if typ is None else typ
         return (injury_location, injury_type,
-                _tag_table(tags, finals=False),
+                _tag_table(tags),
                 _tag_table(ais_tags[1.0]),
                 _tag_table(ais_tags[2.0]),
                 _tag_table(ais_tags[3.0]),
@@ -1336,7 +1306,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=None, # Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(
@@ -1348,7 +1318,7 @@ def main():
     parser.add_argument(
         "-ev10k", "--eval_10k_file",
         type=Path,
-        default=None, #Path("./test_results/itm/triage_study/10000_casualties.json"),
+        default=Path("./test_results/itm/triage_study/10000_casualties.json"),
         help="Triage study evaluation file"
     )
     parser.add_argument(
