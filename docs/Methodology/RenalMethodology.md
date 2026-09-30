@@ -270,7 +270,7 @@ The total vascular volume of the %renal system in is defined to be a fraction of
 
 #### Colloid Osmotic Pressure
 
-The net filtration and reabsorption pressures are determined by the sum of the hydrostatic and colloid osmotic forces across the membranes.  While the hydrostatic pressure is automatically handled using the generic circuit algorithms, the colloid osmotic pressure needs to be determined specifically.  This is done by using the Landis-Pappenheimer equation (@equationref {Pco}) that is dependent on total protein @cite khazaei2008new.  Since the engine tracks albumin, a constant relationship between total protein and albumin can be leveraged using @equationref {Ctp}. *C<sub>TP</sub>* is the local concentration of total protein, *C<sub>A</sub>* is the local concentration of albmuin, and *P<sub>CO</sub>* is colloid osmotic pressure.
+The net filtration and reabsorption pressures are determined by the sum of the hydrostatic and colloid osmotic forces across the membranes.  While the hydrostatic pressure is automatically handled using the generic circuit algorithms, the colloid osmotic pressure needs to be determined specifically.  This is done by using the Landis-Pappenheimer equation (@equationref {Pco}) that is dependent on total protein @cite khazaei2008new.  Since the engine tracks albumin, a constant relationship between total protein and albumin can be leveraged using @equationref {Ctp}. <i>C<sub>TP</sub></i> is the local concentration of total protein, <i>C<sub>A</sub></i> is the local concentration of albmuin, and <i>P<sub>CO</sub></i> is colloid osmotic pressure.
 
 <center>
 \f[{C_{TP}} = 1.6{C_A}\f]
@@ -402,7 +402,7 @@ Within an autoregulatory range of 80 to 180 mmHg for the MAP, the renal blood fl
 </i>
 </center><br>
 
-High frequency oscillations of the tubuloglomerular feedback are damped using the tuning constant, alpha, in @equationref {kpi}. *R<sub>Aff</sub>* is the afferent arteriole resistance where i and i+1 signify the current and the next resistance respectively, ||&Delta; U<sub>Na</sub>|| is the normalized change in sodium flow into the tubules. Normalization is used to decrease sensitivity of the response. Large fluctuations are not only physiologically incorrect but also create instabilities during heartbeats. The sodium mass flow setpoint is the expected value with a stable standard patient. @figureref {AutoregulationValidation} indicates good agreement between the mechanics of the engine and experimental data. Autoregulation is handled entirely from the TGF response, with the myogenic response not modeled currently.
+High frequency oscillations of the tubuloglomerular feedback are damped using the tuning constant, alpha, in @equationref {kpi}. <i>R<sub>Aff</sub></i> is the afferent arteriole resistance where i and i+1 signify the current and the next resistance respectively, ||&Delta; U<sub>Na</sub>|| is the normalized change in sodium flow into the tubules. Normalization is used to decrease sensitivity of the response. Large fluctuations are not only physiologically incorrect but also create instabilities during heartbeats. The sodium mass flow setpoint is the expected value with a stable standard patient. @figureref {AutoregulationValidation} indicates good agreement between the mechanics of the engine and experimental data. Autoregulation is handled entirely from the TGF response, with the myogenic response not modeled currently.
 
 <center>
 \f[R_{Aff}^{i + 1} * = \frac{{R_{Aff}^i}}{{R_{Aff}^{i + 1}}} + \alpha \left\| {\Delta {U_{Na}}} \right\|\f]

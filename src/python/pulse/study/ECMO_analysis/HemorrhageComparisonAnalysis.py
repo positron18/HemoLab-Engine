@@ -43,7 +43,7 @@ def plot_for_Guyton_Et_Al():
         print(f"CSV file not found: {full_path}")
         return None
 
-    full_path = Path("./test_results/scenarios/hemorrhage/Class4NoFluidFemaleResults.csv")
+    full_path = Path("./test_results/scenarios/Hemorrhage/Class4NoFluidFemaleResults.csv")
 
     try:
         df_nofluidfemale = pd.read_csv(full_path)
@@ -114,7 +114,7 @@ def plot_for_Guyton_Et_Al():
     plt.tight_layout()
 
     # Save the figure
-    output_path = "./test_results/scenarios/hemorrhage/GuytonEtAlShockComparison_Plots.png"
+    output_path = "./test_results/scenarios/Hemorrhage/GuytonEtAlShockComparison_Plots.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     print(f"Plots saved to: {output_path}")
 
@@ -269,7 +269,7 @@ def plot_for_Guyton_Et_Al():
     plt.tight_layout()
 
     # Save the figure
-    output_path = "./test_results/scenarios/hemorrhage/GuytonEtAlGroupComparison_Plots.png"
+    output_path = "./test_results/scenarios/Hemorrhage/GuytonEtAlGroupComparison_Plots.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     print(f"Plots saved to: {output_path}")
 
@@ -376,7 +376,7 @@ def plot_for_Frankel_Et_Al():
     plt.tight_layout()
 
     # Save the figure
-    output_path = "./test_results/scenarios/hemorrhage/FrankelEtAlComparison_Plots.png"
+    output_path = "./test_results/scenarios/Hemorrhage/FrankelEtAlComparison_Plots.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     print(f"Plots saved to: {output_path}")
 
@@ -453,7 +453,7 @@ def plot_for_Johns_Hopkins_Data():
     plt.tight_layout()
 
     # Save the figure
-    output_path = "./test_results/scenarios/hemorrhage/JHUComparisonMAP_Plots.png"
+    output_path = "./test_results/scenarios/Hemorrhage/JHUComparisonMAP_Plots.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     print(f"Plots saved to: {output_path}")
 
@@ -489,7 +489,7 @@ def plot_for_Johns_Hopkins_Data():
     plt.tight_layout()
 
     # Save the figure
-    output_path = "./test_results/scenarios/hemorrhage/JHUComparisonHR_Plots.png"
+    output_path = "./test_results/scenarios/Hemorrhage/JHUComparisonHR_Plots.png"
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     print(f"Plots saved to: {output_path}")
 
@@ -497,4 +497,5 @@ def plot_for_Johns_Hopkins_Data():
 
     return plt
 
-plot_for_hemorrhage_poster()
+if __name__ == "__main__":
+    plot_for_hemorrhage_poster()

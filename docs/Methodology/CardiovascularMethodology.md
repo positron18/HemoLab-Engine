@@ -132,14 +132,14 @@ The heart compliance is calculated from the inverse of the heart elastance. The 
 *@equationdef {elastance1}*
 </center><br>
 
-Where *E<sub>max,v</sub>* is the maximum ventricle elastance in mmHg per mL. *E<sub>min,v</sub>* is the minimum ventricle elastance in mmHg per mL. *f(t)* is the double Hill function, and *f<sub>max</sub>* is the maximum value of the double Hill over the cardiac cycle length.
+Where <i>E<sub>max,v</sub></i> is the maximum ventricle elastance in mmHg per mL. <i>E<sub>min,v</sub></i> is the minimum ventricle elastance in mmHg per mL. *f(t)* is the double Hill function, and <i>f<sub>max</sub></i> is the maximum value of the double Hill over the cardiac cycle length.
 
 <center>
 \f[f(t)=\left[\frac{\left(\frac{t}{\alpha _{1} T} \right)^{n_{1} } }{1+\left(\frac{t}{\alpha _{1} T} \right)^{n_{1} } } \right]\left[\frac{1}{1+\left(\frac{t}{\alpha _{2} T} \right)^{n_{2} } } \right] \f]
 *@equationdef {elastance2}*
 </center><br>
 
-Where &alpha;<sub>1</sub> , &alpha;<sub>2</sub> , *n<sub>1</sub>*, and *n<sub>2</sub>* are shape parameters used to determine the distribution of the double Hill function. *T* is the cardiac cycle time period and *t* is the current time within the cardiac cycle.
+Where &alpha;<sub>1</sub> , &alpha;<sub>2</sub> , <i>n<sub>1</sub></i>, and <i>n<sub>2</sub></i> are shape parameters used to determine the distribution of the double Hill function. *T* is the cardiac cycle time period and *t* is the current time within the cardiac cycle.
 
 The relationship between the elastance and compliance in the engine is shown in @figureref {ComplianceandElastance}.
 
