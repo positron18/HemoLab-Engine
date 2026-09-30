@@ -105,7 +105,7 @@ def create_pump_flow_whisker_plots():
     locations = ['Right Atrium', 'Pulmonary Artery', 'Peripheral Artery']
     metrics = ['PO2', 'SO2', 'PCO2']
     metric_units = {'PO2': 'mmHg', 'SO2': '%', 'PCO2': 'mmHg'}
-    y_labels = {'PO2': 'PO₂ (mmHg)', 'SO2': 'SO₂ (%)', 'PCO2': 'PCO₂ (mmHg)'}
+    y_labels = {'PO2': 'PO2 (mmHg)', 'SO2': 'SO2 (%)', 'PCO2': 'PCO2 (mmHg)'}
     
     for i, metric in enumerate(metrics):
         ax = axes[i]
@@ -312,7 +312,7 @@ def create_sweep_gas_flow_whisker_plots():
     
     metrics = ['PaO2', 'PaCO2', 'SPAP']
     metric_units = {'PaO2': 'mmHg', 'PaCO2': 'mmHg', 'SPAP': 'mmHg'}
-    y_labels = {'PaO2': 'PaO₂ (mmHg)', 'PaCO2': 'PaCO₂ (mmHg)', 'SPAP': 'sPAP'}
+    y_labels = {'PaO2': 'PaO2 (mmHg)', 'PaCO2': 'PaCO2 (mmHg)', 'SPAP': 'sPAP'}
     
     for i, metric in enumerate(metrics):
         ax = axes[i]

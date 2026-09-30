@@ -14,8 +14,8 @@ from typing import List
 import PyPulse
 
 from pulse.cdm.engine import SEDataRequested, eEvent
-from pulse.cdm.validation import SESegmentValidationTarget, generate_percentage_span, format_float, eValidationGrade, \
-    grade_percentage, SESegmentValidationTargetEvaluation, format_value
+from pulse.cdm.validation import SESegmentValidationTarget, cite_references, generate_percentage_span, format_float, \
+    eValidationGrade, grade_percentage, SESegmentValidationTargetEvaluation, format_value
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.utils.math_utils import percent_change, percent_tolerance, format_percent
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
@@ -622,10 +622,7 @@ def evaluate(seg_id: int,
             formula_change_str = expression_change_str
 
     if tgt.get_reference():
-        references = [ref.strip() for ref in tgt.get_reference().replace("\n", "").split(",")]
-        for ref in references:
-            if not ref.startswith('['):
-                formula_expected_str += f" @cite {ref}"
+        formula_expected_str += cite_references(tgt.get_reference())
 
     if logical_join:
         if "or" in logical_join:

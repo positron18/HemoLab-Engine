@@ -11,7 +11,7 @@ The airway obstruction action was validated with a scenario that applies varying
 </tr>
 <tr>
     <td><a href="./plots/Respiratory/AirwayObstruction_O2Sat.jpg"><img src="./plots/Respiratory/AirwayObstruction_O2Sat.jpg" width="550"></a></td>
-    <td><a href="/plots/Respiratory/AirwayObstruction_MAP.jpg"><img src="./plots/Respiratory/AirwayObstruction_MAP.jpg" width="550"></a></td>
+    <td><a href="./plots/Respiratory/AirwayObstruction_MAP.jpg"><img src="./plots/Respiratory/AirwayObstruction_MAP.jpg" width="550"></a></td>
 </tr>
 <tr>
     <td colspan="2"><a href="./plots/Respiratory/AirwayObstructionLegend.jpg"><img src="./plots/Respiratory/AirwayObstructionLegend.jpg" width="1100"></a></td>

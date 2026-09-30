@@ -14,7 +14,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
 
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest, SEAdvanceUntilStable
 from pulse.cdm.patient import SEPatient, SEPatientConfiguration, eSex
 from pulse.cdm.patient_actions import SEDyspnea, SEIntubation, eIntubationType, \
@@ -353,7 +353,7 @@ def run_ecmo_transient_simulation(patient_size_config=None, ards_severity=None, 
         dict with keys: 'csv_path', 'stabilization_csv_path', 'blood_volume_mL', 'label'
         or None if simulation fails
     """
-    print(f"Using Pulse Version {version()}-{hash()}")
+    print(f"Using Pulse Version {version()}-{git_hash()}")
 
     # Create output directory
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -497,7 +497,7 @@ def run_ecmo_transient_simulation(patient_size_config=None, ards_severity=None, 
     current_vt = VENTILATOR_TIDAL_VOLUME
     print(f"\n=== Stabilizing Patient to Target SvO2 = {TARGET_SVO2*100:.0f}% ===")
     print(f"  Initial Tidal Volume: {current_vt:.0f} mL")
-    print(f"  Convergence Tolerance: ±{SVO2_CONVERGENCE_TOLERANCE*100:.0f}%")
+    print(f"  Convergence Tolerance: +/-{SVO2_CONVERGENCE_TOLERANCE*100:.0f}%")
     print(f"  Max Iterations: {MAX_STABILIZATION_ITERATIONS}")
 
     # Initial stabilization period to let the system settle

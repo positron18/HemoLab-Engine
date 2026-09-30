@@ -281,6 +281,7 @@ The baroreceptor reflex is validated through simulation of an acute hemorrhage s
 <center>
 <i>@figuredef {BaroreceptorValidation} Normalized mean arterial pressure and cardiac output as blood loss increases for the Pulse model (left) and the validation data @cite guyton2006medical (right).</i>
 </center><br>
+<center>
 <i>@tabledef {NervousBaroreceptorValidation} The baroreceptor reflex validation data for the hemorrhage scenario shows good agreement with expected results.</i>
 </center>
 

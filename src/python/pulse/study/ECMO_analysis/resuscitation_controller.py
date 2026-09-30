@@ -10,7 +10,7 @@ from pulse.cdm.engine import IEventHandler, SEEventChange, ILoggerForward, eEven
 from pulse.cdm.patient import eSex, SEPatient, SEPatientConfiguration
 from pulse.cdm.patient_actions import SEHemorrhage, eHemorrhage_Compartment, SESubstanceInfusion, \
     SESubstanceCompoundInfusion
-from pulse.engine.PulseEngine import PulseEngine, version, hash
+from pulse.engine.PulseEngine import PulseEngine, version, git_hash
 from pulse.cdm.scalars import ElectricPotentialUnit, FrequencyUnit, LengthUnit, MassUnit, PressureUnit, \
     TemperatureUnit, TimeUnit, VolumeUnit, VolumePerTimeUnit, VolumePerTimePressureUnit, MassPerVolumeUnit, \
     AmountPerVolumeUnit
@@ -344,8 +344,8 @@ def plot_results(csv_file_path, timeline_tracker):
     # Normalize values for combined plotting
     ax.plot(df['Time(min)'], df['MAP(mmHg)'], 'b-', linewidth=2, label='MAP (mmHg)')
     ax.plot(df['Time(min)'], df['HR(bpm)'], 'g-', linewidth=2, label='HR (bpm)')
-    ax.plot(df['Time(min)'], df['Hb(g/dL)'] * 10, 'm-', linewidth=2, label='Hb (g/dL × 10)')
-    ax.plot(df['Time(min)'], df['BloodVolume(L)'] * 20, 'c-', linewidth=2, label='Blood Volume (L × 20)')
+    ax.plot(df['Time(min)'], df['Hb(g/dL)'] * 10, 'm-', linewidth=2, label='Hb (g/dL x 10)')
+    ax.plot(df['Time(min)'], df['BloodVolume(L)'] * 20, 'c-', linewidth=2, label='Blood Volume (L x 20)')
 
     # Add timeline annotations for key events
     for event in hemorrhage_events:
@@ -371,7 +371,7 @@ def plot_results(csv_file_path, timeline_tracker):
 
 
 def Study_ResuscitationController():
-    print("Using Pulse Version " + version() + "-" + hash())
+    print("Using Pulse Version " + version() + "-" + git_hash())
 
     pulse = PulseEngine()
 
@@ -655,4 +655,5 @@ def Study_ResuscitationController():
     plot_results(csv_file_name, timeline_tracker)
 
 
-Study_ResuscitationController()
+if __name__ == "__main__":
+    Study_ResuscitationController()

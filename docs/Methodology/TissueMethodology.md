@@ -86,7 +86,7 @@ Perfusion-limited diffusion is a technique for describing drug kinetics in physi
 <i>@equationdef {delta_mass}</i>
 </center><br>
 
-Where <i>&Delta;M</i> is the change in mass due to diffusion, *Q<sub>T</sub>* is the blood flow to the organ, *C<sub>V</sub>* is the concentration of the drug in the organ vasculature, *C<sub>T</sub>* is the concentration of the drug in the organ tissue, and *K<sub>P</sub>* is the partition coefficient for the drug and organ. This calculation is performed for each drug or substance and each tissue organ/compartment.
+Where <i>&Delta;M</i> is the change in mass due to diffusion, <i>Q<sub>T</sub></i> is the blood flow to the organ, <i>C<sub>V</sub></i> is the concentration of the drug in the organ vasculature, <i>C<sub>T</sub></i> is the concentration of the drug in the organ tissue, and <i>K<sub>P</sub></i> is the partition coefficient for the drug and organ. This calculation is performed for each drug or substance and each tissue organ/compartment.
 
 @anchor tissue-diffusion
 ## Gradient Dependent Transport Processes
@@ -109,7 +109,7 @@ At the alveoli-pulmonary capillary interface, oxygen diffuses from the alveoli i
 <i>@equationdef {ppa}</i>
 </center><br>
 
-Where, *P<sub>p</sub>* is the partial pressure, *C* is the concentration, *d* is the density, *C<sub>s</sub>* is the solubility coefficient, *P* is the total pressure, and *V<sub>f</sub>* is the volume fraction.
+Where, <i>P<sub>p</sub></i> is the partial pressure, *C* is the concentration, *d* is the density, <i>C<sub>s</sub></i> is the solubility coefficient, *P* is the total pressure, and <i>V<sub>f</sub></i> is the volume fraction.
 
 The diffusion rate is calculated using @equationref {diffusion} @cite guyton2006medical . 
 
@@ -118,14 +118,14 @@ The diffusion rate is calculated using @equationref {diffusion} @cite guyton2006
 <i>@equationdef {diffusion}</i>
 </center><br>
 
-Where *D<sub>co</sub>* is the diffusing capacity of oxygen, *C<sub>D</sub>* is the relative diffusion coefficient, \delta *P<sub>p</sub>* is the partial pressure differential between the alveoli and the capillaries, *SA<sub>a</sub>* is the surface area of the alveoli, and *D<sub>d</sub>* is the diffusion distance. The surface area of the alveoli for an individual patient is related to the standard alveoli surface area and the patient&rsquo;s total lung capacity. This calculation is shown in @equationref {SAa}.
+Where <i>D<sub>co</sub></i> is the diffusing capacity of oxygen, <i>C<sub>D</sub></i> is the relative diffusion coefficient, <i>&Delta;P<sub>p</sub></i> is the partial pressure differential between the alveoli and the capillaries, <i>SA<sub>a</sub></i> is the surface area of the alveoli, and <i>D<sub>d</sub></i> is the diffusion distance. The surface area of the alveoli for an individual patient is related to the standard alveoli surface area and the patient&rsquo;s total lung capacity. This calculation is shown in @equationref {SAa}.
 
 <center>
 \f[SA_{a} = \frac{TLC_{p}}{TLC_{s}} * SA_{as} \f]
 <i>@equationdef {SAa}</i>
 </center><br>
 
-Where *TLC<sub>p</sub>* is the total lung capacity of the patient, as specified in the patient file (@ref PatientData). *TLC<sub>s</sub>* is the standard healthy total lung capacity of 5.8 L @cite guyton2006medical . The *SA<sub>as</sub>* is standard alveoli surface area of 70 square meters @cite guyton2006medical. For more information about patient variability, please see the @ref PatientMethodology report.
+Where <i>TLC<sub>p</sub></i> is the total lung capacity of the patient, as specified in the patient file (@ref PatientData). <i>TLC<sub>s</sub></i> is the standard healthy total lung capacity of 5.8 L @cite guyton2006medical . The <i>SA<sub>as</sub></i> is standard alveoli surface area of 70 square meters @cite guyton2006medical. For more information about patient variability, please see the @ref PatientMethodology report.
 
 The mass diffused at each time step is calculated using @equationref {Dm}. This mass is either added or removed from the pulmonary capillaries and the corresponding volume is either added or removed from the alveoli.
 
@@ -144,7 +144,7 @@ Simple diffusion is an implementation of Fick's law in one dimension with a know
 \f[J_{X} = P_{x} * \left([X]_{v} - [X]_{t} \right) \f]
 <i>@equationdef {Jx}</i>
 </center><br>
-Where *J<sub>x</sub>* is the mass flux (mass per area-time) of substance *X*, *[X]<sub>v,t</sub>* is the concentration of substance X in compartment v (or t), and *P<sub>x</sub>* is a proportionality constant defining the permeability. The flux is multiplied by an area to obtain a rate of mass transfer. It is incredibly difficult to experimentally determine the capillary surface area for a given tissue, and it may be impossible to experimentally determine the total cellular membrane surface area. Additionally, lumped tissue models can be difficult to delineate. In the engine, the capillary and cellular membrane surface areas are assumed to be proportional to the mass of a given organ or tissue group, such that the mass transfered in one time step (*D<sub>m</sub>*) may be computed by @equationref {Dmass}, where *k* is the empirically-determined constant relating the tissue mass (*m<sub>t</sub>*) to the surface area.
+Where <i>J<sub>x</sub></i> is the mass flux (mass per area-time) of substance *X*, <i>[X]<sub>v,t</sub></i> is the concentration of substance X in compartment v (or t), and <i>P<sub>x</sub></i> is a proportionality constant defining the permeability. The flux is multiplied by an area to obtain a rate of mass transfer. It is incredibly difficult to experimentally determine the capillary surface area for a given tissue, and it may be impossible to experimentally determine the total cellular membrane surface area. Additionally, lumped tissue models can be difficult to delineate. In the engine, the capillary and cellular membrane surface areas are assumed to be proportional to the mass of a given organ or tissue group, such that the mass transfered in one time step (<i>D<sub>m</sub></i>) may be computed by @equationref {Dmass}, where *k* is the empirically-determined constant relating the tissue mass (<i>m<sub>t</sub></i>) to the surface area.
 
 <center>
 \f[ D_{m} = k * m_{t} * J_{X} * \Delta t \f]
@@ -152,7 +152,7 @@ Where *J<sub>x</sub>* is the mass flux (mass per area-time) of substance *X*, *[
 </center><br>
 
 ### Facilitated Diffusion
-Facilitated diffusion uses Michaelis-Menten kinetics to model the facilitated transport across a membrane. Note that this type of diffusion does not require energy and it is still a gradient-based transport mode. In contrast to simple diffusion, where substance flux can continue to increase with the concentration gradient, the flux is asymptotic in facilitated diffusion. The flux limit reflex a saturation of the membrane transporter mechanisms. However, at smaller concentration gradients, substance flux is higher in facilitated diffusion than with simple Fick's law diffusion. @figureref {FacilitatedDiffusion} demonstrates the difference in flux between facilitated and simple diffusion. The mass flux given by Michaelis-Menten kinetics is computed using @equationref {michaelis_menten}, where *J<sub>max</sub>* is the maximum flux and *K<sub>m</sub> is the Michaelis constant.
+Facilitated diffusion uses Michaelis-Menten kinetics to model the facilitated transport across a membrane. Note that this type of diffusion does not require energy and it is still a gradient-based transport mode. In contrast to simple diffusion, where substance flux can continue to increase with the concentration gradient, the flux is asymptotic in facilitated diffusion. The flux limit reflex a saturation of the membrane transporter mechanisms. However, at smaller concentration gradients, substance flux is higher in facilitated diffusion than with simple Fick's law diffusion. @figureref {FacilitatedDiffusion} demonstrates the difference in flux between facilitated and simple diffusion. The mass flux given by Michaelis-Menten kinetics is computed using @equationref {michaelis_menten}, where <i>J<sub>max</sub></i> is the maximum flux and <i>K<sub>m</sub></i> is the Michaelis constant.
 
 <center>
 \f[ J_{X} = \frac{\left([X]_{v} - [X]_{t} \right) * J_{max}}{K_{m} * \left([X]_{v} - [X]_{t} \right)} \f]
@@ -292,11 +292,11 @@ The burn is processed each time step. For each affected compartment, the burned 
 | Right Foot | 3.5% |
 | Left Foot | 3.5% |
 
-Burn depth determines which tissue layers are involved: superficial burns (severity \f$\leq\f$ 0.3) affect skin only, partial-thickness burns (0.3 < severity \f$\leq\f$ 0.6) affect skin and fat, and full-thickness burns (severity > 0.6) affect skin, fat, and muscle. To keep the transition between depths continuous, the fat layer involvement ramps linearly from 0 at severity 0.3 to 1 at 0.6, and the muscle layer involvement ramps from 0 at 0.6 to 1 at 1.0; the skin layer is always fully involved. The burn effect on each tissue layer is accumulated across all compartments as the sum of the product of each compartment's TBSA contribution, its severity, and the layer involvement fraction. The accumulated skin burn effect is reported back to the action as the total weighted severity, an area-weighted severity that serves as the primary scalar driving systemic effects.
+Burn depth determines which tissue layers are involved: superficial burns (severity &le; 0.3) affect skin only, partial-thickness burns (0.3 < severity &le; 0.6) affect skin and fat, and full-thickness burns (severity > 0.6) affect skin, fat, and muscle. To keep the transition between depths continuous, the fat layer involvement ramps linearly from 0 at severity 0.3 to 1 at 0.6, and the muscle layer involvement ramps from 0 at 0.6 to 1 at 1.0; the skin layer is always fully involved. The burn effect on each tissue layer is accumulated across all compartments as the sum of the product of each compartment's TBSA contribution, its severity, and the layer involvement fraction. The accumulated skin burn effect is reported back to the action as the total weighted severity, an area-weighted severity that serves as the primary scalar driving systemic effects.
 
-For each involved tissue layer, a severity-scaled modifier is applied to the corresponding tissue circuit paths. Letting \f$E\f$ be the (clamped) burn effect for the layer and \f$m\f$ the maximum modifier factor (currently 20), the applied scaling is \f$k = 1 + (m - 1)\,E\f$. This scaling models the two principal local effects of burn injury, consistent with the increased microvascular permeability and edema described in the burn literature @cite jeschke2020primer @cite rowan2015burn:
-- <b>Increased capillary permeability (vascular leak)</b>: the resistance governing vascular-to-tissue fluid exchange is decreased (divided by \f$k\f$), allowing more fluid to move into the interstitium.
-- <b>Edema formation</b>: the tissue compliance is increased (multiplied by \f$k\f$), allowing the burned tissue to hold more fluid (swelling).
+For each involved tissue layer, a severity-scaled modifier is applied to the corresponding tissue circuit paths. Letting <i>E</i> be the (clamped) burn effect for the layer and <i>m</i> the maximum modifier factor (currently 20), the applied scaling is <i>k</i> = 1 + (<i>m</i> - 1)<i>E</i>. This scaling models the two principal local effects of burn injury, consistent with the increased microvascular permeability and edema described in the burn literature @cite jeschke2020primer @cite rowan2015burn.
+- <b>Increased capillary permeability (vascular leak)</b>: the resistance governing vascular-to-tissue fluid exchange is decreased (divided by <i>k</i>), allowing more fluid to move into the interstitium.
+- <b>Edema formation</b>: the tissue compliance is increased (multiplied by <i>k</i>), allowing the burned tissue to hold more fluid (swelling).
 
 These modifiers are applied to the Skin, Fat, and Muscle tissue compartments, producing a persistent, spatially heterogeneous injury field. The thermal burn action reports two engine-computed outputs: the total body surface area affected and the total weighted severity. Because the injury specification is decoupled from the physiologic response, the same burn state is also consumed by the @ref EnergyMethodology to drive a hypermetabolic response and reduced skin thermal capacitance. Downstream effects such as cardiac compensation for fluid shifts, decreased renal perfusion, and altered oxygen delivery and thermoregulation then emerge from the engine's existing interactions among the @ref CardiovascularMethodology, @ref RenalMethodology, @ref RespiratoryMethodology, and @ref EnergyMethodology rather than from burn-specific logic in those systems.
 

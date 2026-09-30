@@ -176,7 +176,7 @@ The compartment energy levels are bounded between zero and the maximum capacity.
 <i>@equationdef {enerty_level}</i>
 </center><br>
 
-The change in energy is computed by summing the energy flow rates, as shown in @equationref {energy_change}, where *F<sub>E,in</sub>* and *F<sub>E,out</sub>* are 
+The change in energy is computed by summing the energy flow rates, as shown in @equationref {energy_change}, where <i>F<sub>E,in</sub></i> and <i>F<sub>E,out</sub></i> are 
 the energy flow through the paths leading into and out of the stores, respectively.
 
 <center>
@@ -184,7 +184,7 @@ the energy flow through the paths leading into and out of the stores, respective
 <i>@equationdef {energy_change}</i>
 </center><br>
 
-With the exception of the usable energy store, all of the outflow rates are proportional to the energy deficit in the downstream compartment. The usable compartment outflow rate is the work rate. The peak and medium power compartment inflow rates are determined by two split factors. The first split factor determines the amount of endurance energy that is being directed to usable energy, and the second determines how much of the remaining energy goes to filling the peak and medium stores. The split factors are computed from the deficits in the energy compartments. In other words, all energy replenishment is based on the current needs. The energy flow rate governing equations are shown in @equationref {F1} to @equationref {m_usable}, where *F<sub>i</sub>* is the energy flow rate through energy path i, *S* is a split fraction between 0 and 1, *N<sub>store</sub>* is the deficit in a store normalized to the maximum level in that store, and *M<sub>store</sub>* is a piecewise linear map for the store deficit normalizations. The purpose of the piecewise function is to allow purely aerobic energy use at low exercise rates. The energy paths are labeled in @figureref {Fatigue}, and the direction of energy flow is indicated by the arrows. The rates are bound at the upper limit by a proportion of the maximum work rate where the maximum work rate is 1 times the maximum endurance rate  plus 2.5 times the maximum endurance rate (the maximum medium power rate) plus 4 times the maximum endurance rate (the maximum peak power rate). These limits are chosen to mimic the maximum aerobic, glycogen-lactic acid, and phosphogen to ATP conversion rates @cite hall2011guyton. Rates are bound at the lower limit by zero.
+With the exception of the usable energy store, all of the outflow rates are proportional to the energy deficit in the downstream compartment. The usable compartment outflow rate is the work rate. The peak and medium power compartment inflow rates are determined by two split factors. The first split factor determines the amount of endurance energy that is being directed to usable energy, and the second determines how much of the remaining energy goes to filling the peak and medium stores. The split factors are computed from the deficits in the energy compartments. In other words, all energy replenishment is based on the current needs. The energy flow rate governing equations are shown in @equationref {F1} to @equationref {m_usable}, where <i>F<sub>i</sub></i> is the energy flow rate through energy path i, *S* is a split fraction between 0 and 1, <i>N<sub>store</sub></i> is the deficit in a store normalized to the maximum level in that store, and <i>M<sub>store</sub></i> is a piecewise linear map for the store deficit normalizations. The purpose of the piecewise function is to allow purely aerobic energy use at low exercise rates. The energy paths are labeled in @figureref {Fatigue}, and the direction of energy flow is indicated by the arrows. The rates are bound at the upper limit by a proportion of the maximum work rate where the maximum work rate is 1 times the maximum endurance rate  plus 2.5 times the maximum endurance rate (the maximum medium power rate) plus 4 times the maximum endurance rate (the maximum peak power rate). These limits are chosen to mimic the maximum aerobic, glycogen-lactic acid, and phosphogen to ATP conversion rates @cite hall2011guyton. Rates are bound at the lower limit by zero.
 
 <center>
 \f[ F_{1} = \left(N_{Usable} + N_{Peak} + N_{Medium} \right) F_{1,max} \f]
@@ -218,7 +218,7 @@ With the exception of the usable energy store, all of the outflow rates are prop
 <i>@equationdef {m_usable}</i>
 </center><br>
 
-The energy flow rate into the endurance energy store, indicated by the large orange arrow in @figureref {Fatigue}, is independent of bloodborne substances in the current release; however, this rate will be coupled to the nutrient substance concentrations in the blood in a future release. @equationref {F_endurance} shows the endurance fill rate, where *k<sub>endurance</sub>* is a constant and *N<sub>Total</sub>* is the sum of the normalized store deficits.
+The energy flow rate into the endurance energy store, indicated by the large orange arrow in @figureref {Fatigue}, is independent of bloodborne substances in the current release; however, this rate will be coupled to the nutrient substance concentrations in the blood in a future release. @equationref {F_endurance} shows the endurance fill rate, where <i>k<sub>endurance</sub></i> is a constant and <i>N<sub>Total</sub></i> is the sum of the normalized store deficits.
 
 <center>
 \f[ F_{Endurance} = k_{Endurance} * N_{Total} \f]
@@ -232,10 +232,10 @@ There are three output parameters associated with the exercise action: the achie
 
 @anchor energy-burn
 ### Thermal Burn
-The %Energy system applies the whole-body thermal consequences of a thermal burn injury. The burn is specified and aggregated by the @ref TissueMethodology, which computes an area-weighted total weighted severity (total body surface area affected times burn depth) each time step. The %Energy system consumes this scalar, \f$E\f$ (clamped to the range 0 to 1), to apply two coupled effects:
+The %Energy system applies the whole-body thermal consequences of a thermal burn injury. The burn is specified and aggregated by the @ref TissueMethodology, which computes an area-weighted total weighted severity (total body surface area affected times burn depth) each time step. The %Energy system consumes this scalar, <i>E</i> (clamped to the range 0 to 1), to apply two coupled effects:
 
-- <b>Hypermetabolic response</b>: Severe burns drive a sustained increase in metabolic rate, oxygen consumption, and heat production through catecholamine release, inflammatory mediators, and wound-healing demands @cite jeschke2008burn. The metabolic rate is scaled by \f$1 + (M - 1)\,E\f$, where \f$M = 2.0\f$ is the maximum multiplier, reflecting the up-to-twofold increase in basal metabolic rate observed for large full-thickness burns. The burn contribution is computed relative to the basal metabolic rate and added as an increment to the total metabolic rate each update, so it composes with other contributions such as @ref energy-exercise and thermoregulation rather than overwriting them.
-- <b>Reduced skin thermal capacitance</b>: Burned skin has reduced heat-storage capacity, impairing thermoregulation. The skin-to-environment thermal capacitance is scaled by \f$1 - (1 - r)\,E\f$, where \f$r = 0.5\f$ is the heat-storage retention factor at maximum injury, bounded below at 0.05.
+- <b>Hypermetabolic response</b>: Severe burns drive a sustained increase in metabolic rate, oxygen consumption, and heat production through catecholamine release, inflammatory mediators, and wound-healing demands @cite jeschke2008burn. The metabolic rate is scaled by 1 + (<i>M</i> - 1)<i>E</i>, where <i>M</i> = 2.0 is the maximum multiplier, reflecting the up-to-twofold increase in basal metabolic rate observed for large full-thickness burns. The burn contribution is computed relative to the basal metabolic rate and added as an increment to the total metabolic rate each update, so it composes with other contributions such as @ref energy-exercise and thermoregulation rather than overwriting them.
+- <b>Reduced skin thermal capacitance</b>: Burned skin has reduced heat-storage capacity, impairing thermoregulation. The skin-to-environment thermal capacitance is scaled by 1 - (1 - <i>r</i>)<i>E</i>, where <i>r</i> = 0.5 is the heat-storage retention factor at maximum injury, bounded below at 0.05.
 
 Both effects are proportional to the burn burden and scale with injury severity. The resulting changes in metabolic heat generation and skin thermal capacitance propagate through the engine's existing thermal and circuit solvers, interacting with the @ref CardiovascularMethodology and thermoregulatory pathways to produce emergent systemic responses. The tissue-level effects of the same burn injury (increased capillary permeability and edema) are described in the @ref TissueMethodology.
 
@@ -301,11 +301,11 @@ The %Energy and %Environment systems were validated for four scenarios encompass
 </center>
 |	Scenario 	|	Description	|	Good	|	Decent	|	Bad	|
 |	---	|	---	|	---	|	---	|	---	|
-|	ColdWaterSubmersion	|	Patient is submerged in 10 C water for 1 hour. Removed for 10 minutes, and then actively heated for 20 minutes	|<span class="success">	11	</span>|<span class="warning">	12	</span>|<span class="danger">	1	</span>|
+|	ColdWaterSubmersion	|	Patient is submerged in 10 C water for 1 hour. Removed for 10 minutes, and then actively heated for 20 minutes	|<span class="success">	11	</span>|<span class="warning">	1	</span>|<span class="danger">	12	</span>|
 |	HighAltitude	|	Patient enters 4000 m elevation environment for 15 minutes	|<span class="success">	1	</span>|<span class="warning">	0	</span>|<span class="danger">	5	</span>|
 |	ExerciseStages	|	Exercise for six minutes at increasing intensity with 2 minutes of rest in between stages.	|<span class="success">	76	</span>|<span class="warning">	3	</span>|<span class="danger">	33	</span>|
 |	ExerciseVO2max	|	Exercise at high intensity (430 watts) to exhaustion.	|<span class="success">	1	</span>|<span class="warning">	0	</span>|<span class="danger">	0	</span>|
-|		|	Total	|<span class="success">	89	</span>|<span class="warning">	15	</span>|<span class="danger">	39	</span>|
+|		|	Total	|<span class="success">	89	</span>|<span class="warning">	4	</span>|<span class="danger">	50	</span>|
 
 @anchor energy-exercise-validation
 ### Exercise

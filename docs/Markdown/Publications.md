@@ -9,11 +9,11 @@ For work that uses or incorporates Pulse, please include the following citation:
 
 Below is a list of publications that focus on the development or significant use of the Pulse Physiology Engine. These works cover a range of topics, including interface design, model development, and integration with various applications.
 
-If you have a publication that you would like added to this list, please email <a href="mailto:comm@kitware.com">comm@kitware.com</a>.
+If you have a publication that you would like added to this list, please email <a href="mailto:kitware@kitware.com">kitware@kitware.com</a>.
 
 ## Pulse Development Team Publications
 
-- Ukita, Rei, Jeffrey Webb, Sriya Bapatla, Yerin Woo, Andrew Kumpfbeck, Aaron Bray, Matthew Bacchetta, Rachel Clipp, and Steve Keller. "Digital Twin Model for Venovenous Extracorporeal Membrane Oxygenation Based on Pulse Physiology Engine." (2026). https://doi.org/10.21203/rs.3.rs-8982103/v1.
+- Ukita, Rei, Jeffrey B. Webb, Sriya Bapatla, Yerin Woo, Andrew Kumpfbeck, Aaron Bray, Matthew Bacchetta, Rachel B. Clipp, and Steven P. Keller. "Patient-specific, computational model of venovenous extracorporeal membrane oxygenation based on pulse physiology engine." Scientific Reports (2026). https://doi.org/10.1038/s41598-026-64133-3.
 - Webb, Jeffrey, Aaron Bray, Satish Chimakurthi, and Rachel B. Clipp. "A Heterogeneous Bronchopulmonary Computational Physiology Model for Multiphysics Analysis of Primary Blast Lung Injury." Preprint available on SSRN, posted July 8, 2025. http://dx.doi.org/10.2139/ssrn.5337027.
 - Clipp, Rachel B., PhD, Jeffery B. Webb, Aaron Bray, Matthew D. Bacchetta, MD, Rei Ukita, PhD, and Steve Keller, MD, PhD. "Improved Hemorrhage and Resuscitation Simulations Validated with Swine Data." Presented at the Military Health System Research Symposium (MHSRS), 2025.
 - Webb, Jeffery B., Aaron Bray, Rachel B. Clipp, PhD, Rei Ukita, PhD, Matthew D. Bacchetta, MD, and Steve Keller, MD, PhD. "Advancing Life Support with an Open Source ECMO Simulation Model." Presented at the Military Health System Research Symposium (MHSRS), 2025.

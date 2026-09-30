@@ -97,7 +97,7 @@ The Transporter assumes that fluid movement (i.e. convection) has already taken 
 | <i>V<sub>C</sub></i> | Current compartment volume | Volume | Volume |
 | <i>E<sub>o,C</sub></i> | Current compartment previous time-step extensive property | Mass | Substance volume |
 
-The instantaneous substance quantity values can be determined in each compartment of a graph by doing a mass balance calculation using @equationref {mass_balance_1}, where *m* is the mass on the current compartment and both *m<sub>in</sub>* and *m<sub>out</sub>* are provided by links to any number of other compartments.
+The instantaneous substance quantity values can be determined in each compartment of a graph by doing a mass balance calculation using @equationref {mass_balance_1}, where *m* is the mass on the current compartment and both <i>m<sub>in</sub></i> and <i>m<sub>out</sub></i> are provided by links to any number of other compartments.
 
 <center>
 \f[\sum\limits_{}^{} {{m_{in}} - \sum\limits_{}^{} {{m_{out}} = \Delta m} } \f]

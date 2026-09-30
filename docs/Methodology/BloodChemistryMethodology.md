@@ -42,7 +42,7 @@ The acid-base and blood gas distribution model is based on the Stewart model for
 \f[\ \ \left[Na^+\right]+\left[K^+\right]+\left[I^{n+}\right]+\left[Cl^-\right]+\left[La^-\right]+\left[Ket^-\right]+\left[I^{n-}\right]+{\mathrm{[HCO}}^-_{\mathrm{3}}]-\left[A^-\right]\ =0 \f]
 <i>@equationdef {strong_ions}</i>
 </center><br>
-Where *I<sup>n,+/-</sup>* represents the n anions and cations not included in the engine. All symbols are defined in [@tableref {BloodChemistrySymbols}](@ref bloodchemistry-symbols). Note that some ions, such as carbonate, are in such minute concentrations that their contribution to electrical neutrality is negligible. These ions are neglected and thus excluded from @equationref {strong_ions}.
+Where <i>I<sup>n,+/-</sup></i> represents the n anions and cations not included in the engine. All symbols are defined in [@tableref {BloodChemistrySymbols}](@ref bloodchemistry-glossary). Note that some ions, such as carbonate, are in such minute concentrations that their contribution to electrical neutrality is negligible. These ions are neglected and thus excluded from @equationref {strong_ions}.
 
 It is convenient to define a concentration called strong ion difference [SID], described by @equationref {strong_ion_diff} which reduces the electroneutrality to @equationref {electroneutrality}.
 
@@ -56,7 +56,7 @@ It is convenient to define a concentration called strong ion difference [SID], d
 <i>@equationdef {electroneutrality}</i>
 </center><br>
 
-@equationref {blood_protien} is an empirical formula for the blood protein anion contribution (*A<sup>-</sup>*) developed by Figge et al. @cite figge1992serum.
+@equationref {blood_protien} is an empirical formula for the blood protein anion contribution (<i>A<sup>-</sup></i>) developed by Figge et al. @cite figge1992serum.
 
 <center>
 \f[\left[A^-\right]=\left[Alb\right]\left(0.123pH-0.631\right)+[Pi](0.309pH-0.469) \f]
