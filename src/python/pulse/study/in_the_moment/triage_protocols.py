@@ -290,7 +290,7 @@ class SaltProtocol(TriageProtocol):
                                              "The casualty is NOT likely to survive these injuries.")
 
         # Does the casualty have an uncontrolled hemorrhage?
-        if any("hemorrhage" in h["name"] and not h["controlled"] for h in interventions["injuries"]):
+        if any(("laceration" in h["name"] or "hemorrhage" in h["name"]) and not h["controlled"] for h in interventions["injuries"]):
             if interventions["survivable_injuries"]:
                 tag.apply(TriageColor.Red, "The casualty has an uncontrolled hemorrhage.\n"
                                            "The casualty is likely to survive these injuries.")
@@ -330,7 +330,7 @@ class BCDSieveProtocol(TriageProtocol):
                                               treat_airway_obstruction=True,
                                               treat_hemorrhage=True, treat_pneumothorax=True)
 
-        if any("hemorrhage" in i["name"] and i["ais"] > 3 for i in interventions["injuries"]):
+        if any(("laceration" in i["name"] or "hemorrhage" in i["name"]) and i["ais"] > 3 for i in interventions["injuries"]):
             tag.apply(TriageColor.Red, "The casualty has catastrophic hemorrhage.", observation=True)
         else:
             tag.observation("The casualty does not have a catastrophic hemorrhage")
