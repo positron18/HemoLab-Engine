@@ -671,8 +671,9 @@ class TriageStudy:
             final_time_min = 300
             if "final" in casualty:
                 final_time_min = casualty["final"]["time_min"]
+            death_time_min = 300
             if "death" in casualty:
-                final_time_min = casualty["death"]["time_s"]/60
+                death_time_min = casualty["death"]["time_s"]/60
 
             for time_min, visit in casualty["visits"].items():
                 # Since there is no state generated from the initial injury we can't simulate an intervention
@@ -680,7 +681,7 @@ class TriageStudy:
                 for protocol, p_visit in visit["triage"]["tags"].items():
                     for injury in p_visit["interventions"]["injuries"]:
                         if injury["treated"]:
-                            if time_min <= final_time_min:
+                            if time_min <= final_time_min and time_min < death_time_min:
                                 if visit["triage"]["state"] is None:
                                     _log.info(f"No state provided for casualty {i}")
                                     exit(1)
