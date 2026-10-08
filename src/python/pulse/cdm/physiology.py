@@ -3,7 +3,7 @@
 
 from pulse.cdm.curve import SECurve
 from pulse.cdm.enums import eSwitch
-from pulse.cdm.scalars import SEScalarPressureTimePerVolume, SEScalarPressure, SEScalarTime, SEScalarUnsigned, SEScalarVolumePerPressure, SEScalarFrequency, SEScalarVolume
+from pulse.cdm.scalars import SEScalarPressureTimePerVolume, SEScalarPressure, SEScalarPressurePerVolume, SEScalarTime, SEScalarUnsigned, SEScalarVolumePerPressure, SEScalarFrequency, SEScalarVolume
 
 from enum import Enum
 
@@ -93,19 +93,19 @@ class SECardiovascularMechanicsModifiers:
         if self._stroke_volume_multiplier is not None: self._stroke_volume_multiplier.invalidate()
 
     def copy(self, src):
-        if not isinstance(SECardiovascularMechanicsModifiers, src):
+        if not isinstance(src, SECardiovascularMechanicsModifiers):
             raise Exception("Provided argument must be a SECardiovascularMechanicsModifiers")
         self.clear()
-        if src.has_arterial_compliance_multiplier() is not None: self.get_arterial_compliance_multiplier().set(src._arterial_compliance_multiplier)
-        if src.has_arterial_resistance_multiplier() is not None: self.get_arterial_resistance_multiplier().set(src._arterial_resistance_multiplier)
-        if src.has_pulmonary_compliance_multiplier() is not None: self.get_pulmonary_compliance_multiplier.set(src._pulmonary_compliance_multiplier)
-        if src.has_pulmonary_resistance_multiplier() is not None: self.get_pulmonary_resistance_multiplier.set(src._pulmonary_resistance_multiplier)
-        if src.has_systemic_resistance_multiplier() is not None: self.get_systemic_resistance_multiplier.set(src._systemic_resistance_multiplier)
-        if src.has_systemic_compliance_multiplier() is not None: self.get_systemic_compliance_multiplier.set(src._systemic_compliance_multiplier)
-        if src.has_venous_compliance_multiplier() is not None: self.get_venous_compliance_multiplier.set(src._venous_compliance_multiplier)
-        if src.has_venous_resistance_multiplier() is not None: self.get_venous_resistance_multiplier.set(src._venous_resistance_multiplier)
-        if src.has_heart_rate_multiplier() is not None: self.get_heart_rate_multiplier.set(src._heart_rate_multiplier)
-        if src.has_stroke_volume_multiplier() is not None: self.get_stroke_volume_multiplier.set(src._stroke_volume_multiplier)
+        if src.has_arterial_compliance_multiplier(): self.get_arterial_compliance_multiplier().set(src._arterial_compliance_multiplier)
+        if src.has_arterial_resistance_multiplier(): self.get_arterial_resistance_multiplier().set(src._arterial_resistance_multiplier)
+        if src.has_pulmonary_compliance_multiplier(): self.get_pulmonary_compliance_multiplier().set(src._pulmonary_compliance_multiplier)
+        if src.has_pulmonary_resistance_multiplier(): self.get_pulmonary_resistance_multiplier().set(src._pulmonary_resistance_multiplier)
+        if src.has_systemic_resistance_multiplier(): self.get_systemic_resistance_multiplier().set(src._systemic_resistance_multiplier)
+        if src.has_systemic_compliance_multiplier(): self.get_systemic_compliance_multiplier().set(src._systemic_compliance_multiplier)
+        if src.has_venous_compliance_multiplier(): self.get_venous_compliance_multiplier().set(src._venous_compliance_multiplier)
+        if src.has_venous_resistance_multiplier(): self.get_venous_resistance_multiplier().set(src._venous_resistance_multiplier)
+        if src.has_heart_rate_multiplier(): self.get_heart_rate_multiplier().set(src._heart_rate_multiplier)
+        if src.has_stroke_volume_multiplier(): self.get_stroke_volume_multiplier().set(src._stroke_volume_multiplier)
 
     def has_arterial_compliance_multiplier(self):
         return False if self._arterial_compliance_multiplier is None else self._arterial_compliance_multiplier.is_valid()
@@ -195,6 +195,7 @@ class SECardiovascularMechanics:
 
     def __init__(self):
         self._active = eSwitch.NullSwitch
+        self._default_type = eDefaultType.Model
         self._arterial_compliance = None
         self._arterial_resistance = None
         self._pulmonary_compliance = None
@@ -209,6 +210,7 @@ class SECardiovascularMechanics:
 
     def clear(self):
         self._active = eSwitch.NullSwitch
+        self._default_type = eDefaultType.Model
         if self._arterial_compliance is not None: self._arterial_compliance.invalidate()
         if self._arterial_resistance is not None: self._arterial_resistance.invalidate()
         if self._pulmonary_compliance is not None: self._pulmonary_compliance.invalidate()
@@ -394,29 +396,29 @@ class SERespiratoryMechanics:
         if self._residue_time is not None: self._residue_time.invalidate()
 
     def copy(self, src):
-        if not isinstance(SERespiratoryMechanics, src):
+        if not isinstance(src, SERespiratoryMechanics):
             raise Exception("Provided argument must be a SERespiratoryMechanics")
         self.clear()
         self._active = src._active
         self._default_type = src._default_type
-        if src.has_left_compliance_curve() is not None: self.get_left_compliance_curve().set(src._left_compliance_curve)
-        if src.has_right_compliance_curve() is not None: self.get_right_compliance_curve().set(src._right_compliance_curve)
-        if src.has_left_expiratory_resistance() is not None: self.get_left_expiratory_resistance.set(src._left_expiratory_resistance)
-        if src.has_left_inspiratory_resistance() is not None: self.get_left_inspiratory_resistance.set(src._left_inspiratory_resistance)
-        if src.has_right_expiratory_resistance() is not None: self.get_right_expiratory_resistance.set(src._right_expiratory_resistance)
-        if src.has_right_inspiratory_resistance() is not None: self.get_right_inspiratory_resistance.set(src._right_inspiratory_resistance)
-        if src.has_upper_expiratory_resistance() is not None: self.get_upper_expiratory_resistance.set(src._upper_expiratory_resistance)
-        if src.has_upper_inspiratory_resistance() is not None: self.get_upper_inspiratory_resistance.set(src._upper_inspiratory_resistance)
-        if src.has_inspiratory_peak_pressure() is not None: self.get_inspiratory_peak_pressure.set(src._inspiratory_peak_pressure)
-        if src.has_expiratory_peak_pressure() is not None: self.get_expiratory_peak_pressure.set(src._expiratory_peak_pressure)
-        if src.has_inspiratory_rise_time() is not None: self.get_inspiratory_rise_time.set(src._inspiratory_rise_time)
-        if src.has_inspiratory_hold_time() is not None: self.get_inspiratory_hold_time.set(src._inspiratory_hold_time)
-        if src.has_inspiratory_release_time() is not None: self.get_inspiratory_release_time.set(src._inspiratory_release_time)
-        if src.has_inspiratory_to_expiratory_pause_time() is not None: self.get_inspiratory_to_expiratory_pause_time.set(src._inspiratory_to_expiratory_pause_time)
-        if src.has_expiratory_rise_time() is not None: self.get_expiratory_rise_time.set(src._expiratory_rise_time)
-        if src.has_expiratory_hold_time() is not None: self.get_expiratory_hold_time.set(src._expiratory_hold_time)
-        if src.has_expiratory_release_time() is not None: self.get_expiratory_release_time.set(src._expiratory_release_time)
-        if src.has_residue_time() is not None: self.get_residue_time.set(src._residue_time)
+        if src.has_left_compliance_curve(): self.get_left_compliance_curve().copy(src._left_compliance_curve)
+        if src.has_right_compliance_curve(): self.get_right_compliance_curve().copy(src._right_compliance_curve)
+        if src.has_left_expiratory_resistance(): self.get_left_expiratory_resistance().set(src._left_expiratory_resistance)
+        if src.has_left_inspiratory_resistance(): self.get_left_inspiratory_resistance().set(src._left_inspiratory_resistance)
+        if src.has_right_expiratory_resistance(): self.get_right_expiratory_resistance().set(src._right_expiratory_resistance)
+        if src.has_right_inspiratory_resistance(): self.get_right_inspiratory_resistance().set(src._right_inspiratory_resistance)
+        if src.has_upper_expiratory_resistance(): self.get_upper_expiratory_resistance().set(src._upper_expiratory_resistance)
+        if src.has_upper_inspiratory_resistance(): self.get_upper_inspiratory_resistance().set(src._upper_inspiratory_resistance)
+        if src.has_inspiratory_peak_pressure(): self.get_inspiratory_peak_pressure().set(src._inspiratory_peak_pressure)
+        if src.has_expiratory_peak_pressure(): self.get_expiratory_peak_pressure().set(src._expiratory_peak_pressure)
+        if src.has_inspiratory_rise_time(): self.get_inspiratory_rise_time().set(src._inspiratory_rise_time)
+        if src.has_inspiratory_hold_time(): self.get_inspiratory_hold_time().set(src._inspiratory_hold_time)
+        if src.has_inspiratory_release_time(): self.get_inspiratory_release_time().set(src._inspiratory_release_time)
+        if src.has_inspiratory_to_expiratory_pause_time(): self.get_inspiratory_to_expiratory_pause_time().set(src._inspiratory_to_expiratory_pause_time)
+        if src.has_expiratory_rise_time(): self.get_expiratory_rise_time().set(src._expiratory_rise_time)
+        if src.has_expiratory_hold_time(): self.get_expiratory_hold_time().set(src._expiratory_hold_time)
+        if src.has_expiratory_release_time(): self.get_expiratory_release_time().set(src._expiratory_release_time)
+        if src.has_residue_time(): self.get_residue_time().set(src._residue_time)
 
     def get_active(self):
         return self._active
@@ -596,21 +598,22 @@ class SERespiratoryMechanicsModifiers:
             if s is not None:
                 s.invalidate()
     def copy(self, src):
-        if not isinstance(SERespiratoryMechanics, src):
-            raise Exception("Provided argument must be a SERespiratoryMechanics")
+        if not isinstance(src, SERespiratoryMechanicsModifiers):
+            raise Exception("Provided argument must be a SERespiratoryMechanicsModifiers")
         self.clear()
-        if src.has_left_compliance_multiplier() is not None: self.get_left_compliance_multiplier().set(src._left_compliance_multiplier)
-        if src.has_right_compliance_multiplier() is not None: self.get_right_compliance_multiplier().set(src._right_compliance_multiplier)
-        if src.has_left_expiratory_resistance_multiplier() is not None: self.get_left_expiratory_resistance_multiplier.set(src._left_expiratory_resistance_multiplier)
-        if src.has_left_inspiratory_resistance_multiplier() is not None: self.get_left_inspiratory_resistance_multiplier.set(src._left_inspiratory_resistance_multiplier)
-        if src.has_right_expiratory_resistance_multiplier() is not None: self.get_right_expiratory_resistance_multiplier.set(src._right_expiratory_resistance_multiplier)
-        if src.has_right_inspiratory_resistance_multiplier() is not None: self.get_right_inspiratory_resistance_multiplier.set(src._right_inspiratory_resistance_multiplier)
-        if src.has_upper_expiratory_resistance_multiplier() is not None: self.get_upper_expiratory_resistance_multiplier.set(src._upper_expiratory_resistance_multiplier)
-        if src.has_upper_inspiratory_resistance_multiplier() is not None: self.get_upper_inspiratory_resistance_multiplier.set(src._upper_inspiratory_resistance_multiplier)
-        if src.has_respiration_rate_multiplier() is not None: self.get_respiration_rate_multiplier.set(src._respiration_rate_multiplier)
-        if src.has_tidal_volume_multiplier() is not None: self.get_tidal_volume_multiplier.set(src._tidal_volume_multiplier)
-        for c, s in src.get_volume_increments().items():
-            self.get_volume_increment(c).set(s)
+        if src.has_left_compliance_multiplier(): self.get_left_compliance_multiplier().set(src._left_compliance_multiplier)
+        if src.has_right_compliance_multiplier(): self.get_right_compliance_multiplier().set(src._right_compliance_multiplier)
+        if src.has_left_expiratory_resistance_multiplier(): self.get_left_expiratory_resistance_multiplier().set(src._left_expiratory_resistance_multiplier)
+        if src.has_left_inspiratory_resistance_multiplier(): self.get_left_inspiratory_resistance_multiplier().set(src._left_inspiratory_resistance_multiplier)
+        if src.has_right_expiratory_resistance_multiplier(): self.get_right_expiratory_resistance_multiplier().set(src._right_expiratory_resistance_multiplier)
+        if src.has_right_inspiratory_resistance_multiplier(): self.get_right_inspiratory_resistance_multiplier().set(src._right_inspiratory_resistance_multiplier)
+        if src.has_upper_expiratory_resistance_multiplier(): self.get_upper_expiratory_resistance_multiplier().set(src._upper_expiratory_resistance_multiplier)
+        if src.has_upper_inspiratory_resistance_multiplier(): self.get_upper_inspiratory_resistance_multiplier().set(src._upper_inspiratory_resistance_multiplier)
+        if src.has_respiration_rate_multiplier(): self.get_respiration_rate_multiplier().set(src._respiration_rate_multiplier)
+        if src.has_tidal_volume_multiplier(): self.get_tidal_volume_multiplier().set(src._tidal_volume_multiplier)
+        for c, s in src._volume_increments.items():
+            if s is not None and s.is_valid():
+                self.get_volume_increment(c).set(s)
 
     def has_left_compliance_multiplier(self):
         return False if self._left_compliance_multiplier is None else self._left_compliance_multiplier.is_valid()

@@ -19,7 +19,7 @@ class SESegment():
             self._end_volume.invalidate()
 
     def copy(self, src):
-        if isinstance(SESegment, src):
+        if isinstance(src, SESegment):
             if src.has_begin_volume():
                 self.get_begin_volume().set(src.get_begin_volume())
             if src.has_end_volume():
@@ -58,7 +58,7 @@ class SESegmentConstant(SESegment):
             self._compliance.invalidate()
 
     def copy(self, src):
-        if isinstance(SESegmentConstant, src):
+        if isinstance(src, SESegmentConstant):
             super().copy(src)
             if src.has_compliance():
                 self.get_compliance().set(src.get_compliance())
@@ -93,7 +93,7 @@ class SESegmentLinear(SESegment):
             self._y_intercept.invalidate()
 
     def copy(self, src):
-        if isinstance(SESegmentLinear, src):
+        if isinstance(src, SESegmentLinear):
             super().copy(src)
             if src.has_slope():
                 self.get_slope().set(src.get_slope())
@@ -145,7 +145,7 @@ class SESegmentParabolic(SESegment):
             self._coefficient4.invalidate()
 
     def copy(self, src):
-        if isinstance(SESegmentParabolic, src):
+        if isinstance(src, SESegmentParabolic):
             super().copy(src)
             if src.has_coefficient1():
                 self.get_coefficient1().set(src.get_coefficient1())
@@ -215,8 +215,8 @@ class SESegmentSigmoidal(SESegment):
             self._baseline_compliance.invalidate()
 
     def copy(self, src):
-        if isinstance(SESegmentSigmoidal, src):
-            super().copy()
+        if isinstance(src, SESegmentSigmoidal):
+            super().copy(src)
             if src.has_lower_corner():
                 self.get_lower_corner().set(src.get_lower_corner())
             if src.has_upper_corner():
@@ -260,16 +260,16 @@ class SECurve():
         self._segments = []
 
     def copy(self, src):
-        if isinstance(SECurve, src) and src.has_segment():
+        if isinstance(src, SECurve) and src.has_segment():
             self._segments.clear()
             for s in src.get_segments():
-                if isinstance(SESegmentConstant, s):
+                if isinstance(s, SESegmentConstant):
                     self.add_constant_segment().copy(s)
-                elif isinstance(SESegmentLinear, s):
+                elif isinstance(s, SESegmentLinear):
                     self.add_linear_segment().copy(s)
-                if isinstance(SESegmentParabolic, s):
+                if isinstance(s, SESegmentParabolic):
                     self.add_parabolic_segment().copy(s)
-                if isinstance(SESegmentSigmoidal, s):
+                if isinstance(s, SESegmentSigmoidal):
                     self.add_sigmoidal_segment().copy(s)
         else:
             raise Exception("Provided argument must be a SECurve with one or more segments")
