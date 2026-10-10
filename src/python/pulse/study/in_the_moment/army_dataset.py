@@ -1135,9 +1135,10 @@ class ArmyDataset(TriageDataset):
                         s = pulse_injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
                         if "laceration" in injury["name"]:
                             h.get_severity().set_value(s * 0.5)
+                            h.set_comment(f"Pack abdominal laceration. Reduce severity from {s} to {s * 0.5}")
                         elif "hemorrhage" in injury["name"]:
                             h.get_severity().set_value(s * 0.95)
-                        h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.5}")
+                            h.set_comment(f"Pack abdominal hemorrhage. Reduce severity from {s} to {s * 0.95}")
                         _log.info(f"Packing abdominal {cmpt} hemorrhage")
                         actions.append(h)
                 continue
@@ -1155,7 +1156,7 @@ class ArmyDataset(TriageDataset):
                         h.set_type(eHemorrhage_Type.External)
                         s = pulse_injury["PatientAction"]["Hemorrhage"]["Severity"]["Scalar0To1"]["Value"]
                         h.get_severity().set_value(s * 0.95)
-                        h.set_comment(f"Pack wound. Reduce severity from {s} to {s * 0.95}")
+                        h.set_comment(f"Pack thorax hemorrhage. Reduce severity from {s} to {s * 0.95}")
                         _log.info(f"Packing abdominal {cmpt} hemorrhage")
                         actions.append(h)
                 continue
@@ -1169,7 +1170,7 @@ class ArmyDataset(TriageDataset):
                         h.set_compartment(cmpt)
                         h.set_type(eHemorrhage_Type.External)
                         h.get_severity().set_value(0.05)
-                        h.set_comment(f"Apply Tourniquet. Reduce severity by 95%")
+                        h.set_comment(f"Apply Tourniquet. Reduce to 0.05")
                         actions.append(h)
                         _log.info(f"Applying tourniquet to external {cmpt} hemorrhage")
                 continue

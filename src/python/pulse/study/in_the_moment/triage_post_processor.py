@@ -856,7 +856,7 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
             elif "final" in start_tag:
                 last_start_time_min = start_tag["final"]["time_min"]
             if last_start_time_min < last_no_intervention_time_min:
-                print("here")
+                print(f"Last start time is less that no intervention time for {pid}")
 
             last_salt_time_min = last_no_intervention_time_min
             salt_tag = tags["salt"]
@@ -865,7 +865,7 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
             elif "final" in salt_tag:
                 last_salt_time_min = salt_tag["final"]["time_min"]
             if last_salt_time_min < last_no_intervention_time_min:
-                print("here")
+                print(f"Last salt time is less that no intervention time for {pid}")
 
             last_bcd_time_min = last_no_intervention_time_min
             bcd_tag = tags["bcd_sieve"]
@@ -874,7 +874,11 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
             elif "final" in bcd_tag:
                 last_bcd_time_min = bcd_tag["final"]["time_min"]
             if last_bcd_time_min < last_no_intervention_time_min:
-                print("here")
+                print(f"Last bcd sieve time is less that no intervention time for {pid}")
+
+            if last_bcd_time_min != last_start_time_min and last_start_time_min < 15:
+                print(f"Wierd situation for {pid}")
+
 
             for time in ledger["time_counts"].keys():
                 if last_no_intervention_time_min >= time:
@@ -1306,7 +1310,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=None, # Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=None, #Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(

@@ -668,10 +668,10 @@ class TriageStudy:
                 if i != self._tgt_id:
                     continue
 
-            final_time_min = 300
+            final_time_min = 300 # TODO total study time should be a member variable
             if "final" in casualty:
                 final_time_min = casualty["final"]["time_min"]
-            death_time_min = 300
+            death_time_min = final_time_min+1
             if "death" in casualty:
                 death_time_min = casualty["death"]["time_s"]/60
 
