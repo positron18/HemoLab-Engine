@@ -41,6 +41,17 @@ _yellow_style = "style=\"background-color: #ebedbb;\""
 _red_style = "style=\"background-color: #edb9b9;\""
 _black_style = "style=\"background-color: #070808;color: white;\""
 
+def _split_style(color: str, percent: str):
+    if color == "Green":
+        return f"style=\"background-image: linear-gradient(to right, #bfedb9 {percent}%, transparent {percent}%);\""
+    elif color == "Yellow":
+        return f"style=\"background-image: linear-gradient(to right, #ebedbb {percent}%, transparent {percent}%);\""
+    elif color == "Red":
+        return f"style=\"background-image: linear-gradient(to right, #edb9b9 {percent}%, transparent {percent}%);\""
+    elif color == "Black":
+        return f"style=\"background-image: linear-gradient(to right, #808080 {percent}%, transparent {percent}%);\""
+    return _white_style
+
 
 def _style(color: str):
     if color == "Green":
@@ -1062,13 +1073,17 @@ def plot_tag_count_tables(tag_counts: dict, n: int, results_stem: str):
     def _fmt(cnt: dict, protocol: str, row_key: str):
         tr = ""
         num = cnt[protocol][TriageColor.Green][row_key]
-        tr += f"<td {_align} {_green_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Green", percent)}><center>{num}<br>({percent}%)</center></td>"
         num = cnt[protocol][TriageColor.Yellow][row_key]
-        tr += f"<td {_align} {_yellow_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Yellow", percent)}><center>{num}<br>({percent}%)</center></td>"
         num = cnt[protocol][TriageColor.Red][row_key]
-        tr += f"<td {_align} {_red_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Red", percent)}><center>{num}<br>({percent}%)</center></td>"
         num = cnt[protocol][TriageColor.Black][row_key]
-        tr += f"<td {_align} {_black_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Black", percent)}><center>{num}<br>({percent}%)</center></td>"
         return tr
 
     def _tag_table(counts: dict, row: str="visit"):
