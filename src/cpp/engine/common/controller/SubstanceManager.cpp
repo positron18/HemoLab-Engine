@@ -360,11 +360,13 @@ namespace pulse
     // because we are using the tetramer concentration not the site concentration.
     // For details please see @cite lodemann2010wrong
     double Hb_total_mM = Hb_total_g_Per_dL / m_Hb->GetMolarMass(MassPerAmountUnit::g_Per_mmol) * 10.0;
+    const std::string& vBrain = m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::On ?
+      pulse::ComputationalLifeVascularCompartment::Intracranial : pulse::VascularCompartment::Brain;
 
     // Bootstrapped values from many runs (using standard patient)
     InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::Aorta), Hb_total_mM, 0.975715, 0.129924, 0.0264946, 1.27902, 25.899, 7.40641);
     InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::Bone), Hb_total_mM, 0.773617, 0.0541212, 0.160761, 1.41015, 26.1258, 7.3678);
-    InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::Brain), Hb_total_mM, 0.783262, 0.0551755, 0.152126, 1.40492, 26.1171, 7.36928);
+    InitializeBloodGases(*cmpts.GetLiquidCompartment(vBrain), Hb_total_mM, 0.783262, 0.0551755, 0.152126, 1.40492, 26.1171, 7.36928);
     InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::Fat), Hb_total_mM, 0.773456, 0.054104, 0.160906, 1.41024, 26.1259, 7.36778);
     InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::LargeIntestine), Hb_total_mM, 0.752234, 0.0531988, 0.290019, 1.51127, 26.2868, 7.3404);
     InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::LeftAfferentArteriole), Hb_total_mM, 0.900323, 0.0763509, 0.0567979, 1.35259, 26.0289, 7.38429);
@@ -410,7 +412,7 @@ namespace pulse
     InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::VenaCava), Hb_total_mM, 0.774638, 0.0542038, 0.157081, 1.40781, 26.1219, 7.36846);
 
     InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Bone), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::Bone));
-    InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Brain), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::Brain));
+    InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Brain), *cmpts.GetLiquidCompartment(vBrain));
     InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Fat), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::Fat));
     InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Gut), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::Gut));
     InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::LeftKidney), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::LeftKidney));
@@ -427,7 +429,7 @@ namespace pulse
     InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Skin), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::Skin));
     InitializeBloodGases(*cmpts.GetTissueCompartment(pulse::TissueCompartment::Spleen), *cmpts.GetLiquidCompartment(pulse::VascularCompartment::Spleen));
 
-    if (m_data.GetConfiguration().UseComputationalLifeExpansion() == eSwitch::On)
+    if (m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::On)
     {
       CopyConcentrations(*cmpts.GetLiquidCompartment(pulse::VascularCompartment::Aorta), *cmpts.GetLiquidCompartment(pulse::ComputationalLifeVascularCompartment::ArterialBuffer));
       InitializeBloodGases(*cmpts.GetLiquidCompartment(pulse::ComputationalLifeVascularCompartment::Extracranial), Hb_total_mM, 0.827281, 0.0612181, 0.133288, 1.38958, 26.0916, 7.37362);

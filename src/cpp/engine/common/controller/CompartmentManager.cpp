@@ -196,7 +196,7 @@ for (const std::string& name : pulse::bin##Compartment::GetValues()) \
       for (SELiquidCompartment* leaf : m_ExpandedLungsVascularLeafCompartments)
         m_VascularLeafCompartments.push_back(leaf);
     }
-    else if (m_data.GetConfiguration().UseComputationalLifeExpansion() == eSwitch::On)
+    else if (m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::On)
     {
       SORT_CMPTS(ComputationalLifeVascular, Liquid);
       // Add Expanded Leafs to Vascular Leafs

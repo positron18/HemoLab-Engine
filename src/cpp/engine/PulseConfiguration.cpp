@@ -61,7 +61,7 @@ PulseConfiguration::PulseConfiguration(Logger* logger) : SEEngineConfiguration(l
   m_StandardOxygenDiffusionCoefficient = nullptr;
 
   // Cardiovascular
-  m_UseComputationalLifeExpansion = eSwitch::Off;
+  m_UseExpandedVasculature = eSwitch::Off;
   m_LeftHeartElastanceMaximum = nullptr;
   m_LeftHeartElastanceMinimum = nullptr;
   m_MinimumBloodVolumeFraction = nullptr;
@@ -307,7 +307,7 @@ void PulseConfiguration::Clear()
   INVALIDATE_PROPERTY(m_StandardOxygenDiffusionCoefficient);
 
   // Cardiovascular
-  m_UseComputationalLifeExpansion = eSwitch::NullSwitch;
+  m_UseExpandedVasculature = eSwitch::NullSwitch;
   INVALIDATE_PROPERTY(m_LeftHeartElastanceMaximum);
   INVALIDATE_PROPERTY(m_LeftHeartElastanceMinimum);
   INVALIDATE_PROPERTY(m_MinimumBloodVolumeFraction);
@@ -479,7 +479,7 @@ void PulseConfiguration::Initialize(const std::string& dataDir, SESubstanceManag
   GetStandardOxygenDiffusionCoefficient().SetValue(0.00000000246, AreaPerTimePressureUnit::cm2_Per_min_mmHg);
 
   // Cardiovascular
-  m_UseComputationalLifeExpansion = eSwitch::Off;
+  m_UseExpandedVasculature = eSwitch::Off;
   GetLeftHeartElastanceMaximum().SetValue(2.49, PressurePerVolumeUnit::mmHg_Per_mL);
   GetLeftHeartElastanceMinimum().SetValue(0.049, PressurePerVolumeUnit::mmHg_Per_mL);
   GetMinimumBloodVolumeFraction().SetValue(0.65); // \cite Guyton 11th ed p.279
@@ -672,7 +672,7 @@ void PulseConfiguration::LogDifferences(const PulseConfiguration& orig_cfg, cons
   SCALAR_DIFF(m_StandardOxygenDiffusionCoefficient);
 
   // Cardiovascular
-  SWITCH_DIFF(m_UseComputationalLifeExpansion);
+  SWITCH_DIFF(m_UseExpandedVasculature);
   SCALAR_DIFF(m_LeftHeartElastanceMaximum);
   SCALAR_DIFF(m_LeftHeartElastanceMinimum);
   SCALAR_DIFF(m_MinimumBloodVolumeFraction);
@@ -889,7 +889,7 @@ void PulseConfiguration::InitializeCardiovascularModifiers()
 {
   m_Modifiers.clear();
   // Circuit Modifiers
-  if (m_UseComputationalLifeExpansion == eSwitch::On)
+  if (m_UseExpandedVasculature == eSwitch::On)
   {
     // Circuit Modifiers
     m_Modifiers[pulse::CardiovascularPath::Aorta3ToAorta1] = SEScalarPair(1.2902894293208438);// 1.12
@@ -1077,11 +1077,11 @@ double PulseConfiguration::GetLeftHeartElastanceMinimum(const PressurePerVolumeU
   return m_LeftHeartElastanceMinimum->GetValue(unit);
 }
 
-void PulseConfiguration::UseComputationalLifeExpansion(eSwitch s)
+void PulseConfiguration::UseExpandedVasculature(eSwitch s)
 {
   if (s == eSwitch::NullSwitch)
     return;
-  m_UseComputationalLifeExpansion = s;
+  m_UseExpandedVasculature = s;
   InitializeCardiovascularModifiers();
 }
 
