@@ -198,7 +198,9 @@ function(add_library_ex target)
     #message(STATUS "Source at ${cpp_rel}")
     list(APPEND target_BIND_FILES "${cpp}")
   endforeach()
-  source_group(TREE "${target_BIND_ROOT}" FILES ${target_BIND_FILES})
+  if (target_BIND_FILES)
+    source_group(TREE "${target_BIND_ROOT}" FILES ${target_BIND_FILES})
+  endif()
 
   # Configured files in the build directories
   source_group(TREE "${CMAKE_BINARY_DIR}/src/cpp/${REL_PATH}" FILES ${target_BUILD_CONFIG_H_FILES})

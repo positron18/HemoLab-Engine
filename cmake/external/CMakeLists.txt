@@ -15,9 +15,11 @@ endif()
 # CMake global args
 #-----------------------------------------------------------------------------
 
+set(Pulse_CMAKE_ARGS)
 if(CMAKE_TOOLCHAIN_FILE)
   message(STATUS "Passing toolchain file : ${CMAKE_TOOLCHAIN_FILE}")
   set(COMPILER CMAKE_TOOLCHAIN_FILE)
+  set(Pulse_CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE:STRING=${CMAKE_TOOLCHAIN_FILE})
 else()
   set(COMPILER CMAKE_C_COMPILER
                CMAKE_CXX_COMPILER)
@@ -88,8 +90,8 @@ ExternalProject_Add( Pulse
   BINARY_DIR ${CMAKE_BINARY_DIR}/Innerbuild
   ${COMMON_CMAKE_EP_ARGS}
   CMAKE_ARGS
-    -DCMAKE_TOOLCHAIN_FILE:STRING=${CMAKE_TOOLCHAIN_FILE}
-  CMAKE_CACHE_ARGS 
+    ${Pulse_CMAKE_ARGS}
+  CMAKE_CACHE_ARGS
     -DPulse_SUPERBUILD:BOOL=OFF
     -DPulse_JAVA_API:BOOL=${Pulse_JAVA_API}
     -DPulse_JAVA_HOME_DIR:PATH=${Pulse_JAVA_HOME_DIR}
