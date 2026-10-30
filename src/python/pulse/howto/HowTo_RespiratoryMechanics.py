@@ -2,7 +2,8 @@
 # See accompanying NOTICE file for details.
 
 from pulse.engine.PulseEngine import PulseEngine
-from pulse.cdm.engine import SEDataRequest, SEDataRequestManager, eSwitch
+from pulse.cdm.engine import SEDataRequest, SEDataRequestManager
+from pulse.cdm.enums import eSwitch
 from pulse.cdm.patient_actions import SERespiratoryMechanicsConfiguration
 from pulse.cdm.scalars import FrequencyUnit, PressureUnit, PressureTimePerVolumeUnit,\
                               TimeUnit, VolumeUnit, VolumePerPressureUnit, VolumePerTimeUnit

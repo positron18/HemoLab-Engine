@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-from pulse.cdm.engine import eSwitch, eSerializationFormat
+from pulse.cdm.enums import eSwitch, eSerializationFormat
 from pulse.cdm.engine import SEDataRequestManager, SEDataRequest
 from pulse.cdm.patient import SEPatientConfiguration
 from pulse.cdm.patient_actions import SEPrimaryBlastLungInjury

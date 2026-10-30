@@ -18,7 +18,9 @@ def HowTo_Sepsis():
 
     # Get some data from the engine
     results = pulse.pull_data()
-    pulse.print_results()
+
+    # No printing results until either the engine has been initialized or serialize is called, or we crash :)
+    # pulse.print_results()
 
     # Initialize the engine with our configuration
     # NOTE: No data requests are being provided, so Pulse will return the default vitals data

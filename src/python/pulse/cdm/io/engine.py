@@ -257,6 +257,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
         if isinstance(src, SEPericardialEffusion):
             serialize_pericardial_effusion_to_bind(src, any_action.PatientAction.PericardialEffusion)
             return any_action
+        if isinstance(src, SEPrimaryBlastLungInjury):
+            serialize_primary_blast_lung_injury_to_bind(src, any_action.PatientAction.PrimaryBlastLungInjury)
+            return any_action
         if isinstance(src, SEPulmonaryShuntExacerbation):
             serialize_pulmonary_shunt_exacerbation_to_bind(src, any_action.PatientAction.PulmonaryShuntExacerbation)
             return any_action

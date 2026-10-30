@@ -25,7 +25,7 @@ def HowTo_MechanicalVentilation():
     ventilation.set_comment("Patient is placed on a mechanical ventilator")
     ventilation.get_flow().set_value(50, VolumePerTimeUnit.mL_Per_s)
     ventilation.get_pressure().set_value(.2, PressureUnit.psi)
-    ventilation.get_mechanical_dead_space().set_value(100, VolumeUnit.mL)
+    # ventilation.get_mechanical_dead_space().set_value(100, VolumeUnit.mL)
     ventilation.set_state(eSwitch.On)
     pulse.process_action(ventilation)
 
