@@ -15,7 +15,7 @@ import PyPulse
 
 from pulse.cdm.engine import SEDataRequested, eEvent
 from pulse.cdm.validation import SESegmentValidationTarget, cite_references, generate_percentage_span, format_float, \
-    eValidationGrade, grade_percentage, SESegmentValidationTargetEvaluation, format_value
+    eValidationGrade, grade_percentage, SESegmentValidationTargetEvaluation, format_value,     generate_grade_span, grade_miss
 from pulse.cdm.utils.markdown import table
 from pulse.cdm.utils.math_utils import percent_change, percent_tolerance, format_percent
 from pulse.cdm.io.engine import serialize_data_requested_result_from_file
@@ -52,17 +52,56 @@ def _format_percent(p: float | None, tgt: SESegmentValidationTarget):
         return "&nbsp;"
     cv = tgt.get_computed_value()
     if type(cv) is int or type(cv) is float:
-        return f"{format_percent(p)}%"
+        return format_percent(p)
     if p == 0:
         return "Pass"
     return "Fail"
 
 
-def _remove_parens(s: str) -> str:
-    # Assuming the parens are at the end of the string
-    if '(' in s:
-        return s[:s.find('(') - 1]
-    return s
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float, np.number)) and not isinstance(v, (bool, np.bool_))
+
+
+# A segment reference in a formula: {3}, {-1}, {Mild:1}
+_REFERENCE = re.compile(r"\{(?:[A-Za-z]+:)?-?[0-9]+\}")
+
+
+def _segment_label(reference: str) -> str:
+    """
+    Label a segment reference for the Validation column:
+    {0} -> "Baseline", {-1} -> "Healthy", {3} -> "Segment3", {Mild:1} -> "Mild Segment1"
+    """
+    sheet, _, segment = reference.strip("{}").rpartition(':')
+    n = int(segment)
+    if n == -1:
+        label = "Healthy"
+    elif n == 0:
+        label = "Baseline"
+    else:
+        label = f"Segment{n}"
+    return f"{sheet} {label}" if sheet else label
+
+
+# The Validation column used words before it used symbols; both map to the same canonical form
+_EXPRESSION_WORDS = [("GreaterThanEqualTo", "&ge;"), ("LessThanEqualTo", "&le;"),
+                     ("GreaterThan", "&gt;"), ("LessThan", "&lt;"), ("EqualTo", "=")]
+
+
+def _canonical_expression(s: str) -> str:
+    """
+    Reduce a Validation column expression to a form that ignores its computed values and its
+    notation, so a target can be matched with its baseline evaluation:
+      "LessThan Segment1 (75.2)" and "v &lt; Segment1 (75.4)"       -> "v&lt;Segment1"
+      "[100,200]" and "100 &le; v &le; 200"                          -> "100&le;v&le;200"
+    """
+    s = re.sub(r"\s*\([^()]*\)", "", s)  # computed values, e.g. "(75.2)"
+    for word, symbol in _EXPRESSION_WORDS:
+        if s.startswith(word):
+            s = f"v {symbol}{s[len(word):]}"
+    range_match = re.fullmatch(r"\[(.*),(.*)\]", s.strip())
+    if range_match:
+        s = f"{range_match.group(1)}&le;v&le;{range_match.group(2)}"
+    return re.sub(r"\s+", "", s)
 
 
 def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str = "", test_opt = eTestOpt.Off) -> None:
@@ -272,12 +311,13 @@ def validate(name: str, scenario_dir: Path, results_dir: Path, sheet_name: str =
                         b_eva = None
                         b_color = _color(None)
                     else:
-                        # Remove the computed value from the expression
-                        raw_exp = _remove_parens(exp)
+                        # Compare without the computed values, and across the old ("GreaterThan 65")
+                        # and current ("v &gt; 65") notation, so older baselines still match
+                        raw_exp = _canonical_expression(exp)
 
                         b_eva = None
                         for b_exp, b in b_tgt._evaluated_expressions.items():
-                            raw_b_exp = _remove_parens(b_exp)
+                            raw_b_exp = _canonical_expression(b_exp)
                             if raw_exp == raw_b_exp:
                                 b_eva = b
                                 b_color = _color(b_eva.grade)
@@ -373,22 +413,30 @@ def evaluate(seg_id: int,
     s = replace.find("baseline")
     if s >= 0:
         formula = f"{formula[:s]}-1{formula[s + 8:]}"
-    if ("and" in formula and "or" in formula) or '(' in formula:
+    # "and"/"or" only join expressions as whole words, so a string target such as "NormalSinus"
+    # or a sheet reference such as {Standard:1} is not split apart
+    has_and = re.search(r"\band\b", formula) is not None
+    has_or = re.search(r"\bor\b", formula) is not None
+    if (has_and and has_or) or '(' in formula:
         _pulse_logger.error(f"We currently don't support this complex of a formula: {formula}")
         return []
     # Split out multiple expressions
-    if "and" in formula:
+    if has_and:
         logical_join = " and "
-        expressions = formula.split("and")
-    elif "or" in formula:
+        expressions = re.split(r"\band\b", formula)
+    elif has_or:
         logical_join = " or "
-        expressions = formula.split("or")
+        expressions = re.split(r"\bor\b", formula)
     else:
         expressions = [formula]
+    fmt = tgt.get_table_formatting()
+    # A missed inequality or range is yellow within this percent of its threshold/bound, else red
+    good_percent = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
 
-    formula_expected_str = ""
-    formula_error_str = ""
-    formula_change_str = ""
+    expected_parts = []
+    error_parts = []
+    change_parts = []
+    evaluations = []
     for expression in expressions:
         expression_expected_str = ""
         expression_error_str = ""
@@ -419,7 +467,7 @@ def evaluate(seg_id: int,
             expression = expression.replace(sheet_reference, str(segment_val))
 
         referenced_segments = list(local_references) + list(sheet_references)
-        if len(referenced_segments) > 1:
+        if len(referenced_segments) > 1 and '[' not in expression:  # Each range bound is labeled
             _pulse_logger.warning(f"Multiple segments referenced in an expression...not sure table will make sense")
 
         expected_val_expression = (expression.replace('=', '')
@@ -460,7 +508,7 @@ def evaluate(seg_id: int,
                 warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
                 evaluation.grade = grade_percentage(evaluation.error, success, warning)
                 return (generate_percentage_span(evaluation.error, success, warning),
-                        f"{format_float(expected_val)}")
+                        f"{format_float(expected_val, fmt)}")
             elif type(engine_val) is bool:
                 if engine_val != expected_val:
                     evaluation.error = 100.
@@ -487,87 +535,111 @@ def evaluate(seg_id: int,
                 return "not validated", "not validated"
 
         if '>' in expression or '<' in expression:
-            # TODO: Implement gradient?
-            evaluation.change = percent_change(expected_val, engine_val, epsilon)
-            evaluation.grade = eValidationGrade.Bad
-            c = '"danger"'
-            used_equal_to = False
             if '>' in expression:
                 if '=' in expression:
-                    compare_type = compare_type.replace(">=", "GreaterThanEqualTo")
-                    if not np.isnan(evaluation.change) and evaluation.change >= 0.0:
-                        c = '"success"'
-                        evaluation.grade = eValidationGrade.Good
-                    else:
-                        # Didn't meet >=, fall back to an equality comparison
-                        used_equal_to = True
-                        expression_error_str, expression_expected_str = _evaluate_equal_to()
+                    compare_type = "v " + compare_type.replace(">=", "&ge;")
+                    op = lambda a, b: a >= b
                 else:
-                    compare_type = compare_type.replace(">", "GreaterThan")
-                    if not np.isnan(evaluation.change) and evaluation.change > 0.0:
-                        c = '"success"'
-                        evaluation.grade = eValidationGrade.Good
-                    else:
-                        # Didn't meet >, fall back to an equality comparison so the row reports
-                        # HOW FAR off it was instead of rendering a blank error cell.
-                        used_equal_to = True
-                        expression_error_str, expression_expected_str = _evaluate_equal_to()
+                    compare_type = "v " + compare_type.replace(">", "&gt;")
+                    op = lambda a, b: a > b
             else:
                 if '=' in expression:
-                    compare_type = compare_type.replace("<=", "LessThanEqualTo")
-                    if not np.isnan(evaluation.change) and evaluation.change <= 0.0:
-                        c = '"success"'
-                        evaluation.grade = eValidationGrade.Good
-                    else:
-                        # Didn't meet <=, fall back to an equality comparison
-                        used_equal_to = True
-                        expression_error_str, expression_expected_str = _evaluate_equal_to()
+                    compare_type = "v " + compare_type.replace("<=", "&le;")
+                    op = lambda a, b: a <= b
                 else:
-                    compare_type = compare_type.replace("<", "LessThan")
-                    if not np.isnan(evaluation.change) and evaluation.change < 0.0:
-                        c = '"success"'
-                        evaluation.grade = eValidationGrade.Good
-                    else:
-                        # Didn't meet <, fall back to an equality comparison so the row reports
-                        # HOW FAR off it was instead of rendering a blank error cell.
-                        used_equal_to = True
-                        expression_error_str, expression_expected_str = _evaluate_equal_to()
-            if not used_equal_to:
-                # > / < succeeded: show Percent Change
-                expression_change_str = f'<span class={c}>{format_percent(evaluation.change)}%</span>'
-                expression_expected_str = f"{format_float(expected_val)}"
+                    compare_type = "v " + compare_type.replace("<", "&lt;")
+                    op = lambda a, b: a < b
+            expression_expected_str = f"{format_float(expected_val, fmt)}"
+
+            if not _is_number(engine_val) or (isinstance(expected_val, float) and np.isnan(expected_val)):
+                # Nothing to compare against (missing target/reference) or a non-numeric engine
+                # value - leave it ungraded ("not validated", white), as the equality path does.
+                if not _is_number(engine_val):
+                    _pulse_logger.error(f"Unsupported data type for inequality on {header}")
+                evaluation.error = None
+                evaluation.grade = None
+                expression_error_str = "not validated"
+            else:
+                evaluation.change = percent_change(expected_val, engine_val, epsilon)
+                # Decide pass/fail on the raw values, not on the sign of percent_change, which is
+                # always +inf when the threshold is 0 (e.g. "{v} > 0" would pass for a negative value).
+                if op(engine_val, expected_val):
+                    evaluation.grade = eValidationGrade.Good
+                    expression_change_str = generate_grade_span(evaluation.change, evaluation.grade)
+                else:
+                    # A missed inequality is never green, however close it is: yellow when the engine
+                    # value is within the row's good percent (10% by default) of the threshold, red
+                    # beyond that. The error is signed relative to the threshold, like EqualTo.
+                    # A NaN engine value gives a NaN error, which goes red.
+                    evaluation.error = percent_tolerance(expected_val, engine_val, epsilon)
+                    if abs(evaluation.error) < epsilon:
+                        evaluation.error = 0.
+                    evaluation.grade = grade_miss(evaluation.error, good_percent)
+                    expression_error_str = generate_grade_span(evaluation.error, evaluation.grade)
 
         elif '=' in expression:
-            compare_type = compare_type.replace("=", "EqualTo")
+            compare_type = "v " + compare_type
             expression_error_str, expression_expected_str = _evaluate_equal_to()
 
         elif '[' in expression and ']' in expression:
-            compare_type = None
-            values = expression.replace('[', '').replace(']', '').split(',')
-            tgt_min = float(values[0].strip())
-            tgt_max = float(values[1].strip())
-            # Signed: below the range gives a negative error, above gives a positive one.
-            min_err = percent_tolerance(tgt_min, engine_val, epsilon)
-            max_err = percent_tolerance(tgt_max, engine_val, epsilon)
+            # Same rule as the inequalities: inside the range (bounds included) is green, outside
+            # is never green - yellow within the row's good percent (10% by default) of the nearest
+            # bound, red beyond. The error is signed: negative below the range, positive above.
+            # Each bound may be a number or an expression with segment references, e.g.
+            # [{1} + 1, {1} + 5] or [0.90*{1}, {Mild:1}].
+            bound_texts = compare_type.replace('[', '').replace(']', '').split(',')
+            bound_exprs = expression.replace('[', '').replace(']', '').split(',')
+            compare_type = None  # The range builds its own Validation text below
+            if len(bound_texts) != 2 or len(bound_exprs) != 2:
+                _pulse_logger.error(f"A range needs exactly two bounds: {tgt.get_comparison_formula()}")
+                return []
+            try:
+                tgt_min, tgt_max = (float(eval(b, {"__builtins__": {}}, {"nan": np.nan, "inf": np.inf}))
+                                    for b in bound_exprs)
+            except (NameError, SyntaxError, TypeError, ValueError):
+                _pulse_logger.error(f"Unable to evaluate range {tgt.get_comparison_formula()}")
+                return []
+            # A bound with references reads "Segment1 + 1 (5.75)"; a plain number reads "5.75"
+            labels = []
+            for text, value in zip(bound_texts, (tgt_min, tgt_max)):
+                text = text.strip()
+                if _REFERENCE.search(text):
+                    labels.append(f"{_REFERENCE.sub(lambda m: _segment_label(m.group(0)), text)} "
+                                  f"({format_float(value, fmt)})")
+                else:
+                    labels.append(format_float(value, fmt))
+            # Written as "min <= v <= max" (with HTML entities), like the "v > 65" inequalities
+            expression_expected_str = f"{labels[0]} &le; v &le; {labels[1]}"
 
-            evaluation.error = np.inf
-            # No error if we are in range
-            if tgt_min <= engine_val <= tgt_max:
-                evaluation.error = 0.
-            elif engine_val > tgt_max:
-                evaluation.error = max_err
-            elif engine_val < tgt_min:
-                evaluation.error = min_err
-
-            # Close enough
-            if abs(evaluation.error) < epsilon:
-                evaluation.error = 0.
-
-            success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
-            warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
-            expression_error_str = generate_percentage_span(evaluation.error, success, warning)
-            expression_expected_str = f"[{format_float(tgt_min)},{format_float(tgt_max)}]"
-            evaluation.grade = grade_percentage(evaluation.error, success, warning)
+            if not _is_number(engine_val) or np.isnan(tgt_min) or np.isnan(tgt_max):
+                if not _is_number(engine_val):
+                    _pulse_logger.error(f"Unsupported data type for range on {header}")
+                evaluation.error = None
+                evaluation.grade = None
+                expression_error_str = "not validated"
+            elif tgt_min > tgt_max:
+                # Possible when the bounds come from segment values; no value can be inside an
+                # empty range, so it cannot pass. Graded red with no error value ("n/a").
+                _pulse_logger.error(f"Range minimum {tgt_min} is above its maximum {tgt_max} for {header}")
+                evaluation.error = np.nan
+                evaluation.grade = eValidationGrade.Bad
+                expression_error_str = generate_grade_span(evaluation.error, evaluation.grade)
+            else:
+                if tgt_min <= engine_val <= tgt_max:
+                    evaluation.error = 0.
+                    evaluation.grade = eValidationGrade.Good
+                else:
+                    if np.isnan(engine_val):
+                        evaluation.error = np.nan
+                    elif engine_val > tgt_max:
+                        evaluation.error = percent_tolerance(tgt_max, engine_val, epsilon)
+                    else:
+                        evaluation.error = percent_tolerance(tgt_min, engine_val, epsilon)
+                    # A miss by less than epsilon is still a miss (never green), shown as 0.00%
+                    if abs(evaluation.error) < epsilon:
+                        evaluation.error = 0.
+                    evaluation.grade = grade_miss(evaluation.error, good_percent)
+                expression_error_str = generate_grade_span(evaluation.error, evaluation.grade)
 
         else:
             # TODO empty formula means we are not validating this row
@@ -575,134 +647,64 @@ def evaluate(seg_id: int,
             _pulse_logger.error(f"Not sure how to handle expression: {expression}")
             continue
 
-        # Add comparison type to beginning of expected string
-        if len(referenced_segments) > 0:
-            # TODO Not supporting multiple segment references in 1 expression
-            tgt_seg = referenced_segments[0].replace('{', '').replace('}', '')
-            if ':' in tgt_seg:
-                ref = tgt_seg.split(':')
-                if '-1' in tgt_seg:
-                    seg = f"{ref[0]} Healthy"
-                elif '0' in tgt_seg:
-                    seg = f"{ref[0]} Baseline"
-                else:
-                    seg = f"{ref[0]} Segment{ref[1]}"
-            else:
-                if '-1' in tgt_seg:
-                    seg = "Healthy"
-                elif '0' in tgt_seg:
-                    seg = "Baseline"
-                else:
-                    seg = f"Segment{tgt_seg}"
-            compare_type = compare_type.replace(referenced_segments[0], seg)
-            expression_expected_str = f"{compare_type} ({expression_expected_str})"
-        elif compare_type:
-            expression_expected_str = compare_type
+        # Add comparison type to beginning of expected string (ranges already built theirs)
+        if compare_type is not None:
+            if len(referenced_segments) > 0:
+                # TODO Not supporting multiple segment references in 1 expression
+                compare_type = compare_type.replace(referenced_segments[0], _segment_label(referenced_segments[0]))
+                expression_expected_str = f"{compare_type} ({expression_expected_str})"
+            elif compare_type:
+                expression_expected_str = compare_type
 
         tgt.add_evaluated_expressions(expression_expected_str, evaluation)
+        evaluations.append(evaluation)
+        expected_parts.append(expression_expected_str)
+        error_parts.append(expression_error_str)
+        change_parts.append(expression_change_str)
 
-        if logical_join:
-            if len(formula_expected_str) > 0:
-                formula_expected_str += logical_join + expression_expected_str
-            else:
-                formula_expected_str = expression_expected_str
+    # Build the cells. A joined row lists one entry per expression, in formula order, in both the
+    # Error and Change columns ("&mdash;" where that expression has no value for the column), so
+    # each number lines up with its part of the Validation column. A column with no values at all
+    # is left empty.
+    def _join_cell(parts: List[str]) -> str:
+        if not any(parts):
+            return ""
+        if not logical_join:
+            return parts[0]
+        return logical_join.join(p if p else "&mdash;" for p in parts)
 
-            if len(formula_error_str) > 0:
-                formula_error_str += logical_join + expression_error_str
-            else:
-                formula_error_str = expression_error_str
-
-            if len(formula_change_str) > 0:
-                formula_change_str += logical_join + expression_change_str
-            else:
-                formula_change_str = expression_change_str
-        else:
-            formula_expected_str = expression_expected_str
-            formula_error_str = expression_error_str
-            formula_change_str = expression_change_str
+    formula_expected_str = logical_join.join(expected_parts) if logical_join else \
+        (expected_parts[0] if expected_parts else "")
+    formula_error_str = _join_cell(error_parts)
+    formula_change_str = _join_cell(change_parts)
 
     if tgt.get_reference():
         formula_expected_str += cite_references(tgt.get_reference())
 
-    if logical_join:
-        if "or" in logical_join:
-            tgt.set_expression_join("or")
-
-            def _get_best_or_class(logical_expression: str):
-                _success = ""
-                _warning = ""
-                _danger = ""
-                for e in logical_expression.split("or"):
-                    # TODO might want to keep the the lowest (or highest) percent for each category?
-                    if "success" in e:
-                        _success = e.strip()
-                    elif "warning" in e:
-                        _warning = e.strip()
-                    elif "danger" in e:
-                        _danger = e.strip()
-                if _success:
-                    tgt.set_grade(eValidationGrade.Good)
-                    return _success
-                elif _warning:
-                    tgt.set_grade(eValidationGrade.Fair)
-                    return _warning
-                elif _danger:
-                    tgt.set_grade(eValidationGrade.Bad)
-                    return _danger
-            if formula_error_str:
-                formula_error_str = _get_best_or_class(formula_error_str)
-            if formula_change_str:
-                formula_change_str = _get_best_or_class(formula_change_str)
-        elif "and" in logical_join:
-            tgt.set_expression_join("and")
-
-            def _replace_and_class(logical_expression: str):
-                _success = 0
-                _warning = 0
-                _danger = 0
-                for e in logical_expression.split("and"):
-                    # TODO might want to keep the the lowest (or highest) percent for each category?
-                    if "success" in e:
-                        _success += 1
-                    elif "warning" in e:
-                        _warning += 1
-                    elif "danger" in e:
-                        _danger += 1
-                # Change class tags with the worst class, so the cell is colored appropriately.
-                # str.replace returns a new string - the results MUST be assigned back, otherwise
-                # an "and" row keeps a green sub-cell inside a target graded Bad.
-                if _danger > 0:
-                    tgt.set_grade(eValidationGrade.Bad)
-                    logical_expression = logical_expression.replace("warning", "danger")
-                    logical_expression = logical_expression.replace("success", "danger")
-                elif _warning > 0:
-                    tgt.set_grade(eValidationGrade.Fair)
-                    logical_expression = logical_expression.replace("success", "warning")
-                else:
-                    tgt.set_grade(eValidationGrade.Good)
-                return logical_expression
-
-            if formula_error_str:
-                formula_error_str = _replace_and_class(formula_error_str)
-            if formula_change_str:
-                formula_change_str = _replace_and_class(formula_change_str)
+    # Grade the target from the per-expression grades, not by searching the span text (grading the
+    # Error and Change cells' text separately once let a passing part overwrite a failing one).
+    #   and / single expression: the worst expression grade
+    #   or: the best expression grade
+    graded = [e.grade for e in evaluations if e.grade is not None]
+    is_or = logical_join is not None and "or" in logical_join
+    if not graded:
+        tgt.set_grade(None)
+    elif is_or:
+        tgt.set_grade(min(graded, key=lambda g: g.value))
     else:
-        g_string = ""
-        if formula_error_str:
-            g_string = formula_error_str
-        if formula_change_str:
-            g_string = formula_change_str
-        if "success" in g_string:
-            tgt.set_grade(eValidationGrade.Good)
-        elif "warning" in g_string:
-            tgt.set_grade(eValidationGrade.Fair)
-        elif "danger" in g_string:
-            tgt.set_grade(eValidationGrade.Bad)
+        tgt.set_grade(max(graded, key=lambda g: g.value))
+
+    if logical_join:
+        # Each part keeps its own color: a passing part's margin (e.g. 43% under an upper limit)
+        # is green, and only a part that missed is yellow/red. Recoloring every part with the
+        # row's grade made a passing margin look like an error. The target grade (above) carries
+        # the row's overall result.
+        tgt.set_expression_join("or" if is_or else "and")
 
     return [
         header,
         formula_expected_str if formula_expected_str else "&nbsp;",
-        f"{format_float(engine_val) if isinstance(engine_val,float) else engine_val}",
+        format_value(engine_val, tgt),
         formula_error_str if formula_error_str else "&nbsp;",
         formula_change_str if formula_change_str else "&nbsp;",
         tgt.get_notes() if tgt.get_notes() else "&nbsp;"

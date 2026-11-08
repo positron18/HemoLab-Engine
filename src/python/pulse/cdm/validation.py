@@ -77,8 +77,37 @@ def grade_percentage(percentage: float, success: float, warning: float) -> eVali
         return eValidationGrade.Bad
 
 
+def grade_miss(percentage: float, tolerance: float = 10) -> eValidationGrade:
+    """
+    Grade a value that failed a one-sided or range comparison (>, <, [min,max]).
+    A miss is never Good: Fair when within tolerance percent of the threshold/bound, else Bad.
+    NaN (nothing to compare) is Bad.
+    """
+    return eValidationGrade.Fair if abs(percentage) <= tolerance else eValidationGrade.Bad
+
+
+def grade_range_error(percentage: float, tolerance: float = 10) -> eValidationGrade:
+    """
+    Grade a range comparison from its error, which is 0 inside the range (bounds included) and
+    the signed percent from the nearest bound outside it.
+    """
+    if percentage == 0:
+        return eValidationGrade.Good
+    return grade_miss(percentage, tolerance)
+
+
+_GRADE_CLASS = {eValidationGrade.Good: '"success"',
+                eValidationGrade.Fair: '"warning"',
+                eValidationGrade.Bad: '"danger"'}
+
+
+def generate_grade_span(percentage: float, grade: eValidationGrade) -> str:
+    """A percentage colored by an already decided grade."""
+    return f"<span class={_GRADE_CLASS[grade]}>{format_percent(percentage)}</span>"
+
+
 def generate_percentage_span(percentage: float, success: float = 10, warning: float = 30):
-    return f"<span class={span_class(percentage, success, warning)}>{format_percent(percentage)}%</span>"
+    return f"<span class={span_class(percentage, success, warning)}>{format_percent(percentage)}</span>"
 
 
 def generate_percent_difference_span(expected: float, calculated: float, epsilon: float,
@@ -555,6 +584,13 @@ class SETimeSeriesValidationTarget(SEValidationTarget):
     def set_error_value(self, err: float) -> None:
         self._error_value = err
         self._grade = self.grade(err)
+
+    def grade(self, error: float) -> eValidationGrade:
+        if self._comparison_type == self.eComparisonType.Range:
+            # Inside the range (error 0) is Good; outside is never Good, see grade_range_error
+            good_percent = 10 if not self.has_good_percent_error() else self.get_good_percent_error()
+            return grade_range_error(error, good_percent)
+        return super().grade(error)
     def invalidate_error_value(self) -> None:
         self._error_value = None
 
