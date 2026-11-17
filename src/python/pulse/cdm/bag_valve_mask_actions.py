@@ -25,11 +25,12 @@ class SEBagValveMaskConfiguration(SEBagValveMaskAction):
         self._configuration = None
 
     def copy(self, src):
-        if not isinstance(SEBagValveMaskConfiguration, src):
+        if not isinstance(src, SEBagValveMaskConfiguration):
             raise Exception("Provided argument must be a SEBagValveMaskConfiguration")
         self.clear()
         self._configuration_file = src._configuration_file
-        self._configuration.copy(src._configuration)
+        if src.has_configuration():
+            self.get_configuration().copy(src._configuration)
 
     def is_valid(self):
         return self.has_configuration() or self.has_configuration_file()

@@ -24,7 +24,7 @@ message ConfigurationData
   
   message CardiovascularConfigurationData
   {
-    pulse.cdm.bind.eSwitch                             ComputationalLifeExpansion                            = 1;
+    pulse.cdm.bind.eSwitch                             ExpandedVasculature                                   = 1;
     pulse.cdm.bind.ScalarPressurePerVolumeData         LeftHeartElastanceMaximum                             = 2;
     pulse.cdm.bind.ScalarPressurePerVolumeData         LeftHeartElastanceMinimum                             = 3;
     pulse.cdm.bind.Scalar0To1Data                      MinimumBloodVolumeFraction                            = 4;

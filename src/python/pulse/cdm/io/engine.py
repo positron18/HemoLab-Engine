@@ -195,6 +195,11 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
         if isinstance(src, SEBronchoconstriction):
             serialize_bronchoconstriction_to_bind(src, any_action.PatientAction.Bronchoconstriction)
             return any_action
+        if isinstance(src, SECardiovascularMechanicsConfiguration):
+            serialize_cardiovascular_mechanics_configuration_to_bind(
+                src,
+                any_action.PatientAction.CardiovascularMechanicsConfiguration)
+            return any_action
         if isinstance(src, SECardiovascularMechanicsModification):
             serialize_cardiovascular_mechanics_modification_to_bind(
                 src,
@@ -247,6 +252,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
             return any_action
         if isinstance(src, SEPneumoniaExacerbation):
             serialize_pneumonia_exacerbation_to_bind(src, any_action.PatientAction.PneumoniaExacerbation)
+            return any_action
+        if isinstance(src, SEPrimaryBlastLungInjury):
+            serialize_primary_blast_lung_injury_to_bind(src, any_action.PatientAction.PrimaryBlastLungInjury)
             return any_action
         if isinstance(src, SEMechanicalVentilation):
             serialize_mechanical_ventilation_to_bind(src, any_action.PatientAction.MechanicalVentilation)

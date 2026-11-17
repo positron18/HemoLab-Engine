@@ -1,0 +1,101 @@
+{
+  "Configuration": {
+    "CardiovascularConfiguration": { "ExpandedVasculature": "On" }
+  },
+"Scenario":
+{
+  "Name": "SkinCompartments_ExpandedVasculature",
+  "Description": "Skin vascular response to heating (exercise) and cooling (cold water submersion) with the Computational Life expanded vasculature, which splits the skin into torso, arm, and leg compartments.",
+  "PatientConfiguration": { "PatientFile": "StandardMale.json" },
+  "DataRequestFile": [
+    "StandardDataRequests.json",
+    "NervousDataRequests.json"
+  ],
+  "DataRequestManager": {
+    "DataRequest":
+    [
+      { "DecimalFormat": { "Precision": 3 }, "Category": "Physiology", "PropertyName": "MeanSkinFlow", "Unit": "mL/s" },
+
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "BloodPH", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "LactateProductionRate", "Unit": "mol/day" },
+      { "DecimalFormat": { }, "Category": "Physiology", "PropertyName": "MeanSkinFlow", "Unit": "mL/min" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "SweatRate", "Unit": "mg/min" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "TotalMetabolicRate", "Unit": "kcal/day" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "TotalMetabolicRate", "Unit": "W" },
+      { "DecimalFormat": { "Precision": 1 }, "Category": "Physiology", "PropertyName": "UrineOsmolality", "Unit": "mOsm/kg" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "TotalWorkRateLevel", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "FatigueLevel", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Physiology", "PropertyName": "AchievedExerciseLevel", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Substance", "SubstanceName": "Insulin", "PropertyName": "BloodConcentration", "Unit": "ug/mL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "Substance", "SubstanceName": "Sodium", "PropertyName": "BloodConcentration", "Unit": "ug/mL" },
+      { "DecimalFormat": { }, "Category": "LiquidCompartment", "CompartmentName": "GutVasculature", "PropertyName": "Inflow", "Unit": "mL/s" },
+      { "DecimalFormat": { }, "Category": "LiquidCompartment", "CompartmentName": "MuscleVasculature", "PropertyName": "Inflow", "Unit": "mL/s" },
+
+      { "DecimalFormat": { "Precision": 2 }, "Category": "ThermalCompartment", "CompartmentName": "Ambient", "PropertyName": "Temperature", "Unit": "degF" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "ThermalCompartment", "CompartmentName": "ExternalSkin", "PropertyName": "Temperature", "Unit": "degF" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "ThermalCompartment", "CompartmentName": "InternalSkin", "PropertyName": "Temperature", "Unit": "degF" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "ThermalCompartment", "CompartmentName": "InternalSkin", "PropertyName": "Heat", "Unit": "kcal" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "Ambient", "SubstanceName": "Oxygen", "PropertyName": "VolumeFraction", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "Ambient", "SubstanceName": "CarbonDioxide", "PropertyName": "VolumeFraction", "Unit": "unitless" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "GasCompartment", "CompartmentName": "Ambient", "SubstanceName": "Nitrogen", "PropertyName": "VolumeFraction", "Unit": "unitless" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "SkinVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "SkinVasculature", "PropertyName": "Pressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "SkinVasculature", "PropertyName": "Volume", "Unit": "mL" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "TorsoSkinVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmSkinVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmSkinVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegSkinVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+      { "DecimalFormat": { "Precision": 3 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegSkinVasculature", "PropertyName": "AverageInflow", "Unit": "mL/s" },
+
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "TorsoSkinVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftArmSkinVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightArmSkinVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegSkinVasculature", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "RightLegSkinVasculature", "PropertyName": "Volume", "Unit": "mL" },
+
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "TorsoSkinVasculature", "SubstanceName": "Oxygen", "PropertyName": "PartialPressure", "Unit": "mmHg" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "LeftLegSkinVasculature", "SubstanceName": "Oxygen", "PropertyName": "PartialPressure", "Unit": "mmHg" },
+
+      { "DecimalFormat": { "Precision": 2 }, "Category": "LiquidCompartment", "CompartmentName": "SkinTissueExtracellular", "PropertyName": "Volume", "Unit": "mL" },
+      { "DecimalFormat": { "Precision": 4 }, "Category": "LiquidCompartment", "CompartmentName": "SkinTissueExtracellular", "SubstanceName": "Oxygen", "PropertyName": "PartialPressure", "Unit": "mmHg" }
+    ]},
+  "AnyAction":
+  [
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 2.0, "Unit": "min" }}}},
+
+    { "PatientAction": { "Exercise": {
+      "PatientAction": { "Action": { "Comment": "Raise core temperature to drive skin vasodilation" }},
+      "Intensity": { "Scalar0To1": { "Value": 0.5 }}}}},
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 10.0, "Unit": "min" }}}},
+
+    { "PatientAction": { "Exercise": {
+      "PatientAction": { "Action": { "Comment": "Stop exercise" }},
+      "Intensity": { "Scalar0To1": {}}}}},
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 5.0, "Unit": "min" }}}},
+
+    { "EnvironmentAction": { "ChangeEnvironmentalConditions": {
+      "EnvironmentAction": { "Action": { "Comment": "Cold water submersion to drive skin vasoconstriction" }},
+      "EnvironmentalConditions": {
+        "SurroundingType": "Water",
+        "AirVelocity": { "ScalarLengthPerTime": { "Unit": "m/s" }},
+        "AmbientTemperature": { "ScalarTemperature": { "Value": 10.0, "Unit": "degC" }},
+        "AtmosphericPressure": { "ScalarPressure": { "Value": 760.0, "Unit": "mmHg" }},
+        "ClothingResistance": { "ScalarHeatResistanceArea": { "Value": 0.01, "Unit": "clo" }},
+        "Emissivity": { "Scalar0To1": {}},
+        "MeanRadiantTemperature": { "ScalarTemperature": { "Value": 22.0, "Unit": "degC" }},
+        "RelativeHumidity": { "Scalar0To1": { "Value": 1.0 }},
+        "RespirationAmbientTemperature": { "ScalarTemperature": { "Value": 22.0, "Unit": "degC" }},
+        "AmbientGas": [
+          { "Name": "Nitrogen",      "Amount": { "Scalar0To1": { "Value": 0.7901 }}},
+          { "Name": "Oxygen",        "Amount": { "Scalar0To1": { "Value": 0.2095 }}},
+          { "Name": "CarbonDioxide", "Amount": { "Scalar0To1": { "Value": 0.0004 }}}]}}}},
+    { "AdvanceTime": { "Time": { "ScalarTime": { "Value": 20.0, "Unit": "min" }}}}
+  ]
+}}

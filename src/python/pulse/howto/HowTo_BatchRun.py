@@ -6,8 +6,8 @@ import logging
 from pathlib import Path
 from typing import List
 
-from pulse.cdm.enums import eSwitch
 from pulse.cdm.engine import SEAdvanceTime, SEDataRequest, SESerializeState
+from pulse.cdm.enums import eSwitch
 from pulse.cdm.patient import eSex
 from pulse.cdm.patient_actions import SEHemorrhage, eHemorrhage_Compartment
 from pulse.cdm.plots import SEPlotSource, SESeries, SEMultiHeaderSeriesPlotter

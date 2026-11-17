@@ -28,7 +28,7 @@ class SEAppliedTemperature:
         if self._surface_area_fraction is not None: self._surface_area_fraction.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEAppliedTemperature, src):
+        if not isinstance(src, SEAppliedTemperature):
             raise Exception("Provided argument must be a SEAppliedTemperature")
         self.clear()
         self._state = src._state
@@ -78,7 +78,7 @@ class SEActiveConditioning():
         if self._surface_area_fraction is not None: self._surface_area_fraction.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEActiveConditioning, src):
+        if not isinstance(src, SEActiveConditioning):
             raise Exception("Provided argument must be a SEActiveConditioning")
         self.clear()
         if src.has_power(): self.get_power().set(src._power)
@@ -147,7 +147,7 @@ class SEEnvironmentalConditions():
         self._ambient_aerosols = []
 
     def copy(self, src):
-        if not isinstance(SEEnvironmentalConditions, src):
+        if not isinstance(src, SEEnvironmentalConditions):
             raise Exception("Provided argument must be a SEEnvironmentalConditions")
         self.clear()
         self._surrounding_type = src._surrounding_type
@@ -162,10 +162,19 @@ class SEEnvironmentalConditions():
         if src.has_relative_humidity(): self.get_relative_humidity().set(src._relative_humidity)
         if src.has_respiration_ambient_temperature(): self.get_respiration_ambient_temperature().set(src._respiration_ambient_temperature)
 
-        if src.has_ambient_gasses:
-            self._ambient_gasses.append(src._ambient_gasses[:])
-        if src.has__ambient_aerosols:
-            self._ambient_aerosols.append(src._ambient_aerosols[:])
+        for sf in src.get_ambient_gasses():
+            self.get_ambient_gas(sf.get_substance()).get_fraction_amount().set(sf.get_fraction_amount())
+        for sa in src.get_ambient_aerosols():
+            dst = self.get_ambient_aerosol(sa.get_substance())
+            if sa.has_concentration(): dst.get_concentration().set(sa.get_concentration())
+            if sa.has_bronchiole_modifier(): dst.get_bronchiole_modifier().set(sa.get_bronchiole_modifier())
+            if sa.has_inflammation_coefficient(): dst.get_inflammation_coefficient().set(sa.get_inflammation_coefficient())
+            if sa.has_particulate_size_distribution():
+                src_dist = sa.get_particulate_size_distribution()
+                dst_dist = dst.get_particulate_size_distribution()
+                dst_dist._dependent = list(src_dist.get_fraction())
+                dst_dist._independent = list(src_dist.get_length())
+                dst_dist.set_length_unit(src_dist.get_length_unit())
 
 
     def get_surrounding_type(self):
@@ -248,12 +257,12 @@ class SEEnvironmentalConditions():
             return len(self._ambient_gasses) > 0
         else:
             for sf in self._ambient_gasses:
-                if sf.get_substance() is substance_name:
+                if sf.get_substance() == substance_name:
                     return True
         return False
     def get_ambient_gas(self, substance_name: str):
         for sf in self._ambient_gasses:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 return sf
         sf = SESubstanceFraction()
         sf.set_substance(substance_name)
@@ -264,7 +273,7 @@ class SEEnvironmentalConditions():
         return self._ambient_gasses
     def remove_ambient_gas(self, substance_name: str):
         for sf in self._ambient_gasses:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 self._ambient_gasses.remove(sf)
     def remove_ambient_gasses(self):
         self._ambient_gasses = []
@@ -274,12 +283,12 @@ class SEEnvironmentalConditions():
             return len(self._ambient_aerosols) > 0
         else:
             for sf in self._ambient_aerosols:
-                if sf.get_substance() is substance_name:
+                if sf.get_substance() == substance_name:
                     return True
         return False
     def get_ambient_aerosol(self, substance_name: str):
         for sf in self._ambient_aerosols:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 return sf
         sa = SESubstanceAerosol()
         sa.set_substance(substance_name)
@@ -292,7 +301,7 @@ class SEEnvironmentalConditions():
         return self._ambient_aerosols
     def remove_ambient_aerosol(self, substance_name: str):
         for sf in self._ambient_aerosols:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 self._ambient_aerosols.remove(sf)
     def remove_ambient_aerosols(self):
         self._ambient_aerosols = []

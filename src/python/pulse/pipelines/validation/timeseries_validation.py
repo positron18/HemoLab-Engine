@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 import PyPulse
-from pulse.cdm.validation import SEPatientTimeSeriesValidation, cite_references, generate_percentage_span
+from pulse.cdm.validation import SEPatientTimeSeriesValidation, cite_references, generate_grade_span
 from pulse.cdm.utils.csv_utils import read_csv_into_df
 from pulse.cdm.utils.math_utils import format_float
 from pulse.cdm.utils.markdown import table
@@ -333,13 +333,13 @@ def generate_validation_tables(
                 ])
                 continue
 
-            success = 10 if not tgt.has_good_percent_error() else tgt.get_good_percent_error()
-            warning = 30 if not tgt.has_fair_percent_error() else tgt.get_fair_percent_error()
+            # Color by the target's grade, which knows the comparison type (a value outside a
+            # range is never green), rather than by the error's size alone
             table_data.append([
                 tgt.get_header(),
                 gen_expected_str(tgt),
                 gen_engine_val_str(tgt),
-                generate_percentage_span(tgt.get_error_value(), success, warning),
+                generate_grade_span(tgt.get_error_value(), tgt.get_grade()),
                 notes if (notes := tgt.get_notes()) else "&nbsp;"
             ])
 

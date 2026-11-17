@@ -80,8 +80,8 @@ namespace pulse
     if (src.has_cardiovascularconfiguration())
     {
       const PULSE_BIND::ConfigurationData_CardiovascularConfigurationData& config = src.cardiovascularconfiguration();
-      if (config.computationallifeexpansion() != CDM_BIND::eSwitch::NullSwitch)
-        dst.UseComputationalLifeExpansion((eSwitch)config.computationallifeexpansion());
+      if (config.expandedvasculature() != CDM_BIND::eSwitch::NullSwitch)
+        dst.UseExpandedVasculature((eSwitch)config.expandedvasculature());
       if (config.has_leftheartelastancemaximum())
         PBProperty::Load(config.leftheartelastancemaximum(), dst.GetLeftHeartElastanceMaximum());
       if (config.has_leftheartelastanceminimum())
@@ -396,7 +396,7 @@ namespace pulse
 
     // Cardiovascular
     PULSE_BIND::ConfigurationData_CardiovascularConfigurationData* cv = dst.mutable_cardiovascularconfiguration();
-    cv->set_computationallifeexpansion((CDM_BIND::eSwitch)src.m_UseComputationalLifeExpansion);
+    cv->set_expandedvasculature((CDM_BIND::eSwitch)src.m_UseExpandedVasculature);
     if (src.HasLeftHeartElastanceMaximum())
       cv->set_allocated_leftheartelastancemaximum(PBProperty::Unload(*src.m_LeftHeartElastanceMaximum));
     if (src.HasLeftHeartElastanceMinimum())

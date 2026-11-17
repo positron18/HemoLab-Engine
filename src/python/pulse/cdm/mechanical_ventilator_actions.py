@@ -32,14 +32,14 @@ class SEMechanicalVentilatorConfiguration(SEMechanicalVentilatorAction):
             self._settings.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorConfiguration, src):
+        if not isinstance(src, SEMechanicalVentilatorConfiguration):
             raise Exception("Provided argument must be a SEMechanicalVentilatorConfiguration")
         self.clear()
         self._merge_type = src.get_merge_type()
         if src.has_settings_file():
             self._settings_file = src.get_settings_file()
         elif src.has_settings():
-            self._settings.copy(src.get_settings())
+            self.get_settings().copy(src.get_settings())
 
     def is_valid(self):
         return self.has_settings() or self.has_settings_file()
@@ -85,7 +85,7 @@ class SEMechanicalVentilatorMode(SEMechanicalVentilatorAction):
         self._supplemental_settings_file = None
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorMode, src):
+        if not isinstance(src, SEMechanicalVentilatorMode):
             raise Exception("Provided argument must be a SEMechanicalVentilatorMode")
         self.clear()
         super().copy(src)
@@ -93,7 +93,7 @@ class SEMechanicalVentilatorMode(SEMechanicalVentilatorAction):
         if src.has_supplemental_settings_file():
             self._supplemental_settings_file = src.get_supplemental_settings_file()
         elif src.has_supplemental_settings():
-            self._supplemental_settings.copy(src.get_supplemental_settings())
+            self.get_supplemental_settings().copy(src.get_supplemental_settings())
 
     def is_valid(self):
         return self.has_connection()
@@ -174,7 +174,7 @@ class SEMechanicalVentilatorContinuousPositiveAirwayPressure(SEMechanicalVentila
         if self._slope is not None: self._slope.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorContinuousPositiveAirwayPressure, src):
+        if not isinstance(src, SEMechanicalVentilatorContinuousPositiveAirwayPressure):
             raise Exception("Provided argument must be a SEMechanicalVentilatorContinuousPositiveAirwayPressure")
         self.clear()
         super().copy(src)
@@ -322,13 +322,13 @@ class SEMechanicalVentilatorPressureControl(SEMechanicalVentilatorMode):
         if self._slope is not None: self._slope.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorPressureControl, src):
+        if not isinstance(src, SEMechanicalVentilatorPressureControl):
             raise Exception("Provided argument must be a SEMechanicalVentilatorPressureControl")
         self.clear()
         super().copy(src)
         self._mode = src._mode
         if src.has_fraction_inspired_oxygen(): self.get_fraction_inspired_oxygen().set(src._fraction_inspired_oxygen)
-        if src.has_inspiration_patient_trigger_flow(): self.ge_inspiration_patient_trigger_flow().set(src._inspiration_patient_trigger_flow)
+        if src.has_inspiration_patient_trigger_flow(): self.get_inspiration_patient_trigger_flow().set(src._inspiration_patient_trigger_flow)
         if src.has_inspiration_patient_trigger_pressure(): self.get_inspiration_patient_trigger_pressure().set(src._inspiration_patient_trigger_pressure)
         self._inspiration_waveform = src._inspiration_waveform
         if src.has_inspiratory_period(): self.get_inspiratory_period().set(src._inspiratory_period)
@@ -474,14 +474,14 @@ class SEMechanicalVentilatorVolumeControl(SEMechanicalVentilatorMode):
         if self._tidal_volume is not None: self._tidal_volume.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorVolumeControl, src):
+        if not isinstance(src, SEMechanicalVentilatorVolumeControl):
             raise Exception("Provided argument must be a SEMechanicalVentilatorVolumeControl")
         self.clear()
         super().copy(src)
         self._mode = src._mode
         if src.has_flow(): self.get_flow().set(src._flow)
         if src.has_fraction_inspired_oxygen(): self.get_fraction_inspired_oxygen().set(src._fraction_inspired_oxygen)
-        if src.has_inspiration_patient_trigger_flow(): self.ge_inspiration_patient_trigger_flow().set(src._inspiration_patient_trigger_flow)
+        if src.has_inspiration_patient_trigger_flow(): self.get_inspiration_patient_trigger_flow().set(src._inspiration_patient_trigger_flow)
         if src.has_inspiration_patient_trigger_pressure(): self.get_inspiration_patient_trigger_pressure().set(src._inspiration_patient_trigger_pressure)
         self._inspiration_waveform = src._inspiration_waveform
         if src.has_inspiratory_period(): self.get_inspiratory_period().set(src._inspiratory_period)

@@ -440,7 +440,7 @@ class SENutrition():
         if self._water is not None: self._water.invalidate()
 
     def copy(self, src):
-        if not isinstance(SENutrition, src):
+        if not isinstance(src, SENutrition):
             raise Exception("Provided argument must be a SENutrition")
         self.clear()
         if src.has_carbohydrate(): self.get_carbohydrate().set(src._carbohydrate)

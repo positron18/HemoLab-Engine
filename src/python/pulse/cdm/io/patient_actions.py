@@ -112,6 +112,18 @@ def serialize_bronchoconstriction_from_bind(src: BronchoconstrictionData, dst: S
 
 #################################################################
 
+def serialize_cardiovascular_mechanics_configuration_to_bind(src:SECardiovascularMechanicsConfiguration, dst: CardiovascularMechanicsConfigurationData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    if src.has_settings_file():
+        dst.SettingsFile = src.get_settings_file()
+    elif src.has_settings():
+        serialize_cardiovascular_mechanics_to_bind(src.get_settings(), dst.Settings)
+def serialize_cardiovascular_mechanics_configuration_from_bind(src: CardiovascularMechanicsConfigurationData, dst: SECardiovascularMechanicsConfiguration):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_cardiovascular_mechanics_configuration_from_bind not implemented")
+
+#################################################################
+
 def serialize_cardiovascular_mechanics_modification_to_bind(src:SECardiovascularMechanicsModification, dst: CardiovascularMechanicsModificationData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
     if src.has_modifiers_file():

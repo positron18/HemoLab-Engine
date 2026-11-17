@@ -138,6 +138,44 @@ class SEExtracorporealMembraneOxygenationDeviceSettings(SEEquipment):
         if self._return_cannula_resistance is not None: self._return_cannula_resistance.invalidate()
         if self._return_limb_resistance is not None: self._return_limb_resistance.invalidate()
 
+    def copy(self, src):
+        if not isinstance(src, SEExtracorporealMembraneOxygenationDeviceSettings):
+            raise Exception("Provided argument must be a SEExtracorporealMembraneOxygenationDeviceSettings")
+        self.clear()
+        self._inlet_location = src._inlet_location
+        self._outlet_location = src._outlet_location
+
+        if src.has_pump_flow(): self.get_pump_flow().set(src._pump_flow)
+        if src.has_carbon_dioxide_rate(): self.get_carbon_dioxide_rate().set(src._carbon_dioxide_rate)
+        if src.has_oxygen_rate(): self.get_oxygen_rate().set(src._oxygen_rate)
+        if src.has_carbon_dioxide_membrane_diffusing_capacity(): self.get_carbon_dioxide_membrane_diffusing_capacity().set(src._carbon_dioxide_membrane_diffusing_capacity)
+        if src.has_fraction_of_inspired_oxygen(): self.get_fraction_of_inspired_oxygen().set(src._fraction_of_inspired_oxygen)
+        if src.has_oxygen_membrane_diffusing_capacity(): self.get_oxygen_membrane_diffusing_capacity().set(src._oxygen_membrane_diffusing_capacity)
+        if src.has_supply_pressure(): self.get_supply_pressure().set(src._supply_pressure)
+        if src.has_sweep_gas_flow(): self.get_sweep_gas_flow().set(src._sweep_gas_flow)
+
+        self._bag_compound = src._bag_compound
+        if src.has_bag_volume(): self.get_bag_volume().set(src._bag_volume)
+        if src.has_infuser_rate(): self.get_infuser_rate().set(src._infuser_rate)
+
+        if src.has_drainage_cannula_volume(): self.get_drainage_cannula_volume().set(src._drainage_cannula_volume)
+        if src.has_drainage_limb_volume(): self.get_drainage_limb_volume().set(src._drainage_limb_volume)
+        if src.has_infuser_volume(): self.get_infuser_volume().set(src._infuser_volume)
+        if src.has_inlet_probe_volume(): self.get_inlet_probe_volume().set(src._inlet_probe_volume)
+        if src.has_outlet_probe_volume(): self.get_outlet_probe_volume().set(src._outlet_probe_volume)
+        if src.has_oxygenator_liquid_volume(): self.get_oxygenator_liquid_volume().set(src._oxygenator_liquid_volume)
+        if src.has_pump_volume(): self.get_pump_volume().set(src._pump_volume)
+        if src.has_return_cannula_volume(): self.get_return_cannula_volume().set(src._return_cannula_volume)
+        if src.has_return_limb_volume(): self.get_return_limb_volume().set(src._return_limb_volume)
+
+        if src.has_oxygenator_gas_volume(): self.get_oxygenator_gas_volume().set(src._oxygenator_gas_volume)
+
+        if src.has_drainage_cannula_resistance(): self.get_drainage_cannula_resistance().set(src._drainage_cannula_resistance)
+        if src.has_drainage_limb_resistance(): self.get_drainage_limb_resistance().set(src._drainage_limb_resistance)
+        if src.has_oxygenator_resistance(): self.get_oxygenator_resistance().set(src._oxygenator_resistance)
+        if src.has_return_cannula_resistance(): self.get_return_cannula_resistance().set(src._return_cannula_resistance)
+        if src.has_return_limb_resistance(): self.get_return_limb_resistance().set(src._return_limb_resistance)
+
     # Cannulation Location methods
     def get_inlet_location(self):
         return self._inlet_location
