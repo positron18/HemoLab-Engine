@@ -404,7 +404,7 @@ public class PulseEngine
           JsonFormat.parser().merge(msgs, b);
           for(String msg : b.getDebugMessagesList())
             logListener.debug(msg);
-          for(String msg : b.getInfogMessagesList())
+          for(String msg : b.getInfoMessagesList())
             logListener.info(msg);
           for(String msg : b.getErrorMessagesList())
             logListener.error(msg);

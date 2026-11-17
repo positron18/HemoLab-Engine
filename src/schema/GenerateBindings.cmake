@@ -214,6 +214,7 @@ if(Pulse_PYTHON_API)
       message(STATUS "Python Binding file ${f}")
       execute_process(COMMAND ${BINDER} --proto_path=${SCHEMA_SRC}
                                         --python_out=${python_bindings_DIR}
+                                        --pyi_out=${python_bindings_DIR}
                                         ${f})
     endforeach()
     message(STATUS "python bindings are here : ${python_bindings_DIR}" )
