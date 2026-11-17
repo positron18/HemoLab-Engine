@@ -1183,7 +1183,7 @@ class SEPneumoniaExacerbation(SEPatientAction):
     def is_valid(self):
         return self.has_severity()
 
-    def has_severity(self, cmpt: eLungCompartment = None):
+    def has_severity(self, cmpt: eLungCompartment|None = None):
         if cmpt is None:
             for s in self._severities.values():
                 if s is not None and s.is_valid():
@@ -1198,9 +1198,6 @@ class SEPneumoniaExacerbation(SEPatientAction):
             s = SEScalar0To1()
             self._severities[cmpt] = s
         return s
-
-    def get_severities(self):
-        return self._severities
 
     def __repr__(self):
         out = "Pneumonia Exacerbation\n"
@@ -1221,7 +1218,7 @@ class SEPrimaryBlastLungInjury(SEPatientAction):
     def is_valid(self):
         return self.has_severity()
 
-    def has_severity(self, cmpt: eLungCompartment = None):
+    def has_severity(self, cmpt: eLungCompartment|None = None):
         if cmpt is None:
             for s in self._severities.values():
                 if s is not None and s.is_valid():
@@ -1236,9 +1233,6 @@ class SEPrimaryBlastLungInjury(SEPatientAction):
             s = SEScalar0To1()
             self._severities[cmpt] = s
         return s
-
-    def get_severities(self):
-        return self._severities
 
     def __repr__(self):
         out = "Primary Blast Lung Injury\n"

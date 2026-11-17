@@ -413,7 +413,7 @@ def serialize_pericardial_effusion_from_bind(src: PericardialEffusionData, dst: 
 
 def serialize_pneumonia_exacerbation_to_bind(src:SEPneumoniaExacerbation, dst: PneumoniaExacerbationData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
-    for c,s in src.get_severities().items():
+    for c,s in src._severities.items():
         i = dst.Severity.add()
         i.Compartment = c.value
         serialize_scalar_0to1_to_bind(s, i.Severity)
@@ -426,7 +426,7 @@ def serialize_pneumonia_exacerbation_from_bind(src:PneumoniaExacerbationData, ds
 
 def serialize_primary_blast_lung_injury_to_bind(src:SEPrimaryBlastLungInjury, dst: PrimaryBlastLungInjuryData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
-    for c,s in src.get_severities().items():
+    for c,s in src._severities.items():
         i = dst.Severity.add()
         i.Compartment = c.value
         serialize_scalar_0to1_to_bind(s, i.Severity)
