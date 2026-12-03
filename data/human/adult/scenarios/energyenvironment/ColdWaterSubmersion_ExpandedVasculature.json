@@ -4,8 +4,8 @@
   },
 "Scenario":
 {
-  "Name": "SkinCompartments_ExpandedVasculature",
-  "Description": "Skin vascular response to heating (exercise) and cooling (cold water submersion) with the Computational Life expanded vasculature, which splits the skin into torso, arm, and leg compartments.",
+  "Name": "ColdWaterSubmersion_ExpandedVasculature",
+  "Description": "Skin vascular response to heating (exercise) and cooling (cold water submersion) with the expanded vasculature, which splits the skin into torso, arm, and leg compartments.",
   "PatientConfiguration": { "PatientFile": "StandardMale.json" },
   "DataRequestFile": [
     "StandardDataRequests.json",
