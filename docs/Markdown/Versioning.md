@@ -13,6 +13,21 @@ Our version number sematic is Major.Minor.Patch-ReleaseStage, where :
 
 ## Pulse Integration (Current new feature set)
 
+---
+
+## Pulse v4.4.1 (December 2026)
+
+- Software Architecture
+  - Fix various bugs in our Python API
+    - Tested and added HowTo examples (ECMO and MASCAL)
+  - Tested and fixed the ExpandedVasculature circuit configuration
+  - Various build/CMake fixes
+
+- Equipment Model Improvements
+  - Fixed some logic in Mechanical Ventilator
+
+- Study Update
+  - Finalized triage study related to DARPA "In The Moment" program
 
 ---
 
