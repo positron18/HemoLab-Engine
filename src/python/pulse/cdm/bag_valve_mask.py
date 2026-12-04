@@ -54,7 +54,7 @@ class SEBagValveMask(SEEquipment):
         self._concentration_inspired_aerosol = []
 
     def copy(self, src):
-        if not isinstance(SEBagValveMask, src):
+        if not isinstance(src, SEBagValveMask):
             raise Exception("Provided argument must be a SEBagValveMask")
         self.clear()
         self._connection = src._connection
@@ -67,10 +67,10 @@ class SEBagValveMask(SEEquipment):
         if src.has_valve_resistance(): self.get_valve_resistance().set(src._valve_resistance)
         if src.has_valve_volume(): self.get_valve_volume().set(src._valve_volume)
 
-        if src.has_fraction_inspired_gasses:
-            self._fraction_inspired_gasses.append(src._fraction_inspired_gasses[:])
-        if src.has_concentration_inspired_aerosol:
-            self._concentration_inspired_aerosol.append(src._concentration_inspired_aerosol[:])
+        for sf in src.get_fraction_inspired_gasses():
+            self.get_fraction_inspired_gas(sf.get_substance()).get_fraction_amount().set(sf.get_fraction_amount())
+        for sc in src.get_concentration_inspired_aerosols():
+            self.get_concentration_inspired_aerosol(sc.get_substance()).get_concentration().set(sc.get_concentration())
 
     def get_connection(self):
         return self._connection
@@ -138,12 +138,12 @@ class SEBagValveMask(SEEquipment):
             return len(self._fraction_inspired_gasses) > 0
         else:
             for sf in self._fraction_inspired_gasses:
-                if sf.get_substance() is substance_name:
+                if sf.get_substance() == substance_name:
                     return True
         return False
     def get_fraction_inspired_gas(self, substance_name: str):
         for sf in self._fraction_inspired_gasses:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 return sf
         sf = SESubstanceFraction()
         sf.set_substance(substance_name)
@@ -154,7 +154,7 @@ class SEBagValveMask(SEEquipment):
         return self._fraction_inspired_gasses
     def remove_fraction_inspired_gas(self, substance_name: str):
         for sf in self._fraction_inspired_gasses:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 self._fraction_inspired_gasses.remove(sf)
     def remove_fraction_inspired_gasses(self):
         self._fraction_inspired_gasses = []
@@ -164,12 +164,12 @@ class SEBagValveMask(SEEquipment):
             return len(self._concentration_inspired_aerosol) > 0
         else:
             for sf in self._concentration_inspired_aerosol:
-                if sf.get_substance() is substance_name:
+                if sf.get_substance() == substance_name:
                     return True
         return False
     def get_concentration_inspired_aerosol(self, substance_name: str):
         for sf in self._concentration_inspired_aerosol:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 return sf
         sf = SESubstanceConcentration()
         sf.set_substance(substance_name)
@@ -180,7 +180,7 @@ class SEBagValveMask(SEEquipment):
         return self._concentration_inspired_aerosol
     def remove_concentration_inspired_aerosol(self, substance_name: str):
         for sf in self._concentration_inspired_aerosol:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 self._concentration_inspired_aerosol.remove(sf)
     def remove_concentration_inspired_aerosol(self):
         self._concentration_inspired_aerosol = []

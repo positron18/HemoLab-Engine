@@ -62,7 +62,7 @@ def serialize_log_messages_from_bind(src: LogMessagesData):
     log_messages = { 'Debug':[], 'Info':[], 'Warning':[], 'Fatal':[], 'Error':[], }
     for msg in src.DebugMessages:
         log_messages['Debug'].append(msg)
-    for msg in src.InfogMessages:
+    for msg in src.InfoMessages:
         log_messages['Info'].append(msg)
     for msg in src.WarningMessages:
         log_messages['Warning'].append(msg)
@@ -195,6 +195,11 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
         if isinstance(src, SEBronchoconstriction):
             serialize_bronchoconstriction_to_bind(src, any_action.PatientAction.Bronchoconstriction)
             return any_action
+        if isinstance(src, SECardiovascularMechanicsConfiguration):
+            serialize_cardiovascular_mechanics_configuration_to_bind(
+                src,
+                any_action.PatientAction.CardiovascularMechanicsConfiguration)
+            return any_action
         if isinstance(src, SECardiovascularMechanicsModification):
             serialize_cardiovascular_mechanics_modification_to_bind(
                 src,
@@ -248,6 +253,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
         if isinstance(src, SEPneumoniaExacerbation):
             serialize_pneumonia_exacerbation_to_bind(src, any_action.PatientAction.PneumoniaExacerbation)
             return any_action
+        if isinstance(src, SEPrimaryBlastLungInjury):
+            serialize_primary_blast_lung_injury_to_bind(src, any_action.PatientAction.PrimaryBlastLungInjury)
+            return any_action
         if isinstance(src, SEMechanicalVentilation):
             serialize_mechanical_ventilation_to_bind(src, any_action.PatientAction.MechanicalVentilation)
             return any_action
@@ -256,6 +264,9 @@ def serialize_action_to_bind(src: SEAction) -> AnyActionData:
             return any_action
         if isinstance(src, SEPericardialEffusion):
             serialize_pericardial_effusion_to_bind(src, any_action.PatientAction.PericardialEffusion)
+            return any_action
+        if isinstance(src, SEPrimaryBlastLungInjury):
+            serialize_primary_blast_lung_injury_to_bind(src, any_action.PatientAction.PrimaryBlastLungInjury)
             return any_action
         if isinstance(src, SEPulmonaryShuntExacerbation):
             serialize_pulmonary_shunt_exacerbation_to_bind(src, any_action.PatientAction.PulmonaryShuntExacerbation)

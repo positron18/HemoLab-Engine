@@ -112,6 +112,18 @@ def serialize_bronchoconstriction_from_bind(src: BronchoconstrictionData, dst: S
 
 #################################################################
 
+def serialize_cardiovascular_mechanics_configuration_to_bind(src:SECardiovascularMechanicsConfiguration, dst: CardiovascularMechanicsConfigurationData):
+    serialize_patient_action_to_bind(src, dst.PatientAction)
+    if src.has_settings_file():
+        dst.SettingsFile = src.get_settings_file()
+    elif src.has_settings():
+        serialize_cardiovascular_mechanics_to_bind(src.get_settings(), dst.Settings)
+def serialize_cardiovascular_mechanics_configuration_from_bind(src: CardiovascularMechanicsConfigurationData, dst: SECardiovascularMechanicsConfiguration):
+    serialize_patient_action_from_bind(src.PatientAction, dst)
+    raise Exception("serialize_cardiovascular_mechanics_configuration_from_bind not implemented")
+
+#################################################################
+
 def serialize_cardiovascular_mechanics_modification_to_bind(src:SECardiovascularMechanicsModification, dst: CardiovascularMechanicsModificationData):
     serialize_patient_action_to_bind(src, dst.PatientAction)
     if src.has_modifiers_file():
@@ -365,8 +377,8 @@ def serialize_mechanical_ventilation_to_bind(src: SEMechanicalVentilation, dst: 
         serialize_scalar_pressure_to_bind(src.get_pressure(), dst.Pressure)
     if src.has_flow():
         serialize_scalar_volume_per_time_to_bind(src.get_flow(), dst.Flow)
-    if src.has_mechanicaldeadspacevolume():
-        serialize_scalar_volume_to_bind(src.get_mechanicaldeadspacevolume(), dst.MechanicalDeadSpaceVolume)
+    # if src.has_mechanicaldeadspacevolume():
+    #     serialize_scalar_volume_to_bind(src.get_mechanicaldeadspacevolume(), dst.MechanicalDeadSpaceVolume)
     dst.State = src.get_state().value
 
 def serialize_needle_decompression_from_bind(src:MechanicalVentilationData, dst: SEMechanicalVentilation):

@@ -129,8 +129,8 @@ void PBEngine::Serialize(const CDM_BIND::LogMessagesData& src, LogMessages& dst)
 {
   for (int i = 0; i < src.debugmessages_size(); i++)
     dst.debug_msgs.push_back(src.debugmessages()[i]);
-  for (int i = 0; i < src.infogmessages_size(); i++)
-    dst.info_msgs.push_back(src.infogmessages()[i]);
+  for (int i = 0; i < src.infomessages_size(); i++)
+    dst.info_msgs.push_back(src.infomessages()[i]);
   for (int i = 0; i < src.warningmessages_size(); i++)
     dst.warning_msgs.push_back(src.warningmessages()[i]);
   for (int i = 0; i < src.errormessages_size(); i++)
@@ -158,7 +158,7 @@ void PBEngine::Serialize(const LogMessages& src, CDM_BIND::LogMessagesData& dst)
   for (std::string str : src.debug_msgs)
     dst.add_debugmessages(str);
   for (std::string str : src.info_msgs)
-    dst.add_infogmessages(str);
+    dst.add_infomessages(str);
   for (std::string str : src.warning_msgs)
     dst.add_warningmessages(str);
   for (std::string str : src.error_msgs)

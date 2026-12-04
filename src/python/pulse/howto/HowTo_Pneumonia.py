@@ -3,6 +3,7 @@
 
 from pulse.cdm.patient import SEPatientConfiguration
 from pulse.cdm.patient_actions import SEPneumoniaExacerbation
+from pulse.cdm.physiology import eLungCompartment
 from pulse.engine.PulseEngine import PulseEngine
 
 def HowTo_Pneumonia():

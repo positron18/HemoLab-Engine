@@ -8,17 +8,35 @@ import numpy as np
 _pulse_logger = logging.getLogger('pulse')
 
 
+# Magnitudes below this are solver noise (e.g. a leak fraction of 1.41e-14) and are shown as 0
+FORMAT_ZERO_THRESHOLD = 1e-12
+# Magnitudes at or above this (after rounding to 3 significant figures) use scientific notation
+FORMAT_SCIENTIFIC_THRESHOLD = 1e6
+
+
 def format_float(f: float, fmt: str = "") -> str:
+    """
+    Format a value for a validation table.
+
+    The default is 3 significant figures, keeping trailing zeros ("5.00", "0.140").
+    Fixed point is used from 1e-4 up to (not including) 1e6, so at most 3 placeholder zeros
+    are ever shown ("0.000123", "999000"); outside that, scientific ("1.23e-05", "5.17e+06").
+    Magnitudes below FORMAT_ZERO_THRESHOLD are treated as 0, which also follows fmt.
+    A trailing decimal point is dropped ("100." -> "100").
+    """
     if f is None:
         return ""
-    abs_p = abs(f)
-    #  https://docs.python.org/2/library/string.html#formatstrings
-    #  https://stackoverflow.com/questions/15238120/keep-trailing-zeroes-in-python
+    #  https://docs.python.org/3/library/string.html#formatspec
+    if np.isnan(f) or np.isinf(f):
+        return f"{float(f)}"
+    if abs(f) < FORMAT_ZERO_THRESHOLD:
+        f = 0.0  # Also removes negative zero
 
-    if abs_p == 0:
-        s = "0.00"
-    elif fmt is None or len(fmt) == 0:
+    if fmt is None or len(fmt) == 0:
         s = f"{f:#.3g}"
+        if "e+" in s and abs(float(s)) < FORMAT_SCIENTIFIC_THRESHOLD:
+            # Rounded to 3 significant figures, but printed without an exponent ("5.60e+03" -> "5600")
+            s = f"{float(s):.0f}"
     else:
         s = f"{f:{fmt}}"
 
@@ -29,20 +47,26 @@ def format_float(f: float, fmt: str = "") -> str:
 
 def format_percent(p: float) -> str:
     """
-    Format a percentage for a validation table: fixed to the hundredths place.
+    Format a percentage for a validation table, including the "%" sign.
 
-    Unlike format_float's 3-significant-figure default, this keeps a negligible error
-    readable as "0.00" rather than "-3.02e-06", and keeps a large one as "1234.50"
-    rather than "1.23e+03". NaN/Infinity are passed through so a failed comparison
-    stays visibly distinct from a passing one.
+    Fixed to the hundredths place ("45.11%", "12345.68%", never scientific). A non-zero value
+    that would round to 0.00 is shown as "&lt;0.01%" (or "&gt;-0.01%") so a real, tiny miss
+    does not read as an exact match. NaN is "n/a" (nothing to compare) and infinity is
+    "&infin;%" (e.g. any difference from a 0 target). Entities are used so the text is
+    safe in both the markdown (doxygen) and HTML tables.
     """
     if p is None:
         return ""
-    if np.isnan(p) or np.isinf(p):
-        return f"{p}"
+    if np.isnan(p):
+        return "n/a"
+    if np.isinf(p):
+        return "&infin;%" if p > 0 else "-&infin;%"
     s = f"{p:.2f}"
-    # A tiny negative error rounds to "-0.00"; there is no negative zero percent.
-    return "0.00" if s == "-0.00" else s
+    if s in ("0.00", "-0.00"):
+        if p == 0:
+            return "0.00%"
+        return "&lt;0.01%" if p > 0 else "&gt;-0.01%"
+    return f"{s}%"
 
 
 def percent_tolerance(expected: float, calculated: float, epsilon: float, verbose: bool = True):
@@ -122,6 +146,7 @@ def percent_change(expected: float, calculated: float, epsilon: float, verbose: 
         if abs(expected + calculated) < epsilon:
             return 0.0
         elif expected == 0.0:
-            return float('inf')
+            # Keep the direction, as percent_tolerance does: a drop below 0 is -inf, not +inf.
+            return float('inf') if calculated > 0.0 else float('-inf')
 
     return (calculated - expected) / abs(expected) * 100.0

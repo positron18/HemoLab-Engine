@@ -472,7 +472,7 @@ namespace pulse
     m_LeftPulmonaryVenousReturnResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryVeins1ToLeftIntermediatePulmonaryVeins1);
 
     // Setup Default vs. Expanded Circuit Parameters
-    if (m_data.GetConfiguration().UseComputationalLifeExpansion() == eSwitch::On)
+    if (m_data.GetConfiguration().UseExpandedVasculature() == eSwitch::On)
     {
       // For Metabolic Tone Response
       m_AortaToBrain = m_CirculatoryCircuit->GetPath(pulse::ComputationalLifeCardiovascularPath::Aorta5ToIntracranial1);
@@ -911,7 +911,7 @@ namespace pulse
     }
     // Track average flows by cardiac cycle the following compartments and their children
     SampleCompartment(m_data.GetCompartments(), *m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Aorta));
-    SampleCompartment(m_data.GetCompartments(), *m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Brain));
+    SampleCompartment(m_data.GetCompartments(), *m_Brain);
     SampleCompartment(m_data.GetCompartments(), *m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::Muscle));
     SampleCompartment(m_data.GetCompartments(), *m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LargeIntestine));
     SampleCompartment(m_data.GetCompartments(), *m_data.GetCompartments().GetLiquidCompartment(pulse::VascularCompartment::LeftArm));

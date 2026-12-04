@@ -208,8 +208,10 @@ def HowTo_UseEngine():
     # Then create an event handler
     active_events = pulse.pull_active_events()
     # This is a map of event to duration (in seconds)
-    for event, duration_s in active_events.items():
-        print(event + " has been active for " + str(duration_s) + "s")
+    for event in active_events:
+        # Access the properties directly from the object
+        # duration_s = event.get_duration("s")
+        print(event)
 
     exercise.set_comment("Stop star jumps")
     exercise.get_intensity().set_value(0)

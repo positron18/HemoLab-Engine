@@ -72,7 +72,7 @@ class SESubstanceAerosolization:
         if self._inflammation_coefficient is not None:
             self._inflammation_coefficient.invalidate()
         if self._particulate_size_distribution is not None:
-            self._particulate_size_distribution.invalidate()
+            self._particulate_size_distribution.clear()
 
     def has_bronchiole_modifier(self):
         return False if self._bronchiole_modifier is None else self._bronchiole_modifier.is_valid()
@@ -110,7 +110,8 @@ class SESubstanceAerosol(SESubstanceAerosolization):
     def clear(self):
         super().clear()
         self._substance = None
-        self._concentration.clear()
+        if self._concentration is not None:
+            self._concentration.invalidate()
 
     def get_substance(self):
         return self._substance

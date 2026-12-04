@@ -18,7 +18,7 @@ void HowToExpandedVasculature()
   pc.SetPatientFile("./patients/StandardMale.json");
 
   PulseConfiguration config;
-  config.UseComputationalLifeExpansion(eSwitch::On);
+  config.UseExpandedVasculature(eSwitch::On);
 
   pe->SetConfigurationOverride(&config);
   pe->InitializeEngine(pc);

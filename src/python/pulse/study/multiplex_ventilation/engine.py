@@ -2,7 +2,8 @@
 # See accompanying NOTICE file for details.
 
 import PyPulse
-from pulse.cdm.engine import SEAction, eSerializationFormat
+from pulse.cdm.engine import SEAction
+from pulse.cdm.enums import eSerializationFormat
 from pulse.cdm.io.engine import serialize_actions_to_string
 
 from pulse.study.bind.MultiplexVentilation_pb2 import *
@@ -12,7 +13,7 @@ class MVEngine:
     __slots__ = ['__pulse']
 
     def __init__(self, log_file="", write_to_console=True, data_root="."):
-        self.__pulse = PyPulse.MVEngine(log_file, write_to_console, data_root)
+        self.__pulse = PyPulse.Engine(log_file, write_to_console, data_root)
 
     def create_engine(self, simulation: SimulationData):
         # Process requests and setup our results structure

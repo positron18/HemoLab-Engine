@@ -71,21 +71,13 @@ add_external_project_ex( protobuf
   DEPENDENCIES ${_pb_dependencies}
   #VERBOSE
 )
-if(Pulse_PYTHON_API)
-  message(STATUS "Pip installing protobuf")
-  ExternalProject_Add_Step(protobuf pypi
-    COMMAND ${Python3_EXECUTABLE} -m pip install --force-reinstall -v "protobuf==7.${Protobuf_VERSION}"
-    DEPENDEES install
-    ALWAYS 1
-    USES_TERMINAL true)
-endif()
 
 # We no longer build the protobuf python API from source when using version 26 and on
 # We will just pip install the specific version of the source we are using
 if(${PROJECT_NAME}_PYTHON_API AND Protobuf_VERSION VERSION_GREATER_EQUAL "26.0")
   # For system Python or other cases where “site-packages” is a non-writable directory, 
   # the pip --user option is necessary to install a Python package under the user home directory
-  execute_process(COMMAND ${Python_EXECUTABLE} -m pip install ${_pip_args} -force-reinstall -v "protobuf==5.${Protobuf_VERSION}")
+  execute_process(COMMAND ${Python_EXECUTABLE} -m pip install ${_pip_args} -force-reinstall -v "protobuf==7.${Protobuf_VERSION}")
 endif()
 
 if (NOT USE_SYSTEM_protobuf)

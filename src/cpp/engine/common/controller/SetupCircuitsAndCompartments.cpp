@@ -39,16 +39,16 @@ namespace pulse
   bool Controller::CreateCircuitsAndCompartments()
   {
     if (m_Config->UseExpandedLungs() == eSwitch::On &&
-      m_Config->UseComputationalLifeExpansion() == eSwitch::On)
+      m_Config->UseExpandedVasculature() == eSwitch::On)
     {
-      Error("Cannot setup an engine with both ExpangedLungs and ComputationalLifeExpansion");
+      Error("Cannot setup an engine with both ExpandedLungs and ExpandedVasculature");
       return false;
     }
     m_Circuits->Clear();
     m_Compartments->Clear();
     m_Compartments->Setup();
 
-    if (m_Config->UseComputationalLifeExpansion() == eSwitch::On)
+    if (m_Config->UseExpandedVasculature() == eSwitch::On)
     {
       SetupComputationalLifeCardiovascular();
       if (m_Config->UseExpandedKidneys() == eSwitch::On)

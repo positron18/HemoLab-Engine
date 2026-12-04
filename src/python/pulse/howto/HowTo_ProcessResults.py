@@ -31,13 +31,13 @@ class MyEventHandler(IEventHandler):
         super().__init__()
         self.start_resuscitation = False
 
-    def handle_event(self, change: SEEventChange):
-        if (change.event == eEvent.StartOfInhale or
-                change.event == eEvent.StartOfExhale or
-                change.event == eEvent.StartOfCardiacCycle):
+    def handle_event(self, event: eEvent, active: bool):
+        if (event == eEvent.StartOfInhale or
+                event == eEvent.StartOfExhale or
+                event == eEvent.StartOfCardiacCycle):
             return
         # Listen for specific event states you are interested in
-        if change.event == eEvent.HypovolemicShock and change.active:
+        if event == eEvent.HypovolemicShock and active:
             self.start_resuscitation = True
 
 

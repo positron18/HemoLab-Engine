@@ -90,7 +90,7 @@ bool PBUtils::SerializeFromString(const std::string& src, google::protobuf::Mess
   }
   else if (m == eSerializationFormat::TEXT)
   {
-    google::protobuf::TextFormat::ParseFromString(src, &dst);
+    ret = google::protobuf::TextFormat::ParseFromString(src, &dst);
   }
   else
   {

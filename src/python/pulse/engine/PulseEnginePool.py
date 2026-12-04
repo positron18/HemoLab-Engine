@@ -3,8 +3,8 @@
 
 import PyPulse
 from pulse.cdm.engine import SEEngineInitialization, SEDataRequested, \
-                             SEAction, SEAdvanceTime, eSerializationFormat
-
+                             SEAction, SEAdvanceTime
+from pulse.cdm.enums import eSerializationFormat
 from pulse.cdm.scalars import TimeUnit
 
 class SEEnginePoolEngine: # TODO follow CDM get/set pattern?

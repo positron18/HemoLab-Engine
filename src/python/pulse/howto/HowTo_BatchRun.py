@@ -6,7 +6,8 @@ import logging
 from pathlib import Path
 from typing import List
 
-from pulse.cdm.engine import SEAdvanceTime, SEDataRequest, SESerializeState, eSwitch
+from pulse.cdm.engine import SEAdvanceTime, SEDataRequest, SESerializeState
+from pulse.cdm.enums import eSwitch
 from pulse.cdm.patient import eSex
 from pulse.cdm.patient_actions import SEHemorrhage, eHemorrhage_Compartment
 from pulse.cdm.plots import SEPlotSource, SESeries, SEMultiHeaderSeriesPlotter
@@ -124,7 +125,7 @@ def main():
                 s.get_data_request_manager().set_data_requests(data_requests)
                 # Note the result file being relative (starting with ./)
                 # is going to make it relative to what is provided to executor.set_output_root_directory
-                s.get_data_request_manager().set_results_filename(f"./{name}.csv")
+                s.get_data_request_manager().set_results_filename(f"{injury_scenarios_outputs_dir}/{name}.csv")
                 hemorrhage = SEHemorrhage()
                 hemorrhage.set_compartment(eHemorrhage_Compartment.RightLeg.name)
                 hemorrhage.get_severity().set_value(severity)
@@ -182,7 +183,7 @@ def main():
                 s.get_data_request_manager().set_data_requests(data_requests)
                 # Note the result file being relative (starting with ./)
                 # is going to make it relative to what is provided to executor.set_output_root_directory
-                s.get_data_request_manager().set_results_filename(f"./{name}.csv")
+                s.get_data_request_manager().set_results_filename(f"{intervention_scenarios_outputs_dir}/{name}.csv")
                 hemorrhage = SEHemorrhage()
                 hemorrhage.set_compartment(eHemorrhage_Compartment.RightLeg.name)
                 hemorrhage.get_severity().set_value(severity)

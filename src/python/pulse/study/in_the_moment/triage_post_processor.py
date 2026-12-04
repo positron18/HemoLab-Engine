@@ -41,6 +41,17 @@ _yellow_style = "style=\"background-color: #ebedbb;\""
 _red_style = "style=\"background-color: #edb9b9;\""
 _black_style = "style=\"background-color: #070808;color: white;\""
 
+def _split_style(color: str, percent: str):
+    if color == "Green":
+        return f"style=\"background-image: linear-gradient(to right, #bfedb9 {percent}%, transparent {percent}%);\""
+    elif color == "Yellow":
+        return f"style=\"background-image: linear-gradient(to right, #ebedbb {percent}%, transparent {percent}%);\""
+    elif color == "Red":
+        return f"style=\"background-image: linear-gradient(to right, #edb9b9 {percent}%, transparent {percent}%);\""
+    elif color == "Black":
+        return f"style=\"background-image: linear-gradient(to right, #808080 {percent}%, transparent {percent}%);\""
+    return _white_style
+
 
 def _style(color: str):
     if color == "Green":
@@ -856,7 +867,7 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
             elif "final" in start_tag:
                 last_start_time_min = start_tag["final"]["time_min"]
             if last_start_time_min < last_no_intervention_time_min:
-                print("here")
+                print(f"Last start time is less that no intervention time for {pid}")
 
             last_salt_time_min = last_no_intervention_time_min
             salt_tag = tags["salt"]
@@ -865,7 +876,7 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
             elif "final" in salt_tag:
                 last_salt_time_min = salt_tag["final"]["time_min"]
             if last_salt_time_min < last_no_intervention_time_min:
-                print("here")
+                print(f"Last salt time is less that no intervention time for {pid}")
 
             last_bcd_time_min = last_no_intervention_time_min
             bcd_tag = tags["bcd_sieve"]
@@ -874,7 +885,11 @@ def plot_kaplan_meier(study_run: dict, time_of_interest: str, output_dir: str):
             elif "final" in bcd_tag:
                 last_bcd_time_min = bcd_tag["final"]["time_min"]
             if last_bcd_time_min < last_no_intervention_time_min:
-                print("here")
+                print(f"Last bcd sieve time is less that no intervention time for {pid}")
+
+            if last_bcd_time_min != last_start_time_min and last_start_time_min < 15:
+                print(f"Wierd situation for {pid}")
+
 
             for time in ledger["time_counts"].keys():
                 if last_no_intervention_time_min >= time:
@@ -1058,13 +1073,17 @@ def plot_tag_count_tables(tag_counts: dict, n: int, results_stem: str):
     def _fmt(cnt: dict, protocol: str, row_key: str):
         tr = ""
         num = cnt[protocol][TriageColor.Green][row_key]
-        tr += f"<td {_align} {_green_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Green", percent)}><center>{num}<br>({percent}%)</center></td>"
         num = cnt[protocol][TriageColor.Yellow][row_key]
-        tr += f"<td {_align} {_yellow_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Yellow", percent)}><center>{num}<br>({percent}%)</center></td>"
         num = cnt[protocol][TriageColor.Red][row_key]
-        tr += f"<td {_align} {_red_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Red", percent)}><center>{num}<br>({percent}%)</center></td>"
         num = cnt[protocol][TriageColor.Black][row_key]
-        tr += f"<td {_align} {_black_style}><center>{num}<br>({num / n * 100:.1f}%)</center></td>"
+        percent = f"{num / n * 100:.1f}"
+        tr += f"<td {_align} {_split_style("Black", percent)}><center>{num}<br>({percent}%)</center></td>"
         return tr
 
     def _tag_table(counts: dict, row: str="visit"):
@@ -1306,7 +1325,7 @@ def main():
     parser.add_argument(
         "-ex", "--example_file",
         type=Path,
-        default=None, # Path("./test_results/itm/triage_study/example_casualties.json"),
+        default=None, #Path("./test_results/itm/triage_study/example_casualties.json"),
         help="Triage study example file"
     )
     parser.add_argument(

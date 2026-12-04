@@ -104,7 +104,7 @@ class SEMechanicalVentilatorAlarms:
             self._oxygen_supply_failure_threshold.invalidate()
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorAlarms, src):
+        if not isinstance(src, SEMechanicalVentilatorAlarms):
             raise Exception("Provided argument must be a SEMechanicalVentilatorAlarms")
         self.clear()
         if src.has_apnea_time_threshold():
@@ -121,9 +121,9 @@ class SEMechanicalVentilatorAlarms:
             self.get_high_oxygen_saturation_threshold().set(src._high_oxygen_saturation_threshold)
         if src.has_high_positive_end_expiratory_pressure_threshold():
             self.get_high_positive_end_expiratory_pressure_threshold().set(src._high_positive_end_expiratory_pressure_threshold)
-        if src.has_high_pressure_cycle_option():
-            self.get_high_pressure_cycle_option().set(src._high_pressure_cycle_option)
-        self._high_pressure_threshold = src._high_pressure_threshold
+        self._high_pressure_cycle_option = src._high_pressure_cycle_option
+        if src.has_high_pressure_threshold():
+            self.get_high_pressure_threshold().set(src._high_pressure_threshold)
         if src.has_high_respiratory_rate_threshold():
             self.get_high_respiratory_rate_threshold().set(src._high_respiratory_rate_threshold)
         if src.has_high_tidal_volume_threshold():
@@ -196,7 +196,7 @@ class SEMechanicalVentilatorAlarms:
         return self._high_pressure_cycle_option
     def set_high_pressure_cycle_option(self, t: eSwitch):
         self._high_pressure_cycle_option = t
-    def has_high_pressure_threshold(self):
+    def has_high_pressure_cycle_option(self):
         return self._high_pressure_cycle_option != eSwitch.NullSwitch
 
     def has_high_pressure_threshold(self):
@@ -428,7 +428,7 @@ class SEMechanicalVentilatorSettings:
         self._concentration_inspired_aerosol = []
 
     def copy(self, src):
-        if not isinstance(SEMechanicalVentilatorSettings, src):
+        if not isinstance(src, SEMechanicalVentilatorSettings):
             raise Exception("Provided argument must be a SEMechanicalVentilatorSettings")
         self.clear()
         self._connection = src._connection
@@ -479,10 +479,10 @@ class SEMechanicalVentilatorSettings:
 
         if src.has_alarms(): self.get_alarms().copy(src._alarms)
 
-        if src.has_fraction_inspired_gasses:
-            self._fraction_inspired_gasses.append(src._fraction_inspired_gasses[:])
-        if src.has_concentration_inspired_aerosol:
-            self._concentration_inspired_aerosol.append(src._concentration_inspired_aerosol[:])
+        for sf in src.get_fraction_inspired_gasses():
+            self.get_fraction_inspired_gas(sf.get_substance()).get_fraction_amount().set(sf.get_fraction_amount())
+        for sc in src.get_concentration_inspired_aerosols():
+            self.get_concentration_inspired_aerosol(sc.get_substance()).get_concentration().set(sc.get_concentration())
 
     def get_connection(self):
         return self._connection
@@ -737,12 +737,12 @@ class SEMechanicalVentilatorSettings:
             return len(self._fraction_inspired_gasses) > 0
         else:
             for sf in self._fraction_inspired_gasses:
-                if sf.get_substance() is substance_name:
+                if sf.get_substance() == substance_name:
                     return True
         return False
     def get_fraction_inspired_gas(self, substance_name: str):
         for sf in self._fraction_inspired_gasses:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 return sf
         sf = SESubstanceFraction()
         sf.set_substance(substance_name)
@@ -753,7 +753,7 @@ class SEMechanicalVentilatorSettings:
         return self._fraction_inspired_gasses
     def remove_fraction_inspired_gas(self, substance_name: str):
         for sf in self._fraction_inspired_gasses:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 self._fraction_inspired_gasses.remove(sf)
     def remove_fraction_inspired_gasses(self):
         self._fraction_inspired_gasses = []
@@ -763,12 +763,12 @@ class SEMechanicalVentilatorSettings:
             return len(self._concentration_inspired_aerosol) > 0
         else:
             for sf in self._concentration_inspired_aerosol:
-                if sf.get_substance() is substance_name:
+                if sf.get_substance() == substance_name:
                     return True
         return False
     def get_concentration_inspired_aerosol(self, substance_name: str):
         for sf in self._concentration_inspired_aerosol:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 return sf
         sf = SESubstanceConcentration()
         sf.set_substance(substance_name)
@@ -779,7 +779,7 @@ class SEMechanicalVentilatorSettings:
         return self._concentration_inspired_aerosol
     def remove_concentration_inspired_aerosol(self, substance_name: str):
         for sf in self._concentration_inspired_aerosol:
-            if sf.get_substance() is substance_name:
+            if sf.get_substance() == substance_name:
                 self._concentration_inspired_aerosol.remove(sf)
     def remove_concentration_inspired_aerosol(self):
         self._concentration_inspired_aerosol = []

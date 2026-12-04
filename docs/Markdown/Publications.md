@@ -13,6 +13,7 @@ If you have a publication that you would like added to this list, please email <
 
 ## Pulse Development Team Publications
 
+- Ukita, Rei, Sriya Bapatla, Jeffrey Webb, Aaron Bray, Yerin Woo, Andrew R. Kumpfbeck, Steven P. Keller, and Rachel B. Clipp. "Pulse Physiology Engine to simulate transient oxygen changes and closed-loop, autonomous pump control during venovenous extracorporeal membrane oxygenation." (2026). https://doi.org/10.21203/rs.3.rs-11569452/v1.
 - Ukita, Rei, Jeffrey B. Webb, Sriya Bapatla, Yerin Woo, Andrew Kumpfbeck, Aaron Bray, Matthew Bacchetta, Rachel B. Clipp, and Steven P. Keller. "Patient-specific, computational model of venovenous extracorporeal membrane oxygenation based on pulse physiology engine." Scientific Reports (2026). https://doi.org/10.1038/s41598-026-64133-3.
 - Webb, Jeffrey, Aaron Bray, Satish Chimakurthi, and Rachel B. Clipp. "A Heterogeneous Bronchopulmonary Computational Physiology Model for Multiphysics Analysis of Primary Blast Lung Injury." Preprint available on SSRN, posted July 8, 2025. http://dx.doi.org/10.2139/ssrn.5337027.
 - Clipp, Rachel B., PhD, Jeffery B. Webb, Aaron Bray, Matthew D. Bacchetta, MD, Rei Ukita, PhD, and Steve Keller, MD, PhD. "Improved Hemorrhage and Resuscitation Simulations Validated with Swine Data." Presented at the Military Health System Research Symposium (MHSRS), 2025.
@@ -45,6 +46,8 @@ If you have a publication that you would like added to this list, please email <
 
 ## External Pulse Use Publications
 
+- Nanini, Santino, Arnaud Wiedemann, Yassir Mamouni, Cyril Schweitzer, Philippe Jouvet, and Michael Sauthier. "An Open Reliability Atlas of Sensitivity and Failure Modes in the Pulse Physiology Engine." arXiv preprint arXiv:2610.28517 (2026). 
+https://doi.org/10.48550/arXiv.2610.28517.
 - Hao, Teqi, Yuxuan Fu, Xiaoyu Tan, Shaojie Shi, Bohao Lv, Yinghui Xu, and Xihe Qiu. "VentAgent: When LLMs Learn to Breathe--Multi-Objective Arbitration for ARDS Ventilation." arXiv preprint arXiv:2606.04632 (2026). https://doi.org/10.48550/arXiv.2606.04632
 - Tudor, Ada-Maria, Alin-Ciprian Malita, Isabela R. Birs, and Cristina I. Muresan. "A Survey of Patient Simulators for Safe Anesthesia: Advancing Closed-Loop Control Systems." Applied Sciences 16, no. 11 (2026): 5647. https://doi.org/10.3390/app16115647
 - Bogumil, Tim, Ulrike Engeln, and Sibylle Schupp. "Local Explanations for Classification of Ventilation Data by Neural Networks." Proceedings on Automation in Medical Engineering 3, no. 1 (2026): 2511-2511. https://doi.org/10.18416/AUTOMED.2026.2511

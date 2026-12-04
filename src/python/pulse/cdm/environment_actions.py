@@ -31,7 +31,7 @@ class SEThermalApplication(SEEnvironmentAction):
             self._applied_temperature = None
 
     def copy(self, src):
-        if not isinstance(SEThermalApplication, src):
+        if not isinstance(src, SEThermalApplication):
             raise Exception("Provided argument must be a SEThermalApplication")
         self.clear()
         self._clear_contents = src._clear_contents
@@ -91,11 +91,12 @@ class SEChangeEnvironmentalConditions(SEEnvironmentAction):
         self._environmental_conditions = None
 
     def copy(self, src):
-        if not isinstance(SEChangeEnvironmentalConditions, src):
+        if not isinstance(src, SEChangeEnvironmentalConditions):
             raise Exception("Provided argument must be a SEChangeEnvironmentalConditions")
         self.clear()
         self._environmental_conditions_file = src._environmental_conditions_file
-        self._environmental_conditions.copy(src._environmental_conditions)
+        if src.has_environmental_conditions():
+            self.get_environmental_conditions().copy(src._environmental_conditions)
 
     def is_valid(self):
         return self.has_environmental_conditions() or self.has_environmental_conditions_file()

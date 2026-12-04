@@ -2,7 +2,7 @@
 # See accompanying NOTICE file for details.
 from enum import Enum
 from pulse.cdm.patient import SENutrition
-from pulse.cdm.physiology import SERespiratoryMechanics, eLungCompartment, \
+from pulse.cdm.physiology import SERespiratoryMechanics, eLungCompartment, SECardiovascularMechanics, \
     SECardiovascularMechanicsModifiers, SERespiratoryMechanicsModifiers, eHeartRhythm
 from pulse.cdm.engine import SEAction
 from pulse.cdm.enums import eSwitch, eSide, eGate
@@ -308,11 +308,12 @@ class SECardiovascularMechanicsModification(SEPatientAction):
         self._incremental = False
 
     def copy(self, src):
-        if not isinstance(SECardiovascularMechanicsModification, src):
+        if not isinstance(src, SECardiovascularMechanicsModification):
             raise Exception("Provided argument must be a SECardiovascularMechanicsModification")
         self.clear()
         self._modifiers_file = src._modifiers_file
-        self._modifiers.copy(src._modifiers)
+        if src.has_modifiers():
+            self.get_modifiers().copy(src._modifiers)
         self._incremental = src._incremental
 
     def is_valid(self):
@@ -782,11 +783,12 @@ class SEConsumeNutrients(SEPatientAction):
         self._nutrition = None
 
     def copy(self, src):
-        if not isinstance(SEConsumeNutrients, src):
+        if not isinstance(src, SEConsumeNutrients):
             raise Exception("Provided argument must be a SEConsumeNutrients")
         self.clear()
         self._nutrition_file = src._nutrition_file
-        self._nutrition.copy(src._nutrition)
+        if src.has_nutrition():
+            self.get_nutrition().copy(src._nutrition)
 
     def is_valid(self):
         return self.has_nutrition() or self.has_nutrition_file()
@@ -1180,10 +1182,8 @@ class SEPneumoniaExacerbation(SEPatientAction):
                 s.invalidate()
     def is_valid(self):
         return self.has_severity()
-    def has_severity(self):
-        return self._severity is not None
 
-    def has_severity(self, cmpt: eLungCompartment = None):
+    def has_severity(self, cmpt: eLungCompartment|None = None):
         if cmpt is None:
             for s in self._severities.values():
                 if s is not None and s.is_valid():
@@ -1198,6 +1198,7 @@ class SEPneumoniaExacerbation(SEPatientAction):
             s = SEScalar0To1()
             self._severities[cmpt] = s
         return s
+
     def __repr__(self):
         out = "Pneumonia Exacerbation\n"
         for c, s in self._severities.items():
@@ -1216,10 +1217,8 @@ class SEPrimaryBlastLungInjury(SEPatientAction):
                 s.invalidate()
     def is_valid(self):
         return self.has_severity()
-    def has_severity(self):
-        return self._severity is not None
 
-    def has_severity(self, cmpt: eLungCompartment = None):
+    def has_severity(self, cmpt: eLungCompartment|None = None):
         if cmpt is None:
             for s in self._severities.values():
                 if s is not None and s.is_valid():
@@ -1234,6 +1233,7 @@ class SEPrimaryBlastLungInjury(SEPatientAction):
             s = SEScalar0To1()
             self._severities[cmpt] = s
         return s
+
     def __repr__(self):
         out = "Primary Blast Lung Injury\n"
         for c, s in self._severities.items():
@@ -1306,11 +1306,12 @@ class SERespiratoryMechanicsConfiguration(SEPatientAction):
         self._settings = None
 
     def copy(self, src):
-        if not isinstance(SERespiratoryMechanicsConfiguration, src):
+        if not isinstance(src, SERespiratoryMechanicsConfiguration):
             raise Exception("Provided argument must be a SERespiratoryMechanicsConfiguration")
         self.clear()
         self._settings_file = src._settings_file
-        self._settings.copy(src._settings)
+        if src.has_settings():
+            self.get_settings().copy(src._settings)
 
     def is_valid(self):
         return self.has_settings() or self.has_settings_file()
@@ -1355,7 +1356,7 @@ class SECardiovascularMechanicsConfiguration(SEPatientAction):
         self.clear()
         self._settings_file = src._settings_file
         if src.has_settings():
-            self._settings.copy(src._settings)
+            self.get_settings().copy(src._settings)
 
     def is_valid(self):
         return self.has_settings() or self.has_settings_file()
@@ -1397,11 +1398,12 @@ class SERespiratoryMechanicsModification(SEPatientAction):
         self._incremental = False
 
     def copy(self, src):
-        if not isinstance(SERespiratoryMechanicsModification, src):
+        if not isinstance(src, SERespiratoryMechanicsModification):
             raise Exception("Provided argument must be a SERespiratoryMechanicsModification")
         self.clear()
         self._modifiers_file = src._modifiers_file
-        self._modifiers.copy(src._modifiers)
+        if src.has_modifiers():
+            self.get_modifiers().copy(src._modifiers)
         self._incremental = src._incremental
 
     def is_valid(self):

@@ -543,7 +543,7 @@ class TriageStudy:
             if not spec["pulse"]:
                 continue
 
-            #if i == 23:
+            #if i == 61:
             #    print("here")
             if self._tgt_id:
                 if i != self._tgt_id:
@@ -668,22 +668,27 @@ class TriageStudy:
                 if i != self._tgt_id:
                     continue
 
+            final_time_min = 300 # TODO total study time should be a member variable
+            if "final" in casualty:
+                final_time_min = casualty["final"]["time_min"]
+            death_time_min = final_time_min+1
+            if "death" in casualty:
+                death_time_min = casualty["death"]["time_s"]/60
+
             for time_min, visit in casualty["visits"].items():
-                has_state = visit["triage"]["state"] is not None
-                if not has_state:
-                    _log.info(f"No state provided for casualty {i}, assuming death")
                 # Since there is no state generated from the initial injury we can't simulate an intervention
                 # Assuming they are done... the casualty will still be dead, so just fill that out now
                 for protocol, p_visit in visit["triage"]["tags"].items():
                     for injury in p_visit["interventions"]["injuries"]:
                         if injury["treated"]:
-                            if has_state:
+                            if time_min <= final_time_min and time_min < death_time_min:
+                                if visit["triage"]["state"] is None:
+                                    _log.info(f"No state provided for casualty {i}")
+                                    exit(1)
                                 p_visit["final"] = {}
+                                _log.info(f"Can treate {i} with {protocol} protocol")
                             else:
-                                p_visit["death"] = {
-                                    "cause": "Irreversible injury state",
-                                    "time_s": time_min*60
-                                }
+                                p_visit["death"] = copy.deepcopy(casualty["death"])
                                 dead_vitals = DeathCheckModule.vitals(None)
                                 tag = None
                                 for tp in self._protocols:
@@ -702,8 +707,7 @@ class TriageStudy:
                                 }
                                 p_visit["final"] = {"time_min": time_min,
                                                     "triage": death_triage}
-                            continue
-
+                        break
 
         # Let's create a set of scenarios that apply protocol interventions to injured casualties
         # Scenarios will not be rerun if they are marked as complete in this json file
@@ -778,7 +782,7 @@ class TriageStudy:
         executor.set_log_to_console(eSwitch.Off)  # Output can get pretty busy...
         executor.set_output_root_directory(str(self._intervention_outputs_dir))
         executor.set_scenario_exec_list_filename(str(self._intervention_exec_status_filename))
-        _log.info("Executing intervention scenarios")
+        _log.info(f"Executing {len(intervention_scenarios)} intervention scenarios")
         if not executor.execute_scenario():
             # You can view the casualty_states_exec to see what happened
             _log.fatal(f"Problem running {self._intervention_exec_status_filename}")
@@ -946,7 +950,8 @@ def main():
     )
     parser.add_argument(
         "-kt", "--keep_triage",
-        action='store_true',
+        type=bool,
+        default=False,
         help="Keep the triage data preserved and only triage casualties who have not been visited.\n"
     )
     parser.add_argument(

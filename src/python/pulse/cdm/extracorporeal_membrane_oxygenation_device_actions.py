@@ -27,11 +27,12 @@ class SEExtracorporealMembraneOxygenationDeviceConfiguration(SEExtracorporealMem
         self._settings = None
 
     def copy(self, src):
-        if not isinstance(SEExtracorporealMembraneOxygenationDeviceConfiguration, src):
+        if not isinstance(src, SEExtracorporealMembraneOxygenationDeviceConfiguration):
             raise Exception("Provided argument must be a SEExtracorporealMembraneOxygenationDeviceConfiguration")
         self.clear()
         self._settings_file = src._settings_file
-        self._settings.copy(src._settings)
+        if src.has_settings():
+            self.get_settings().copy(src._settings)
 
     def is_valid(self):
         return self.has_settings() or self.has_settings_file()

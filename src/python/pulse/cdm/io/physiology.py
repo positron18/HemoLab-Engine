@@ -1,14 +1,50 @@
-from pulse.cdm.physiology import SECardiovascularMechanicsModifiers, \
+from pulse.cdm.physiology import SECardiovascularMechanics, SECardiovascularMechanicsModifiers, \
                                  SERespiratoryMechanics, SERespiratoryMechanicsModifiers
-from pulse.cdm.bind.Physiology_pb2 import CardiovascularMechanicsModifiersData, \
+from pulse.cdm.bind.Physiology_pb2 import CardiovascularMechanicsData, CardiovascularMechanicsModifiersData, \
                                           RespiratoryMechanicsData, RespiratoryMechanicsModifiersData
 
 from pulse.cdm.io.curve import serialize_curve_to_bind
-from pulse.cdm.io.scalars import serialize_scalar_pressure_time_per_volume_to_bind, \
+from pulse.cdm.io.scalars import serialize_scalar_frequency_to_bind, \
+                                 serialize_scalar_pressure_per_volume_to_bind, \
+                                 serialize_scalar_pressure_time_per_volume_to_bind, \
                                  serialize_scalar_pressure_to_bind, \
                                  serialize_scalar_unsigned_to_bind, \
+                                 serialize_scalar_volume_per_pressure_to_bind, \
                                  serialize_scalar_volume_to_bind, \
                                  serialize_scalar_time_to_bind
+
+
+def serialize_cardiovascular_mechanics_to_bind(src: SECardiovascularMechanics, dst: CardiovascularMechanicsData):
+    dst.Active = src.get_active().value
+
+    if src.has_arterial_compliance():
+        serialize_scalar_volume_per_pressure_to_bind(src.get_arterial_compliance(), dst.ArterialCompliance)
+    if src.has_pulmonary_compliance():
+        serialize_scalar_volume_per_pressure_to_bind(src.get_pulmonary_compliance(), dst.PulmonaryCompliance)
+    if src.has_systemic_compliance():
+        serialize_scalar_volume_per_pressure_to_bind(src.get_systemic_compliance(), dst.SystemicCompliance)
+    if src.has_venous_compliance():
+        serialize_scalar_volume_per_pressure_to_bind(src.get_venous_compliance(), dst.VenousCompliance)
+
+    if src.has_arterial_resistance():
+        serialize_scalar_pressure_time_per_volume_to_bind(src.get_arterial_resistance(), dst.ArterialResistance)
+    if src.has_pulmonary_resistance():
+        serialize_scalar_pressure_time_per_volume_to_bind(src.get_pulmonary_resistance(), dst.PulmonaryResistance)
+    if src.has_systemic_resistance():
+        serialize_scalar_pressure_time_per_volume_to_bind(src.get_systemic_resistance(), dst.SystemicResistance)
+    if src.has_venous_resistance():
+        serialize_scalar_pressure_time_per_volume_to_bind(src.get_venous_resistance(), dst.VenousResistance)
+
+    if src.has_heart_rate():
+        serialize_scalar_frequency_to_bind(src.get_heart_rate(), dst.HeartRate)
+    if src.has_left_heart_peak_elastance():
+        serialize_scalar_pressure_per_volume_to_bind(src.get_left_heart_peak_elastance(), dst.LeftHeartPeakElastance)
+    if src.has_right_heart_peak_elastance():
+        serialize_scalar_pressure_per_volume_to_bind(src.get_right_heart_peak_elastance(), dst.RightHeartPeakElastance)
+
+
+def serialize_cardiovascular_mechanics_from_bind(src: CardiovascularMechanicsData, dst: SECardiovascularMechanics):
+    raise Exception("serialize_cardiovascular_mechanics_from_bind not implemented")
 
 
 def serialize_cardiovascular_mechanics_modifiers_to_bind(src: SECardiovascularMechanicsModifiers, dst: CardiovascularMechanicsModifiersData):

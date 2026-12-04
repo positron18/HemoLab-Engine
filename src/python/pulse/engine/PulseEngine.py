@@ -146,7 +146,6 @@ class PulseEngine:
 
     def set_event_handler(self, event_handler: IEventHandler):
         self._event_handler = event_handler
-        self.__pulse.keep_event_changes(self._event_handler is not None)
 
     def set_log_listener(self, log_forward: ILoggerForward):
         self._log_forward = log_forward

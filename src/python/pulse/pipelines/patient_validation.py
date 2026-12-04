@@ -377,7 +377,7 @@ def main():
                     else:
                         html_table += f"<td>" + gen_expected_str(tgt) + "</td>"
                         html_table += f"<td>" + gen_engine_val_str(tgt) + "</td>"
-                        html_table += f"<td>{format_percent(tgt.get_error_value())}%</td>"
+                        html_table += f"<td>{format_percent(tgt.get_error_value())}</td>"
                     html_table += f"<td>" + tgt.get_notes() + "</td>"
                     # baseline is None when no baseline file exists for this patient; fall through
                     # to the "Missing" cells below rather than dereferencing it.
@@ -390,7 +390,7 @@ def main():
                     else:
                         color = _get_target_color(baseline_tgt)
                         html_table += f"<td bgcolor={color}> {gen_engine_val_str(baseline_tgt)} </td>"
-                        html_table += f"<td bgcolor={color}> {format_percent(baseline_tgt.get_error_value())}% </td>"
+                        html_table += f"<td bgcolor={color}> {format_percent(baseline_tgt.get_error_value())} </td>"
                     html_table += f"</tr>\n"
                 html_table += "</table><br>\n"
             f.write(f"{html_table}</p></details>\n")  # End patient details
