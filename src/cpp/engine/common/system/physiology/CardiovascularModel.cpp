@@ -1,6 +1,8 @@
 /* Distributed under the Apache License, Version 2.0.
    See accompanying NOTICE file for details.*/
 
+#include "hemolab/cardiac_mechanics/PulseBiventricular.h"
+
 #include "engine/PulseConfiguration.h"
 #include "engine/common/controller/CircuitManager.h"
 #include "engine/common/controller/CompartmentManager.h"
@@ -462,10 +464,10 @@ namespace pulse
     m_GndToPericardium = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::GroundToPericardium1);
     m_PericardiumToGnd = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Pericardium1ToGround);
     m_RightHeartToGnd = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightHeart3ToGround);
-    m_RightHeartCompliancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightHeart1ToRightHeart3);
+    m_RightHeartCompliancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::RightHeart1ToRightHeart3);
     m_RightHeartResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::VenaCava1ToRightHeart2);
     m_LeftHeartToGnd = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftHeart3ToGround);
-    m_LeftHeartCompliancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftHeart1ToLeftHeart3);
+    m_LeftHeartCompliancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::LeftHeart1ToLeftHeart3);
     m_LeftHeartToAorta = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftHeart1ToAorta2);
 
     m_RightPulmonaryVenousReturnResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryVeins1ToRightIntermediatePulmonaryVeins1);
@@ -1182,8 +1184,26 @@ namespace pulse
   {
     if (solve_and_transport)
     {
-      m_CircuitCalculator->Process(*m_CirculatoryCircuit, m_data.GetTimeStep_s());
-      m_Transporter->Transport(*m_CirculatoryGraph, m_data.GetTimeStep_s());
+      using hemolab::cardiac::PulseBiventricular;
+      const double dt = m_data.GetTimeStep_s();
+      if (PulseBiventricular::attached(*m_CirculatoryCircuit))
+      {
+        const double phase = m_data.GetEvents().IsEventActive(eEvent::CardiacArrest) ? 1.0 :
+            std::clamp((m_CurrentDriverCycleTime_s - dt) / m_DriverCyclePeriod_s, 0.0, 1.0);
+        const double nominalLVPeak = m_data.GetConfiguration().GetLeftHeartElastanceMaximum(PressurePerVolumeUnit::mmHg_Per_mL);
+        const double nominalRVPeak = m_data.GetConfiguration().GetRightHeartElastanceMaximum(PressurePerVolumeUnit::mmHg_Per_mL);
+        const double lvGain = m_LeftHeartElastanceMax_mmHg_Per_mL / nominalLVPeak;
+        const double rvGain = m_RightHeartElastanceMax_mmHg_Per_mL / nominalRVPeak;
+        PulseBiventricular::solve(*m_CirculatoryCircuit, *m_CircuitCalculator, dt, phase, lvGain, rvGain);
+        const auto before = hemolab::cardiac::inventory(*m_CirculatoryGraph);
+        m_Transporter->Transport(*m_CirculatoryGraph, dt);
+        PulseBiventricular::record_transport(*m_CirculatoryCircuit, before, hemolab::cardiac::inventory(*m_CirculatoryGraph));
+      }
+      else
+      {
+        m_CircuitCalculator->Process(*m_CirculatoryCircuit, dt);
+        m_Transporter->Transport(*m_CirculatoryGraph, dt);
+      }
     }
     CalculateVitalSigns();
     ComputeExposedModelParameters();
@@ -2056,6 +2076,8 @@ namespace pulse
     }
 
     m_GndToPericardium->GetNextFlowSource().SetValue(effusionRate_mL_Per_s, VolumePerTimeUnit::mL_Per_s);
+    if (hemolab::cardiac::PulseBiventricular::owns_pericardium(*m_CirculatoryCircuit))
+      return;
     flowToPericardium_mL_per_s = m_GndToPericardium->GetNextFlow(VolumePerTimeUnit::mL_Per_s);
     flowCubed_mL3_Per_s3 = flowToPericardium_mL_per_s * flowToPericardium_mL_per_s * flowToPericardium_mL_per_s;
 
@@ -2504,6 +2526,8 @@ namespace pulse
   //--------------------------------------------------------------------------------------------------
   void CardiovascularModel::PericardialEffusionPressureApplication()
   {
+    if (hemolab::cardiac::PulseBiventricular::owns_pericardium(*m_CirculatoryCircuit))
+      return;
     double intrapericardialPressure_mmHg = m_Pericardium->GetPressure(PressureUnit::mmHg);
 
     double pressureResponseFraction = 0.4; //Tuning the pressure applied to the heart
@@ -2559,8 +2583,10 @@ namespace pulse
       m_data.GetEvents().SetEvent(eEvent::StartOfCardiacCycle, true);
     }
 
-    double LeftHeartCompliance_mL_Per_mmHg;
-    double RightHeartCompliance_mL_Per_mmHg;
+    const bool ownLV = hemolab::cardiac::PulseBiventricular::owns_lv(*m_CirculatoryCircuit);
+    const bool ownRV = hemolab::cardiac::PulseBiventricular::owns_rv(*m_CirculatoryCircuit);
+    double LeftHeartCompliance_mL_Per_mmHg = 0.0;
+    double RightHeartCompliance_mL_Per_mmHg = 0.0;
     if (!m_data.GetEvents().IsEventActive(eEvent::CardiacArrest))
     {
       if (m_CurrentDriverCycleTime_s > m_DriverCyclePeriod_s && !m_StartCardiacArrest)
@@ -2575,20 +2601,26 @@ namespace pulse
       }
 
       CalculateHeartElastance();
-      LeftHeartCompliance_mL_Per_mmHg = (1.0 / m_LeftHeartElastance_mmHg_Per_mL) * m_HeartComplianceModifier->GetCurrent();
-      RightHeartCompliance_mL_Per_mmHg = (1.0 / m_RightHeartElastance_mmHg_Per_mL) * m_HeartComplianceModifier->GetCurrent();
+      if (!ownLV)
+        LeftHeartCompliance_mL_Per_mmHg = (1.0 / m_LeftHeartElastance_mmHg_Per_mL) * m_HeartComplianceModifier->GetCurrent();
+      if (!ownRV)
+        RightHeartCompliance_mL_Per_mmHg = (1.0 / m_RightHeartElastance_mmHg_Per_mL) * m_HeartComplianceModifier->GetCurrent();
     }
     else
     {
-      LeftHeartCompliance_mL_Per_mmHg = m_LeftHeartCompliancePath->GetComplianceBaseline(VolumePerPressureUnit::mL_Per_mmHg)
-                                      * m_HeartComplianceModifier->GetCurrent();
-      RightHeartCompliance_mL_Per_mmHg = m_RightHeartCompliancePath->GetComplianceBaseline(VolumePerPressureUnit::mL_Per_mmHg)
-                                       * m_HeartComplianceModifier->GetCurrent();
+      if (!ownLV)
+        LeftHeartCompliance_mL_Per_mmHg = m_LeftHeartCompliancePath->GetComplianceBaseline(VolumePerPressureUnit::mL_Per_mmHg)
+                                        * m_HeartComplianceModifier->GetCurrent();
+      if (!ownRV)
+        RightHeartCompliance_mL_Per_mmHg = m_RightHeartCompliancePath->GetComplianceBaseline(VolumePerPressureUnit::mL_Per_mmHg)
+                                         * m_HeartComplianceModifier->GetCurrent();
     }
 
     AdjustVascularTone();
-    m_LeftHeartCompliancePath->GetNextCompliance().SetValue(LeftHeartCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
-    m_RightHeartCompliancePath->GetNextCompliance().SetValue(RightHeartCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
+    if (!ownLV)
+      m_LeftHeartCompliancePath->GetNextCompliance().SetValue(LeftHeartCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
+    if (!ownRV)
+      m_RightHeartCompliancePath->GetNextCompliance().SetValue(RightHeartCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
 
     //m_data.GetDataTrack().Probe("LeftHeartCompliance_mL_Per_mmHg", LeftHeartCompliance_mL_Per_mmHg);
     //m_data.GetDataTrack().Probe("RightHeartCompliance_mL_Per_mmHg", RightHeartCompliance_mL_Per_mmHg);
