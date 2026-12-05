@@ -103,6 +103,10 @@ ExternalProject_Add( Pulse
     -DPulse_NATIVE_BUILD_DIR:PATH=${Pulse_NATIVE_BUILD_DIR}
     -DPulse_MSVC_STATIC_RUNTIME:BOOL=${Pulse_MSVC_STATIC_RUNTIME}
     -DPulse_DATASET_MHSRS2025:BOOL=${Pulse_DATASET_MHSRS2025}
+    -DHemoLab_BUILD_TESTS:BOOL=${HemoLab_BUILD_TESTS}
+    -DHemoLab_TEST_CHECKPOINT:PATH=${HemoLab_TEST_CHECKPOINT}
+    -DHemoLab_TEST_WORKDIR:PATH=${HemoLab_TEST_WORKDIR}
+    -DHemoLab_TEST_PYTHON:FILEPATH=${HemoLab_TEST_PYTHON}
     -DEigen3_DIR:PATH=${Eigen3_DIR}
     -Dprotobuf_DIR:PATH=${protobuf_DIR}
     -Dprotobuf_SRC:PATH=${protobuf_SRC}

@@ -70,3 +70,23 @@ https://github.com/pybind/pybind11
 https://github.com/pybind/pybind11/blob/master/LICENSE
 
 ------------------------------------------------------------------------------
+
+HemoLab-Engine Derivative Attribution (Apache License, Version 2.0)
+Derived from Kitware Pulse Physiology Engine tag REL_4_4_1
+(upstream commit 6c0843d9d189fcb8ed5e0f1a997e01f5c69abc5d,
+https://gitlab.kitware.com/physiology/engine.git).
+
+Modifications and additions by the HemoLab project (see HEMOLAB_PROVENANCE.md):
+- Added HemoLab biventricular mechanics, deformable septum, shared nonlinear
+  pericardial constraint, hydraulic loop validation harness, and tracer
+  inventory helpers under src/cpp/hemolab/cardiac_mechanics/ and
+  src/cpp/hemolab/tests/.
+- Modified src/cpp/engine/common/system/physiology/CardiovascularModel.cpp to
+  dispatch active LV/RV elastance and pericardial ownership when HemoLab
+  cardiac mechanics are attached, while preserving stock Pulse behavior when
+  unattached.
+- Updated CMake build configuration (CMakeLists.txt, cmake/external/CMakeLists.txt,
+  src/cpp/CMakeLists.txt, src/cpp/howto/CMakeLists.txt) to build and export
+  HemoLab extensions directly inside PulseTargets without source overlays.
+
+------------------------------------------------------------------------------

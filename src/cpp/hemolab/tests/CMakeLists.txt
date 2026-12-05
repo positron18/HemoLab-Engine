@@ -1,0 +1,46 @@
+add_executable(test_hemolab_phase2a phase2a_cardiac_mechanics.cpp)
+target_include_directories(test_hemolab_phase2a PRIVATE "${CMAKE_SOURCE_DIR}/src/cpp" "${DST_ROOT}/cpp")
+target_compile_features(test_hemolab_phase2a PRIVATE cxx_std_20)
+target_link_libraries(test_hemolab_phase2a PRIVATE Pulse)
+
+add_executable(test_hemolab_phase2d phase2d_interdependence.cpp)
+target_include_directories(test_hemolab_phase2d PRIVATE "${CMAKE_SOURCE_DIR}/src/cpp" "${DST_ROOT}/cpp")
+target_compile_features(test_hemolab_phase2d PRIVATE cxx_std_20)
+target_link_libraries(test_hemolab_phase2d PRIVATE Pulse)
+
+add_test(NAME hemolab_phase2a_regression COMMAND test_hemolab_phase2a)
+add_test(NAME hemolab_phase2d_unit COMMAND test_hemolab_phase2d --unit)
+
+if(HemoLab_TEST_CHECKPOINT AND EXISTS "${HemoLab_TEST_CHECKPOINT}")
+  set(_py "${HemoLab_TEST_PYTHON}")
+  if(NOT _py)
+    if(Python3_EXECUTABLE)
+      set(_py "${Python3_EXECUTABLE}")
+    else()
+      find_package(Python3 COMPONENTS Interpreter QUIET)
+      set(_py "${Python3_EXECUTABLE}")
+    endif()
+  endif()
+  set(_workdir "${HemoLab_TEST_WORKDIR}")
+  if(NOT _workdir)
+    set(_workdir "${CMAKE_INSTALL_PREFIX}/bin")
+  endif()
+
+  if(_py)
+    add_test(NAME hemolab_phase2d_rollback_septum_lv
+      COMMAND "${_py}" "${CMAKE_CURRENT_SOURCE_DIR}/compare_rollback.py"
+        "$<TARGET_FILE:test_hemolab_phase2d>" --rollback "${HemoLab_TEST_CHECKPOINT}" SeptumOnly LV
+      WORKING_DIRECTORY "${_workdir}")
+    add_test(NAME hemolab_phase2d_rollback_coupled_rv
+      COMMAND "${_py}" "${CMAKE_CURRENT_SOURCE_DIR}/compare_rollback.py"
+        "$<TARGET_FILE:test_hemolab_phase2d>" --rollback "${HemoLab_TEST_CHECKPOINT}" SeptumAndPericardium RV
+      WORKING_DIRECTORY "${_workdir}")
+  endif()
+
+  add_test(NAME hemolab_phase2d_checkpoint_roundtrip
+    COMMAND test_hemolab_phase2d --checkpoint "${HemoLab_TEST_CHECKPOINT}" "${CMAKE_CURRENT_BINARY_DIR}/ckpt_test"
+    WORKING_DIRECTORY "${_workdir}")
+  add_test(NAME hemolab_phase2d_effusion_guard
+    COMMAND test_hemolab_phase2d --effusion-guard "${HemoLab_TEST_CHECKPOINT}"
+    WORKING_DIRECTORY "${_workdir}")
+endif()

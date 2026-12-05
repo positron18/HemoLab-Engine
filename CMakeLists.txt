@@ -95,6 +95,10 @@ option(Pulse_PYTHON_API "Build Python API and utils for data generation and test
 option(Pulse_GEN_DATA "Generate Pulse data. Requires JAVA and PYTHON API" ON)
 option(Pulse_DEPENDENT_BUILD "Pulse is being built as part of a different superbuild" OFF)
 option(Pulse_MSVC_STATIC_RUNTIME "Link static runtime libraries" OFF)
+option(HemoLab_BUILD_TESTS "Build HemoLab engine-level tests" ON)
+set(HemoLab_TEST_CHECKPOINT "" CACHE PATH "Optional stabilized Pulse state JSON for HemoLab integration CTests")
+set(HemoLab_TEST_WORKDIR "" CACHE PATH "Working directory containing Pulse runtime data for HemoLab integration CTests")
+set(HemoLab_TEST_PYTHON "" CACHE FILEPATH "Optional Python executable for HemoLab rollback comparison tests")
 
 # Datasets in our repository
 option(Pulse_DATASET_MHSRS2025 "If enabled, will unzip files to ./install/bin/test_results/itm/mhsrs2025_triage_study" OFF)
@@ -372,6 +376,10 @@ endif()
 
 set(SCHEMA_SRC "${CMAKE_SOURCE_DIR}/schema")
 set(SCHEMA_DST "${CMAKE_SOURCE_DIR}/schema/bind")
+
+if(HemoLab_BUILD_TESTS AND NOT Pulse_C_AS_STATIC)
+  enable_testing()
+endif()
 
 add_subdirectory(src)
 add_subdirectory(data)

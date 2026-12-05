@@ -1,0 +1,51 @@
+# Building HemoLab-Engine
+
+`HemoLab-Engine` is a self-contained superbuild based on Kitware Pulse 4.4.1 (`REL_4_4_1`, commit `6c0843d9d189fcb8ed5e0f1a997e01f5c69abc5d`) incorporating all HemoLab cardiac mechanics and ventricular interdependence extensions directly inside `libPulse`.
+
+## Prerequisites (macOS / Linux)
+
+- C++20 compiler (AppleClang with macOS SDK, GCC, or Clang)
+- CMake `>= 3.31`, Ninja, Git, Python 3
+
+## Configure & Build
+
+From the root of `<path-to-HemoLab-Engine>`:
+
+```bash
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" # macOS only
+
+cmake -S . -B build/release -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+  -DPulse_JAVA_API=OFF \
+  -DPulse_PYTHON_API=OFF \
+  -DPulse_GEN_DATA=OFF \
+  -DPulse_DOWNLOAD_BASELINES=OFF \
+  -DHemoLab_BUILD_TESTS=ON
+
+cmake --build build/release
+```
+
+*(On Linux, omit `DEVELOPER_DIR` and `-DCMAKE_OSX_SYSROOT`.)*
+
+To also register the checkpoint-backed integration tests alongside the unit tests, pass optional stabilized state/runtime paths at configure time:
+
+```bash
+  -DHemoLab_TEST_CHECKPOINT=<path-to-stabilized-state.json> \
+  -DHemoLab_TEST_WORKDIR=<path-to-pulse-runtime-dir> \
+  -DHemoLab_TEST_PYTHON=<path-to-python3>
+```
+
+This builds external dependencies (`absl`, `Eigen3`, `protobuf`), compiles `libPulse.a`, `libPulseC.dylib`, `HowToDriver`, and HemoLab unit/integration tests, and installs headers and `PulseConfig.cmake` into `build/release/install`.
+
+## Engine-Level Tests
+
+```bash
+ctest --test-dir build/release/Innerbuild -R "^hemolab_" --output-on-failure
+```
+
+Unit tests (`hemolab_phase2a_regression`, `hemolab_phase2d_unit`) always register when `HemoLab_BUILD_TESTS=ON` (`-R "^hemolab_"` selects all HemoLab CTests without requiring downloaded upstream Pulse baseline zips). Checkpoint integration tests (`hemolab_phase2d_rollback_septum_lv`, `hemolab_phase2d_rollback_coupled_rv`, `hemolab_phase2d_checkpoint_roundtrip`, `hemolab_phase2d_effusion_guard`) register automatically when `HemoLab_TEST_CHECKPOINT` is supplied.
+
+## Consuming from Downstream HemoLab Builds
+
+Point CMake at `build/release/install` via `CMAKE_PREFIX_PATH` or `-DHEMOLAB_ENGINE_PREFIX=<path-to-HemoLab-Engine>/build/release/install`, then `find_package(Pulse 4.4.1 EXACT CONFIG REQUIRED)` and link `Pulse::Pulse`.
