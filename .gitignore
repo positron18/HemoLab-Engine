@@ -23,3 +23,7 @@ proj/eclipse/build
 /proj/*
 
 /src/python/**/bind
+
+# HemoLab-Engine out-of-source builds and OS metadata
+/build/
+.DS_Store

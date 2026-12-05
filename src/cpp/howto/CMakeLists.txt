@@ -54,3 +54,7 @@ add_executable_ex(HowToDriver
   HowTo-VentilatorFeedbackLoop.cpp
 )
 target_link_libraries(HowToDriver Pulse)
+if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+  target_compile_options(HowToDriver PRIVATE -fexperimental-library)
+  target_link_options(HowToDriver PRIVATE -fexperimental-library)
+endif()

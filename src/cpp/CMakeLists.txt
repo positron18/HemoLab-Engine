@@ -1,6 +1,7 @@
 include(bind/files.cmake)
 include(cdm/files.cmake)
 include(engine/files.cmake)
+include(hemolab/files.cmake)
 
 set(_filesystem)# Support for std::filesystem::experimental
 if (CMAKE_COMPILER_IS_GNUCC AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
@@ -11,9 +12,11 @@ add_library_ex(Pulse ${${PROJECT_NAME}_LIB_TYPE}
   H_FILES
     ${CDM_H_FILES}
     ${ENGINE_H_FILES}
+    ${HEMOLAB_H_FILES}
   CPP_FILES
     ${CDM_CPP_FILES}
     ${ENGINE_CPP_FILES}
+    ${HEMOLAB_CPP_FILES}
   BIND_H_FILES
     ${BIND_H_FILES}
   BIND_CPP_FILES

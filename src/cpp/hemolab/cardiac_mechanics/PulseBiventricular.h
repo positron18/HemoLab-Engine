@@ -1,0 +1,105 @@
+#pragma once
+
+#include "BiventricularInterdependence.h"
+#include "Ventricle.h"
+#include "PulseInventory.h"
+#include "engine/PulseEngine.h"
+#include "cdm/circuit/fluid/SEFluidCircuitCalculator.h"
+
+#include <filesystem>
+#include <memory>
+
+class PhysiologyEngine;
+class SEFluidCircuit;
+
+namespace hemolab::cardiac {
+
+enum class CardiacMode { LVOnly = 1, Biventricular = 2 };
+
+struct BiventricularParameters {
+    VentricleParameters lv = default_lv_parameters();
+    VentricleParameters rv = default_rv_parameters();
+    CouplingMode coupling = CouplingMode::Uncoupled;
+    SeptumParameters septum{};
+    PericardiumParameters pericardium{};
+};
+
+struct ChamberStep {
+    bool active = false;
+    double activation = 0;
+    double inotropy_gain = 1;
+    double law_error_mmHg = 0;
+    double charge_error_mL = 0;
+    double continuity_error_mL = 0;
+};
+
+struct BiventricularStep {
+    int trials = 0;
+    double phase = 0;
+    ChamberStep lv;
+    ChamberStep rv;
+    double circuit_storage_error_mL = 0;
+    double pre_solve_storage_delta_mL = 0;
+    double sodium_transport_delta_mg = 0;
+    double hemoglobin_transport_delta_mg = 0;
+    double solve_wall_s = 0;
+    CouplingMode coupling = CouplingMode::Uncoupled;
+    double v_spt_mL = 0;
+    double v_lvf_mL = 0;
+    double v_rvf_mL = 0;
+    double p_spt_mmHg = 0;
+    double septal_residual_mmHg = 0;
+    int septal_iterations = 0;
+    double v_effusion_mL = 0;
+    double v_pcd_mL = 0;
+    double p_pcd_mmHg = 0;
+    double p_ext_lv_mmHg = 0;
+    double p_ext_rv_mmHg = 0;
+    double p_tm_lv_mmHg = 0;
+    double p_tm_rv_mmHg = 0;
+    double shared_charge_error_mL = 0;
+    double j_ll_mmHg_per_mL = 0;
+    double j_rr_mmHg_per_mL = 0;
+    double j_lr_mmHg_per_mL = 0;
+};
+
+// Attach to a stabilized stock circuit or bind to a loaded integrated checkpoint.
+// The engine must outlive the attachment and must be stepped on the owner thread.
+class PulseBiventricular {
+public:
+    explicit PulseBiventricular(PhysiologyEngine& engine,
+                                CardiacMode mode = CardiacMode::Biventricular,
+                                BiventricularParameters parameters = {});
+    ~PulseBiventricular();
+    PulseBiventricular(const PulseBiventricular&) = delete;
+    PulseBiventricular& operator=(const PulseBiventricular&) = delete;
+
+    [[nodiscard]] CardiacMode mode() const;
+    [[nodiscard]] CouplingMode coupling_mode() const;
+    [[nodiscard]] const BiventricularStep& diagnostics() const;
+    [[nodiscard]] const BiventricularParameters& parameters() const;
+    void set_lv_parameters(VentricleParameters parameters);
+    void set_rv_parameters(VentricleParameters parameters);
+    void set_septum_parameters(SeptumParameters parameters);
+    void set_pericardium_parameters(PericardiumParameters parameters);
+    void save(const std::filesystem::path& file) const;
+    [[nodiscard]] static std::unique_ptr<PulseBiventricular> restore(PhysiologyEngine& engine,
+                                                                      const std::filesystem::path& file);
+
+    static bool attached(const SEFluidCircuit& circuit);
+    static bool owns_lv(const SEFluidCircuit& circuit);
+    static bool owns_rv(const SEFluidCircuit& circuit);
+    static bool owns_pericardium(const SEFluidCircuit& circuit);
+    static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
+                      double dt_s, double phase,
+                      double lv_inotropy_gain, double rv_inotropy_gain);
+    static void record_transport(SEFluidCircuit& circuit, TracerInventory before, TracerInventory after);
+
+private:
+    struct Integration;
+    PulseBiventricular(PhysiologyEngine& engine, CardiacMode mode,
+                       BiventricularParameters parameters, bool restored);
+    std::unique_ptr<Integration> integration_;
+};
+
+} // namespace hemolab::cardiac
