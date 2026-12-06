@@ -15,6 +15,7 @@
 #include <iomanip>
 #include <iterator>
 #include <stdexcept>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -38,6 +39,7 @@ const auto& volume = VolumeUnit::mL;
 const auto& flow = VolumePerTimeUnit::mL_Per_s;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
 const char* checkpoint_tag_v1 = "HemoLab-Biv-v1-Pulse-6c0843d9";
+const char* checkpoint_tag_v5 = "HemoLab-AdvancedVascular-v5";
 const char* checkpoint_tag_v4 = "HemoLab-Cardiopulmonary-v4";
 const char* checkpoint_tag_v3 = "HemoLab-FourChamber-v3";
 const char* checkpoint_tag_v2 = "HemoLab-Biv-v2-Pulse-6c0843d9";
@@ -153,7 +155,8 @@ double node_next_pressure(const SEFluidCircuitNode* n)
 
 bool has_atria(CardiacMode mode)
 {
-    return mode == CardiacMode::FourChamber || mode == CardiacMode::Cardiopulmonary;
+    return mode == CardiacMode::FourChamber || mode == CardiacMode::Cardiopulmonary ||
+        mode == CardiacMode::AdvancedVascular;
 }
 
 double external_source_pressure(const SEFluidCircuitPath* p)
@@ -440,6 +443,7 @@ struct PulseBiventricular::Integration {
     double last_v_spt_mL = 2.0;
     BiventricularStep last;
     std::unique_ptr<CardiopulmonaryMechanics> respiratory;
+    std::unique_ptr<ArterialMechanics> arteries;
 
     bool coupled() const
     {
@@ -476,12 +480,25 @@ struct PulseBiventricular::Integration {
                   std::isfinite(pc.pressure_scale_mmHg) && pc.pressure_scale_mmHg > 0 &&
                   std::isfinite(pc.stiffness_per_mL) && pc.stiffness_per_mL > 0))
                 throw std::invalid_argument("Invalid four-chamber pericardium.");
-            bind_atrial_envelope(restored);
-            if (mode == CardiacMode::Cardiopulmonary) {
+            const bool advanced = mode == CardiacMode::AdvancedVascular;
+            if (!advanced)
+                bind_atrial_envelope(restored);
+            if (mode == CardiacMode::Cardiopulmonary || advanced) {
                 auto& compartments = dynamic_cast<pulse::Engine&>(engine).GetController().GetData().GetCompartments();
-                respiratory = std::make_unique<CardiopulmonaryMechanics>(manager, compartments, circuit, restored);
-                ra.inlet = &respiratory->atrial_inflow();
+                respiratory = std::make_unique<CardiopulmonaryMechanics>(manager, compartments, circuit, restored, advanced);
+                if (advanced) {
+                    ArterialMechanics::validate(p.arterial);
+                    arteries = std::make_unique<ArterialMechanics>(manager, compartments, circuit, restored, p.arterial.dynamic_valves);
+                }
             }
+            // Shared native capacitor charge must see the final chamber
+            // allocation, including blood transferred to the pulmonary trunk.
+            if (advanced)
+                bind_atrial_envelope(restored);
+            if (respiratory)
+                ra.inlet = &respiratory->atrial_inflow();
+            if (arteries)
+                arteries->bind_valves(restored);
         }
 
         if (!coupled()) {
@@ -722,7 +739,17 @@ struct PulseBiventricular::Integration {
                double lv_gain, double rv_gain, bool arrested)
     {
         if (respiratory) {
-            CardiopulmonaryMechanics::Step stamp(*respiratory, *lv.external_path, *rv.external_path);
+            CardiopulmonaryMechanics::Step stamp(*respiratory, *lv.external_path, *rv.external_path,
+                arteries ? 0.88 / parameters.arterial.pulmonary_stiffness : 1.0);
+            if (arteries) {
+                ArterialMechanics::Step vascular(*arteries, parameters.arterial, stamp.sample.mediastinal_mmHg, dt);
+                solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular);
+                last.arteries = vascular.sample;
+                vascular.accept();
+                last.respiratory = stamp.sample;
+                stamp.accept();
+                return;
+            }
             solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp);
             last.respiratory = stamp.sample;
             stamp.accept();
@@ -843,7 +870,8 @@ struct PulseBiventricular::Integration {
 
     void solve_coupled(SEFluidCircuitCalculator& solver, double dt, double phase,
                        double lv_gain, double rv_gain, bool arrested,
-                       CardiopulmonaryMechanics::Step* lung_storage = nullptr)
+                       CardiopulmonaryMechanics::Step* lung_storage = nullptr,
+                       ArterialMechanics::Step* arterial_storage = nullptr)
     {
         const auto start = std::chrono::steady_clock::now();
         CircuitTrial trial(circuit, active_slots, shared_store, shared_offset, envelope_store, envelope_offset);
@@ -886,6 +914,7 @@ struct PulseBiventricular::Integration {
         double hint_spt = last_v_spt_mL;
 
         const int max_trials = lung_storage ? 48 : 32;
+        double chamber_residual = 0;
         for (int attempt = 1; attempt <= max_trials; ++attempt) {
             const auto ev_guess = mechanics.evaluate(
                 phase, guess_lv, guess_rv, v_eff_next, lv_gain, rv_gain, hint_spt);
@@ -921,7 +950,10 @@ struct PulseBiventricular::Integration {
 
             if (lung_storage)
                 lung_storage->stamp_storage();
+            if (arterial_storage)
+                arterial_storage->stamp_storage();
             solver.Process(circuit, dt);
+            const bool arterial_converged = !arterial_storage || arterial_storage->check_storage(dt);
             const bool pulmonary_converged = !lung_storage || lung_storage->check_storage();
 
             const double v_lv_next = lv.cavity->GetNextVolume(volume);
@@ -959,8 +991,8 @@ struct PulseBiventricular::Integration {
             if (!std::isfinite(res_lv) || !std::isfinite(res_rv) || !std::isfinite(res_la) || !std::isfinite(res_ra))
                 throw std::runtime_error("Nonfinite integrated coupled ventricular pressure residual.");
 
-            if (!pulmonary_converged ||
-                std::max({std::abs(res_lv), std::abs(res_rv), std::abs(res_la), std::abs(res_ra)}) > 1e-8) {
+            chamber_residual = std::max({std::abs(res_lv), std::abs(res_rv), std::abs(res_la), std::abs(res_ra)});
+            if (!pulmonary_converged || !arterial_converged || chamber_residual > 1e-8) {
                 trial.reset();
                 const double relax = attempt > 10 ? 0.5 : 1.0;
                 const double min_lv = std::max(0.5 * v0_lv, 5.0);
@@ -1068,7 +1100,15 @@ struct PulseBiventricular::Integration {
             trial.accept();
             return;
         }
-        throw std::runtime_error("Integrated coupled solver exhausted " + std::to_string(max_trials) + " constitutive trials.");
+        std::ostringstream error;
+        error << "Integrated coupled solver exhausted " << max_trials << " constitutive trials. Chamber error " << chamber_residual;
+        if (arterial_storage)
+            error << ", arterial wall/charge/continuity errors " << arterial_storage->sample.wall_error_mmHg
+                  << '/' << arterial_storage->sample.charge_error_mL << '/' << arterial_storage->sample.continuity_error_mL;
+        if (lung_storage)
+            error << ", pulmonary wall/charge errors " << lung_storage->sample.vascular_law_error_mmHg
+                  << '/' << lung_storage->sample.vascular_charge_error_mL;
+        throw std::runtime_error(error.str());
     }
 };
 
@@ -1108,6 +1148,16 @@ void PulseBiventricular::set_rv_parameters(VentricleParameters parameters)
     integration_->mechanics.set_rv_parameters(parameters);
     integration_->rv.chamber = Ventricle(parameters);
     integration_->parameters.rv = parameters;
+}
+
+void PulseBiventricular::set_arterial_parameters(ArterialParameters p)
+{
+    if (!integration_->arteries)
+        throw std::logic_error("Arterial parameters require AdvancedVascular mode.");
+    ArterialMechanics::validate(p);
+    if (p.dynamic_valves != integration_->parameters.arterial.dynamic_valves)
+        throw std::invalid_argument("Valve topology is selected at attachment or checkpoint load.");
+    integration_->parameters.arterial = p;
 }
 
 void PulseBiventricular::set_atrial_parameters(bool left, AtrialParameters parameters)
@@ -1168,13 +1218,22 @@ double PulseBiventricular::native_pulmonary_resistance(const SEFluidCircuit& cir
 
 void PulseBiventricular::commit_cardiopulmonary_controls(const SEFluidCircuit& circuit)
 {
-    if (owns_cardiopulmonary(circuit))
-        attachments.at(&circuit)->integration_->respiratory->commit_native_controls();
+    if (owns_cardiopulmonary(circuit)) {
+        auto& integration = *attachments.at(&circuit)->integration_;
+        integration.respiratory->commit_native_controls();
+        if (integration.arteries)
+            integration.arteries->commit_native_controls();
+    }
 }
 
 bool PulseBiventricular::owns_cardiopulmonary(const SEFluidCircuit& circuit)
 {
-    return attached(circuit) && attachments.at(&circuit)->mode() == CardiacMode::Cardiopulmonary;
+    return attached(circuit) && attachments.at(&circuit)->integration_->respiratory != nullptr;
+}
+
+bool PulseBiventricular::owns_advanced_arteries(const SEFluidCircuit& circuit)
+{
+    return attached(circuit) && attachments.at(&circuit)->integration_->arteries != nullptr;
 }
 
 bool PulseBiventricular::owns_pericardium(const SEFluidCircuit& circuit)
@@ -1207,8 +1266,8 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     const auto& p = parameters();
     const auto temporary = file.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
-    const auto* tag = integration_->respiratory ? checkpoint_tag_v4 :
-        (integration_->four() ? checkpoint_tag_v3 : checkpoint_tag_v2);
+    const auto* tag = integration_->arteries ? checkpoint_tag_v5 :
+        (integration_->respiratory ? checkpoint_tag_v4 : (integration_->four() ? checkpoint_tag_v3 : checkpoint_tag_v2));
     out << tag << '\n' << std::setprecision(17)
         << static_cast<int>(mode()) << ' ' << static_cast<int>(p.coupling) << ' ';
     write_params(out, p.lv);
@@ -1227,6 +1286,8 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
         out << ' ';
         write_pericardium(out, p.four_chamber_pericardium);
     }
+    if (integration_->arteries)
+        out << ' ' << p.arterial.systemic_stiffness << ' ' << p.arterial.pulmonary_stiffness << ' ' << p.arterial.dynamic_valves;
     out << '\n' << native_state;
     out.close();
     if (!out)
@@ -1240,7 +1301,7 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     std::ifstream in(file, std::ios::binary);
     std::string tag;
     if (!std::getline(in, tag) || (tag != checkpoint_tag_v1 && tag != checkpoint_tag_v2 &&
-                                    tag != checkpoint_tag_v3 && tag != checkpoint_tag_v4))
+                                    tag != checkpoint_tag_v3 && tag != checkpoint_tag_v4 && tag != checkpoint_tag_v5))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint header.");
 
     int mode_int = 0;
@@ -1249,7 +1310,9 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
         (mode_int != static_cast<int>(CardiacMode::LVOnly) &&
          mode_int != static_cast<int>(CardiacMode::Biventricular) &&
          mode_int != static_cast<int>(CardiacMode::FourChamber) &&
-         mode_int != static_cast<int>(CardiacMode::Cardiopulmonary)) ||
+         mode_int != static_cast<int>(CardiacMode::Cardiopulmonary) &&
+         mode_int != static_cast<int>(CardiacMode::AdvancedVascular)) ||
+        ((mode_int == static_cast<int>(CardiacMode::AdvancedVascular)) != (tag == checkpoint_tag_v5)) ||
         ((mode_int == static_cast<int>(CardiacMode::Cardiopulmonary)) != (tag == checkpoint_tag_v4)) ||
         ((mode_int == static_cast<int>(CardiacMode::FourChamber)) != (tag == checkpoint_tag_v3)))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint cardiac mode.");
@@ -1267,7 +1330,7 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
         p.septum = read_septum(in);
         p.pericardium = read_pericardium(in);
     }
-    if (tag == checkpoint_tag_v3 || tag == checkpoint_tag_v4) {
+    if (tag == checkpoint_tag_v3 || tag == checkpoint_tag_v4 || tag == checkpoint_tag_v5) {
         for (auto* a : {&p.la, &p.ra}) {
             a->wall = read_params(in);
             if (!(in >> a->onset_before_ventricular_cycle >> a->contraction_fraction))
@@ -1275,6 +1338,11 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
             validate_atrium(*a);
         }
         p.four_chamber_pericardium = read_pericardium(in);
+    }
+    if (tag == checkpoint_tag_v5) {
+        if (!(in >> p.arterial.systemic_stiffness >> p.arterial.pulmonary_stiffness >> p.arterial.dynamic_valves))
+            throw std::runtime_error("Invalid advanced arterial checkpoint parameters.");
+        ArterialMechanics::validate(p.arterial);
     }
     if (in.get() != '\n')
         throw std::runtime_error("Malformed HemoLab biventricular checkpoint header terminator.");

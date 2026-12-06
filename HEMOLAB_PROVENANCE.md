@@ -45,3 +45,19 @@
 - The version 4 checkpoint path in `engine/io/protobuf/PBState.cpp` and
   `PBEquipment.{h,cpp}` preserves native ventilator runtime and distinguishes
   stored active modes from explicitly pending configurations.
+
+## Phase 3C arterial and valve mechanics
+
+- `src/cpp/hemolab/cardiac_mechanics/ArterialMechanics.{h,cpp}` defines the
+  optional arterial ladder, trunk and peripheral storage, affine vascular
+  charge, native inertors and passive valve opening kinetics.
+- `PulseBiventricular.{h,cpp}` attaches the guarded mode, adds its walls to
+  the native trial solve and identifies its version 5 checkpoints.
+  `CardiopulmonaryMechanics.{h,cpp}` partitions pulmonary compliance and
+  routes the existing lung modifiers to the active pulmonary paths.
+- `src/cpp/engine/common/system/physiology/CardiovascularModel.cpp` preserves
+  the native regulation and hemorrhage plumbing for the remapped leg flow.
+- `src/cpp/hemolab/tests/phase3c_arterial_mechanics.cpp` checks the native RLC
+  response, both valve modes, pressure references, checkpoint continuation
+  and rejected-trial rollback.
+- [Equations, parameters and ownership](docs/HEMOLAB_ARTERIAL_MECHANICS.md)
