@@ -52,7 +52,8 @@ class Ventricle {
 public:
     explicit Ventricle(VentricleParameters parameters = {});
     [[nodiscard]] ChamberLaw evaluate(double time_s, double volume_mL) const;
-    [[nodiscard]] ChamberLaw evaluate_phase(double phase, double volume_mL, double inotropy_gain = 1.0) const;
+    [[nodiscard]] ChamberLaw evaluate_phase(double phase, double volume_mL, double inotropy_gain = 1.0,
+                                           double activation_scale = 1.0) const;
     [[nodiscard]] double reference_volume_mL() const { return parameters_.reference_volume_mL; }
 
 private:

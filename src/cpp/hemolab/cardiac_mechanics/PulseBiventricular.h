@@ -14,7 +14,15 @@ class SEFluidCircuit;
 
 namespace hemolab::cardiac {
 
-enum class CardiacMode { LVOnly = 1, Biventricular = 2 };
+enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3 };
+
+struct AtrialParameters {
+    VentricleParameters wall;
+    double onset_before_ventricular_cycle = 0.18;
+    double contraction_fraction = 1.0;
+};
+
+[[nodiscard]] AtrialParameters default_atrial_parameters(bool left);
 
 struct BiventricularParameters {
     VentricleParameters lv = default_lv_parameters();
@@ -22,6 +30,10 @@ struct BiventricularParameters {
     CouplingMode coupling = CouplingMode::Uncoupled;
     SeptumParameters septum{};
     PericardiumParameters pericardium{};
+    AtrialParameters la = default_atrial_parameters(true);
+    AtrialParameters ra = default_atrial_parameters(false);
+    // Four-chamber envelope reference includes both atria.
+    PericardiumParameters four_chamber_pericardium{250.0, 0.5003, 0.030};
 };
 
 struct ChamberStep {
@@ -38,6 +50,11 @@ struct BiventricularStep {
     double phase = 0;
     ChamberStep lv;
     ChamberStep rv;
+    ChamberStep la;
+    ChamberStep ra;
+    double p_tm_la_mmHg = 0;
+    double p_tm_ra_mmHg = 0;
+    double atrioventricular_envelope_charge_error_mL = 0;
     double circuit_storage_error_mL = 0;
     double pre_solve_storage_delta_mL = 0;
     double sodium_transport_delta_mg = 0;
@@ -80,6 +97,7 @@ public:
     [[nodiscard]] const BiventricularParameters& parameters() const;
     void set_lv_parameters(VentricleParameters parameters);
     void set_rv_parameters(VentricleParameters parameters);
+    void set_atrial_parameters(bool left, AtrialParameters parameters);
     void set_septum_parameters(SeptumParameters parameters);
     void set_pericardium_parameters(PericardiumParameters parameters);
     void save(const std::filesystem::path& file) const;
@@ -92,7 +110,7 @@ public:
     static bool owns_pericardium(const SEFluidCircuit& circuit);
     static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
                       double dt_s, double phase,
-                      double lv_inotropy_gain, double rv_inotropy_gain);
+                      double lv_inotropy_gain, double rv_inotropy_gain, bool arrested = false);
     static void record_transport(SEFluidCircuit& circuit, TracerInventory before, TracerInventory after);
 
 private:

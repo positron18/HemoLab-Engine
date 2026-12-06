@@ -1194,7 +1194,7 @@ namespace pulse
         const double nominalRVPeak = m_data.GetConfiguration().GetRightHeartElastanceMaximum(PressurePerVolumeUnit::mmHg_Per_mL);
         const double lvGain = m_LeftHeartElastanceMax_mmHg_Per_mL / nominalLVPeak;
         const double rvGain = m_RightHeartElastanceMax_mmHg_Per_mL / nominalRVPeak;
-        PulseBiventricular::solve(*m_CirculatoryCircuit, *m_CircuitCalculator, dt, phase, lvGain, rvGain);
+        PulseBiventricular::solve(*m_CirculatoryCircuit, *m_CircuitCalculator, dt, phase, lvGain, rvGain, m_data.GetEvents().IsEventActive(eEvent::CardiacArrest));
         const auto before = hemolab::cardiac::inventory(*m_CirculatoryGraph);
         m_Transporter->Transport(*m_CirculatoryGraph, dt);
         PulseBiventricular::record_transport(*m_CirculatoryCircuit, before, hemolab::cardiac::inventory(*m_CirculatoryGraph));
