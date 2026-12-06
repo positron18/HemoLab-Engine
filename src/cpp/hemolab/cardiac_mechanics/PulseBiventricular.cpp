@@ -89,7 +89,12 @@ ChamberLaw atrial_law(const Ventricle& chamber, const AtrialParameters& p,
                      double phase, double v, bool arrested)
 {
     const double atrial_phase = std::fmod(phase + p.onset_before_ventricular_cycle, 1.0);
-    return chamber.evaluate_phase(atrial_phase, v, 1.0, arrested ? 0.0 : p.contraction_fraction);
+    auto law = chamber.evaluate_phase(atrial_phase, v, 1.0, arrested ? 0.0 : p.contraction_fraction);
+    // Keep passive atrial tension throughout the active twitch.
+    const auto passive = chamber.evaluate_phase(1.0, v);
+    law.pressure_mmHg += law.activation * passive.pressure_mmHg;
+    law.derivative_mmHg_per_mL += law.activation * passive.derivative_mmHg_per_mL;
+    return law;
 }
 
 constexpr const char* shared_coupling_node_name = "HemoLabSharedCouplingNode";
@@ -170,14 +175,15 @@ struct ChamberSlot {
 
     void bind(SEFluidCircuit& circuit, pulse::CircuitManager& manager,
               const VentricleParameters& p, SEFluidCircuitNode* offset_origin,
-              bool restored, double initial_compliance, double initial_branch_pressure)
+              bool restored, double initial_compliance, double initial_branch_pressure,
+              SEFluidCircuitPath* valve = nullptr)
     {
         active = true;
         cavity = &required(circuit.GetNode(spec.cavity), spec.cavity);
         external = &required(circuit.GetNode(spec.external), spec.external);
         external_path = &required(circuit.GetPath(spec.external_path), spec.external_path);
-        inlet = &required(circuit.GetPath(spec.inlet), spec.inlet);
-        outlet = &required(circuit.GetPath(spec.outlet), spec.outlet);
+        inlet = valve && spec.stock_storage ? valve : &required(circuit.GetPath(spec.inlet), spec.inlet);
+        outlet = valve && !spec.stock_storage ? valve : &required(circuit.GetPath(spec.outlet), spec.outlet);
 
         if (restored) {
             store = &required(circuit.GetPath(spec.stamp_storage), spec.stamp_storage);
@@ -408,6 +414,8 @@ struct PulseBiventricular::Integration {
     ChamberSlot rv;
     ChamberSlot la;
     ChamberSlot ra;
+    SEFluidCircuitPath* mitral = nullptr;
+    SEFluidCircuitPath* tricuspid = nullptr;
     SEFluidCircuitNode* envelope_node = nullptr;
     SEFluidCircuitPath* envelope_store = nullptr;
     SEFluidCircuitPath* envelope_offset = nullptr;
@@ -510,8 +518,8 @@ struct PulseBiventricular::Integration {
                 (shared_coupling->GetPressure(pressure) - shared_stamp->GetPressure(pressure));
             if (std::abs(actual_shared_charge - expected_shared_charge) > 1e-7)
                 throw std::runtime_error("Checkpoint shared capacitor charge does not match HemoLab model.");
-            lv.bind(circuit, manager, p.lv, shared_coupling, true, 1.0, 0.0);
-            rv.bind(circuit, manager, p.rv, shared_coupling, true, 1.0, 0.0);
+            lv.bind(circuit, manager, p.lv, shared_coupling, true, 1.0, 0.0, mitral);
+            rv.bind(circuit, manager, p.rv, shared_coupling, true, 1.0, 0.0, tricuspid);
             active_slots.push_back(&lv);
             active_slots.push_back(&rv);
             return;
@@ -552,8 +560,8 @@ struct PulseBiventricular::Integration {
         circuit.AddPath(*shared_store);
         circuit.AddPath(*shared_offset);
 
-        lv.bind(circuit, manager, p.lv, shared_coupling, false, c_lv, p_m0);
-        rv.bind(circuit, manager, p.rv, shared_coupling, false, c_rv, p_m0);
+        lv.bind(circuit, manager, p.lv, shared_coupling, false, c_lv, p_m0, mitral);
+        rv.bind(circuit, manager, p.rv, shared_coupling, false, c_rv, p_m0, tricuspid);
         active_slots.push_back(&lv);
         active_slots.push_back(&rv);
         circuit.StateChange();
@@ -575,8 +583,44 @@ struct PulseBiventricular::Integration {
         return law;
     }
 
+    SEFluidCircuitPath& bind_av_valve(const ChamberSpec& spec, const ChamberSpec& ventricle,
+                                      bool restored, double resistance_value)
+    {
+        const std::string label = std::string("HemoLab") + spec.label;
+        auto& atrium = required(circuit.GetNode(spec.cavity), spec.cavity);
+        const auto& resistance = PressureTimePerVolumeUnit::mmHg_s_Per_mL;
+        const auto valve_name = label + "AVValve";
+        const auto resistance_name = label + "AVResistance";
+        const auto junction_name = label + "AVJunction";
+        if (restored) {
+            auto& valve = required(circuit.GetPath(valve_name), valve_name.c_str());
+            const auto& series = required(circuit.GetPath(resistance_name), resistance_name.c_str());
+            if (circuit.GetPath(spec.outlet) || &series.GetSourceNode() != &atrium ||
+                &series.GetTargetNode() != &valve.GetSourceNode() || valve.GetSourceNode().HasVolume() ||
+                &valve.GetTargetNode() != circuit.GetNode(ventricle.cavity) ||
+                series.GetResistanceBaseline(resistance) != resistance_value)
+                throw std::runtime_error("Invalid AV valve checkpoint topology.");
+            return valve;
+        }
+        auto& stock = required(circuit.GetPath(spec.outlet), spec.outlet);
+        auto& junction = circuit.CreateNode(junction_name);
+        junction.GetPressure().SetValue(atrium.GetPressure(pressure), pressure);
+        junction.GetNextPressure().SetValue(atrium.GetNextPressure(pressure), pressure);
+        auto& series = circuit.CreatePath(atrium, junction, resistance_name);
+        series.GetResistanceBaseline().SetValue(resistance_value, resistance);
+        series.GetResistance().SetValue(resistance_value, resistance);
+        series.GetNextResistance().SetValue(resistance_value, resistance);
+        auto& valve = circuit.CreatePath(junction, stock.GetTargetNode(), valve_name);
+        valve.SetNextValve(stock.GetNextValve());
+        valve.SetValve(stock.GetValve());
+        circuit.RemovePath(stock);
+        return valve;
+    }
+
     void bind_atrial_envelope(bool restored)
     {
+        mitral = &bind_av_valve(la_spec, lv_spec, restored, 0.012);
+        tricuspid = &bind_av_valve(ra_spec, rv_spec, restored, 0.010);
         constexpr const char* envelope = "HemoLabFourChamberEnvelope";
         constexpr const char* stamp_name = "HemoLabFourChamberEnvelopeReference";
         constexpr const char* storage = "HemoLabFourChamberEnvelopeStorage";
@@ -651,10 +695,10 @@ struct PulseBiventricular::Integration {
         }
         la.bind(circuit, manager, parameters.la.wall, envelope_node, restored,
                 1.0 / atrial_law(la.chamber, parameters.la, 1.0, la_node.GetVolume(volume), true).derivative_mmHg_per_mL,
-                node_pressure(envelope_node));
+                node_pressure(envelope_node), mitral);
         ra.bind(circuit, manager, parameters.ra.wall, envelope_node, restored,
                 1.0 / atrial_law(ra.chamber, parameters.ra, 1.0, ra_node.GetVolume(volume), true).derivative_mmHg_per_mL,
-                node_pressure(envelope_node));
+                node_pressure(envelope_node), tricuspid);
         active_slots.push_back(&la);
         active_slots.push_back(&ra);
     }
