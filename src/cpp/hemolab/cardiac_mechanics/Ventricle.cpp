@@ -34,10 +34,12 @@ ChamberLaw Ventricle::evaluate(double time_s, double volume_mL) const
     return evaluate_phase(std::fmod(time_s, parameters_.cycle_s) / parameters_.cycle_s, volume_mL);
 }
 
-ChamberLaw Ventricle::evaluate_phase(double phase, double volume_mL, double inotropy_gain) const
+ChamberLaw Ventricle::evaluate_phase(double phase, double volume_mL, double inotropy_gain,
+                                   double activation_scale) const
 {
     if (!std::isfinite(phase) || phase < 0 || phase > 1 || !std::isfinite(volume_mL) || volume_mL <= 0 ||
-        !std::isfinite(inotropy_gain) || inotropy_gain <= 0)
+        !std::isfinite(inotropy_gain) || inotropy_gain <= 0 ||
+        !std::isfinite(activation_scale) || activation_scale < 0 || activation_scale > 1)
         throw std::domain_error("Invalid ventricular phase, volume or inotropy gain");
     const auto& p = parameters_;
     double activation = 0.0;
@@ -60,6 +62,7 @@ ChamberLaw Ventricle::evaluate_phase(double phase, double volume_mL, double inot
             }
         }
     }
+    activation *= activation_scale;
     const double x = volume_mL - p.reference_volume_mL;
     double passive = linear_stiffness_ * x;
     double derivative = linear_stiffness_;

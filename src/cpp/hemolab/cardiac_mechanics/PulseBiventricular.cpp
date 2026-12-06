@@ -20,6 +20,17 @@
 #include <vector>
 
 namespace hemolab::cardiac {
+AtrialParameters default_atrial_parameters(bool left)
+{
+    AtrialParameters p;
+    p.wall.reference_volume_mL = 8.0;
+    p.wall.systolic_fraction = 0.17;
+    p.wall.end_systolic_elastance_mmHg_per_mL = left ? 0.35 : 0.24;
+    p.wall.passive_scale_mmHg = left ? 2.4 : 1.8;
+    p.wall.passive_curvature_per_mL = 0.038;
+    return p;
+}
+
 namespace {
 
 const auto& pressure = PressureUnit::mmHg;
@@ -27,6 +38,7 @@ const auto& volume = VolumeUnit::mL;
 const auto& flow = VolumePerTimeUnit::mL_Per_s;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
 const char* checkpoint_tag_v1 = "HemoLab-Biv-v1-Pulse-6c0843d9";
+const char* checkpoint_tag_v3 = "HemoLab-FourChamber-v3";
 const char* checkpoint_tag_v2 = "HemoLab-Biv-v2-Pulse-6c0843d9";
 
 struct ChamberSpec {
@@ -53,6 +65,32 @@ constexpr ChamberSpec rv_spec{
     "RightHeart2ToRightHeart1", "RightHeart1ToMainPulmonaryArteries1",
     "RightHeart1ToRightHeart3", "HemoLabRVStorageReference", "HemoLabRVOffset", "HemoLabRVStorage"
 };
+
+constexpr ChamberSpec la_spec{
+    "LA", "LeftHeart2", "LeftHeart3", "LeftHeart3ToGround",
+    "LeftIntermediatePulmonaryVeins1ToLeftHeart2", "LeftHeart2ToLeftHeart1",
+    nullptr, "HemoLabLAStorageReference", "HemoLabLAOffset", "HemoLabLAStorage"
+};
+constexpr ChamberSpec ra_spec{
+    "RA", "RightHeart2", "RightHeart3", "RightHeart3ToGround",
+    "VenaCava1ToRightHeart2", "RightHeart2ToRightHeart1",
+    nullptr, "HemoLabRAStorageReference", "HemoLabRAOffset", "HemoLabRAStorage"
+};
+
+void validate_atrium(const AtrialParameters& p)
+{
+    if (!std::isfinite(p.onset_before_ventricular_cycle) || p.onset_before_ventricular_cycle < 0 ||
+        p.onset_before_ventricular_cycle >= 1 || !std::isfinite(p.contraction_fraction) ||
+        p.contraction_fraction < 0 || p.contraction_fraction > 1)
+        throw std::invalid_argument("Invalid atrial timing or contraction fraction.");
+}
+
+ChamberLaw atrial_law(const Ventricle& chamber, const AtrialParameters& p,
+                     double phase, double v, bool arrested)
+{
+    const double atrial_phase = std::fmod(phase + p.onset_before_ventricular_cycle, 1.0);
+    return chamber.evaluate_phase(atrial_phase, v, 1.0, arrested ? 0.0 : p.contraction_fraction);
+}
 
 constexpr const char* shared_coupling_node_name = "HemoLabSharedCouplingNode";
 constexpr const char* shared_stamp_node_name = "HemoLabSharedStorageReference";
@@ -122,6 +160,7 @@ struct ChamberSlot {
     SEFluidCircuitNode* external = nullptr;
     SEFluidCircuitPath* external_path = nullptr;
     SEFluidCircuitPath* inlet = nullptr;
+    SEFluidCircuitPath* second_inlet = nullptr;
     SEFluidCircuitPath* outlet = nullptr;
     SEFluidCircuitPath* offset = nullptr;
     SEFluidCircuitPath* store = nullptr;
@@ -146,7 +185,7 @@ struct ChamberSlot {
             stamp = &required(circuit.GetNode(spec.stamp_node), spec.stamp_node);
             if (&store->GetSourceNode() != cavity || &store->GetTargetNode() != stamp ||
                 &offset->GetSourceNode() != offset_origin || &offset->GetTargetNode() != stamp ||
-                circuit.GetPath(spec.stock_storage) || stamp->HasVolume() ||
+                (spec.stock_storage && circuit.GetPath(spec.stock_storage)) || stamp->HasVolume() ||
                 std::abs(store->GetCompliance(compliance) * (cavity->GetPressure(pressure) -
                     stamp->GetPressure(pressure)) - (cavity->GetVolume(volume) - p.reference_volume_mL)) > 1e-7)
                 throw std::runtime_error(std::string("Checkpoint ") + spec.label +
@@ -154,7 +193,7 @@ struct ChamberSlot {
             return;
         }
 
-        auto& stock = required(circuit.GetPath(spec.stock_storage), spec.stock_storage);
+
         if (manager.HasFluidNode(spec.stamp_node) || manager.HasFluidPath(spec.stamp_source) ||
             manager.HasFluidPath(spec.stamp_storage))
             throw std::runtime_error("An already integrated state must be loaded through the HemoLab checkpoint API.");
@@ -173,7 +212,8 @@ struct ChamberSlot {
         offset->GetPressureSource().SetValue(initial_source, pressure);
         offset->GetNextPressureSource().SetValue(initial_source, pressure);
         offset->GetPressureSourceBaseline().SetValue(initial_source, pressure);
-        circuit.RemovePath(stock);
+        if (spec.stock_storage)
+            circuit.RemovePath(required(circuit.GetPath(spec.stock_storage), spec.stock_storage));
         circuit.AddNode(*stamp);
         circuit.AddPath(*store);
         circuit.AddPath(*offset);
@@ -214,7 +254,8 @@ struct ChamberSlot {
         const double charge = c * (p - stamp->GetNextPressure(pressure)) -
             (next_volume - chamber.reference_volume_mL());
         const double continuity = next_volume - initial_volume -
-            dt * (inlet->GetNextFlow(flow) - outlet->GetNextFlow(flow));
+            dt * (inlet->GetNextFlow(flow) + (second_inlet ? second_inlet->GetNextFlow(flow) : 0.0) -
+                  outlet->GetNextFlow(flow));
         for (double err : {charge, continuity})
             if (!std::isfinite(err) || std::abs(err) > 1e-6)
                 throw std::runtime_error(std::string("Integrated circuit balance failed: ") + spec.label +
@@ -235,7 +276,9 @@ public:
     CircuitTrial(SEFluidCircuit& circuit,
                  const std::vector<ChamberSlot*>& active_slots,
                  SEFluidCircuitPath* shared_store = nullptr,
-                 SEFluidCircuitPath* shared_offset = nullptr)
+                 SEFluidCircuitPath* shared_offset = nullptr,
+                 SEFluidCircuitPath* envelope_store = nullptr,
+                 SEFluidCircuitPath* envelope_offset = nullptr)
     {
         pressures_.reserve(circuit.GetNodes().size() * 2);
         volumes_.reserve(circuit.GetNodes().size());
@@ -262,6 +305,10 @@ public:
             slot_compliances_.emplace_back(shared_store->GetNextCompliance());
         if (shared_offset)
             slot_offsets_.emplace_back(shared_offset->GetNextPressureSource());
+        if (envelope_store)
+            slot_compliances_.emplace_back(envelope_store->GetNextCompliance());
+        if (envelope_offset)
+            slot_offsets_.emplace_back(envelope_offset->GetNextPressureSource());
     }
 
     ~CircuitTrial() { if (!accepted_) reset(); }
@@ -359,6 +406,11 @@ struct PulseBiventricular::Integration {
     BiventricularParameters parameters;
     ChamberSlot lv;
     ChamberSlot rv;
+    ChamberSlot la;
+    ChamberSlot ra;
+    SEFluidCircuitNode* envelope_node = nullptr;
+    SEFluidCircuitPath* envelope_store = nullptr;
+    SEFluidCircuitPath* envelope_offset = nullptr;
     std::vector<ChamberSlot*> active_slots;
     BiventricularMechanics mechanics;
     SEFluidCircuitNode* ground_node = nullptr;
@@ -373,14 +425,18 @@ struct PulseBiventricular::Integration {
 
     bool coupled() const
     {
-        return mode == CardiacMode::Biventricular && parameters.coupling != CouplingMode::Uncoupled;
+        return mode != CardiacMode::LVOnly && parameters.coupling != CouplingMode::Uncoupled;
     }
+
+    bool four() const { return mode == CardiacMode::FourChamber; }
 
     Integration(PhysiologyEngine& e, CardiacMode m, BiventricularParameters p, bool restored)
         : engine(e), manager(dynamic_cast<pulse::Engine&>(e).GetController().GetData().GetCircuits()),
           circuit(manager.GetActiveCardiovascularCircuit()), mode(m), parameters(p),
           lv(lv_spec, p.lv), rv(rv_spec, p.rv),
-          mechanics(p.lv, p.rv, p.coupling, p.septum, p.pericardium),
+          la(la_spec, p.la.wall), ra(ra_spec, p.ra.wall),
+          mechanics(p.lv, p.rv, m == CardiacMode::FourChamber ? CouplingMode::SeptumOnly : p.coupling,
+                    p.septum, p.pericardium),
           last_v_spt_mL(p.septum.reference_volume_mL)
     {
         if (attachments.contains(&circuit))
@@ -391,6 +447,19 @@ struct PulseBiventricular::Integration {
         ground_node = &required(circuit.GetNode(ground_node_name), ground_node_name);
         peri_node = circuit.GetNode(pericardium_node_name);
         peri_source = circuit.GetPath(pericardium_source_path_name);
+
+        if (four()) {
+            if (p.coupling != CouplingMode::SeptumAndPericardium)
+                throw std::invalid_argument("FourChamber requires septum and four-chamber pericardium.");
+            validate_atrium(p.la);
+            validate_atrium(p.ra);
+            const auto& pc = p.four_chamber_pericardium;
+            if (!(std::isfinite(pc.reference_volume_mL) && pc.reference_volume_mL > 0 &&
+                  std::isfinite(pc.pressure_scale_mmHg) && pc.pressure_scale_mmHg > 0 &&
+                  std::isfinite(pc.stiffness_per_mL) && pc.stiffness_per_mL > 0))
+                throw std::invalid_argument("Invalid four-chamber pericardium.");
+            bind_atrial_envelope(restored);
+        }
 
         if (!coupled()) {
             const double c_lv = 1.0 / lv.chamber.evaluate_phase(1.0,
@@ -426,13 +495,14 @@ struct PulseBiventricular::Integration {
         const auto ev0 = mechanics.evaluate(1.0, v_lv0, v_rv0, v_eff0, 1.0, 1.0, last_v_spt_mL);
         last_v_spt_mL = ev0.v_spt_mL;
 
+        auto& shared_origin = four() ? *envelope_node : *ground_node;
         if (restored) {
             shared_coupling = &required(circuit.GetNode(shared_coupling_node_name), shared_coupling_node_name);
             shared_stamp = &required(circuit.GetNode(shared_stamp_node_name), shared_stamp_node_name);
             shared_store = &required(circuit.GetPath(shared_storage_path_name), shared_storage_path_name);
             shared_offset = &required(circuit.GetPath(shared_offset_path_name), shared_offset_path_name);
             if (&shared_store->GetSourceNode() != shared_coupling || &shared_store->GetTargetNode() != shared_stamp ||
-                &shared_offset->GetSourceNode() != ground_node || &shared_offset->GetTargetNode() != shared_stamp ||
+                &shared_offset->GetSourceNode() != &shared_origin || &shared_offset->GetTargetNode() != shared_stamp ||
                 shared_coupling->HasVolume() || shared_stamp->HasVolume())
                 throw std::runtime_error("Checkpoint shared coupling topology does not match HemoLab model.");
             const double expected_shared_charge = (v_lv0 - p.lv.reference_volume_mL) + (v_rv0 - p.rv.reference_volume_mL);
@@ -471,8 +541,8 @@ struct PulseBiventricular::Integration {
         shared_store->GetNextCompliance().SetValue(c_shared, compliance);
         shared_store->GetComplianceBaseline().SetValue(c_shared, compliance);
 
-        shared_offset = &manager.CreateFluidPath(*ground_node, *shared_stamp, shared_offset_path_name);
-        const double s_m0 = p_sm0 - node_pressure(ground_node);
+        shared_offset = &manager.CreateFluidPath(shared_origin, *shared_stamp, shared_offset_path_name);
+        const double s_m0 = p_sm0 - node_pressure(&shared_origin);
         shared_offset->GetPressureSource().SetValue(s_m0, pressure);
         shared_offset->GetNextPressureSource().SetValue(s_m0, pressure);
         shared_offset->GetPressureSourceBaseline().SetValue(s_m0, pressure);
@@ -489,11 +559,111 @@ struct PulseBiventricular::Integration {
         circuit.StateChange();
     }
 
+    struct EnvelopeLaw {
+        double pressure;
+        double elastance;
+    };
+
+    EnvelopeLaw envelope_law(double total) const
+    {
+        const auto& pc = parameters.four_chamber_pericardium;
+        const double x = pc.stiffness_per_mL * (total - pc.reference_volume_mL);
+        const EnvelopeLaw law{pc.pressure_scale_mmHg * std::expm1(x),
+                              pc.pressure_scale_mmHg * pc.stiffness_per_mL * std::exp(x)};
+        if (!std::isfinite(law.pressure) || !(law.elastance > 0) || !std::isfinite(law.elastance))
+            throw std::runtime_error("Four-chamber pericardial law exceeded its finite domain.");
+        return law;
+    }
+
+    void bind_atrial_envelope(bool restored)
+    {
+        constexpr const char* envelope = "HemoLabFourChamberEnvelope";
+        constexpr const char* stamp_name = "HemoLabFourChamberEnvelopeReference";
+        constexpr const char* storage = "HemoLabFourChamberEnvelopeStorage";
+        constexpr const char* source = "HemoLabFourChamberEnvelopeOffset";
+        auto& lv_node = required(circuit.GetNode(lv_spec.cavity), lv_spec.cavity);
+        auto& rv_node = required(circuit.GetNode(rv_spec.cavity), rv_spec.cavity);
+        auto& la_node = required(circuit.GetNode(la_spec.cavity), la_spec.cavity);
+        auto& ra_node = required(circuit.GetNode(ra_spec.cavity), ra_spec.cavity);
+        la.second_inlet = &required(circuit.GetPath("RightIntermediatePulmonaryVeins1ToLeftHeart2"),
+                                    "right pulmonary venous inlet to LA");
+        constexpr double seed_mL = 24.0;
+        constexpr double baseline_allocation_mL = 8.0;
+        if (!restored) {
+            for (auto pair : {std::pair{&lv_node, &la_node}, std::pair{&rv_node, &ra_node}}) {
+                if (pair.second->HasVolume() || pair.second->HasNextVolume() ||
+                    pair.first->GetVolume(volume) <= seed_mL || pair.first->GetNextVolume(volume) <= seed_mL ||
+                    pair.first->GetVolumeBaseline(volume) <= baseline_allocation_mL)
+                    throw std::runtime_error("Cannot conservatively seed atrial volume from this checkpoint.");
+            }
+            if (manager.HasFluidNode(envelope))
+                throw std::runtime_error("Use restore for an existing four-chamber circuit.");
+            // These are already nodes of the same native liquid compartment.
+            // Transfer its volume internally and leave its substance masses unchanged.
+            for (auto pair : {std::pair{&lv_node, &la_node}, std::pair{&rv_node, &ra_node}}) {
+                IncrementOverride(pair.first->GetVolume(), -seed_mL, volume);
+                IncrementOverride(pair.first->GetNextVolume(), -seed_mL, volume);
+                IncrementOverride(pair.first->GetVolumeBaseline(), -baseline_allocation_mL, volume);
+                pair.second->GetVolume().SetValue(seed_mL, volume);
+                pair.second->GetNextVolume().SetValue(seed_mL, volume);
+                pair.second->GetVolumeBaseline().SetValue(baseline_allocation_mL, volume);
+            }
+            auto& compartments = dynamic_cast<pulse::Engine&>(engine).GetController().GetData().GetCompartments();
+            for (const char* name : {"LeftHeart", "RightHeart"})
+                required(compartments.GetLiquidCompartment(name), name).GetNodeMapping().StateChange();
+        }
+
+        const double total = lv_node.GetVolume(volume) + rv_node.GetVolume(volume) +
+            la_node.GetVolume(volume) + ra_node.GetVolume(volume);
+        const double q = total - parameters.lv.reference_volume_mL - parameters.rv.reference_volume_mL -
+            parameters.la.wall.reference_volume_mL - parameters.ra.wall.reference_volume_mL;
+        const auto law = envelope_law(total + compute_effusion_volume(peri_node));
+        if (restored) {
+            envelope_node = &required(circuit.GetNode(envelope), envelope);
+            auto& stamp = required(circuit.GetNode(stamp_name), stamp_name);
+            envelope_store = &required(circuit.GetPath(storage), storage);
+            envelope_offset = &required(circuit.GetPath(source), source);
+            const double charge = envelope_store->GetCompliance(compliance) *
+                (envelope_node->GetPressure(pressure) - stamp.GetPressure(pressure));
+            if (&envelope_store->GetSourceNode() != envelope_node || &envelope_store->GetTargetNode() != &stamp ||
+                &envelope_offset->GetSourceNode() != ground_node || &envelope_offset->GetTargetNode() != &stamp ||
+                envelope_node->HasVolume() || stamp.HasVolume() || !std::isfinite(charge) ||
+                std::abs(charge - q) > 1e-6)
+                throw std::runtime_error("Invalid four-chamber envelope checkpoint topology or charge.");
+        } else {
+            envelope_node = &circuit.CreateNode(envelope);
+            auto& stamp = circuit.CreateNode(stamp_name);
+            const double p = law.pressure + node_pressure(ground_node);
+            const double p_stamp = p - law.elastance * q;
+            for (auto pair : {std::pair{envelope_node, p}, std::pair{&stamp, p_stamp}}) {
+                pair.first->GetPressure().SetValue(pair.second, pressure);
+                pair.first->GetNextPressure().SetValue(pair.second, pressure);
+            }
+            envelope_store = &circuit.CreatePath(*envelope_node, stamp, storage);
+            envelope_store->GetCompliance().SetValue(1.0 / law.elastance, compliance);
+            envelope_store->GetNextCompliance().SetValue(1.0 / law.elastance, compliance);
+            envelope_store->GetComplianceBaseline().SetValue(1.0 / law.elastance, compliance);
+            envelope_offset = &circuit.CreatePath(*ground_node, stamp, source);
+            const double offset = p_stamp - node_pressure(ground_node);
+            envelope_offset->GetPressureSource().SetValue(offset, pressure);
+            envelope_offset->GetNextPressureSource().SetValue(offset, pressure);
+            envelope_offset->GetPressureSourceBaseline().SetValue(offset, pressure);
+        }
+        la.bind(circuit, manager, parameters.la.wall, envelope_node, restored,
+                1.0 / atrial_law(la.chamber, parameters.la, 1.0, la_node.GetVolume(volume), true).derivative_mmHg_per_mL,
+                node_pressure(envelope_node));
+        ra.bind(circuit, manager, parameters.ra.wall, envelope_node, restored,
+                1.0 / atrial_law(ra.chamber, parameters.ra, 1.0, ra_node.GetVolume(volume), true).derivative_mmHg_per_mL,
+                node_pressure(envelope_node));
+        active_slots.push_back(&la);
+        active_slots.push_back(&ra);
+    }
+
     void solve(SEFluidCircuitCalculator& solver, double dt, double phase,
-               double lv_gain, double rv_gain)
+               double lv_gain, double rv_gain, bool arrested)
     {
         if (coupled()) {
-            solve_coupled(solver, dt, phase, lv_gain, rv_gain);
+            solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested);
             return;
         }
         solve_uncoupled(solver, dt, phase, lv_gain, rv_gain);
@@ -606,10 +776,10 @@ struct PulseBiventricular::Integration {
     }
 
     void solve_coupled(SEFluidCircuitCalculator& solver, double dt, double phase,
-                       double lv_gain, double rv_gain)
+                       double lv_gain, double rv_gain, bool arrested)
     {
         const auto start = std::chrono::steady_clock::now();
-        CircuitTrial trial(circuit, active_slots, shared_store, shared_offset);
+        CircuitTrial trial(circuit, active_slots, shared_store, shared_offset, envelope_store, envelope_offset);
         auto finite_storage = [](const SEFluidCircuitNode& n) {
             return n.HasVolume() && n.HasNextVolume() &&
                 std::isfinite(n.GetVolume(volume)) && std::isfinite(n.GetNextVolume(volume));
@@ -632,6 +802,18 @@ struct PulseBiventricular::Integration {
 
         const double v_lv_init = lv.cavity->GetVolume(volume);
         const double v_rv_init = rv.cavity->GetVolume(volume);
+        const double v_la_init = four() ? la.cavity->GetVolume(volume) : 0;
+        const double v_ra_init = four() ? ra.cavity->GetVolume(volume) : 0;
+        double guess_la = v_la_init;
+        double guess_ra = v_ra_init;
+        const double chamber_v0 = v0_lv + v0_rv + la.chamber.reference_volume_mL() + ra.chamber.reference_volume_mL();
+        auto stamp_atrium = [&](const ChamberSlot& slot, const AtrialParameters& p, double guess, double ext) {
+            const auto law = atrial_law(slot.chamber, p, phase, guess, arrested);
+            ValueOverride(slot.store->GetNextCompliance(), 1.0 / law.derivative_mmHg_per_mL, compliance);
+            ValueOverride(slot.offset->GetNextPressureSource(), ext + law.pressure_mmHg -
+                law.derivative_mmHg_per_mL * (guess - slot.chamber.reference_volume_mL()), pressure);
+        };
+
         double guess_lv = v_lv_init;
         double guess_rv = v_rv_init;
         double hint_spt = last_v_spt_mL;
@@ -660,6 +842,16 @@ struct PulseBiventricular::Integration {
             ValueOverride(rv.offset->GetNextPressureSource(), s_r, pressure);
             ValueOverride(shared_offset->GetNextPressureSource(), s_m, pressure);
 
+            if (four()) {
+                const double total = guess_lv + guess_rv + guess_la + guess_ra;
+                const auto pc = envelope_law(total + v_eff_next);
+                ValueOverride(envelope_store->GetNextCompliance(), 1.0 / pc.elastance, compliance);
+                ValueOverride(envelope_offset->GetNextPressureSource(),
+                    pc.pressure - pc.elastance * (total - chamber_v0), pressure);
+                stamp_atrium(la, parameters.la, guess_la, p_ext_lv_expected);
+                stamp_atrium(ra, parameters.ra, guess_ra, p_ext_rv_expected);
+            }
+
             solver.Process(circuit, dt);
 
             const double v_lv_next = lv.cavity->GetNextVolume(volume);
@@ -677,12 +869,27 @@ struct PulseBiventricular::Integration {
             const auto ev_exact = mechanics.evaluate(
                 phase, v_lv_next, v_rv_next, v_eff_actual, lv_gain, rv_gain, ev_guess.v_spt_mL);
 
-            const double res_lv = (p_lv_next - p_ext_lv_next) - ev_exact.p_lv_rel_mmHg;
-            const double res_rv = (p_rv_next - p_ext_rv_next) - ev_exact.p_rv_rel_mmHg;
-            if (!std::isfinite(res_lv) || !std::isfinite(res_rv))
+            const double next_la = four() ? la.cavity->GetNextVolume(volume) : 0.0;
+            const double next_ra = four() ? ra.cavity->GetNextVolume(volume) : 0.0;
+            const double total = v_lv_next + v_rv_next + next_la + next_ra;
+            const auto envelope = four() ? envelope_law(total + v_eff_actual) : EnvelopeLaw{};
+            const double pc = envelope.pressure;
+            const double res_lv = (p_lv_next - p_ext_lv_next) - ev_exact.p_lv_rel_mmHg - pc;
+            const double res_rv = (p_rv_next - p_ext_rv_next) - ev_exact.p_rv_rel_mmHg - pc;
+            ChamberLaw law_la{};
+            ChamberLaw law_ra{};
+            double res_la = 0;
+            double res_ra = 0;
+            if (four()) {
+                law_la = atrial_law(la.chamber, parameters.la, phase, next_la, arrested);
+                law_ra = atrial_law(ra.chamber, parameters.ra, phase, next_ra, arrested);
+                res_la = la.cavity->GetNextPressure(pressure) - p_gnd_next - p_ext_lv_next - pc - law_la.pressure_mmHg;
+                res_ra = ra.cavity->GetNextPressure(pressure) - p_gnd_next - p_ext_rv_next - pc - law_ra.pressure_mmHg;
+            }
+            if (!std::isfinite(res_lv) || !std::isfinite(res_rv) || !std::isfinite(res_la) || !std::isfinite(res_ra))
                 throw std::runtime_error("Nonfinite integrated coupled ventricular pressure residual.");
 
-            if (std::abs(res_lv) > 1e-8 || std::abs(res_rv) > 1e-8) {
+            if (std::max({std::abs(res_lv), std::abs(res_rv), std::abs(res_la), std::abs(res_ra)}) > 1e-8) {
                 trial.reset();
                 const double relax = attempt > 10 ? 0.5 : 1.0;
                 const double min_lv = std::max(0.5 * v0_lv, 5.0);
@@ -691,6 +898,8 @@ struct PulseBiventricular::Integration {
                 const double step_rv = std::clamp(relax * (v_rv_next - guess_rv), -30.0, 30.0);
                 guess_lv = std::max(min_lv, guess_lv + step_lv);
                 guess_rv = std::max(min_rv, guess_rv + step_rv);
+                guess_la += relax * (next_la - guess_la);
+                guess_ra += relax * (next_ra - guess_ra);
                 hint_spt = ev_exact.v_spt_mL;
                 continue;
             }
@@ -703,6 +912,21 @@ struct PulseBiventricular::Integration {
                 dt, v_lv_init, lv_gain, v_lv_next, ev_exact.lv_activation, res_lv);
             const ChamberStep rv_step = rv.verify_balance(
                 dt, v_rv_init, rv_gain, v_rv_next, ev_exact.rv_activation, res_rv);
+
+            ChamberStep la_step{};
+            ChamberStep ra_step{};
+            double envelope_error = 0;
+            if (four()) {
+                la_step = la.verify_balance(dt, v_la_init, parameters.la.contraction_fraction,
+                                            next_la, law_la.activation, res_la);
+                ra_step = ra.verify_balance(dt, v_ra_init, parameters.ra.contraction_fraction,
+                                            next_ra, law_ra.activation, res_ra);
+                envelope_error = envelope_store->GetNextCompliance(compliance) *
+                    (envelope_node->GetNextPressure(pressure) - envelope_store->GetTargetNode().GetNextPressure(pressure)) -
+                    (total - chamber_v0);
+                if (!std::isfinite(envelope_error) || std::abs(envelope_error) > 1e-6)
+                    throw std::runtime_error("Integrated circuit balance failed: four-chamber envelope charge.");
+            }
 
             const double shared_charge = shared_store->GetNextCompliance(compliance) *
                 (shared_coupling->GetNextPressure(pressure) - shared_stamp->GetNextPressure(pressure)) -
@@ -752,16 +976,21 @@ struct PulseBiventricular::Integration {
             last.septal_residual_mmHg = ev_exact.septal_residual_mmHg;
             last.septal_iterations = ev_exact.septal_iterations;
             last.v_effusion_mL = v_eff_actual;
-            last.v_pcd_mL = ev_exact.v_pcd_mL;
-            last.p_pcd_mmHg = ev_exact.p_pcd_mmHg;
+            last.v_pcd_mL = four() ? total + v_eff_actual : ev_exact.v_pcd_mL;
+            last.p_pcd_mmHg = four() ? pc : ev_exact.p_pcd_mmHg;
+            last.la = la_step;
+            last.ra = ra_step;
+            last.p_tm_la_mmHg = law_la.pressure_mmHg;
+            last.p_tm_ra_mmHg = law_ra.pressure_mmHg;
+            last.atrioventricular_envelope_charge_error_mL = envelope_error;
             last.p_ext_lv_mmHg = p_ext_lv_next;
             last.p_ext_rv_mmHg = p_ext_rv_next;
             last.p_tm_lv_mmHg = ev_exact.p_tm_lv_mmHg;
             last.p_tm_rv_mmHg = ev_exact.p_tm_rv_mmHg;
             last.shared_charge_error_mL = shared_charge;
-            last.j_ll_mmHg_per_mL = ev_exact.j_ll;
-            last.j_rr_mmHg_per_mL = ev_exact.j_rr;
-            last.j_lr_mmHg_per_mL = ev_exact.j_lr;
+            last.j_ll_mmHg_per_mL = ev_exact.j_ll + envelope.elastance;
+            last.j_rr_mmHg_per_mL = ev_exact.j_rr + envelope.elastance;
+            last.j_lr_mmHg_per_mL = ev_exact.j_lr + envelope.elastance;
             trial.accept();
             return;
         }
@@ -798,7 +1027,7 @@ void PulseBiventricular::set_lv_parameters(VentricleParameters parameters)
 
 void PulseBiventricular::set_rv_parameters(VentricleParameters parameters)
 {
-    if (integration_->mode != CardiacMode::Biventricular)
+    if (integration_->mode == CardiacMode::LVOnly)
         throw std::logic_error("RV parameters cannot be set in LVOnly mode.");
     if (parameters.reference_volume_mL != integration_->parameters.rv.reference_volume_mL)
         throw std::invalid_argument("Changing RV reference volume requires explicit charge-preserving migration.");
@@ -807,9 +1036,22 @@ void PulseBiventricular::set_rv_parameters(VentricleParameters parameters)
     integration_->parameters.rv = parameters;
 }
 
+void PulseBiventricular::set_atrial_parameters(bool left, AtrialParameters parameters)
+{
+    if (!integration_->four())
+        throw std::logic_error("Atrial parameters require FourChamber mode.");
+    validate_atrium(parameters);
+    auto& p = left ? integration_->parameters.la : integration_->parameters.ra;
+    if (parameters.wall.reference_volume_mL != p.wall.reference_volume_mL)
+        throw std::invalid_argument("Changing atrial reference volume requires explicit charge-preserving migration.");
+    auto& slot = left ? integration_->la : integration_->ra;
+    slot.chamber = Ventricle(parameters.wall);
+    p = parameters;
+}
+
 void PulseBiventricular::set_septum_parameters(SeptumParameters parameters)
 {
-    if (integration_->mode != CardiacMode::Biventricular)
+    if (integration_->mode == CardiacMode::LVOnly)
         throw std::logic_error("Septum parameters cannot be set in LVOnly mode.");
     integration_->mechanics.set_septum_parameters(parameters);
     integration_->parameters.septum = parameters;
@@ -817,7 +1059,7 @@ void PulseBiventricular::set_septum_parameters(SeptumParameters parameters)
 
 void PulseBiventricular::set_pericardium_parameters(PericardiumParameters parameters)
 {
-    if (integration_->mode != CardiacMode::Biventricular)
+    if (integration_->mode == CardiacMode::LVOnly)
         throw std::logic_error("Pericardium parameters cannot be set in LVOnly mode.");
     integration_->mechanics.set_pericardium_parameters(parameters);
     integration_->parameters.pericardium = parameters;
@@ -848,14 +1090,14 @@ bool PulseBiventricular::owns_pericardium(const SEFluidCircuit& circuit)
     if (!attached(circuit))
         return false;
     const auto& integ = *attachments.at(&circuit)->integration_;
-    return integ.mode == CardiacMode::Biventricular && mode_has_pericardium(integ.parameters.coupling);
+    return integ.mode != CardiacMode::LVOnly && mode_has_pericardium(integ.parameters.coupling);
 }
 
 void PulseBiventricular::solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
                                double dt, double phase,
-                               double lv_inotropy_gain, double rv_inotropy_gain)
+                               double lv_inotropy_gain, double rv_inotropy_gain, bool arrested)
 {
-    attachments.at(&circuit)->integration_->solve(calculator, dt, phase, lv_inotropy_gain, rv_inotropy_gain);
+    attachments.at(&circuit)->integration_->solve(calculator, dt, phase, lv_inotropy_gain, rv_inotropy_gain, arrested);
 }
 
 void PulseBiventricular::record_transport(SEFluidCircuit& circuit, TracerInventory before, TracerInventory after)
@@ -873,7 +1115,7 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     const auto& p = parameters();
     const auto temporary = file.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
-    out << checkpoint_tag_v2 << '\n' << std::setprecision(17)
+    out << (integration_->four() ? checkpoint_tag_v3 : checkpoint_tag_v2) << '\n' << std::setprecision(17)
         << static_cast<int>(mode()) << ' ' << static_cast<int>(p.coupling) << ' ';
     write_params(out, p.lv);
     out << ' ';
@@ -882,6 +1124,15 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     write_septum(out, p.septum);
     out << ' ';
     write_pericardium(out, p.pericardium);
+    if (integration_->four()) {
+        for (const auto* a : {&p.la, &p.ra}) {
+            out << ' ';
+            write_params(out, a->wall);
+            out << ' ' << a->onset_before_ventricular_cycle << ' ' << a->contraction_fraction;
+        }
+        out << ' ';
+        write_pericardium(out, p.four_chamber_pericardium);
+    }
     out << '\n' << native_state;
     out.close();
     if (!out)
@@ -894,17 +1145,19 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
 {
     std::ifstream in(file, std::ios::binary);
     std::string tag;
-    if (!std::getline(in, tag) || (tag != checkpoint_tag_v1 && tag != checkpoint_tag_v2))
+    if (!std::getline(in, tag) || (tag != checkpoint_tag_v1 && tag != checkpoint_tag_v2 && tag != checkpoint_tag_v3))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint header.");
 
     int mode_int = 0;
     int coupling_int = static_cast<int>(CouplingMode::Uncoupled);
     if (!(in >> mode_int) ||
         (mode_int != static_cast<int>(CardiacMode::LVOnly) &&
-         mode_int != static_cast<int>(CardiacMode::Biventricular)))
+         mode_int != static_cast<int>(CardiacMode::Biventricular) &&
+         mode_int != static_cast<int>(CardiacMode::FourChamber)) ||
+        ((mode_int == static_cast<int>(CardiacMode::FourChamber)) != (tag == checkpoint_tag_v3)))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint cardiac mode.");
 
-    if (tag == checkpoint_tag_v2) {
+    if (tag != checkpoint_tag_v1) {
         if (!(in >> coupling_int) || coupling_int < 0 || coupling_int > 3)
             throw std::runtime_error("Invalid HemoLab biventricular checkpoint coupling mode.");
     }
@@ -913,9 +1166,18 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     p.coupling = static_cast<CouplingMode>(coupling_int);
     p.lv = read_params(in);
     p.rv = read_params(in);
-    if (tag == checkpoint_tag_v2) {
+    if (tag != checkpoint_tag_v1) {
         p.septum = read_septum(in);
         p.pericardium = read_pericardium(in);
+    }
+    if (tag == checkpoint_tag_v3) {
+        for (auto* a : {&p.la, &p.ra}) {
+            a->wall = read_params(in);
+            if (!(in >> a->onset_before_ventricular_cycle >> a->contraction_fraction))
+                throw std::runtime_error("Invalid atrial checkpoint parameters.");
+            validate_atrium(*a);
+        }
+        p.four_chamber_pericardium = read_pericardium(in);
     }
     if (in.get() != '\n')
         throw std::runtime_error("Malformed HemoLab biventricular checkpoint header terminator.");
@@ -923,8 +1185,7 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     const std::string native_state((std::istreambuf_iterator<char>(in)), {});
     if (!engine.SerializeFromString(native_state, eSerializationFormat::JSON))
         throw std::runtime_error("Pulse could not load native state from HemoLab checkpoint.");
-    const auto m = mode_int == static_cast<int>(CardiacMode::LVOnly)
-        ? CardiacMode::LVOnly : CardiacMode::Biventricular;
+    const auto m = static_cast<CardiacMode>(mode_int);
     return std::unique_ptr<PulseBiventricular>(new PulseBiventricular(engine, m, p, true));
 }
 

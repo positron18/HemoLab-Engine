@@ -20,3 +20,9 @@
 | Cardiovascular system dispatch hooks | `src/cpp/engine/common/system/physiology/CardiovascularModel.cpp` | Dispatches to `PulseBiventricular` when attached (`owns_lv`, `owns_rv`, `owns_pericardium`) while keeping unattached stock behavior identical (`0.0` diff) |
 | Engine CMake & test integration | `CMakeLists.txt`, `cmake/external/CMakeLists.txt`, `src/cpp/CMakeLists.txt`, `src/cpp/hemolab/files.cmake`, `src/cpp/howto/CMakeLists.txt`, `src/cpp/hemolab/tests/` | Builds HemoLab modules directly into `libPulse`, exports headers under `include/pulse/hemolab/cardiac_mechanics/`, and registers engine CTests |
 | Public repository documentation & notices | `README.md`, `AGENTS.md`, `UPSTREAM_PULSE_README.md` (moved from `ReadMe.md`), `CONTRIBUTING.md`, `BUILD_HEMOLAB_ENGINE.md`, `HEMOLAB_PROVENANCE.md`, `NOTICE` | Documents HemoLab-Engine physiology/limitations/build steps, engine agent guidelines, preserves upstream Pulse README and Apache 2.0/third-party notices verbatim, and states experimental non-clinical scope |
+
+## Phase 3A
+
+- `src/cpp/hemolab/cardiac_mechanics/PulseBiventricular.*` adds optional four-chamber storage and a nested native capacitor network. The original modes keep their native topology and checkpoint format.
+- `src/cpp/engine/common/system/physiology/CardiovascularModel.cpp` passes the existing arrest state into the four-chamber activation dispatch.
+- The atria retain the native same-side mixed-blood compartments. Hydraulic atrial and ventricular volume are distinct. Atrial and ventricular solute concentrations on each side share one native transported state.
