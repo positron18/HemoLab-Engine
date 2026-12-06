@@ -419,17 +419,33 @@ configure_file(${CMAKE_SOURCE_DIR}/docs/Doxygen/report.doxy.in ${CMAKE_INSTALL_P
 set(export_config_name Pulse)
 set(Pulse_INSTALL_CONFIG_DIR "lib/cmake/${Pulse_INSTALL_FOLDER}")
 file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/${Pulse_INSTALL_CONFIG_DIR})
-# Get the latest abbreviated commit hash of the working branch
-find_package(Git)
+# Reconfigure when a checked-out revision changes in a branch or worktree.
+set(export_git_hash "unknown")
+find_package(Git QUIET)
 if(Git_FOUND)
-  execute_process(
-    COMMAND ${GIT_EXECUTABLE} log -1 --format=%h
-    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
-    OUTPUT_VARIABLE export_git_hash
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    )
-else()
-  set(export_git_hash "unknown")
+  execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --verify HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+    RESULT_VARIABLE pulse_git_result OUTPUT_VARIABLE pulse_git_revision
+    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(pulse_git_result EQUAL 0)
+    set(export_git_hash "${pulse_git_revision}")
+    set(pulse_git_paths HEAD packed-refs)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" symbolic-ref -q HEAD
+      WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+      OUTPUT_VARIABLE pulse_git_ref OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(pulse_git_ref)
+      list(APPEND pulse_git_paths "${pulse_git_ref}")
+    endif()
+    foreach(pulse_git_path IN LISTS pulse_git_paths)
+      execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --git-path "${pulse_git_path}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+        OUTPUT_VARIABLE pulse_git_file OUTPUT_STRIP_TRAILING_WHITESPACE)
+      cmake_path(ABSOLUTE_PATH pulse_git_file BASE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}")
+      if(EXISTS "${pulse_git_file}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${pulse_git_file}")
+      endif()
+    endforeach()
+  endif()
 endif()
 
 configure_file(cmake/PulseBuildInformation.cpp.in ${CMAKE_BINARY_DIR}/src/cpp/PulseBuildInformation.cpp)
