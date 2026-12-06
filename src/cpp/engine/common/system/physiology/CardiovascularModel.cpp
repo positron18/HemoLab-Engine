@@ -1856,6 +1856,10 @@ namespace pulse
           auto& links = itr.second;
           for (SEFluidCircuitNode* node : cmpt->GetNodeMapping().GetNodes())
           {
+            // The added thoracic storage belongs to the existing caval inventory.
+            // A native vena cava bleed still has one hydraulic and advective outlet.
+            if (hemolab::cardiac::CardiopulmonaryMechanics::is_internal_caval_storage(*node))
+              continue;
             if (m_CirculatoryCircuit->HasNode(node->GetName()) && node->HasVolume())
             {
               SEFluidCircuitPath& hemorrhagePath = m_CirculatoryCircuit->CreatePath(*node, *hemorrhagePathTgt, node->GetName() + hemorrhagePathPrefix + "Hemorrhage");

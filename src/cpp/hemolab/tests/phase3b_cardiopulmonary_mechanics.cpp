@@ -4,6 +4,7 @@
 #include "cdm/compartment/fluid/SELiquidCompartment.h"
 #include "cdm/compartment/fluid/SELiquidCompartmentLink.h"
 #include "cdm/patient/actions/SERespiratoryMechanicsConfiguration.h"
+#include "cdm/patient/actions/SEHemorrhage.h"
 #include "cdm/system/physiology/SERespiratoryMechanics.h"
 #include "cdm/properties/SEScalar0To1.h"
 #include "cdm/properties/SEScalarFrequency.h"
@@ -201,6 +202,25 @@ try {
         near(b.GetNextPressure(pressure) - a.GetNextPressure(pressure), 7.0, 1e-8, "Pressure gauge");
         near(a.GetNextVolume(volume), b.GetNextVolume(volume), 1e-8, "Gauge shift changed storage");
     }
+
+    auto bleeding_engine = CreatePulseEngine();
+    bleeding_engine->GetLogger()->LogToConsole(false);
+    require(bleeding_engine->SerializeFromFile(argv[1]), "Hemorrhage fixture load failed");
+    PulseBiventricular bleeding_model(*bleeding_engine, CardiacMode::Cardiopulmonary, p);
+    for (int step = 0; step < 140; ++step)
+        require(bleeding_engine->AdvanceModelTime(), "Hemorrhage run-in failed");
+    SEHemorrhage hemorrhage;
+    hemorrhage.SetCompartment(eHemorrhage_Compartment::VenaCava);
+    hemorrhage.SetType(eHemorrhage_Type::External);
+    hemorrhage.GetFlowRate().SetValue(8, flow);
+    require(bleeding_engine->ProcessAction(hemorrhage), "Native caval hemorrhage rejected");
+    require(bleeding_engine->AdvanceModelTime(), "Native caval hemorrhage step failed");
+    auto& bleeding_circuit = dynamic_cast<pulse::Engine&>(*bleeding_engine).GetController().
+        GetData().GetCircuits().GetActiveCardiovascularCircuit();
+    require(bleeding_circuit.HasPath("VenaCava1Hemorrhage") &&
+            !bleeding_circuit.HasPath("HemoLabThoracicVenaCavaHemorrhage"),
+            "Native hemorrhage created duplicate hydraulic drains");
+    near(bleeding_circuit.GetPath("VenaCava1Hemorrhage")->GetFlow(flow), 8, 1e-9, "Caval blood loss rate");
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;

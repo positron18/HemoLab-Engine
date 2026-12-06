@@ -248,6 +248,11 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
     circuit.StateChange();
 }
 
+bool CardiopulmonaryMechanics::is_internal_caval_storage(const SEFluidCircuitNode& node)
+{
+    return node.GetName() == cava_name;
+}
+
 bool CardiopulmonaryMechanics::checkpoint_topology_present(const pulse::CircuitManager& manager)
 {
     return manager.HasFluidNode(cava_name);
