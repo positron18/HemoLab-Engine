@@ -189,7 +189,7 @@ struct ChamberSlot {
         external = &required(circuit.GetNode(spec.external), spec.external);
         external_path = &required(circuit.GetPath(spec.external_path), spec.external_path);
         auto* inlet_path = circuit.GetPath(spec.inlet);
-        if (!inlet_path && spec.label == ra_spec.label)
+        if (!inlet_path && spec.inlet == ra_spec.inlet)
             inlet_path = manager.GetFluidPath(spec.inlet);
         inlet = valve && spec.stock_storage ? valve : &required(inlet_path, spec.inlet);
         outlet = valve && !spec.stock_storage ? valve : &required(circuit.GetPath(spec.outlet), spec.outlet);
@@ -1025,6 +1025,9 @@ struct PulseBiventricular::Integration {
                     std::to_string(storage_error) + ", stored=" + std::to_string(stored_change) +
                     ", stamp=" + std::to_string(finite_storage_transfer));
 
+            if (respiratory)
+                respiratory->verify_pending_storage();
+
             last_v_spt_mL = ev_exact.v_spt_mL;
             last = {};
             last.trials = attempt;
@@ -1156,6 +1159,12 @@ double PulseBiventricular::native_pulmonary_resistance(const SEFluidCircuit& cir
     if (owns_cardiopulmonary(circuit))
         return attachments.at(&circuit)->integration_->respiratory->native_capillary_resistance(path);
     return path.GetResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+}
+
+void PulseBiventricular::commit_cardiopulmonary_controls(const SEFluidCircuit& circuit)
+{
+    if (owns_cardiopulmonary(circuit))
+        attachments.at(&circuit)->integration_->respiratory->commit_native_controls();
 }
 
 bool PulseBiventricular::owns_cardiopulmonary(const SEFluidCircuit& circuit)

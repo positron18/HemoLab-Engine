@@ -209,6 +209,31 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
     circuit.StateChange();
 }
 
+void CardiopulmonaryMechanics::commit_native_controls()
+{
+    // Native PostProcess only visits active paths. Update the original
+    // coefficients on behalf of the retired paths still used by Pulse control.
+    for (const auto& pair : relocated_storage_) {
+        auto& native = *pair.first;
+        ValueOverride(native.GetCompliance(), native.GetNextCompliance(compliance), compliance);
+        ValueOverride(native.GetNextCompliance(), native.GetComplianceBaseline(compliance), compliance);
+    }
+    ValueOverride(cava_native_->GetResistance(), cava_native_->GetNextResistance(resistance), resistance);
+    ValueOverride(cava_native_->GetNextResistance(), cava_native_->GetResistanceBaseline(resistance), resistance);
+}
+
+void CardiopulmonaryMechanics::verify_pending_storage() const
+{
+    const auto check = [](const SEFluidCircuitNode& node) {
+        const double stored = node.GetNextVolume(volume);
+        if (!std::isfinite(stored) || stored <= 0)
+            throw std::runtime_error("Nonpositive vascular storage after respiratory loading at " + node.GetName());
+    };
+    for (const auto& pair : relocated_storage_)
+        check(pair.second->GetSourceNode());
+    check(cava_in_->GetTargetNode());
+}
+
 double CardiopulmonaryMechanics::native_capillary_resistance(const SEFluidCircuitPath& path) const
 {
     for (const auto& lung : lung_)

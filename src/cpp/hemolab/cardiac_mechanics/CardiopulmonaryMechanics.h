@@ -64,6 +64,8 @@ public:
         bool accepted_ = false;
     };
 
+    void commit_native_controls();
+    void verify_pending_storage() const;
     double native_capillary_resistance(const SEFluidCircuitPath& path) const;
     SEFluidCircuitPath& atrial_inflow() const { return *cava_out_; }
 

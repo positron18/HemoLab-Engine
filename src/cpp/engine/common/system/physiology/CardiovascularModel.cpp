@@ -1224,7 +1224,10 @@ namespace pulse
   void CardiovascularModel::PostProcess(bool solve_and_transport)
   {
     if (solve_and_transport)
+    {
       m_CircuitCalculator->PostProcess(*m_CirculatoryCircuit);
+      hemolab::cardiac::PulseBiventricular::commit_cardiopulmonary_controls(*m_CirculatoryCircuit);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------

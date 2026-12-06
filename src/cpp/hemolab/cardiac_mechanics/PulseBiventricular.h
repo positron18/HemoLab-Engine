@@ -110,6 +110,7 @@ public:
     static bool owns_lv(const SEFluidCircuit& circuit);
     static bool owns_rv(const SEFluidCircuit& circuit);
     static double native_pulmonary_resistance(const SEFluidCircuit& circuit, const SEFluidCircuitPath& path);
+    static void commit_cardiopulmonary_controls(const SEFluidCircuit& circuit);
     static bool owns_cardiopulmonary(const SEFluidCircuit& circuit);
     static bool owns_pericardium(const SEFluidCircuit& circuit);
     static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
