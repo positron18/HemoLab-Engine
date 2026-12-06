@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BiventricularInterdependence.h"
+#include "CardiopulmonaryMechanics.h"
 #include "Ventricle.h"
 #include "PulseInventory.h"
 #include "engine/PulseEngine.h"
@@ -14,7 +15,7 @@ class SEFluidCircuit;
 
 namespace hemolab::cardiac {
 
-enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3 };
+enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4 };
 
 struct AtrialParameters {
     VentricleParameters wall;
@@ -46,6 +47,7 @@ struct ChamberStep {
 };
 
 struct BiventricularStep {
+    RespiratoryMechanicalSample respiratory;
     int trials = 0;
     double phase = 0;
     ChamberStep lv;
@@ -107,6 +109,8 @@ public:
     static bool attached(const SEFluidCircuit& circuit);
     static bool owns_lv(const SEFluidCircuit& circuit);
     static bool owns_rv(const SEFluidCircuit& circuit);
+    static double native_pulmonary_resistance(const SEFluidCircuit& circuit, const SEFluidCircuitPath& path);
+    static bool owns_cardiopulmonary(const SEFluidCircuit& circuit);
     static bool owns_pericardium(const SEFluidCircuit& circuit);
     static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
                       double dt_s, double phase,

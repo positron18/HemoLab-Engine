@@ -1,6 +1,7 @@
 /* Distributed under the Apache License, Version 2.0.
    See accompanying NOTICE file for details.*/
 
+#include "hemolab/cardiac_mechanics/PulseBiventricular.h"
 #include "engine/PulseConfiguration.h"
 #include "engine/common/controller/CircuitManager.h"
 #include "engine/common/controller/CompartmentManager.h"
@@ -5141,7 +5142,8 @@ namespace pulse
 
       //-------------------------------------------------------------------------------------------------------------------
 
-      double previousPulmonaryCapillaryResistance = pulmonaryCapillaryPath->GetResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
+      double previousPulmonaryCapillaryResistance = hemolab::cardiac::PulseBiventricular::native_pulmonary_resistance(
+        m_data.GetCircuits().GetActiveCardiovascularCircuit(), *pulmonaryCapillaryPath);
       double pulmonaryCapillaryResistance = pulmonaryCapillaryPath->GetNextResistance().GetValue(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
       pulmonaryCapillaryResistance *= pulmonaryResistanceMultiplier;
 
