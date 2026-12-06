@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <utility>
 
 class SEFluidCircuit;
@@ -35,9 +36,16 @@ struct RespiratoryMechanicalSample {
     std::array<LungMechanicalSample, 2> lung;
     double mediastinal_mmHg = 0;
     double vena_cava_conductance = 1;
+    double vascular_law_error_mmHg = 0;
+    double vascular_charge_error_mL = 0;
 };
 
 class CardiopulmonaryMechanics {
+    struct Storage {
+        SEFluidCircuitPath* native = nullptr;
+        SEFluidCircuitPath* active = nullptr;
+        SEFluidCircuitPath* affine = nullptr;
+    };
 public:
     CardiopulmonaryMechanics(pulse::CircuitManager& manager, SECompartmentManager& compartments,
                              SEFluidCircuit& circuit, bool restored);
@@ -51,6 +59,8 @@ public:
         ~Step();
         Step(const Step&) = delete;
         Step& operator=(const Step&) = delete;
+        void stamp_storage() const;
+        bool check_storage();
         void accept();
         RespiratoryMechanicalSample sample;
     private:
@@ -59,7 +69,15 @@ public:
         void set(SEFluidCircuitPath& path, double value, Element element);
         void rollback();
         std::array<std::pair<SEFluidCircuitPath*, double>, 2> native_history_{};
-        std::array<Change, 25> changes_{};
+        struct StorageTrial {
+            CardiopulmonaryMechanics::Storage stage;
+            double reference_mL;
+            double native_compliance;
+            double anchor_mmHg;
+            double guess_mL;
+        };
+        std::array<StorageTrial, 6> storage_;
+        std::array<Change, 31> changes_{};
         unsigned count_ = 0;
         bool accepted_ = false;
     };
@@ -78,9 +96,12 @@ private:
         SEFluidCircuitPath* venous = nullptr;
         SEFluidCircuitPath* capillary_history = nullptr;
     };
+    static Storage relocate_storage(pulse::CircuitManager& manager, SEFluidCircuit& circuit,
+                                    const std::string& name, SEFluidCircuitNode& reference, bool restored,
+                                    bool nonlinear);
     pulse::CircuitManager& manager_;
     std::array<Lung, 2> lung_;
-    std::array<std::pair<SEFluidCircuitPath*, SEFluidCircuitPath*>, 7> relocated_storage_;
+    std::array<Storage, 7> relocated_storage_;
     SEFluidCircuitPath* aortic_ref_ = nullptr;
     SEFluidCircuitPath* cava_ref_ = nullptr;
     SEFluidCircuitPath* cava_in_ = nullptr;

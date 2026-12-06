@@ -723,7 +723,7 @@ struct PulseBiventricular::Integration {
     {
         if (respiratory) {
             CardiopulmonaryMechanics::Step stamp(*respiratory, *lv.external_path, *rv.external_path);
-            solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested);
+            solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp);
             last.respiratory = stamp.sample;
             stamp.accept();
             return;
@@ -842,7 +842,8 @@ struct PulseBiventricular::Integration {
     }
 
     void solve_coupled(SEFluidCircuitCalculator& solver, double dt, double phase,
-                       double lv_gain, double rv_gain, bool arrested)
+                       double lv_gain, double rv_gain, bool arrested,
+                       CardiopulmonaryMechanics::Step* lung_storage = nullptr)
     {
         const auto start = std::chrono::steady_clock::now();
         CircuitTrial trial(circuit, active_slots, shared_store, shared_offset, envelope_store, envelope_offset);
@@ -884,7 +885,7 @@ struct PulseBiventricular::Integration {
         double guess_rv = v_rv_init;
         double hint_spt = last_v_spt_mL;
 
-        constexpr int max_trials = 32;
+        const int max_trials = lung_storage ? 48 : 32;
         for (int attempt = 1; attempt <= max_trials; ++attempt) {
             const auto ev_guess = mechanics.evaluate(
                 phase, guess_lv, guess_rv, v_eff_next, lv_gain, rv_gain, hint_spt);
@@ -918,7 +919,10 @@ struct PulseBiventricular::Integration {
                 stamp_atrium(ra, parameters.ra, guess_ra, p_ext_rv_expected);
             }
 
+            if (lung_storage)
+                lung_storage->stamp_storage();
             solver.Process(circuit, dt);
+            const bool pulmonary_converged = !lung_storage || lung_storage->check_storage();
 
             const double v_lv_next = lv.cavity->GetNextVolume(volume);
             const double v_rv_next = rv.cavity->GetNextVolume(volume);
@@ -955,7 +959,8 @@ struct PulseBiventricular::Integration {
             if (!std::isfinite(res_lv) || !std::isfinite(res_rv) || !std::isfinite(res_la) || !std::isfinite(res_ra))
                 throw std::runtime_error("Nonfinite integrated coupled ventricular pressure residual.");
 
-            if (std::max({std::abs(res_lv), std::abs(res_rv), std::abs(res_la), std::abs(res_ra)}) > 1e-8) {
+            if (!pulmonary_converged ||
+                std::max({std::abs(res_lv), std::abs(res_rv), std::abs(res_la), std::abs(res_ra)}) > 1e-8) {
                 trial.reset();
                 const double relax = attempt > 10 ? 0.5 : 1.0;
                 const double min_lv = std::max(0.5 * v0_lv, 5.0);
@@ -1063,7 +1068,7 @@ struct PulseBiventricular::Integration {
             trial.accept();
             return;
         }
-        throw std::runtime_error("Integrated coupled biventricular solver exhausted 32 constitutive trials.");
+        throw std::runtime_error("Integrated coupled solver exhausted " + std::to_string(max_trials) + " constitutive trials.");
     }
 };
 
