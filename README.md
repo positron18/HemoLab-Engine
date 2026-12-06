@@ -39,9 +39,27 @@ All HemoLab extensions reside in modular source files under [`src/cpp/hemolab/`]
 
 Select FourChamber with SeptumAndPericardium through PulseBiventricular. Stock Pulse, LVOnly and the four biventricular configurations remain selectable.
 
+### Phase 3B cardiopulmonary mechanics
+
+Select `Cardiopulmonary` with `SeptumAndPericardium` on a stabilized standard
+bilateral patient. Native pleural and alveolar pressures load cardiac and
+vascular storage. The existing transport topology retains its liquid
+inventories. The native solver iterates the four cardiac walls and six
+collapsible pulmonary storage sites in the same circulation.
+[Cardiopulmonary equations and ownership](docs/HEMOLAB_CARDIOPULMONARY.md)
+
 ### Verification
 
 At tested engine revision 11e1f9603049549e0c5af8b30a932aeebfcb84e3, all eight engine CTests passed. Stock and all five preceding cardiac modes reproduced archived 5 ms signals exactly over 24 seconds. Thirty research runs covered baseline circulation, loss of atrial contraction, AV timing, stiffness and native perturbations. Maximum chamber continuity residual was $3.27\times10^{-13}$ mL. Rejected-trial rollback and checkpoint continuation were verified. The 5 ms run exceeded real time on the test Mac. The 2 and 1 ms runs completed below real time. [Engine build and tests](BUILD_HEMOLAB_ENGINE.md)
+
+**Phase 3B verification.** The tested engine revision
+`3c091f1287c74b32e8a8d0f8b4ddff274f6ae90d` passed 11 engine CTests, including
+an active ventilator restart, pressure-reference invariance, rejected-trial
+rollback and native caval hemorrhage. All seven legacy operating modes
+reproduced their prior 24-second traces exactly. In a stabilized standard
+bilateral patient, quiet breathing and controlled ventilation completed at
+5, 2 and 1 ms. The 5 ms quiet run exceeded real time on the test host.
+[Build and tests](BUILD_HEMOLAB_ENGINE.md)
 
 ---
 
@@ -52,12 +70,15 @@ At tested engine revision 11e1f9603049549e0c5af8b30a932aeebfcb84e3, all eight en
 - The four-chamber model starts from stabilized stock states and conservatively reallocates existing cardiac volume. Fresh patient stabilization with active four-chamber mechanics remains open.
 - Atrial stiffness, AV resistance, waveform amplitude and the four-chamber pericardial reference use provisional engineering parameters. Empirical calibration remains open.
 - Each same-side atrium and ventricle shares one mixed solute compartment. The AV path uses finite resistance and ideal closure.
-- New pleural coupling, coronary compression, pacing and mechanical circulatory support are outside the current implementation.
+- The bilateral cardiopulmonary attachment uses one vascular network per lung
+  and a provisional collapsible-vessel law. Regional gravity, empirical
+  calibration, coronary compression, pacing and mechanical circulatory
+  support remain outside the implementation.
 - Pulse's C++ library target is the current supported integration interface.
 
 ### Planned work
 
-Future milestones include pleural and cardiopulmonary coupling, physical support devices and pacing, and headless telemetry with quantitative calibration.
+Future milestones include physical support devices and pacing, headless telemetry and quantitative calibration.
 
 
 ## 4. Build & Test Instructions

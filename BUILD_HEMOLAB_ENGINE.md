@@ -60,3 +60,11 @@ checkpoint and rejected-trial CTests. Existing cardiac modes keep their checkpoi
 The installed `Pulse_GIT_HASH` and runtime `PulseBuildInformation::Hash()` contain the full
 configured revision. Incremental Ninja builds reconfigure when Git HEAD or the checked-out
 branch reference changes. Build a clean checkout when recording experimental provenance.
+
+### Optional cardiopulmonary attachment
+
+Construct `hemolab::cardiac::PulseBiventricular` on a stabilized standard whole-body
+checkpoint with `CardiacMode::Cardiopulmonary` and `CouplingMode::SeptumAndPericardium`.
+The engine must outlive the attachment. Use the attachment's `save` and `restore`
+for its version 4 checkpoints. The standard bilateral respiratory topology is
+required. See [the circuit formulation](docs/HEMOLAB_CARDIOPULMONARY.md).

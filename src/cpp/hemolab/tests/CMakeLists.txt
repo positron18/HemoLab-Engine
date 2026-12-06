@@ -61,3 +61,21 @@ if(HemoLab_TEST_CHECKPOINT AND EXISTS "${HemoLab_TEST_CHECKPOINT}")
       WORKING_DIRECTORY "${_workdir}")
   endif()
 endif()
+
+add_executable(test_hemolab_phase3b phase3b_cardiopulmonary_mechanics.cpp)
+target_include_directories(test_hemolab_phase3b PRIVATE "${CMAKE_SOURCE_DIR}/src/cpp" "${DST_ROOT}/cpp")
+target_compile_features(test_hemolab_phase3b PRIVATE cxx_std_20)
+target_link_libraries(test_hemolab_phase3b PRIVATE Pulse)
+add_test(NAME hemolab_phase3b_laws COMMAND test_hemolab_phase3b --laws)
+
+if(HemoLab_TEST_CHECKPOINT AND EXISTS "${HemoLab_TEST_CHECKPOINT}")
+  add_test(NAME hemolab_phase3b_integration
+    COMMAND test_hemolab_phase3b "${HemoLab_TEST_CHECKPOINT}" "${CMAKE_CURRENT_BINARY_DIR}/phase3b.state"
+    WORKING_DIRECTORY "${_workdir}")
+  if(_py)
+    add_test(NAME hemolab_phase3b_rollback
+      COMMAND "${_py}" "${CMAKE_CURRENT_SOURCE_DIR}/compare_rollback.py"
+        "$<TARGET_FILE:test_hemolab_phase3b>" "${HemoLab_TEST_CHECKPOINT}" --rollback
+      WORKING_DIRECTORY "${_workdir}")
+  endif()
+endif()

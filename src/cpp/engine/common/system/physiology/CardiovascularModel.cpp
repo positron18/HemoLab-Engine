@@ -446,10 +446,10 @@ namespace pulse
       m_RightPulmonaryArteriesToCapillaries.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryArteries1ToRightPulmonaryCapillaries1));
     }
 
-    m_AortaCompliancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToAorta4);
+    m_AortaCompliancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Aorta1ToAorta4);
     m_AortaResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta3ToAorta1);
     m_VenaCavaCompliancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::VenaCava1ToGround);
-    m_VenaCavaResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::VenaCava1ToRightHeart2);
+    m_VenaCavaResistancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::VenaCava1ToRightHeart2);
 
     m_InternalHemorrhageToAorta = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::GroundToAorta4);
     m_GndToAbdominalCavity = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::GroundToAbdominalCavity1);
@@ -465,7 +465,7 @@ namespace pulse
     m_PericardiumToGnd = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Pericardium1ToGround);
     m_RightHeartToGnd = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightHeart3ToGround);
     m_RightHeartCompliancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::RightHeart1ToRightHeart3);
-    m_RightHeartResistancePath = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::VenaCava1ToRightHeart2);
+    m_RightHeartResistancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::VenaCava1ToRightHeart2);
     m_LeftHeartToGnd = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftHeart3ToGround);
     m_LeftHeartCompliancePath = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::LeftHeart1ToLeftHeart3);
     m_LeftHeartToAorta = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftHeart1ToAorta2);
@@ -758,15 +758,15 @@ namespace pulse
     }
     else
     {
-      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryCapillaries1ToGround));
-      m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryCapillaries1ToGround));
+      m_PulmonaryCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::LeftPulmonaryCapillaries1ToGround));
+      m_PulmonaryCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::RightPulmonaryCapillaries1ToGround));
     }
 
-    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryArteries1ToGround));
-    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryArteries1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::LeftPulmonaryArteries1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::RightPulmonaryArteries1ToGround));
     
-    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftPulmonaryVeins1ToGround));
-    m_PulmonaryCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightPulmonaryVeins1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::LeftPulmonaryVeins1ToGround));
+    m_PulmonaryCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::RightPulmonaryVeins1ToGround));
 
     if (m_data.GetConfiguration().UseExpandedLungs() == eSwitch::On)
     {
@@ -1165,7 +1165,8 @@ namespace pulse
     HeartDriver();
     UpdatePulmonaryCapillaries();
     CalculateHemothorax();
-    CalculatePleuralCavityVenousEffects();
+    if (!hemolab::cardiac::PulseBiventricular::owns_cardiopulmonary(*m_CirculatoryCircuit))
+      CalculatePleuralCavityVenousEffects();
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -1223,7 +1224,10 @@ namespace pulse
   void CardiovascularModel::PostProcess(bool solve_and_transport)
   {
     if (solve_and_transport)
+    {
       m_CircuitCalculator->PostProcess(*m_CirculatoryCircuit);
+      hemolab::cardiac::PulseBiventricular::commit_cardiopulmonary_controls(*m_CirculatoryCircuit);
+    }
   }
 
   //--------------------------------------------------------------------------------------------------
@@ -1852,6 +1856,10 @@ namespace pulse
           auto& links = itr.second;
           for (SEFluidCircuitNode* node : cmpt->GetNodeMapping().GetNodes())
           {
+            // The added thoracic storage belongs to the existing caval inventory.
+            // A native vena cava bleed still has one hydraulic and advective outlet.
+            if (hemolab::cardiac::CardiopulmonaryMechanics::is_internal_caval_storage(*node))
+              continue;
             if (m_CirculatoryCircuit->HasNode(node->GetName()) && node->HasVolume())
             {
               SEFluidCircuitPath& hemorrhagePath = m_CirculatoryCircuit->CreatePath(*node, *hemorrhagePathTgt, node->GetName() + hemorrhagePathPrefix + "Hemorrhage");

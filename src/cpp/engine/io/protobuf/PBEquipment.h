@@ -47,7 +47,7 @@ namespace pulse
     static void Serialize(const PULSE_BIND::InhalerData& src, InhalerModel& dst);
     static void Serialize(const InhalerModel& src, PULSE_BIND::InhalerData& dst);
 
-    static void Load(const PULSE_BIND::MechanicalVentilatorData& src, MechanicalVentilatorModel& dst);
+    static void Load(const PULSE_BIND::MechanicalVentilatorData& src, MechanicalVentilatorModel& dst, bool preserve_runtime = false);
     static PULSE_BIND::MechanicalVentilatorData* Unload(const MechanicalVentilatorModel& src);
     static void Serialize(const PULSE_BIND::MechanicalVentilatorData& src, MechanicalVentilatorModel& dst);
     static void Serialize(const MechanicalVentilatorModel& src, PULSE_BIND::MechanicalVentilatorData& dst);
