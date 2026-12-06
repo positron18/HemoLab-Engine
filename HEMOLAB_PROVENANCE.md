@@ -26,3 +26,18 @@
 - `src/cpp/hemolab/cardiac_mechanics/PulseBiventricular.*` adds optional four-chamber storage and a nested native capacitor network. The original modes keep their native topology and checkpoint format.
 - `src/cpp/engine/common/system/physiology/CardiovascularModel.cpp` passes the existing arrest state into the four-chamber activation dispatch.
 - The atria retain the native same-side mixed-blood compartments. Hydraulic atrial and ventricular volume are distinct. Atrial and ventricular solute concentrations on each side share one native transported state.
+
+## Phase 3B cardiopulmonary coupling
+
+- HemoLab-owned topology, vascular pressure/volume laws and mechanical sampling are in
+  `src/cpp/hemolab/cardiac_mechanics/CardiopulmonaryMechanics.{h,cpp}`. Mode selection,
+  checkpoint dispatch and transactional trial integration are in `PulseBiventricular.{h,cpp}`.
+- In `engine/common/system/physiology/CardiovascularModel.cpp`, the attached mode owns
+  pleural vascular coupling and retires the native pleural-venous damping update.
+  Native control pointers for the displaced storage and caval paths remain valid during
+  native setup and restore. Their control coefficients are committed during postprocessing.
+- `engine/common/system/physiology/RespiratoryModel.cpp` uses the native disease-related
+  capillary resistance history in this mode. This prevents mechanical resistance from
+  entering the native damper feedback and leaves native respiratory equations and advection intact.
+- Engine-level law, checkpoint, pressure gauge and rollback checks are in
+  `src/cpp/hemolab/tests/phase3b_cardiopulmonary_mechanics.cpp`.
