@@ -5,6 +5,9 @@
 #include "cdm/compartment/fluid/SELiquidCompartmentLink.h"
 #include "cdm/patient/actions/SERespiratoryMechanicsConfiguration.h"
 #include "cdm/system/physiology/SERespiratoryMechanics.h"
+#include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarFrequency.h"
+#include "cdm/system/equipment/mechanical_ventilator/actions/SEMechanicalVentilatorPressureControl.h"
 
 #include <algorithm>
 #include <cmath>
@@ -141,13 +144,26 @@ try {
         return 0;
     }
 
+    SEMechanicalVentilatorPressureControl ventilation;
+    ventilation.SetConnection(eSwitch::On);
+    ventilation.SetMode(eMechanicalVentilator_PressureControlMode::AssistedControl);
+    ventilation.SetInspirationWaveform(eDriverWaveform::Square);
+    ventilation.GetFractionInspiredOxygen().SetValue(0.21);
+    ventilation.GetInspiratoryPeriod().SetValue(1.1, TimeUnit::s);
+    ventilation.GetInspiratoryPressure().SetValue(15, PressureUnit::cmH2O);
+    ventilation.GetPositiveEndExpiratoryPressure().SetValue(5, PressureUnit::cmH2O);
+    ventilation.GetRespirationRate().SetValue(12, FrequencyUnit::Per_min);
+    ventilation.GetInspirationPatientTriggerFlow().SetValue(1000, VolumePerTimeUnit::L_Per_min);
+    require(engine->ProcessAction(ventilation), "Native ventilation action rejected");
+    for (int step = 0; step < 1700; ++step)
+        require(engine->AdvanceModelTime(), "Ventilator run-in failed");
     model.save(argv[2]);
     auto restored_engine = CreatePulseEngine();
     restored_engine->GetLogger()->LogToConsole(false);
     auto restored = PulseBiventricular::restore(*restored_engine, argv[2]);
     std::filesystem::remove(argv[2]);
     require(restored->mode() == CardiacMode::Cardiopulmonary, "Cardiopulmonary ownership lost across restart");
-    for (int step = 0; step < 180; ++step) {
+    for (int step = 0; step < 1150; ++step) {
         require(engine->AdvanceModelTime() && restored_engine->AdvanceModelTime(), "Checkpoint continuation failed");
         const auto& a = model.diagnostics();
         const auto& b = restored->diagnostics();

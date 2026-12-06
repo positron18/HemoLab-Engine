@@ -82,6 +82,7 @@ public:
         bool accepted_ = false;
     };
 
+    static bool checkpoint_topology_present(const pulse::CircuitManager& manager);
     void commit_native_controls();
     void verify_pending_storage() const;
     double native_capillary_resistance(const SEFluidCircuitPath& path) const;

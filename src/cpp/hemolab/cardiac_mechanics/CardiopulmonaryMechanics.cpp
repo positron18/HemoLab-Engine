@@ -18,6 +18,7 @@ const auto& pressure = PressureUnit::mmHg;
 const auto& resistance = PressureTimePerVolumeUnit::mmHg_s_Per_mL;
 const auto& volume = VolumeUnit::mL;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
+constexpr const char* cava_name = "HemoLabThoracicVenaCava";
 constexpr const char* sides[] = {"Left", "Right"};
 
 template<class T>
@@ -188,7 +189,6 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
         }
     }
 
-    constexpr const char* cava_name = "HemoLabThoracicVenaCava";
     constexpr const char* cava_in_name = "HemoLabExtrathoracicToThoracicVenaCava";
     constexpr const char* cava_out_name = "HemoLabThoracicVenaCavaToRightAtrium";
     constexpr const char* cava_storage_name = "HemoLabThoracicVenaCavaStorage";
@@ -246,6 +246,11 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
     cava_compartment.GetNodeMapping().StateChange();
     venous_link.MapPath(*cava_out_);
     circuit.StateChange();
+}
+
+bool CardiopulmonaryMechanics::checkpoint_topology_present(const pulse::CircuitManager& manager)
+{
+    return manager.HasFluidNode(cava_name);
 }
 
 void CardiopulmonaryMechanics::commit_native_controls()

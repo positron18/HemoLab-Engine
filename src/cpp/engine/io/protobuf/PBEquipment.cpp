@@ -147,12 +147,13 @@ namespace pulse
     PBInhaler::Serialize(src, *dst.mutable_common());
   }
 
-  void PBEquipment::Load(const PULSE_BIND::MechanicalVentilatorData& src, MechanicalVentilatorModel& dst)
+  void PBEquipment::Load(const PULSE_BIND::MechanicalVentilatorData& src, MechanicalVentilatorModel& dst, bool preserve_runtime)
   {
     dst.Clear();
     dst.SetUp();
     PBEquipment::Serialize(src, dst);
-    dst.StateChange();
+    if (!preserve_runtime)
+      dst.StateChange();
   }
   void PBEquipment::Serialize(const PULSE_BIND::MechanicalVentilatorData& src, MechanicalVentilatorModel& dst)
   {

@@ -3,6 +3,7 @@
 
 #include "PulseConfiguration.h"
 #include "PulseEngine.h"
+#include "hemolab/cardiac_mechanics/CardiopulmonaryMechanics.h"
 #include "engine/common/controller/SubstanceManager.h"
 #include "engine/common/controller/CircuitManager.h"
 #include "engine/common/controller/CompartmentManager.h"
@@ -36,6 +37,7 @@ POP_PROTO_WARNINGS
 #include "cdm/engine/SEDataRequestManager.h"
 #include "cdm/engine/SEDataRequestTracker.h"
 #include "cdm/engine/SEEventManager.h"
+#include "cdm/engine/SEEquipmentActionCollection.h"
 #include "cdm/properties/SEScalarTime.h"
 #include "cdm/utils/FileUtils.h"
 
@@ -275,7 +277,26 @@ namespace pulse
     if (!src.has_mechanicalventilator())
       ss << "Missing Mechanical Ventilator State" << std::endl;
     else
-      PBEquipment::Load(src.mechanicalventilator(), *dst.m_MechanicalVentilatorModel);
+    {
+      const bool preserve_runtime = hemolab::cardiac::CardiopulmonaryMechanics::checkpoint_topology_present(*dst.m_Circuits);
+      if (preserve_runtime)
+      {
+        // Rehydrating an active ventilator mode also creates a configuration
+        // action. Replay only an explicitly serialized pending configuration.
+        auto& equipment = dst.m_Actions->GetEquipmentActions();
+        equipment.RemoveMechanicalVentilatorConfiguration();
+        for (const auto& action : src.activeactions().anyaction())
+        {
+          if (action.equipmentaction().has_mechanicalventilatorconfiguration())
+          {
+            std::unique_ptr<SEAction> pending(PBAction::Load(action, *dst.m_Substances));
+            if (pending)
+              equipment.ProcessAction(*pending);
+          }
+        }
+      }
+      PBEquipment::Load(src.mechanicalventilator(), *dst.m_MechanicalVentilatorModel, preserve_runtime);
+    }
 
     if (!ss.str().empty())
     {
