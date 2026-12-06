@@ -291,7 +291,7 @@ namespace pulse
           {
             std::unique_ptr<SEAction> pending(PBAction::Load(action, *dst.m_Substances));
             if (pending)
-              equipment.ProcessAction(*pending);
+              dst.m_Actions->ProcessAction(*pending);
           }
         }
       }

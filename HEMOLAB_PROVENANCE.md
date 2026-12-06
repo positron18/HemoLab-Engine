@@ -41,3 +41,7 @@
   entering the native damper feedback and leaves native respiratory equations and advection intact.
 - Engine-level law, checkpoint, pressure gauge and rollback checks are in
   `src/cpp/hemolab/tests/phase3b_cardiopulmonary_mechanics.cpp`.
+
+- The version 4 checkpoint path in `engine/io/protobuf/PBState.cpp` and
+  `PBEquipment.{h,cpp}` preserves native ventilator runtime and distinguishes
+  stored active modes from explicitly pending configurations.
