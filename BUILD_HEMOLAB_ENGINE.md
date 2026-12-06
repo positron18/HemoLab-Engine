@@ -68,3 +68,15 @@ checkpoint with `CardiacMode::Cardiopulmonary` and `CouplingMode::SeptumAndPeric
 The engine must outlive the attachment. Use the attachment's `save` and `restore`
 for its version 4 checkpoints. The standard bilateral respiratory topology is
 required. See [the circuit formulation](docs/HEMOLAB_CARDIOPULMONARY.md).
+
+### Optional advanced arterial attachment
+
+Use `CardiacMode::AdvancedVascular` and `CouplingMode::SeptumAndPericardium` on
+a stabilized standard whole-body checkpoint. By default the attachment uses
+finite valve losses with native gates. Set `arterial.dynamic_valves = true`
+in the attachment parameters to enable pressure-driven opening and closure.
+Use the attachment's `save` and `restore` for integrated version 5
+checkpoints. Run the tests with the stabilized state and runtime paths above
+to include both configurations and the rejected-trial check. The constitutive
+law and analytical RLC checks register with `HemoLab_BUILD_TESTS=ON`.
+[Advanced arterial mechanics](docs/HEMOLAB_ARTERIAL_MECHANICS.md)
