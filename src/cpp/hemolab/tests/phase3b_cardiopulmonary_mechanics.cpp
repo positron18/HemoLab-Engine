@@ -157,6 +157,34 @@ try {
         near(a.p_tm_lv_mmHg, b.p_tm_lv_mmHg, 1e-8, "Restart ventricular pressure");
         near(a.respiratory.mediastinal_mmHg, b.respiratory.mediastinal_mmHg, 1e-8, "Restart respiratory pressure");
     }
+
+    auto& shifted = dynamic_cast<pulse::Engine&>(*restored_engine).GetController().GetData().GetCircuits();
+    auto& shifted_cv = shifted.GetActiveCardiovascularCircuit();
+    auto offset_pressures = [](SEFluidCircuit& network, double offset) {
+        for (auto* node : network.GetNodes()) {
+            if (node->HasPressure())
+                IncrementOverride(node->GetPressure(), offset, pressure);
+            if (node->HasNextPressure())
+                IncrementOverride(node->GetNextPressure(), offset, pressure);
+        }
+    };
+    offset_pressures(shifted_cv, 7.0);
+    offset_pressures(shifted.GetActiveRespiratoryCircuit(), 13.0);
+
+    auto isolated_step = [&](PhysiologyEngine& patient, SEFluidCircuit& cardiovascular) {
+        SEFluidCircuitCalculator calculator{VolumePerPressureUnit::mL_Per_mmHg, flow,
+            PressureTimeSquaredPerVolumeUnit::mmHg_s2_Per_mL, pressure, volume,
+            PressureTimePerVolumeUnit::mmHg_s_Per_mL, patient.GetLogger()};
+        PulseBiventricular::solve(cardiovascular, calculator, patient.GetTimeStep(TimeUnit::s), .88, 1, 1);
+    };
+    isolated_step(*engine, circuit);
+    isolated_step(*restored_engine, shifted_cv);
+    for (const char* name : {"LeftHeart1", "RightHeart1", "LeftHeart2", "RightHeart2", "HemoLabThoracicVenaCava"}) {
+        const auto& a = *circuit.GetNode(name);
+        const auto& b = *shifted_cv.GetNode(name);
+        near(b.GetNextPressure(pressure) - a.GetNextPressure(pressure), 7.0, 1e-8, "Pressure gauge");
+        near(a.GetNextVolume(volume), b.GetNextVolume(volume), 1e-8, "Gauge shift changed storage");
+    }
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;
