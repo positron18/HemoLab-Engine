@@ -215,7 +215,7 @@ try {
     evaluate(*engine, circuit);
     evaluate(*restored_engine, shifted_cv);
     for (const char* name : {"HemoLabAorticRoot", "HemoLabDescendingThoracicAorta", "Aorta1",
-                            "HemoLabPulmonaryTrunk", "LeftHeart1"}) {
+                            "HemoLabPulmonaryTrunk", "HemoLabPeripheralArtery", "LeftHeart1"}) {
         const auto& x = *circuit.GetNode(name);
         const auto& y = *shifted_cv.GetNode(name);
         near(y.GetNextPressure(mmHg) - x.GetNextPressure(mmHg), 7, 1e-7, "Arterial gauge pressure");

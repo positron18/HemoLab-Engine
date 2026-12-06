@@ -147,32 +147,42 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
     auto& proximal = added_node("HemoLabProximalAorta", abdominal);
     auto& descending = added_node("HemoLabDescendingThoracicAorta", abdominal);
     auto& trunk = added_node("HemoLabPulmonaryTrunk", pulmonary_outlet);
+    auto& peripheral = added_node("HemoLabPeripheralArtery", abdominal);
+    auto& leg = node("LeftLeg1");
+    native_leg_resistance_ = &required(manager.GetFluidPath("Aorta1ToLeftLeg1"), "Aorta1ToLeftLeg1");
+    active_leg_resistance_ = &added_path("HemoLabPeripheralArteryToLeftLeg1", peripheral, leg);
+    auto& leg_link = required(compartments.GetLiquidLink("AortaToLeftLeg"), "AortaToLeftLeg");
     auto& valve_aorta = added_path("HemoLabAorticValveLoss", outlet, root);
     auto& valve_pulmonary = added_path("HemoLabPulmonaryValveLoss", pulmonary_outlet, trunk);
 
     const double aorta_q = adjustable_axial_resistances_[0]->GetFlow(flow);
     const auto axial = [&](const std::string& name, SEFluidCircuitNode& from, SEFluidCircuitNode& to,
-                           double r, double l) {
+                           double r, double l, double q) {
         auto& junction = added_node(name + "Junction", to);
         auto& r_path = added_path(name + "Resistance", from, junction);
         auto& l_path = added_path(name + "Inertance", junction, to);
         if (!restored) {
             set_resistance(r_path, r);
-            set_inertance(l_path, l, aorta_q);
+            set_inertance(l_path, l, q);
         }
     };
-    axial("HemoLabAscending", root, proximal, 0.005, 0.00055);
-    axial("HemoLabArch", proximal, descending, 0.006, 0.00085);
-    axial("HemoLabDescending", descending, aortic_junction, 0.004, 0.00070);
+    axial("HemoLabAscending", root, proximal, 0.005, 0.00055, aorta_q);
+    axial("HemoLabArch", proximal, descending, 0.006, 0.00085, aorta_q);
+    axial("HemoLabDescending", descending, aortic_junction, 0.004, 0.00070, aorta_q);
+
+    axial("HemoLabPeripheral", abdominal, peripheral, 0.015, 0.0020, native_leg_resistance_->GetFlow(flow));
 
     if (!restored) {
+        set_resistance(*active_leg_resistance_, native_leg_resistance_->GetResistanceBaseline(resistance));
+        circuit.RemovePath(*native_leg_resistance_);
+        leg_link.MapPath(*active_leg_resistance_);
         set_resistance(valve_aorta, 0.010);
         set_resistance(valve_pulmonary, 0.006);
         circuit.RemovePath(path("Aorta2ToAorta3"));
         circuit.RemovePath(*native_aortic_compliance_);
         const double aorta_baseline = abdominal.GetVolumeBaseline(mL);
         for (auto [target, fraction] : {std::pair{&root, 0.18}, std::pair{&proximal, 0.20},
-                                       std::pair{&descending, 0.27}}) {
+                                       std::pair{&descending, 0.27}, std::pair{&peripheral, 0.03}}) {
             transfer_volume(abdominal, *target, fraction * aorta_baseline, fraction * aorta_baseline);
             systemic.MapNode(*target);
         }
@@ -180,6 +190,8 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
         transfer_volume(rv, trunk, 16.0, 3.0);
         right_heart.MapNode(trunk);
         right_heart.GetNodeMapping().StateChange();
+    } else if (leg_link.GetPath() != active_leg_resistance_ || circuit.GetPath(native_leg_resistance_->GetName())) {
+        throw std::runtime_error("Invalid advanced arterial leg transport link mapping.");
     }
 
     for (unsigned i = 0; i < native_pa_compliances_.size(); ++i) {
@@ -209,7 +221,7 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
         auto& stamp_node = added_node(label + "AffineReference", reference);
         auto& offset = added_path(label + "Offset", reference, stamp_node);
         auto& store = added_path(label + "Storage", cavity, stamp_node);
-        const double vref = (i == 4) ? 16.0 : cavity.GetVolumeBaseline(mL);
+        const double vref = (i == 5) ? 16.0 : cavity.GetVolumeBaseline(mL);
         segments_[i] = {&cavity, &store, &offset, fraction, vref};
         const double v = cavity.GetVolume(mL);
         if (restored) {
@@ -237,10 +249,26 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
     add_wall(0, "HemoLabRoot", root, thoracic_reference, 0.18, aorta_c);
     add_wall(1, "HemoLabProximal", proximal, thoracic_reference, 0.20, aorta_c);
     add_wall(2, "HemoLabThoracic", descending, thoracic_reference, 0.27, aorta_c);
-    add_wall(3, "HemoLabAbdominal", abdominal, abdominal_reference, 0.35, aorta_c);
-    add_wall(4, "HemoLabPulmonaryTrunk", trunk, thoracic_reference, 0.12, lungs_c);
+    add_wall(3, "HemoLabAbdominal", abdominal, abdominal_reference, 0.32, aorta_c);
+    add_wall(4, "HemoLabPeripheral", peripheral, ground, 0.03, aorta_c);
+    add_wall(5, "HemoLabPulmonaryTrunk", trunk, thoracic_reference, 0.12, lungs_c);
     if (!restored)
         circuit.StateChange();
+}
+
+bool ArterialMechanics::is_internal_arterial_storage(const SEFluidCircuitNode& node)
+{
+    const auto& name = node.GetName();
+    return name == "HemoLabAorticRoot" || name == "HemoLabProximalAorta" ||
+           name == "HemoLabDescendingThoracicAorta" || name == "HemoLabPeripheralArtery" ||
+           name == "HemoLabPulmonaryTrunk";
+}
+
+void ArterialMechanics::commit_native_controls()
+{
+    auto& native = *native_leg_resistance_;
+    ValueOverride(native.GetResistance(), native.GetNextResistance(resistance), resistance);
+    ValueOverride(native.GetNextResistance(), native.GetResistanceBaseline(resistance), resistance);
 }
 
 void ArterialMechanics::bind_valves(bool restored)
@@ -277,6 +305,7 @@ ArterialMechanics::Step::Step(ArterialMechanics& model, const ArterialParameters
 {
     try {
         set(*model.thoracic_ref_, pleural_mmHg, Element::PressureSource);
+        set(*model.active_leg_resistance_, model.native_leg_resistance_->GetNextResistance(resistance), Element::Resistance);
         for (unsigned i = 0; i < model.adjustable_axial_resistances_.size(); ++i) {
             auto& path = *model.adjustable_axial_resistances_[i];
             set(path, path.GetNextResistance(resistance) * (i == 0 ? 0.45 : 0.70), Element::Resistance);

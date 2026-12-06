@@ -1218,8 +1218,12 @@ double PulseBiventricular::native_pulmonary_resistance(const SEFluidCircuit& cir
 
 void PulseBiventricular::commit_cardiopulmonary_controls(const SEFluidCircuit& circuit)
 {
-    if (owns_cardiopulmonary(circuit))
-        attachments.at(&circuit)->integration_->respiratory->commit_native_controls();
+    if (owns_cardiopulmonary(circuit)) {
+        auto& integration = *attachments.at(&circuit)->integration_;
+        integration.respiratory->commit_native_controls();
+        if (integration.arteries)
+            integration.arteries->commit_native_controls();
+    }
 }
 
 bool PulseBiventricular::owns_cardiopulmonary(const SEFluidCircuit& circuit)

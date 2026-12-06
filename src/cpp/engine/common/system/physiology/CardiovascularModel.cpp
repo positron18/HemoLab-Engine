@@ -667,7 +667,7 @@ namespace pulse
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToRightArm1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToLeftArm1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToRightLeg1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToLeftLeg1));
+      m_SystemicResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Aorta1ToLeftLeg1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToFat1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToMuscle1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToSkin1));
@@ -1858,9 +1858,9 @@ namespace pulse
           auto& links = itr.second;
           for (SEFluidCircuitNode* node : cmpt->GetNodeMapping().GetNodes())
           {
-            // The added thoracic storage belongs to the existing caval inventory.
-            // A native vena cava bleed still has one hydraulic and advective outlet.
-            if (hemolab::cardiac::CardiopulmonaryMechanics::is_internal_caval_storage(*node))
+            // Split storage retains the native compartment's single anatomical drain.
+            if (hemolab::cardiac::CardiopulmonaryMechanics::is_internal_caval_storage(*node) ||
+                hemolab::cardiac::ArterialMechanics::is_internal_arterial_storage(*node))
               continue;
             if (m_CirculatoryCircuit->HasNode(node->GetName()) && node->HasVolume())
             {

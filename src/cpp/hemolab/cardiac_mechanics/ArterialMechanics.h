@@ -51,6 +51,8 @@ public:
     ArterialMechanics(pulse::CircuitManager& manager, SECompartmentManager& compartments,
                       SEFluidCircuit& circuit, bool restored, bool dynamic_valves);
     void bind_valves(bool restored);
+    void commit_native_controls();
+    static bool is_internal_arterial_storage(const SEFluidCircuitNode& node);
     static void validate(const ArterialParameters& parameters);
 
     class Step {
@@ -69,8 +71,8 @@ public:
         struct WallTrial { Segment segment; double guess; double compliance; };
         void set(SEFluidCircuitPath& path, double value, Element element);
         void rollback();
-        std::array<WallTrial, 5> walls_{};
-        std::array<Change, 18> changes_{};
+        std::array<WallTrial, 6> walls_{};
+        std::array<Change, 21> changes_{};
         unsigned changes_count_ = 0;
         bool accepted_ = false;
         ArterialMechanics& model_;
@@ -86,10 +88,12 @@ private:
     };
     std::array<Valve, 4> valves_{};
     bool dynamic_valves_;
-    std::array<Segment, 5> segments_{};
+    std::array<Segment, 6> segments_{};
     std::array<SEFluidCircuitPath*, 2> native_pa_compliances_{};
     std::array<SEFluidCircuitPath*, 3> adjustable_axial_resistances_{};
     SEFluidCircuitPath* native_aortic_compliance_ = nullptr;
+    SEFluidCircuitPath* native_leg_resistance_ = nullptr;
+    SEFluidCircuitPath* active_leg_resistance_ = nullptr;
     SEFluidCircuitPath* thoracic_ref_ = nullptr;
     SEFluidCircuit& circuit_;
 };
