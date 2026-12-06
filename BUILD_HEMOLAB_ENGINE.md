@@ -49,3 +49,14 @@ Unit tests (`hemolab_phase2a_regression`, `hemolab_phase2d_unit`) always registe
 ## Consuming from Downstream HemoLab Builds
 
 Point CMake at `build/release/install` via `CMAKE_PREFIX_PATH` or `-DHEMOLAB_ENGINE_PREFIX=<path-to-HemoLab-Engine>/build/release/install`, then `find_package(Pulse 4.4.1 EXACT CONFIG REQUIRED)` and link `Pulse::Pulse`.
+
+## Four-chamber mechanics
+
+Use `PulseBiventricular` with `CardiacMode::FourChamber` and
+`CouplingMode::SeptumAndPericardium` on a stabilized adult whole-body state.
+Supply the checkpoint and runtime options above to enable the atrial conservation,
+checkpoint and rejected-trial CTests. Existing cardiac modes keep their checkpoint formats.
+
+The installed `Pulse_GIT_HASH` and runtime `PulseBuildInformation::Hash()` contain the full
+configured revision. Incremental Ninja builds reconfigure when Git HEAD or the checked-out
+branch reference changes. Build a clean checkout when recording experimental provenance.

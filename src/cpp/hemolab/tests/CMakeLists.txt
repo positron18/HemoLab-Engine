@@ -44,3 +44,20 @@ if(HemoLab_TEST_CHECKPOINT AND EXISTS "${HemoLab_TEST_CHECKPOINT}")
     COMMAND test_hemolab_phase2d --effusion-guard "${HemoLab_TEST_CHECKPOINT}"
     WORKING_DIRECTORY "${_workdir}")
 endif()
+
+add_executable(test_hemolab_phase3a phase3a_atrial_mechanics.cpp)
+target_include_directories(test_hemolab_phase3a PRIVATE "${CMAKE_SOURCE_DIR}/src/cpp" "${DST_ROOT}/cpp")
+target_compile_features(test_hemolab_phase3a PRIVATE cxx_std_20)
+target_link_libraries(test_hemolab_phase3a PRIVATE Pulse)
+
+if(HemoLab_TEST_CHECKPOINT AND EXISTS "${HemoLab_TEST_CHECKPOINT}")
+  add_test(NAME hemolab_phase3a_integration
+    COMMAND test_hemolab_phase3a "${HemoLab_TEST_CHECKPOINT}" "${CMAKE_CURRENT_BINARY_DIR}/phase3a.state"
+    WORKING_DIRECTORY "${_workdir}")
+  if(_py)
+    add_test(NAME hemolab_phase3a_rollback
+      COMMAND "${_py}" "${CMAKE_CURRENT_SOURCE_DIR}/compare_rollback.py"
+        "$<TARGET_FILE:test_hemolab_phase3a>" "${HemoLab_TEST_CHECKPOINT}" --rollback
+      WORKING_DIRECTORY "${_workdir}")
+  endif()
+endif()
