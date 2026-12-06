@@ -20,7 +20,7 @@
 
 ---
 
-## 2. Implemented Physiological Extensions (Phases 2A–2D / Consolidated in Phase 2E)
+## 2. Implemented Physiological Extensions
 
 All HemoLab extensions reside in modular source files under [`src/cpp/hemolab/`](src/cpp/hemolab/) with minimal dispatch hooks inside [`CardiovascularModel.cpp`](src/cpp/engine/common/system/physiology/CardiovascularModel.cpp):
 
@@ -33,25 +33,32 @@ All HemoLab extensions reside in modular source files under [`src/cpp/hemolab/`]
 | **Substance Inventory Ledger** | [`PulseInventory.{h,cpp}`](src/cpp/hemolab/cardiac_mechanics/PulseInventory.h) | Tracks whole-body intravascular sodium and hemoglobin tracer conservation across accepted transport steps. |
 | **Cardiovascular Dispatch Hooks** | [`CardiovascularModel.cpp`](src/cpp/engine/common/system/physiology/CardiovascularModel.cpp) | Delegates active LV/RV elastance and effusion pressure handling to `PulseBiventricular` when attached (`owns_lv`, `owns_rv`, `owns_pericardium`), suppressing native `0.4 * P_pericardium` double-counting while keeping native `GroundToPericardium1` fluid inflow intact. |
 
-Selectable runtime modes via `PulseBiventricular`: unattached **Stock Pulse**, **`LVOnly`**, **`Biventricular`** with **`CouplingMode::{Uncoupled, SeptumOnly, PericardiumOnly, SeptumAndPericardium}`**.
+### Phase 3A four-chamber mechanics
+
+**Confirmed.** The active left and right atria have independently configurable passive stiffness, contractility and atrioventricular timing. They use distinct hydraulic storage, finite AV valve resistance and a shared four-chamber pericardial constraint. The ventricular septum and native Pulse circuit solver, transport and systemic regulation remain in use. Each side retains one native mixed-blood compartment.
+
+Select FourChamber with SeptumAndPericardium through PulseBiventricular. Stock Pulse, LVOnly and the four biventricular configurations remain selectable.
+
+### Verification
+
+At tested engine revision 11e1f9603049549e0c5af8b30a932aeebfcb84e3, all eight engine CTests passed. Stock and all five preceding cardiac modes reproduced archived 5 ms signals exactly over 24 seconds. Thirty research runs covered baseline circulation, loss of atrial contraction, AV timing, stiffness and native perturbations. Maximum chamber continuity residual was $3.27\times10^{-13}$ mL. Rejected-trial rollback and checkpoint continuation were verified. The 5 ms run exceeded real time on the test Mac. The 2 and 1 ms runs completed below real time. [Engine build and tests](BUILD_HEMOLAB_ENGINE.md)
 
 ---
 
 ## 3. Current Limitations & Development Roadmap
 
-### Known Limitations (`Confirmed`)
-- **Provisional, uncalibrated baseline parameters:** Smith et al. (2004) septal/pericardial parameters layered onto provisional HemoLab LV/RV free-wall parameters yield an elevated resting end-diastolic pericardial pressure (`~1.6 mmHg`) and slightly lower baseline cardiac output (`~4.89 L/min` vs. `~5.10 L/min` uncoupled) prior to formal multi-chamber calibration.
-- **Unmodeled structures:** Atrial chambers and atrial kick, pleural-respiratory intrathoracic pressure coupling, coronary microvascular compression, and mechanical circulatory support (MCS) devices are not yet implemented.
-- **Pericardial sub-unstressed behavior:** Follows raw Smith et al. (2004) Eq. (2.2), producing modest negative pericardial pressure (`~-0.4 mmHg`) during mid-systole when $V_{pcd} < V_{0,pcd} = 200\text{ mL}$.
-- **Interface boundary:** Currently exposed strictly through Pulse's native C++ library targets (`Pulse::Pulse`).
+### Known limitations (Confirmed)
 
-### Roadmap (Planned Milestones)
-1. **Atrial Mechanics & Venous Return Coupling:** Active/passive left and right atrial chambers coupled to ventricular filling and preload dynamics.
-2. **Cardiopulmonary & Pleural Coupling:** Dynamic intrathoracic/pleural pressure transmission from Pulse respiratory mechanics to cardiac external reference nodes (`LeftHeart3`/`RightHeart3`) and PEEP physiology.
-3. **Mechanical Circulatory Support & Pacing:** Physical boundary-coupled devices (IABP, Impella, VA-ECMO, VV-ECMO, combined support, temporary pacing) preserving strict state/device/measurement/UI separation.
-4. **Decoupled Telemetry & Calibration:** Versioned headless runtime contracts and systematic quantitative validation/calibration against physiological benchmarks.
+- The four-chamber model starts from stabilized stock states and conservatively reallocates existing cardiac volume. Fresh patient stabilization with active four-chamber mechanics remains open.
+- Atrial stiffness, AV resistance, waveform amplitude and the four-chamber pericardial reference use provisional engineering parameters. Empirical calibration remains open.
+- Each same-side atrium and ventricle shares one mixed solute compartment. The AV path uses finite resistance and ideal closure.
+- New pleural coupling, coronary compression, pacing and mechanical circulatory support are outside the current implementation.
+- Pulse's C++ library target is the current supported integration interface.
 
----
+### Planned work
+
+Future milestones include pleural and cardiopulmonary coupling, physical support devices and pacing, and headless telemetry with quantitative calibration.
+
 
 ## 4. Build & Test Instructions
 

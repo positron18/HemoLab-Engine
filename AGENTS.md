@@ -58,3 +58,14 @@ Before finalizing any change in `HemoLab-Engine`:
 - Preserve the upstream Apache License 2.0 ([`LICENSE`](LICENSE)), [`NOTICE`](NOTICE) (including all third-party attributions), [`UPSTREAM_PULSE_README.md`](UPSTREAM_PULSE_README.md), and full upstream Git history (`upstream` remote tracking `REL_4_4_1`).
 - Record new engine modules or modified upstream hook locations in [`HEMOLAB_PROVENANCE.md`](HEMOLAB_PROVENANCE.md).
 - Keep the repository-local Git author/committer identity configured (use a GitHub noreply email, never personal emails) and never commit build artifacts, credentials, or local machine paths.
+
+---
+
+## Phase-completion Git policy (Confirmed)
+
+- Develop engine changes on dedicated local feature branches and make incremental, scoped commits.
+- Keep physiology implementation and engine-level tests in HemoLab-Engine. Keep experimental protocols, results and private research documentation in HemoLab.
+- After completing the phase and passing all required tests, verify the GitHub destinations and visibility. HemoLab-Engine is public and HemoLab is private. Inspect the public changes for private materials, credentials and sensitive information.
+- Merge and publish the completed HemoLab-Engine phase to main first, then commit and push the private HemoLab phase. Verify both remote heads. Routine publication after successful completion is authorized without a separate approval.
+- Keep incomplete phases and phases with unresolved critical test failures local. Never force-push or rewrite published history.
+- Record the full tested engine revision and its relationship to the published main revision, even when they differ.
