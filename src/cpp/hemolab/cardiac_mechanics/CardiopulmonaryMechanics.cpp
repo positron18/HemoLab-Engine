@@ -143,7 +143,7 @@ PulmonaryFactors pulmonary_volume_factors(double ratio)
 }
 
 CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manager,
-    SECompartmentManager& compartments, SEFluidCircuit& circuit, bool restored) : manager_(manager)
+    SECompartmentManager& compartments, SEFluidCircuit& circuit, bool restored, bool advanced_arteries) : manager_(manager)
 {
     auto node = [&](const std::string& name) -> SEFluidCircuitNode& {
         return required(circuit.GetNode(name), name);
@@ -153,10 +153,14 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
     };
 
     auto& ground = node("Ground");
-    aortic_ref_ = &add_pressure_reference(circuit, node("Aorta4"), "HemoLabAorticThoracicReference", restored);
     unsigned storage_index = 0;
-    relocated_storage_[storage_index++] =
-        relocate_storage(manager, circuit, "Aorta1ToAorta4", aortic_ref_->GetTargetNode(), restored, false);
+    if (advanced_arteries) {
+        relocated_storage_[storage_index++].native = &required(manager.GetFluidPath("Aorta1ToAorta4"), "Aorta1ToAorta4");
+    } else {
+        aortic_ref_ = &add_pressure_reference(circuit, node("Aorta4"), "HemoLabAorticThoracicReference", restored);
+        relocated_storage_[storage_index++] =
+            relocate_storage(manager, circuit, "Aorta1ToAorta4", aortic_ref_->GetTargetNode(), restored, false);
+    }
 
     for (unsigned i = 0; i != lung_.size(); ++i) {
         const std::string side = sides[i];
@@ -279,7 +283,8 @@ void CardiopulmonaryMechanics::verify_pending_storage() const
             throw std::runtime_error("Nonpositive vascular storage after respiratory loading at " + node.GetName());
     };
     for (const auto& pair : relocated_storage_)
-        check(pair.active->GetSourceNode());
+        if (pair.active)
+            check(pair.active->GetSourceNode());
     check(cava_in_->GetTargetNode());
 }
 
@@ -292,7 +297,7 @@ double CardiopulmonaryMechanics::native_capillary_resistance(const SEFluidCircui
 }
 
 CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCircuitPath& left_heart,
-                                    SEFluidCircuitPath& right_heart)
+                                    SEFluidCircuitPath& right_heart, double pulmonary_arterial_compliance_scale)
 {
     try {
         auto& respiratory = model.manager_.GetActiveRespiratoryCircuit();
@@ -309,7 +314,12 @@ CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCir
 
         unsigned storage_index = 0;
         for (const auto& stage : model.relocated_storage_) {
-            const double native_c = stage.native->GetNextCompliance(compliance);
+            if (!stage.active)
+                continue;
+            const double scale = (stage.native->GetName() == "LeftPulmonaryArteries1ToGround" ||
+                                  stage.native->GetName() == "RightPulmonaryArteries1ToGround")
+                ? pulmonary_arterial_compliance_scale : 1.0;
+            const double native_c = stage.native->GetNextCompliance(compliance) * scale;
             set(*stage.active, native_c, Element::Compliance);
             if (stage.affine) {
                 set(*stage.affine, stage.affine->GetNextPressureSource(pressure), Element::PressureSource);
@@ -351,7 +361,8 @@ CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCir
         sample.mediastinal_mmHg = thorax;
         for (auto* heart : {&left_heart, &right_heart})
             set(*heart, heart->GetNextPressureSource(pressure) + thorax, Element::PressureSource);
-        set(*model.aortic_ref_, thorax, Element::PressureSource);
+        if (model.aortic_ref_)
+            set(*model.aortic_ref_, thorax, Element::PressureSource);
         set(*model.cava_ref_, thorax, Element::PressureSource);
         sample.vena_cava_conductance = conductance(*model.cava_in_, thorax);
         const double half_r = 0.5 * model.cava_native_->GetNextResistance(resistance);

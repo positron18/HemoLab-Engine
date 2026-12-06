@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ArterialMechanics.h"
 #include "BiventricularInterdependence.h"
 #include "CardiopulmonaryMechanics.h"
 #include "Ventricle.h"
@@ -15,7 +16,7 @@ class SEFluidCircuit;
 
 namespace hemolab::cardiac {
 
-enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4 };
+enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4, AdvancedVascular = 5 };
 
 struct AtrialParameters {
     VentricleParameters wall;
@@ -35,6 +36,7 @@ struct BiventricularParameters {
     AtrialParameters ra = default_atrial_parameters(false);
     // Four-chamber envelope reference includes both atria.
     PericardiumParameters four_chamber_pericardium{250.0, 0.5003, 0.030};
+    ArterialParameters arterial;
 };
 
 struct ChamberStep {
@@ -48,6 +50,7 @@ struct ChamberStep {
 
 struct BiventricularStep {
     RespiratoryMechanicalSample respiratory;
+    ArterialSample arteries;
     int trials = 0;
     double phase = 0;
     ChamberStep lv;
@@ -99,6 +102,7 @@ public:
     [[nodiscard]] const BiventricularParameters& parameters() const;
     void set_lv_parameters(VentricleParameters parameters);
     void set_rv_parameters(VentricleParameters parameters);
+    void set_arterial_parameters(ArterialParameters parameters);
     void set_atrial_parameters(bool left, AtrialParameters parameters);
     void set_septum_parameters(SeptumParameters parameters);
     void set_pericardium_parameters(PericardiumParameters parameters);
@@ -112,6 +116,7 @@ public:
     static double native_pulmonary_resistance(const SEFluidCircuit& circuit, const SEFluidCircuitPath& path);
     static void commit_cardiopulmonary_controls(const SEFluidCircuit& circuit);
     static bool owns_cardiopulmonary(const SEFluidCircuit& circuit);
+    static bool owns_advanced_arteries(const SEFluidCircuit& circuit);
     static bool owns_pericardium(const SEFluidCircuit& circuit);
     static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
                       double dt_s, double phase,

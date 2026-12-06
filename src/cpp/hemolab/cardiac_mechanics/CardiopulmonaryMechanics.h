@@ -48,14 +48,14 @@ class CardiopulmonaryMechanics {
     };
 public:
     CardiopulmonaryMechanics(pulse::CircuitManager& manager, SECompartmentManager& compartments,
-                             SEFluidCircuit& circuit, bool restored);
+                             SEFluidCircuit& circuit, bool restored, bool advanced_arteries = false);
 
     // Samples committed native respiratory and vascular state. All writes are
     // pending circuit coefficients and are restored on an exception.
     class Step {
     public:
         Step(CardiopulmonaryMechanics& mechanics, SEFluidCircuitPath& left_heart,
-             SEFluidCircuitPath& right_heart);
+             SEFluidCircuitPath& right_heart, double pulmonary_arterial_compliance_scale = 1);
         ~Step();
         Step(const Step&) = delete;
         Step& operator=(const Step&) = delete;

@@ -1245,7 +1245,9 @@ namespace pulse
     // Tell the cmpt mgr to sample any cmpts by cardiac cycle
     m_data.GetCompartments().SampleByCardiacCyle(m_data.GetEvents().IsEventActive(eEvent::StartOfCardiacCycle));
     // Grab data from the circuit in order to calculate a running mean
-    const double AortaNodePressure_mmHg = m_Aorta->GetPressure(PressureUnit::mmHg);
+    const double AortaNodePressure_mmHg = hemolab::cardiac::PulseBiventricular::owns_advanced_arteries(*m_CirculatoryCircuit)
+      ? m_CirculatoryCircuit->GetNode(pulse::CardiovascularNode::Aorta1)->GetNextPressure(PressureUnit::mmHg)
+      : m_Aorta->GetPressure(PressureUnit::mmHg);
     const double AortaNodeCO2PartialPressure_mmHg = m_AortaCO2 == nullptr ? 0 : m_AortaCO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
     const double AortaNodeO2PartialPressure_mmHg = m_AortaO2 == nullptr ? 0 : m_AortaO2->GetPartialPressure(PressureUnit::mmHg); // This is here so we can Tune circuit w/o substances
     const double LeftPulmonaryArteryVolume_mL = m_LeftPulmonaryArteries->GetVolume(VolumeUnit::mL);
