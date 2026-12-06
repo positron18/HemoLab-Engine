@@ -52,6 +52,15 @@ collapsible pulmonary storage sites in the same circulation.
 
 At tested engine revision 11e1f9603049549e0c5af8b30a932aeebfcb84e3, all eight engine CTests passed. Stock and all five preceding cardiac modes reproduced archived 5 ms signals exactly over 24 seconds. Thirty research runs covered baseline circulation, loss of atrial contraction, AV timing, stiffness and native perturbations. Maximum chamber continuity residual was $3.27\times10^{-13}$ mL. Rejected-trial rollback and checkpoint continuation were verified. The 5 ms run exceeded real time on the test Mac. The 2 and 1 ms runs completed below real time. [Engine build and tests](BUILD_HEMOLAB_ENGINE.md)
 
+**Phase 3B verification.** The tested engine revision
+`3c091f1287c74b32e8a8d0f8b4ddff274f6ae90d` passed 11 engine CTests, including
+an active ventilator restart, pressure-reference invariance, rejected-trial
+rollback and native caval hemorrhage. All seven legacy operating modes
+reproduced their prior 24-second traces exactly. In a stabilized standard
+bilateral patient, quiet breathing and controlled ventilation completed at
+5, 2 and 1 ms. The 5 ms quiet run exceeded real time on the test host.
+[Build and tests](BUILD_HEMOLAB_ENGINE.md)
+
 ---
 
 ## 3. Current Limitations & Development Roadmap
