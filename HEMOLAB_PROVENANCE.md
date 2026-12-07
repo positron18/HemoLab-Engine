@@ -61,3 +61,21 @@
   response, both valve modes, pressure references, checkpoint continuation
   and rejected-trial rollback.
 - [Equations, parameters and ownership](docs/HEMOLAB_ARTERIAL_MECHANICS.md)
+
+
+## Phase 3D coronary hemodynamics and energetics
+
+- `src/cpp/hemolab/cardiac_mechanics/CoronaryMechanics.{h,cpp}` owns the native
+  two-territory attachment, pressure-source and resistance stamping, beat
+  energetics, interpreted oxygen delivery, metabolic tone and deficit state.
+- `PulseBiventricular.{h,cpp}` integrates the guarded mode with Phase 3C,
+  dispatches the oxygen sink command and serializes version 6 state.
+- `src/cpp/engine/common/system/physiology/CardiovascularModel.cpp` retains
+  native control identities for displaced myocardial paths. `TissueModel.cpp`
+  replaces only the myocardial oxygen and aerobic CO₂ terms when the new
+  mode owns oxygen demand. Native intracellular mass exchange and systemic
+  blood advection remain active.
+- `src/cpp/hemolab/tests/phase3d_coronary.cpp` exercises the pressure-controlled
+  native circuit, both venous beds, metabolic accounting, reversible feedback,
+  checkpoint continuation, gauge invariance and rejected trials.
+- [Equations, parameters and ownership](docs/HEMOLAB_CORONARY.md)
