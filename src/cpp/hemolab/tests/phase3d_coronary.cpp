@@ -61,6 +61,18 @@ try {
     }
     require(integrated[0] > integrated[1] && integrated[1] > 0, "Both territories must carry net perfusion");
     std::cout << std::setprecision(9) << "Net coronary inflow mL, " << integrated[0] << ", " << integrated[1] << '\n';
+    auto regulated = p.coronary;
+    regulated.autoregulation = true;
+    regulated.inlet_resistance_multiplier[0] = 4;
+    model.set_coronary_parameters(regulated);
+    for (int step = 0; step < 400; ++step)
+        require(engine->AdvanceModelTime(), "Regulated coronary step failed");
+    const auto& regulated_sample = model.diagnostics().coronary;
+    require(regulated_sample[0].resistance_fraction < regulated_sample[1].resistance_fraction,
+            "Selective coronary restriction must recruit local pressure reserve");
+    require(regulated_sample[0].resistance_fraction >= 0.22, "Coronary tone reserve bound");
+    std::cout << "Restricted and contralateral tone, " << regulated_sample[0].resistance_fraction
+              << ", " << regulated_sample[1].resistance_fraction << '\n';
     model.save(argv[2]);
     auto restarted = CreatePulseEngine();
     restarted->GetLogger()->LogToConsole(false);

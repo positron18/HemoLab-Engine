@@ -757,6 +757,7 @@ struct PulseBiventricular::Integration {
                         {node_pressure(lv.cavity) - ground, node_pressure(rv.cavity) - ground});
                     solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular, &perfusion);
                     perfusion.accept();
+                    coronary->advance_tone(parameters.coronary, last.coronary, dt);
                 } else {
                     solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular);
                 }
@@ -1315,9 +1316,11 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     }
     if (integration_->arteries)
         out << ' ' << p.arterial.systemic_stiffness << ' ' << p.arterial.pulmonary_stiffness << ' ' << p.arterial.dynamic_valves;
-    if (integration_->coronary)
-        out << ' ' << p.coronary.compression << ' ' << p.coronary.inlet_resistance_multiplier[0]
-            << ' ' << p.coronary.inlet_resistance_multiplier[1];
+    if (integration_->coronary) {
+        out << ' ' << p.coronary.compression << ' ' << p.coronary.autoregulation
+            << ' ' << p.coronary.inlet_resistance_multiplier[0] << ' ' << p.coronary.inlet_resistance_multiplier[1];
+        integration_->coronary->write(out);
+    }
     out << '\n' << native_state;
     out.close();
     if (!out)
@@ -1376,20 +1379,28 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
             throw std::runtime_error("Invalid advanced arterial checkpoint parameters.");
         ArterialMechanics::validate(p.arterial);
     }
+    std::string coronary_state;
     if (tag == checkpoint_tag_v6) {
-        if (!(in >> p.coronary.compression >> p.coronary.inlet_resistance_multiplier[0]
+        if (!(in >> p.coronary.compression >> p.coronary.autoregulation >> p.coronary.inlet_resistance_multiplier[0]
                  >> p.coronary.inlet_resistance_multiplier[1]))
             throw std::runtime_error("Invalid coronary checkpoint parameters.");
         CoronaryMechanics::validate(p.coronary);
     }
-    if (in.get() != '\n')
+    if (tag == checkpoint_tag_v6)
+        std::getline(in, coronary_state);
+    else if (in.get() != '\n')
         throw std::runtime_error("Malformed HemoLab biventricular checkpoint header terminator.");
 
     const std::string native_state((std::istreambuf_iterator<char>(in)), {});
     if (!engine.SerializeFromString(native_state, eSerializationFormat::JSON))
         throw std::runtime_error("Pulse could not load native state from HemoLab checkpoint.");
     const auto m = static_cast<CardiacMode>(mode_int);
-    return std::unique_ptr<PulseBiventricular>(new PulseBiventricular(engine, m, p, true));
+    auto restored = std::unique_ptr<PulseBiventricular>(new PulseBiventricular(engine, m, p, true));
+    if (restored->integration_->coronary) {
+        std::istringstream input(coronary_state);
+        restored->integration_->coronary->read(input);
+    }
+    return restored;
 }
 
 } // namespace hemolab::cardiac

@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <istream>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 
@@ -20,6 +22,13 @@ const auto& volume = VolumeUnit::mL;
 const auto& flow = VolumePerTimeUnit::mL_Per_s;
 const auto& resistance = PressureTimePerVolumeUnit::mmHg_s_Per_mL;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
+constexpr double minimum_tone = 0.22;
+constexpr double maximum_tone = 2.7;
+
+double approach(double state, double target, double dt, double tau)
+{
+    return state + (target - state) * -std::expm1(-dt / tau);
+}
 
 template<class T>
 T& required(T* pointer, const std::string& name)
@@ -110,8 +119,9 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
         auto& outlet = path(name + "Outlet", bed, drain);
         territories_[i] = {&bed, &inlet, &outlet, &source, &storage};
         if (!restored) {
-            seed_resistance(inlet, old_in.GetResistance(resistance) / fractions[i]);
-            seed_resistance(outlet, old_micro.GetResistance(resistance) / fractions[i]);
+            const double whole_bed = old_in.GetResistance(resistance) + old_micro.GetResistance(resistance);
+            seed_resistance(inlet, 0.22 * whole_bed / fractions[i]);
+            seed_resistance(outlet, 0.78 * whole_bed / fractions[i]);
             const double c = std::min(0.13 * fractions[i], bed.GetVolume(volume) / 180.0);
             if (!(c > 0))
                 throw std::runtime_error("Nonpositive myocardial volume during coronary attachment.");
@@ -160,12 +170,15 @@ CoronaryMechanics::Step::Step(CoronaryMechanics& model, const CoronaryParameters
         const auto& t = model_.territories_[i];
         previous_source_[i] = t.external->GetNextPressureSource(pressure);
         previous_feed_[i] = t.inlet->GetNextResistance(resistance);
+        previous_micro_[i] = t.outlet->GetNextResistance(resistance);
         const double external = parameters.compression
             ? envelope_mmHg[i] + compression_fraction[i] * std::max(0.0, cavity_mmHg[i] - envelope_mmHg[i])
             : 0.0;
         t.external->GetNextPressureSource().SetValue(external, pressure);
         t.inlet->GetNextResistance().SetValue(
             parameters.inlet_resistance_multiplier[i] * t.inlet->GetResistanceBaseline(resistance), resistance);
+        const double tone = parameters.autoregulation ? model_.pressure_tone_[i] : 1.0;
+        t.outlet->GetNextResistance().SetValue(tone * t.outlet->GetResistanceBaseline(resistance), resistance);
     }
 }
 
@@ -177,6 +190,7 @@ CoronaryMechanics::Step::~Step()
         const auto& t = model_.territories_[i];
         t.external->GetNextPressureSource().SetValue(previous_source_[i], pressure);
         t.inlet->GetNextResistance().SetValue(previous_feed_[i], resistance);
+        t.outlet->GetNextResistance().SetValue(previous_micro_[i], resistance);
     }
 }
 
@@ -202,6 +216,38 @@ CoronarySample CoronaryMechanics::Step::inspect(double dt_s) const
             throw std::runtime_error("Coronary bed failed native volume continuity.");
     }
     return result;
+}
+
+void CoronaryMechanics::advance_tone(const CoronaryParameters& p, CoronarySample& sample, double dt)
+{
+    for (std::size_t i = 0; i < sample.size(); ++i) {
+        const auto& t = territories_[i];
+        auto& s = sample[i];
+        const double driving = s.arterial_mmHg - s.venous_mmHg;
+        filtered_pressure_mmHg_[i] = approach(filtered_pressure_mmHg_[i], driving, dt, 1.0);
+        const double normalized = filtered_pressure_mmHg_[i] / 90.0;
+        const double target = (normalized - 0.22 * p.inlet_resistance_multiplier[i]) / 0.78;
+        pressure_tone_[i] = approach(pressure_tone_[i],
+            std::clamp(target, minimum_tone, maximum_tone), dt, 3.0);
+        s.filtered_perf_pressure_mmHg = filtered_pressure_mmHg_[i];
+        s.resistance_fraction = s.micro_resistance / t.outlet->GetResistanceBaseline(resistance);
+    }
+}
+
+void CoronaryMechanics::write(std::ostream& out) const
+{
+    for (std::size_t i = 0; i < territories_.size(); ++i)
+        out << ' ' << filtered_pressure_mmHg_[i] << ' ' << pressure_tone_[i];
+}
+
+void CoronaryMechanics::read(std::istream& in)
+{
+    for (std::size_t i = 0; i < territories_.size(); ++i) {
+        if (!(in >> filtered_pressure_mmHg_[i] >> pressure_tone_[i]) ||
+            !std::isfinite(filtered_pressure_mmHg_[i]) ||
+            !(pressure_tone_[i] >= minimum_tone && pressure_tone_[i] <= maximum_tone))
+            throw std::runtime_error("Invalid coronary pressure controller state.");
+    }
 }
 
 }
