@@ -93,9 +93,9 @@ delivery and regulatory state. Native transport runs once. The myocardial
 tissue routine finalizes oxygen consumption and the deficit once after the
 accepted hydraulic update. Checkpoints retain native blood, tissue and gas
 state plus the complete HemoLab tone, energetic and deficit accumulators.
-Oxygen transport and tissue consumption have separate accounting. Native gas
-trajectory replay has small post-restore differences that can feed back into
-the coronary controller.
+Oxygen transport and tissue consumption have separate accounting. Both
+coronary transport routes enter the native checkpoint and the attachment
+validates their mappings on restore.
 
 The animal literature motivates the shape and observables of this prototype.
 The coronary compression, valve and oxygen parameters are provisional.

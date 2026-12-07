@@ -92,11 +92,12 @@ The magnitude of this feature depends on the network and timestep.
 
 
 **Phase 3D verification.** The tested engine revision
-`c0efa709614d3dfb408bdbe3f3828236c6925fd0` passed 17 HemoLab CTests,
+`6ac037b887bc7aff57d844a04ee585a14b6b9a53` passed 17 HemoLab CTests,
 including two-territory native continuity, analytical pressure sweep,
 gauge invariance, biochemical accounting, reversible deficit, checkpoint
 continuation and rejected-trial protection. Ten preceding configurations
-reproduced their archived regression traces byte for byte.
+reproduced their archived regression traces byte for byte. Active metabolic
+feedback continued from a checkpoint to floating-point precision.
 
 ---
 
