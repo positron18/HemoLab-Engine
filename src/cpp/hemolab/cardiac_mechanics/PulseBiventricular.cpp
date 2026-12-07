@@ -39,6 +39,7 @@ const auto& volume = VolumeUnit::mL;
 const auto& flow = VolumePerTimeUnit::mL_Per_s;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
 const char* checkpoint_tag_v1 = "HemoLab-Biv-v1-Pulse-6c0843d9";
+const char* checkpoint_tag_v6 = "HemoLab-Coronary-v6";
 const char* checkpoint_tag_v5 = "HemoLab-AdvancedVascular-v5";
 const char* checkpoint_tag_v4 = "HemoLab-Cardiopulmonary-v4";
 const char* checkpoint_tag_v3 = "HemoLab-FourChamber-v3";
@@ -156,7 +157,7 @@ double node_next_pressure(const SEFluidCircuitNode* n)
 bool has_atria(CardiacMode mode)
 {
     return mode == CardiacMode::FourChamber || mode == CardiacMode::Cardiopulmonary ||
-        mode == CardiacMode::AdvancedVascular;
+        mode == CardiacMode::AdvancedVascular || mode == CardiacMode::Coronary;
 }
 
 double external_source_pressure(const SEFluidCircuitPath* p)
@@ -444,6 +445,7 @@ struct PulseBiventricular::Integration {
     BiventricularStep last;
     std::unique_ptr<CardiopulmonaryMechanics> respiratory;
     std::unique_ptr<ArterialMechanics> arteries;
+    std::unique_ptr<CoronaryMechanics> coronary;
 
     bool coupled() const
     {
@@ -480,7 +482,7 @@ struct PulseBiventricular::Integration {
                   std::isfinite(pc.pressure_scale_mmHg) && pc.pressure_scale_mmHg > 0 &&
                   std::isfinite(pc.stiffness_per_mL) && pc.stiffness_per_mL > 0))
                 throw std::invalid_argument("Invalid four-chamber pericardium.");
-            const bool advanced = mode == CardiacMode::AdvancedVascular;
+            const bool advanced = mode == CardiacMode::AdvancedVascular || mode == CardiacMode::Coronary;
             if (!advanced)
                 bind_atrial_envelope(restored);
             if (mode == CardiacMode::Cardiopulmonary || advanced) {
@@ -489,6 +491,10 @@ struct PulseBiventricular::Integration {
                 if (advanced) {
                     ArterialMechanics::validate(p.arterial);
                     arteries = std::make_unique<ArterialMechanics>(manager, compartments, circuit, restored, p.arterial.dynamic_valves);
+                    if (mode == CardiacMode::Coronary) {
+                        CoronaryMechanics::validate(p.coronary);
+                        coronary = std::make_unique<CoronaryMechanics>(manager, compartments, circuit, restored);
+                    }
                 }
             }
             // Shared native capacitor charge must see the final chamber
@@ -743,7 +749,17 @@ struct PulseBiventricular::Integration {
                 arteries ? 0.88 / parameters.arterial.pulmonary_stiffness : 1.0);
             if (arteries) {
                 ArterialMechanics::Step vascular(*arteries, parameters.arterial, stamp.sample.mediastinal_mmHg, dt);
-                solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular);
+                if (coronary) {
+                    const double ground = node_pressure(ground_node);
+                    CoronaryMechanics::Step perfusion(*coronary, parameters.coronary,
+                        {node_pressure(lv.external) - ground + node_pressure(envelope_node) - ground,
+                         node_pressure(rv.external) - ground + node_pressure(envelope_node) - ground},
+                        {node_pressure(lv.cavity) - ground, node_pressure(rv.cavity) - ground});
+                    solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular, &perfusion);
+                    perfusion.accept();
+                } else {
+                    solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular);
+                }
                 last.arteries = vascular.sample;
                 vascular.accept();
                 last.respiratory = stamp.sample;
@@ -871,7 +887,8 @@ struct PulseBiventricular::Integration {
     void solve_coupled(SEFluidCircuitCalculator& solver, double dt, double phase,
                        double lv_gain, double rv_gain, bool arrested,
                        CardiopulmonaryMechanics::Step* lung_storage = nullptr,
-                       ArterialMechanics::Step* arterial_storage = nullptr)
+                       ArterialMechanics::Step* arterial_storage = nullptr,
+                       CoronaryMechanics::Step* coronary_storage = nullptr)
     {
         const auto start = std::chrono::steady_clock::now();
         CircuitTrial trial(circuit, active_slots, shared_store, shared_offset, envelope_store, envelope_offset);
@@ -1065,10 +1082,12 @@ struct PulseBiventricular::Integration {
             if (respiratory)
                 respiratory->verify_pending_storage();
 
+            const auto perfusion = coronary_storage ? coronary_storage->inspect(dt) : CoronarySample{};
             last_v_spt_mL = ev_exact.v_spt_mL;
             last = {};
             last.trials = attempt;
             last.phase = phase;
+            last.coronary = perfusion;
             last.lv = lv_step;
             last.rv = rv_step;
             last.circuit_storage_error_mL = storage_error;
@@ -1158,6 +1177,14 @@ void PulseBiventricular::set_arterial_parameters(ArterialParameters p)
     if (p.dynamic_valves != integration_->parameters.arterial.dynamic_valves)
         throw std::invalid_argument("Valve topology is selected at attachment or checkpoint load.");
     integration_->parameters.arterial = p;
+}
+
+void PulseBiventricular::set_coronary_parameters(CoronaryParameters p)
+{
+    if (!integration_->coronary)
+        throw std::logic_error("Coronary parameters require Coronary mode.");
+    CoronaryMechanics::validate(p);
+    integration_->parameters.coronary = p;
 }
 
 void PulseBiventricular::set_atrial_parameters(bool left, AtrialParameters parameters)
@@ -1266,7 +1293,7 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     const auto& p = parameters();
     const auto temporary = file.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
-    const auto* tag = integration_->arteries ? checkpoint_tag_v5 :
+    const auto* tag = integration_->coronary ? checkpoint_tag_v6 : integration_->arteries ? checkpoint_tag_v5 :
         (integration_->respiratory ? checkpoint_tag_v4 : (integration_->four() ? checkpoint_tag_v3 : checkpoint_tag_v2));
     out << tag << '\n' << std::setprecision(17)
         << static_cast<int>(mode()) << ' ' << static_cast<int>(p.coupling) << ' ';
@@ -1288,6 +1315,9 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     }
     if (integration_->arteries)
         out << ' ' << p.arterial.systemic_stiffness << ' ' << p.arterial.pulmonary_stiffness << ' ' << p.arterial.dynamic_valves;
+    if (integration_->coronary)
+        out << ' ' << p.coronary.compression << ' ' << p.coronary.inlet_resistance_multiplier[0]
+            << ' ' << p.coronary.inlet_resistance_multiplier[1];
     out << '\n' << native_state;
     out.close();
     if (!out)
@@ -1301,7 +1331,7 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     std::ifstream in(file, std::ios::binary);
     std::string tag;
     if (!std::getline(in, tag) || (tag != checkpoint_tag_v1 && tag != checkpoint_tag_v2 &&
-                                    tag != checkpoint_tag_v3 && tag != checkpoint_tag_v4 && tag != checkpoint_tag_v5))
+                                    tag != checkpoint_tag_v3 && tag != checkpoint_tag_v4 && tag != checkpoint_tag_v5 && tag != checkpoint_tag_v6))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint header.");
 
     int mode_int = 0;
@@ -1311,7 +1341,9 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
          mode_int != static_cast<int>(CardiacMode::Biventricular) &&
          mode_int != static_cast<int>(CardiacMode::FourChamber) &&
          mode_int != static_cast<int>(CardiacMode::Cardiopulmonary) &&
-         mode_int != static_cast<int>(CardiacMode::AdvancedVascular)) ||
+         mode_int != static_cast<int>(CardiacMode::AdvancedVascular) &&
+         mode_int != static_cast<int>(CardiacMode::Coronary)) ||
+        ((mode_int == static_cast<int>(CardiacMode::Coronary)) != (tag == checkpoint_tag_v6)) ||
         ((mode_int == static_cast<int>(CardiacMode::AdvancedVascular)) != (tag == checkpoint_tag_v5)) ||
         ((mode_int == static_cast<int>(CardiacMode::Cardiopulmonary)) != (tag == checkpoint_tag_v4)) ||
         ((mode_int == static_cast<int>(CardiacMode::FourChamber)) != (tag == checkpoint_tag_v3)))
@@ -1330,7 +1362,7 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
         p.septum = read_septum(in);
         p.pericardium = read_pericardium(in);
     }
-    if (tag == checkpoint_tag_v3 || tag == checkpoint_tag_v4 || tag == checkpoint_tag_v5) {
+    if (tag == checkpoint_tag_v3 || tag == checkpoint_tag_v4 || tag == checkpoint_tag_v5 || tag == checkpoint_tag_v6) {
         for (auto* a : {&p.la, &p.ra}) {
             a->wall = read_params(in);
             if (!(in >> a->onset_before_ventricular_cycle >> a->contraction_fraction))
@@ -1339,10 +1371,16 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
         }
         p.four_chamber_pericardium = read_pericardium(in);
     }
-    if (tag == checkpoint_tag_v5) {
+    if (tag == checkpoint_tag_v5 || tag == checkpoint_tag_v6) {
         if (!(in >> p.arterial.systemic_stiffness >> p.arterial.pulmonary_stiffness >> p.arterial.dynamic_valves))
             throw std::runtime_error("Invalid advanced arterial checkpoint parameters.");
         ArterialMechanics::validate(p.arterial);
+    }
+    if (tag == checkpoint_tag_v6) {
+        if (!(in >> p.coronary.compression >> p.coronary.inlet_resistance_multiplier[0]
+                 >> p.coronary.inlet_resistance_multiplier[1]))
+            throw std::runtime_error("Invalid coronary checkpoint parameters.");
+        CoronaryMechanics::validate(p.coronary);
     }
     if (in.get() != '\n')
         throw std::runtime_error("Malformed HemoLab biventricular checkpoint header terminator.");

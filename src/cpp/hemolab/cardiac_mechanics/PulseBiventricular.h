@@ -3,6 +3,7 @@
 #include "ArterialMechanics.h"
 #include "BiventricularInterdependence.h"
 #include "CardiopulmonaryMechanics.h"
+#include "CoronaryMechanics.h"
 #include "Ventricle.h"
 #include "PulseInventory.h"
 #include "engine/PulseEngine.h"
@@ -16,7 +17,7 @@ class SEFluidCircuit;
 
 namespace hemolab::cardiac {
 
-enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4, AdvancedVascular = 5 };
+enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4, AdvancedVascular = 5, Coronary = 6 };
 
 struct AtrialParameters {
     VentricleParameters wall;
@@ -37,6 +38,7 @@ struct BiventricularParameters {
     // Four-chamber envelope reference includes both atria.
     PericardiumParameters four_chamber_pericardium{250.0, 0.5003, 0.030};
     ArterialParameters arterial;
+    CoronaryParameters coronary;
 };
 
 struct ChamberStep {
@@ -51,6 +53,7 @@ struct ChamberStep {
 struct BiventricularStep {
     RespiratoryMechanicalSample respiratory;
     ArterialSample arteries;
+    CoronarySample coronary;
     int trials = 0;
     double phase = 0;
     ChamberStep lv;
@@ -103,6 +106,7 @@ public:
     void set_lv_parameters(VentricleParameters parameters);
     void set_rv_parameters(VentricleParameters parameters);
     void set_arterial_parameters(ArterialParameters parameters);
+    void set_coronary_parameters(CoronaryParameters parameters);
     void set_atrial_parameters(bool left, AtrialParameters parameters);
     void set_septum_parameters(SeptumParameters parameters);
     void set_pericardium_parameters(PericardiumParameters parameters);
