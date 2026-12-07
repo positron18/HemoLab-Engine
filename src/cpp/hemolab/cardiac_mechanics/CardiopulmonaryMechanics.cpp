@@ -136,7 +136,13 @@ PulmonaryFactors pulmonary_volume_factors(double ratio, double extra_alveolar_ex
     // Finite model domain at extreme collapse/inflation; these are coefficients,
     // not limits on the respiratory or vascular state.
     const double bounded = std::clamp(ratio, 0.35, 3.0);
-    return {std::pow(bounded, -extra_alveolar_exponent), std::pow(bounded, alveolar_exponent)};
+    const double extra = (extra_alveolar_exponent == 1.0)
+        ? (1.0 / bounded)
+        : std::pow(bounded, -extra_alveolar_exponent);
+    const double alveolar = (alveolar_exponent == 2.0)
+        ? (bounded * bounded)
+        : std::pow(bounded, alveolar_exponent);
+    return {extra, alveolar};
 }
 
 void CardiopulmonaryMechanics::validate(const CardiopulmonaryParameters& p)
