@@ -93,3 +93,7 @@ Use the attachment's `save` and `restore` for the integrated version 6
 format. Configure the stabilized test state and runtime paths to include
 the coronary pressure-sweep and whole-body integration tests.
 [Coronary formulation](docs/HEMOLAB_CORONARY.md)
+
+### Numerical stepping and solver reuse
+
+The default SparseLU calculator reuses symbolic ordering only while the compressed matrix structure matches exactly. It refactors numeric values on every solve and never serializes the cache. Native fixed-step execution and the v7 checkpoint format are unchanged. The existing native dynamic timestep option advances all engine systems for the specified interval. Changing the timestep can change event timing and physiology. Fixed-step checkpoint continuation is the standard supported application workflow.

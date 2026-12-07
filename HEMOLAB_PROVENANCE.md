@@ -79,3 +79,7 @@
   native circuit, both venous beds, metabolic accounting, reversible feedback,
   checkpoint continuation, gauge invariance and rejected trials.
 - [Equations, parameters and ownership](docs/HEMOLAB_CORONARY.md)
+
+## Sparse circuit solver workspace
+
+Phase 4C retains SparseLU symbolic analysis in `src/cpp/cdm/circuit/SECircuitCalculator.cpp`. The reuse key is the exact compressed structural indices and matrix dimensions. Numeric factorization, solved values, fallback handling, circuit assembly, checkpoint state and accepted-step semantics use the established native path. Cold-solve and topology-change verification is in `src/cpp/hemolab/tests/phase4c_sparse_pattern.cpp`.

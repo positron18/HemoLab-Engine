@@ -126,3 +126,9 @@ if(HemoLab_TEST_CHECKPOINT AND HemoLab_TEST_WORKDIR)
     COMMAND test_hemolab_phase4a --fresh-init "${CMAKE_CURRENT_BINARY_DIR}/phase4a-fresh.state"
     WORKING_DIRECTORY "${HemoLab_TEST_WORKDIR}")
 endif()
+
+add_executable(test_hemolab_phase4c_sparse_pattern phase4c_sparse_pattern.cpp)
+target_include_directories(test_hemolab_phase4c_sparse_pattern PRIVATE "${CMAKE_SOURCE_DIR}/src/cpp" "${DST_ROOT}/cpp")
+target_compile_features(test_hemolab_phase4c_sparse_pattern PRIVATE cxx_std_20)
+target_link_libraries(test_hemolab_phase4c_sparse_pattern PRIVATE Pulse)
+add_test(NAME hemolab_phase4c_sparse_pattern COMMAND test_hemolab_phase4c_sparse_pattern)

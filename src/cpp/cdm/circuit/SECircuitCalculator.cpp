@@ -19,6 +19,7 @@ PUSH_EIGEN_WARNINGS
 #include "Eigen/SparseQR"
 POP_EIGEN_WARNINGS
 
+#include <algorithm>
 #include <numeric>
 #include <bitset>
 
@@ -33,6 +34,29 @@ public:
   Eigen::MatrixXd AMatrix; //A
   Eigen::VectorXd xVector; //x
   Eigen::VectorXd bVector; //b
+
+  void AnalyzeSparsePattern(const Eigen::SparseMatrix<double>& matrix)
+  {
+    const auto columns = static_cast<std::size_t>(matrix.outerSize()) + 1;
+    const auto nonzeros = static_cast<std::size_t>(matrix.nonZeros());
+    if (sparseOuter.size() == columns && sparseInner.size() == nonzeros &&
+        sparseRows == matrix.rows() &&
+        std::equal(sparseOuter.begin(), sparseOuter.end(), matrix.outerIndexPtr()) &&
+        std::equal(sparseInner.begin(), sparseInner.end(), matrix.innerIndexPtr()))
+      return;
+
+    sparseLU.analyzePattern(matrix);
+    sparseRows = matrix.rows();
+    sparseOuter.assign(matrix.outerIndexPtr(), matrix.outerIndexPtr() + columns);
+    sparseInner.resize(nonzeros);
+    if (nonzeros != 0)
+      std::copy_n(matrix.innerIndexPtr(), nonzeros, sparseInner.begin());
+  }
+
+  Eigen::SparseLU<Eigen::SparseMatrix<double>> sparseLU;
+  Eigen::Index sparseRows = 0;
+  std::vector<int> sparseOuter;
+  std::vector<int> sparseInner;
 };
 
 // Note this must match the enum values
@@ -578,8 +602,12 @@ bool SECircuitCalculator<CIRCUIT_CALCULATOR_TYPES>::Solve()
   case EigenCircuitSolver::SparseLU:
   {
     Eigen::SparseMatrix<double> sparse = _eigen->AMatrix.sparseView();
-    Eigen::SparseLU<Eigen::SparseMatrix<double>> solver;
-    solver.compute(sparse);
+    sparse.makeCompressed();
+    // Symbolic ordering depends on the compressed pattern. Numeric values and
+    // pivoting are refreshed on every trial, including topology-changing trials.
+    auto& solver = _eigen->sparseLU;
+    _eigen->AnalyzeSparsePattern(sparse);
+    solver.factorize(sparse);
 
     if (solver.info() != Eigen::Success)
     {
