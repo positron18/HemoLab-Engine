@@ -51,14 +51,12 @@ SEFluidCircuitPath& add_pressure_reference(SEFluidCircuit& circuit, SEFluidCircu
     return source;
 }
 
-constexpr double collapse_weight = 0.25;
-
 struct VascularWall {
     double offset_mL;
     double derivative;
 };
 
-VascularWall vascular_wall(double stored, double reference)
+VascularWall vascular_wall(double stored, double reference, double collapse_weight)
 {
     const double ratio = reference / stored;
     return {
@@ -79,7 +77,7 @@ double pressure_at(const SEFluidCircuitNode& node, double reference)
 
 CardiopulmonaryMechanics::Storage CardiopulmonaryMechanics::relocate_storage(
     pulse::CircuitManager& manager, SEFluidCircuit& circuit, const std::string& name,
-    SEFluidCircuitNode& reference, bool restored, bool nonlinear)
+    SEFluidCircuitNode& reference, bool restored, bool nonlinear, double collapse_weight)
 {
     auto& old = required(manager.GetFluidPath(name), name);
     auto& cavity = old.GetSourceNode();
@@ -105,7 +103,7 @@ CardiopulmonaryMechanics::Storage CardiopulmonaryMechanics::relocate_storage(
         if (!(v > 0) || !(v0 > 0) || !(c > 0))
             throw std::runtime_error("Cannot initialize positive pulmonary vascular storage: " + name);
         const double p = cavity.GetPressure(pressure) - reference.GetPressure(pressure);
-        const auto wall = vascular_wall(v, v0);
+        const auto wall = vascular_wall(v, v0, collapse_weight);
         const double slope = wall.derivative / c;
         const double stamp = p - slope * (v - v0);
         ValueOverride(target.GetPressure(), reference.GetPressure(pressure) + stamp, pressure);
@@ -120,9 +118,8 @@ CardiopulmonaryMechanics::Storage CardiopulmonaryMechanics::relocate_storage(
     return {&old, &path, affine};
 }
 
-double waterfall_conductance(double source, double target, double external)
+double waterfall_conductance(double source, double target, double external, double leak)
 {
-    constexpr double leak = 0.10;
     const auto [low, high] = std::minmax(source, target);
     const double gradient = high - low;
     if (external <= low)
@@ -132,19 +129,32 @@ double waterfall_conductance(double source, double target, double external)
     return leak + (1.0 - leak) * (high - external) / gradient;
 }
 
-PulmonaryFactors pulmonary_volume_factors(double ratio)
+PulmonaryFactors pulmonary_volume_factors(double ratio, double extra_alveolar_exponent, double alveolar_exponent)
 {
     if (!std::isfinite(ratio) || ratio <= 0)
         throw std::runtime_error("Nonpositive or nonfinite relative native lung volume.");
     // Finite model domain at extreme collapse/inflation; these are coefficients,
     // not limits on the respiratory or vascular state.
     const double bounded = std::clamp(ratio, 0.35, 3.0);
-    return {1.0 / bounded, bounded * bounded};
+    return {std::pow(bounded, -extra_alveolar_exponent), std::pow(bounded, alveolar_exponent)};
+}
+
+void CardiopulmonaryMechanics::validate(const CardiopulmonaryParameters& p)
+{
+    if (!(std::isfinite(p.collapse_weight) && p.collapse_weight >= 0.0 && p.collapse_weight < 1.0) ||
+        !(std::isfinite(p.waterfall_leak) && p.waterfall_leak > 0.0 && p.waterfall_leak <= 1.0) ||
+        !(std::isfinite(p.caval_compliance_mL_per_mmHg) && p.caval_compliance_mL_per_mmHg > 0.0) ||
+        !(std::isfinite(p.caval_allocation_mL) && p.caval_allocation_mL > 0.0) ||
+        !(std::isfinite(p.extra_alveolar_exponent) && p.extra_alveolar_exponent >= 0.0 && p.extra_alveolar_exponent <= 4.0) ||
+        !(std::isfinite(p.alveolar_exponent) && p.alveolar_exponent >= 0.0 && p.alveolar_exponent <= 4.0))
+        throw std::invalid_argument("Cardiopulmonary parameters out of valid physical domain.");
 }
 
 CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manager,
-    SECompartmentManager& compartments, SEFluidCircuit& circuit, bool restored, bool advanced_arteries) : manager_(manager)
+    SECompartmentManager& compartments, SEFluidCircuit& circuit, bool restored, bool advanced_arteries,
+    CardiopulmonaryParameters parameters) : manager_(manager)
 {
+    validate(parameters);
     auto node = [&](const std::string& name) -> SEFluidCircuitNode& {
         return required(circuit.GetNode(name), name);
     };
@@ -159,7 +169,7 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
     } else {
         aortic_ref_ = &add_pressure_reference(circuit, node("Aorta4"), "HemoLabAorticThoracicReference", restored);
         relocated_storage_[storage_index++] =
-            relocate_storage(manager, circuit, "Aorta1ToAorta4", aortic_ref_->GetTargetNode(), restored, false);
+            relocate_storage(manager, circuit, "Aorta1ToAorta4", aortic_ref_->GetTargetNode(), restored, false, parameters.collapse_weight);
     }
 
     for (unsigned i = 0; i != lung_.size(); ++i) {
@@ -170,10 +180,10 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
         for (const char* segment : {"Arteries", "Veins"})
             relocated_storage_[storage_index++] =
                 relocate_storage(manager, circuit, side + "Pulmonary" + segment + "1ToGround",
-                                 lung.pleural_ref->GetTargetNode(), restored, true);
+                                 lung.pleural_ref->GetTargetNode(), restored, true, parameters.collapse_weight);
         relocated_storage_[storage_index++] =
             relocate_storage(manager, circuit, side + "PulmonaryCapillaries1ToGround",
-                             lung.alveolar_ref->GetTargetNode(), restored, true);
+                             lung.alveolar_ref->GetTargetNode(), restored, true, parameters.collapse_weight);
         lung.extra_arterial = &path(side + "IntermediatePulmonaryArteries1To" + side + "PulmonaryArteries1");
         lung.capillary[0] = &path(side + "PulmonaryArteries1To" + side + "PulmonaryCapillaries1");
         lung.capillary[1] = &path(side + "PulmonaryCapillaries1To" + side + "PulmonaryVeins1");
@@ -216,7 +226,7 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
         return;
     }
 
-    constexpr double allocation_mL = 35.0;
+    const double allocation_mL = parameters.caval_allocation_mL;
     if (upstream.GetVolume(volume) <= allocation_mL || upstream.GetNextVolume(volume) <= allocation_mL ||
         upstream.GetVolumeBaseline(volume) <= allocation_mL)
         throw std::runtime_error("Cannot conservatively allocate thoracic vena cava storage.");
@@ -239,7 +249,7 @@ CardiopulmonaryMechanics::CardiopulmonaryMechanics(pulse::CircuitManager& manage
         connection->GetResistance().SetValue(0.5 * native_r, resistance);
         connection->GetNextResistance().SetValue(0.5 * native_r, resistance);
     }
-    constexpr double caval_compliance_mL_per_mmHg = 5.0;
+    const double caval_compliance_mL_per_mmHg = parameters.caval_compliance_mL_per_mmHg;
     auto& store = circuit.CreatePath(cava, cava_ref_->GetTargetNode(), cava_storage_name);
     store.GetComplianceBaseline().SetValue(caval_compliance_mL_per_mmHg, compliance);
     store.GetCompliance().SetValue(caval_compliance_mL_per_mmHg, compliance);
@@ -297,7 +307,9 @@ double CardiopulmonaryMechanics::native_capillary_resistance(const SEFluidCircui
 }
 
 CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCircuitPath& left_heart,
-                                    SEFluidCircuitPath& right_heart, double pulmonary_arterial_compliance_scale)
+                                    SEFluidCircuitPath& right_heart, double pulmonary_arterial_compliance_scale,
+                                    const CardiopulmonaryParameters& parameters)
+    : collapse_weight_(parameters.collapse_weight)
 {
     try {
         auto& respiratory = model.manager_.GetActiveRespiratoryCircuit();
@@ -309,7 +321,8 @@ CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCir
         auto base_r = [](const SEFluidCircuitPath& p) { return p.GetNextResistance(resistance); };
         auto conductance = [&](const SEFluidCircuitPath& p, double load) {
             return waterfall_conductance(pressure_at(p.GetSourceNode(), cardiovascular_ground),
-                                         pressure_at(p.GetTargetNode(), cardiovascular_ground), load);
+                                         pressure_at(p.GetTargetNode(), cardiovascular_ground), load,
+                                         parameters.waterfall_leak);
         };
 
         unsigned storage_index = 0;
@@ -341,7 +354,9 @@ CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCir
             out.alveolar_mmHg = pressure_at(alveoli, ambient);
             out.volume_mL = alveoli.GetVolume(volume) + dead_space.GetVolume(volume);
             out.volume_ratio = out.volume_mL / (alveoli.GetVolumeBaseline(volume) + dead_space.GetVolumeBaseline(volume));
-            const auto factors = pulmonary_volume_factors(out.volume_ratio);
+            const auto factors = pulmonary_volume_factors(out.volume_ratio,
+                                                          parameters.extra_alveolar_exponent,
+                                                          parameters.alveolar_exponent);
             out.extra_alveolar_multiplier = factors.extra_alveolar;
             out.alveolar_multiplier = factors.alveolar;
 
@@ -377,7 +392,7 @@ CardiopulmonaryMechanics::Step::Step(CardiopulmonaryMechanics& model, SEFluidCir
 void CardiopulmonaryMechanics::Step::stamp_storage() const
 {
     for (const auto& trial : storage_) {
-        const auto wall = vascular_wall(trial.guess_mL, trial.reference_mL);
+        const auto wall = vascular_wall(trial.guess_mL, trial.reference_mL, collapse_weight_);
         const double slope = wall.derivative / trial.native_compliance;
         const double p = trial.anchor_mmHg + wall.offset_mL / trial.native_compliance;
         const double affine = p - slope * (trial.guess_mL - trial.reference_mL);
@@ -400,7 +415,7 @@ bool CardiopulmonaryMechanics::Step::check_storage()
             const double p = cavity.GetNextPressure(pressure);
             const auto& physical = trial.stage.affine->GetSourceNode();
             const auto& affine = trial.stage.affine->GetTargetNode();
-            const double expected = trial.anchor_mmHg + vascular_wall(actual, trial.reference_mL).offset_mL /
+            const double expected = trial.anchor_mmHg + vascular_wall(actual, trial.reference_mL, collapse_weight_).offset_mL /
                 trial.native_compliance;
             const double law_residual = p - physical.GetNextPressure(pressure) - expected;
             const double charge_residual = trial.stage.active->GetNextCompliance(compliance) *

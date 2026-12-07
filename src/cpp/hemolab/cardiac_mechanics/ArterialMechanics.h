@@ -14,6 +14,23 @@ struct ArterialParameters {
     double systemic_stiffness = 1;
     double pulmonary_stiffness = 1;
     bool dynamic_valves = false;
+    // Exposed valve, axial, inertance, and compliance distribution parameters (Phase 4A defaults preserve Phase 3C).
+    double aortic_valve_resistance = 0.010;
+    double pulmonary_valve_resistance = 0.006;
+    double mitral_valve_resistance = 0.012;
+    double tricuspid_valve_resistance = 0.010;
+    std::array<double, 4> dynamic_valve_open_resistance{0.002, 0.002, 0.003, 0.003};
+    std::array<double, 4> dynamic_valve_opening_s{0.005, 0.005, 0.008, 0.008};
+    std::array<double, 4> dynamic_valve_closing_s{0.002, 0.002, 0.003, 0.003};
+    double dynamic_valve_gradient_scale_mmHg = 0.75;
+    double systemic_axial_resistance_scale = 1.0;
+    double abdominal_native_resistance_fraction = 0.45;
+    double pulmonary_native_resistance_fraction = 0.70;
+    double systemic_inertance_scale = 1.0;
+    double pulmonary_inertance_scale = 1.0;
+    std::array<double, 5> systemic_compliance_fractions{0.18, 0.20, 0.27, 0.32, 0.03};
+    double pulmonary_trunk_compliance_fraction = 0.12;
+    double wall_nonlinearity_gain = 0.20;
 };
 
 struct ArterialWall {
@@ -22,7 +39,7 @@ struct ArterialWall {
 };
 
 ArterialWall arterial_wall(double volume_mL, double reference_mL, double reference_pressure_mmHg,
-                           double reference_compliance_mL_per_mmHg);
+                           double reference_compliance_mL_per_mmHg, double nonlinearity_gain = 0.20);
 
 // Order is aortic, pulmonary, mitral and tricuspid.
 struct ValveSample {
@@ -49,8 +66,10 @@ class ArterialMechanics {
     };
 public:
     ArterialMechanics(pulse::CircuitManager& manager, SECompartmentManager& compartments,
-                      SEFluidCircuit& circuit, bool restored, bool dynamic_valves);
-    void bind_valves(bool restored);
+                      SEFluidCircuit& circuit, bool restored, bool dynamic_valves,
+                      const ArterialParameters& parameters = {});
+    void bind_valves(bool restored, const ArterialParameters& parameters = {});
+    void apply_mutable_parameters(const ArterialParameters& parameters);
     void commit_native_controls();
     static bool is_internal_arterial_storage(const SEFluidCircuitNode& node);
     static void validate(const ArterialParameters& parameters);
@@ -71,8 +90,9 @@ public:
         struct WallTrial { Segment segment; double guess; double compliance; };
         void set(SEFluidCircuitPath& path, double value, Element element);
         void rollback();
+        double nonlinearity_gain_ = 0.20;
         std::array<WallTrial, 6> walls_{};
-        std::array<Change, 21> changes_{};
+        std::array<Change, 40> changes_{};
         unsigned changes_count_ = 0;
         bool accepted_ = false;
         ArterialMechanics& model_;
@@ -91,6 +111,12 @@ private:
     std::array<Segment, 6> segments_{};
     std::array<SEFluidCircuitPath*, 2> native_pa_compliances_{};
     std::array<SEFluidCircuitPath*, 3> adjustable_axial_resistances_{};
+    std::array<SEFluidCircuitPath*, 4> systemic_axial_resistances_{};
+    std::array<double, 4> systemic_axial_base_resistances_{0.005, 0.006, 0.004, 0.015};
+    std::array<SEFluidCircuitPath*, 4> systemic_inertances_{};
+    std::array<double, 4> systemic_base_inertances_{0.00055, 0.00085, 0.00070, 0.0020};
+    std::array<SEFluidCircuitPath*, 2> pulmonary_inertances_{};
+    std::array<double, 2> pulmonary_base_inertances_{0.00060, 0.00060};
     SEFluidCircuitPath* native_aortic_compliance_ = nullptr;
     SEFluidCircuitPath* native_leg_resistance_ = nullptr;
     SEFluidCircuitPath* active_leg_resistance_ = nullptr;

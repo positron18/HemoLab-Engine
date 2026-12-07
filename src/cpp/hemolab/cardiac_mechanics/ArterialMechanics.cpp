@@ -78,26 +78,59 @@ void set_inertance(SEFluidCircuitPath& path, double l, double q)
 
 } // namespace
 
-ArterialWall arterial_wall(double v, double vref, double pref, double cref)
+ArterialWall arterial_wall(double v, double vref, double pref, double cref, double g)
 {
     if (!(std::isfinite(v) && v > 0 && std::isfinite(vref) && vref > 0 &&
-          std::isfinite(cref) && cref > 0 && std::isfinite(pref)))
+          std::isfinite(cref) && cref > 0 && std::isfinite(pref) &&
+          std::isfinite(g) && g > 0 && g <= 2.0))
         throw std::invalid_argument("Invalid arterial pressure–volume law input.");
     const double x = v / vref;
     const double x2 = x * x;
-    return {pref + vref / cref * (0.2 * (1 - 1 / x) + 0.2 * (x2 * x2 - 1)),
-            (0.2 / x2 + 0.8 * x2 * x) / cref};
+    return {pref + vref / cref * (g * (1 - 1 / x) + g * (x2 * x2 - 1)),
+            (g / x2 + (4.0 * g) * x2 * x) / cref};
 }
 
 void ArterialMechanics::validate(const ArterialParameters& values)
 {
-    for (double stiffness : {values.systemic_stiffness, values.pulmonary_stiffness})
-        if (!(std::isfinite(stiffness) && stiffness > 0))
-            throw std::invalid_argument("Arterial stiffness must be finite and positive.");
+    for (double x : {values.systemic_stiffness, values.pulmonary_stiffness,
+                     values.aortic_valve_resistance, values.pulmonary_valve_resistance,
+                     values.mitral_valve_resistance, values.tricuspid_valve_resistance,
+                     values.dynamic_valve_gradient_scale_mmHg,
+                     values.systemic_axial_resistance_scale,
+                     values.systemic_inertance_scale,
+                     values.pulmonary_inertance_scale,
+                     values.wall_nonlinearity_gain})
+        if (!(std::isfinite(x) && x > 0))
+            throw std::invalid_argument("Arterial scalar parameters must be finite and positive.");
+    if (!(std::isfinite(values.abdominal_native_resistance_fraction) &&
+          values.abdominal_native_resistance_fraction > 0 &&
+          values.abdominal_native_resistance_fraction <= 2.0) ||
+        !(std::isfinite(values.pulmonary_native_resistance_fraction) &&
+          values.pulmonary_native_resistance_fraction > 0 &&
+          values.pulmonary_native_resistance_fraction <= 2.0) ||
+        !(std::isfinite(values.pulmonary_trunk_compliance_fraction) &&
+          values.pulmonary_trunk_compliance_fraction > 0.01 &&
+          values.pulmonary_trunk_compliance_fraction < 0.8))
+        throw std::invalid_argument("Arterial fraction parameters out of bounds.");
+    double sum = 0;
+    for (double f : values.systemic_compliance_fractions) {
+        if (!(std::isfinite(f) && f > 0))
+            throw std::invalid_argument("Systemic compliance fractions must be positive.");
+        sum += f;
+    }
+    if (std::abs(sum - 1.0) > 1e-6)
+        throw std::invalid_argument("Systemic compliance fractions must sum to 1.0.");
+    for (unsigned i = 0; i < 4; ++i) {
+        if (!(std::isfinite(values.dynamic_valve_open_resistance[i]) && values.dynamic_valve_open_resistance[i] > 0 &&
+              std::isfinite(values.dynamic_valve_opening_s[i]) && values.dynamic_valve_opening_s[i] > 0 &&
+              std::isfinite(values.dynamic_valve_closing_s[i]) && values.dynamic_valve_closing_s[i] > 0))
+            throw std::invalid_argument("Dynamic valve parameters must be finite and positive.");
+    }
 }
 
 ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartmentManager& compartments,
-                                     SEFluidCircuit& circuit, bool restored, bool dynamic_valves)
+                                     SEFluidCircuit& circuit, bool restored, bool dynamic_valves,
+                                     const ArterialParameters& parameters)
     : dynamic_valves_(dynamic_valves), circuit_(circuit)
 {
     auto node = [&](const std::string& name) -> SEFluidCircuitNode& {
@@ -156,35 +189,45 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
     auto& valve_pulmonary = added_path("HemoLabPulmonaryValveLoss", pulmonary_outlet, trunk);
 
     const double aorta_q = adjustable_axial_resistances_[0]->GetFlow(flow);
-    const auto axial = [&](const std::string& name, SEFluidCircuitNode& from, SEFluidCircuitNode& to,
+    const auto axial = [&](unsigned idx, const std::string& name, SEFluidCircuitNode& from, SEFluidCircuitNode& to,
                            double r, double l, double q) {
         auto& junction = added_node(name + "Junction", to);
         auto& r_path = added_path(name + "Resistance", from, junction);
         auto& l_path = added_path(name + "Inertance", junction, to);
+        systemic_axial_resistances_[idx] = &r_path;
+        systemic_axial_base_resistances_[idx] = r;
+        systemic_inertances_[idx] = &l_path;
+        systemic_base_inertances_[idx] = l;
         if (!restored) {
-            set_resistance(r_path, r);
-            set_inertance(l_path, l, q);
+            set_resistance(r_path, r * parameters.systemic_axial_resistance_scale);
+            set_inertance(l_path, l * parameters.systemic_inertance_scale, q);
         }
     };
-    axial("HemoLabAscending", root, proximal, 0.005, 0.00055, aorta_q);
-    axial("HemoLabArch", proximal, descending, 0.006, 0.00085, aorta_q);
-    axial("HemoLabDescending", descending, aortic_junction, 0.004, 0.00070, aorta_q);
+    axial(0, "HemoLabAscending", root, proximal, 0.005, 0.00055, aorta_q);
+    axial(1, "HemoLabArch", proximal, descending, 0.006, 0.00085, aorta_q);
+    axial(2, "HemoLabDescending", descending, aortic_junction, 0.004, 0.00070, aorta_q);
 
-    axial("HemoLabPeripheral", abdominal, peripheral, 0.015, 0.0020, native_leg_resistance_->GetFlow(flow));
+    axial(3, "HemoLabPeripheral", abdominal, peripheral, 0.015, 0.0020, native_leg_resistance_->GetFlow(flow));
 
     if (!restored) {
         set_resistance(*active_leg_resistance_, native_leg_resistance_->GetResistanceBaseline(resistance));
         circuit.RemovePath(*native_leg_resistance_);
         leg_link.MapPath(*active_leg_resistance_);
-        set_resistance(valve_aorta, 0.010);
-        set_resistance(valve_pulmonary, 0.006);
+        set_resistance(valve_aorta, parameters.aortic_valve_resistance);
+        set_resistance(valve_pulmonary, parameters.pulmonary_valve_resistance);
         circuit.RemovePath(path("Aorta2ToAorta3"));
         circuit.RemovePath(*native_aortic_compliance_);
         const double aorta_baseline = abdominal.GetVolumeBaseline(mL);
-        for (auto [target, fraction] : {std::pair{&root, 0.18}, std::pair{&proximal, 0.20},
-                                       std::pair{&descending, 0.27}, std::pair{&peripheral, 0.03}}) {
-            transfer_volume(abdominal, *target, fraction * aorta_baseline, fraction * aorta_baseline);
-            systemic.MapNode(*target);
+        const std::array<SEFluidCircuitNode*, 4> targets{&root, &proximal, &descending, &peripheral};
+        const std::array<double, 4> fracs{
+            parameters.systemic_compliance_fractions[0],
+            parameters.systemic_compliance_fractions[1],
+            parameters.systemic_compliance_fractions[2],
+            parameters.systemic_compliance_fractions[4]
+        };
+        for (unsigned k = 0; k < 4; ++k) {
+            transfer_volume(abdominal, *targets[k], fracs[k] * aorta_baseline, fracs[k] * aorta_baseline);
+            systemic.MapNode(*targets[k]);
         }
         systemic.GetNodeMapping().StateChange();
         transfer_volume(rv, trunk, 16.0, 3.0);
@@ -199,13 +242,14 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
         const std::string intermediate = side + "IntermediatePulmonaryArteries1";
         const std::string old_name = "MainPulmonaryArteries1To" + intermediate;
         auto& branch = added_path("HemoLabPulmonaryTrunkTo" + side, trunk, node(intermediate));
+        pulmonary_inertances_[i] = &branch;
         auto& link = required(compartments.GetLiquidLink("RightHeartTo" + side + "PulmonaryArteries"),
                               "right heart to " + side + " pulmonary arteries");
         native_pa_compliances_[i] = &required(manager.GetFluidPath(side + "PulmonaryArteries1ToGround"),
                                              side + " pulmonary artery compliance");
         adjustable_axial_resistances_[i + 1] = &path(intermediate + "To" + side + "PulmonaryArteries1");
         if (!restored) {
-            set_inertance(branch, 0.00060, path(old_name).GetFlow(flow));
+            set_inertance(branch, 0.00060 * parameters.pulmonary_inertance_scale, path(old_name).GetFlow(flow));
             circuit.RemovePath(path(old_name));
             link.MapPath(branch);
         } else if (link.GetPath() != &branch || circuit.GetPath(old_name)) {
@@ -233,7 +277,7 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
         }
         const double c = native_c * fraction;
         const double trans = cavity.GetPressure(mmHg) - reference.GetPressure(mmHg);
-        const auto unanchored = arterial_wall(v, vref, 0, c);
+        const auto unanchored = arterial_wall(v, vref, 0, c, parameters.wall_nonlinearity_gain);
         const double anchor = trans - unanchored.pressure_mmHg;
         const double e = unanchored.elastance_mmHg_per_mL;
         const double source = trans - e * (v - vref);
@@ -246,12 +290,12 @@ ArterialMechanics::ArterialMechanics(pulse::CircuitManager& manager, SECompartme
         store.GetCompliance().SetValue(1 / e, compliance);
         store.GetNextCompliance().SetValue(1 / e, compliance);
     };
-    add_wall(0, "HemoLabRoot", root, thoracic_reference, 0.18, aorta_c);
-    add_wall(1, "HemoLabProximal", proximal, thoracic_reference, 0.20, aorta_c);
-    add_wall(2, "HemoLabThoracic", descending, thoracic_reference, 0.27, aorta_c);
-    add_wall(3, "HemoLabAbdominal", abdominal, abdominal_reference, 0.32, aorta_c);
-    add_wall(4, "HemoLabPeripheral", peripheral, ground, 0.03, aorta_c);
-    add_wall(5, "HemoLabPulmonaryTrunk", trunk, thoracic_reference, 0.12, lungs_c);
+    add_wall(0, "HemoLabRoot", root, thoracic_reference, parameters.systemic_compliance_fractions[0], aorta_c);
+    add_wall(1, "HemoLabProximal", proximal, thoracic_reference, parameters.systemic_compliance_fractions[1], aorta_c);
+    add_wall(2, "HemoLabThoracic", descending, thoracic_reference, parameters.systemic_compliance_fractions[2], aorta_c);
+    add_wall(3, "HemoLabAbdominal", abdominal, abdominal_reference, parameters.systemic_compliance_fractions[3], aorta_c);
+    add_wall(4, "HemoLabPeripheral", peripheral, ground, parameters.systemic_compliance_fractions[4], aorta_c);
+    add_wall(5, "HemoLabPulmonaryTrunk", trunk, thoracic_reference, parameters.pulmonary_trunk_compliance_fraction, lungs_c);
     if (!restored)
         circuit.StateChange();
 }
@@ -271,15 +315,27 @@ void ArterialMechanics::commit_native_controls()
     ValueOverride(native.GetNextResistance(), native.GetResistanceBaseline(resistance), resistance);
 }
 
-void ArterialMechanics::bind_valves(bool restored)
+void ArterialMechanics::bind_valves(bool restored, const ArterialParameters& parameters)
 {
     auto path = [&](const std::string& name) -> SEFluidCircuitPath& {
         return required(circuit_.GetPath(name), name);
     };
-    valves_[0] = {&path("LeftHeart1ToAorta2"), &path("HemoLabAorticValveLoss"), 0.002, 0.005, 0.002};
-    valves_[1] = {&path("RightHeart1ToMainPulmonaryArteries1"), &path("HemoLabPulmonaryValveLoss"), 0.002, 0.005, 0.002};
-    valves_[2] = {&path("HemoLabLAAVValve"), &path("HemoLabLAAVResistance"), 0.003, 0.008, 0.003};
-    valves_[3] = {&path("HemoLabRAAVValve"), &path("HemoLabRAAVResistance"), 0.003, 0.008, 0.003};
+    valves_[0] = {&path("LeftHeart1ToAorta2"), &path("HemoLabAorticValveLoss"),
+                  parameters.dynamic_valve_open_resistance[0],
+                  parameters.dynamic_valve_opening_s[0],
+                  parameters.dynamic_valve_closing_s[0]};
+    valves_[1] = {&path("RightHeart1ToMainPulmonaryArteries1"), &path("HemoLabPulmonaryValveLoss"),
+                  parameters.dynamic_valve_open_resistance[1],
+                  parameters.dynamic_valve_opening_s[1],
+                  parameters.dynamic_valve_closing_s[1]};
+    valves_[2] = {&path("HemoLabLAAVValve"), &path("HemoLabLAAVResistance"),
+                  parameters.dynamic_valve_open_resistance[2],
+                  parameters.dynamic_valve_opening_s[2],
+                  parameters.dynamic_valve_closing_s[2]};
+    valves_[3] = {&path("HemoLabRAAVValve"), &path("HemoLabRAAVResistance"),
+                  parameters.dynamic_valve_open_resistance[3],
+                  parameters.dynamic_valve_opening_s[3],
+                  parameters.dynamic_valve_closing_s[3]};
 
     if (!restored) {
         if (dynamic_valves_)
@@ -300,15 +356,61 @@ void ArterialMechanics::bind_valves(bool restored)
     }
 }
 
+void ArterialMechanics::apply_mutable_parameters(const ArterialParameters& parameters)
+{
+    for (unsigned i = 0; i < 4; ++i) {
+        valves_[i].open_resistance = parameters.dynamic_valve_open_resistance[i];
+        valves_[i].opening_s = parameters.dynamic_valve_opening_s[i];
+        valves_[i].closing_s = parameters.dynamic_valve_closing_s[i];
+        auto& lp = *valves_[i].loss_path;
+        double r_loss = parameters.aortic_valve_resistance;
+        if (i == 1) r_loss = parameters.pulmonary_valve_resistance;
+        else if (i == 2) r_loss = parameters.mitral_valve_resistance;
+        else if (i == 3) r_loss = parameters.tricuspid_valve_resistance;
+        ValueOverride(lp.GetResistanceBaseline(), r_loss, resistance);
+        ValueOverride(lp.GetResistance(), r_loss, resistance);
+        ValueOverride(lp.GetNextResistance(), r_loss, resistance);
+        auto* ax = systemic_axial_resistances_[i];
+        const double ax_r = systemic_axial_base_resistances_[i] * parameters.systemic_axial_resistance_scale;
+        ValueOverride(ax->GetResistanceBaseline(), ax_r, resistance);
+        ValueOverride(ax->GetResistance(), ax_r, resistance);
+        ValueOverride(ax->GetNextResistance(), ax_r, resistance);
+        auto* l_path = systemic_inertances_[i];
+        const double l_val = systemic_base_inertances_[i] * parameters.systemic_inertance_scale;
+        ValueOverride(l_path->GetInertanceBaseline(), l_val, inertance);
+        ValueOverride(l_path->GetInertance(), l_val, inertance);
+        ValueOverride(l_path->GetNextInertance(), l_val, inertance);
+    }
+    for (unsigned i = 0; i < pulmonary_inertances_.size(); ++i) {
+        auto* l_path = pulmonary_inertances_[i];
+        const double l_val = pulmonary_base_inertances_[i] * parameters.pulmonary_inertance_scale;
+        ValueOverride(l_path->GetInertanceBaseline(), l_val, inertance);
+        ValueOverride(l_path->GetInertance(), l_val, inertance);
+        ValueOverride(l_path->GetNextInertance(), l_val, inertance);
+    }
+}
+
 ArterialMechanics::Step::Step(ArterialMechanics& model, const ArterialParameters& parameters,
-                               double pleural_mmHg, double dt_s) : model_(model)
+                              double pleural_mmHg, double dt_s)
+    : nonlinearity_gain_(parameters.wall_nonlinearity_gain), model_(model)
 {
     try {
         set(*model.thoracic_ref_, pleural_mmHg, Element::PressureSource);
         set(*model.active_leg_resistance_, model.native_leg_resistance_->GetNextResistance(resistance), Element::Resistance);
+        set(*model.valves_[0].loss_path, parameters.aortic_valve_resistance, Element::Resistance);
+        set(*model.valves_[1].loss_path, parameters.pulmonary_valve_resistance, Element::Resistance);
+        set(*model.valves_[2].loss_path, parameters.mitral_valve_resistance, Element::Resistance);
+        set(*model.valves_[3].loss_path, parameters.tricuspid_valve_resistance, Element::Resistance);
+        for (unsigned i = 0; i < 4; ++i) {
+            set(*model.systemic_axial_resistances_[i],
+                model.systemic_axial_base_resistances_[i] * parameters.systemic_axial_resistance_scale,
+                Element::Resistance);
+        }
         for (unsigned i = 0; i < model.adjustable_axial_resistances_.size(); ++i) {
             auto& path = *model.adjustable_axial_resistances_[i];
-            set(path, path.GetNextResistance(resistance) * (i == 0 ? 0.45 : 0.70), Element::Resistance);
+            const double frac = (i == 0) ? parameters.abdominal_native_resistance_fraction
+                                         : parameters.pulmonary_native_resistance_fraction;
+            set(path, path.GetNextResistance(resistance) * frac, Element::Resistance);
         }
         if (model.dynamic_valves_) {
             for (unsigned i = 0; i < model.valves_.size(); ++i) {
@@ -319,11 +421,13 @@ ArterialMechanics::Step::Step(ArterialMechanics& model, const ArterialParameters
                 const double gradient = upstream.GetPressure(mmHg) - downstream.GetPressure(mmHg);
                 if (!std::isfinite(gradient))
                     throw std::runtime_error("Nonfinite valve pressure gradient.");
-                const double before = valve_opening(valve.open_resistance, gate.GetResistance(resistance));
-                const double target = std::clamp(gradient / 0.75, 0.0, 1.0);
-                const double tau = target > before ? valve.opening_s : valve.closing_s;
+                const double open_r = parameters.dynamic_valve_open_resistance[i];
+                const double before = valve_opening(open_r, gate.GetResistance(resistance));
+                const double target = std::clamp(gradient / parameters.dynamic_valve_gradient_scale_mmHg, 0.0, 1.0);
+                const double tau = target > before ? parameters.dynamic_valve_opening_s[i]
+                                                   : parameters.dynamic_valve_closing_s[i];
                 const double opening = target + (before - target) * std::exp(-dt_s / tau);
-                set(gate, valve_resistance(valve.open_resistance, opening), Element::Resistance);
+                set(gate, valve_resistance(open_r, opening), Element::Resistance);
             }
         }
         for (unsigned i = 0; i < walls_.size(); ++i) {
@@ -358,7 +462,7 @@ void ArterialMechanics::Step::stamp_storage() const
     for (const auto& w : walls_) {
         const auto& s = w.segment;
         const double vref = s.reference_mL;
-        const auto law = arterial_wall(w.guess, vref, s.offset->GetPressureSourceBaseline(mmHg), w.compliance);
+        const auto law = arterial_wall(w.guess, vref, s.offset->GetPressureSourceBaseline(mmHg), w.compliance, nonlinearity_gain_);
         ValueOverride(s.storage->GetNextCompliance(), 1 / law.elastance_mmHg_per_mL, compliance);
         ValueOverride(s.offset->GetNextPressureSource(),
                       law.pressure_mmHg - law.elastance_mmHg_per_mL * (w.guess - vref), mmHg);
@@ -379,7 +483,7 @@ bool ArterialMechanics::Step::check_storage(double dt_s)
             const double p = s.node->GetNextPressure(mmHg);
             const double external = s.offset->GetSourceNode().GetNextPressure(mmHg);
             const double affine = s.offset->GetTargetNode().GetNextPressure(mmHg);
-            const auto law = arterial_wall(actual, vref, s.offset->GetPressureSourceBaseline(mmHg), w.compliance);
+            const auto law = arterial_wall(actual, vref, s.offset->GetPressureSourceBaseline(mmHg), w.compliance, nonlinearity_gain_);
             const double residual = std::abs(p - external - law.pressure_mmHg);
             const double charge = std::abs(s.storage->GetNextCompliance(compliance) * (p - affine) - (actual - vref));
             double net_flow = 0;

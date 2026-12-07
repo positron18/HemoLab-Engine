@@ -3,6 +3,8 @@
 #include "engine/PulseEngine.h"
 #include "engine/common/Engine.h"
 #include "engine/common/controller/Controller.h"
+#include "cdm/engine/SEDataRequestManager.h"
+#include "cdm/engine/SEPatientConfiguration.h"
 #include "cdm/circuit/fluid/SEFluidCircuit.h"
 #include "cdm/circuit/fluid/SEFluidCircuitCalculator.h"
 #include "cdm/compartment/fluid/SELiquidCompartmentGraph.h"
@@ -39,11 +41,78 @@ const auto& volume = VolumeUnit::mL;
 const auto& flow = VolumePerTimeUnit::mL_Per_s;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
 const char* checkpoint_tag_v1 = "HemoLab-Biv-v1-Pulse-6c0843d9";
+const char* checkpoint_tag_v7 = "HemoLab-Engine-v7";
 const char* checkpoint_tag_v6 = "HemoLab-Coronary-v6";
 const char* checkpoint_tag_v5 = "HemoLab-AdvancedVascular-v5";
 const char* checkpoint_tag_v4 = "HemoLab-Cardiopulmonary-v4";
 const char* checkpoint_tag_v3 = "HemoLab-FourChamber-v3";
 const char* checkpoint_tag_v2 = "HemoLab-Biv-v2-Pulse-6c0843d9";
+
+void validate_native_vascular(const NativeVascularParameters& p)
+{
+    for (double x : {p.systemic_resistance_scale, p.pulmonary_resistance_scale, p.venous_compliance_scale})
+        if (!(std::isfinite(x) && x > 0.05 && x <= 20.0))
+            throw std::invalid_argument("Native vascular scaling parameters must be finite and in (0.05, 20.0].");
+}
+
+bool has_phase4a_extensions(const BiventricularParameters& p)
+{
+    const CardiopulmonaryParameters dc{};
+    const ArterialParameters da{};
+    const CoronaryParameters dco{};
+    const NativeVascularParameters dnv{};
+    if (p.native_vascular.systemic_resistance_scale != dnv.systemic_resistance_scale ||
+        p.native_vascular.pulmonary_resistance_scale != dnv.pulmonary_resistance_scale ||
+        p.native_vascular.venous_compliance_scale != dnv.venous_compliance_scale)
+        return true;
+    if (p.cardiopulmonary.collapse_weight != dc.collapse_weight ||
+        p.cardiopulmonary.waterfall_leak != dc.waterfall_leak ||
+        p.cardiopulmonary.caval_compliance_mL_per_mmHg != dc.caval_compliance_mL_per_mmHg ||
+        p.cardiopulmonary.caval_allocation_mL != dc.caval_allocation_mL ||
+        p.cardiopulmonary.extra_alveolar_exponent != dc.extra_alveolar_exponent ||
+        p.cardiopulmonary.alveolar_exponent != dc.alveolar_exponent)
+        return true;
+    if (p.arterial.aortic_valve_resistance != da.aortic_valve_resistance ||
+        p.arterial.pulmonary_valve_resistance != da.pulmonary_valve_resistance ||
+        p.arterial.mitral_valve_resistance != da.mitral_valve_resistance ||
+        p.arterial.tricuspid_valve_resistance != da.tricuspid_valve_resistance ||
+        p.arterial.dynamic_valve_open_resistance != da.dynamic_valve_open_resistance ||
+        p.arterial.dynamic_valve_opening_s != da.dynamic_valve_opening_s ||
+        p.arterial.dynamic_valve_closing_s != da.dynamic_valve_closing_s ||
+        p.arterial.dynamic_valve_gradient_scale_mmHg != da.dynamic_valve_gradient_scale_mmHg ||
+        p.arterial.systemic_axial_resistance_scale != da.systemic_axial_resistance_scale ||
+        p.arterial.abdominal_native_resistance_fraction != da.abdominal_native_resistance_fraction ||
+        p.arterial.pulmonary_native_resistance_fraction != da.pulmonary_native_resistance_fraction ||
+        p.arterial.systemic_inertance_scale != da.systemic_inertance_scale ||
+        p.arterial.pulmonary_inertance_scale != da.pulmonary_inertance_scale ||
+        p.arterial.systemic_compliance_fractions != da.systemic_compliance_fractions ||
+        p.arterial.pulmonary_trunk_compliance_fraction != da.pulmonary_trunk_compliance_fraction ||
+        p.arterial.wall_nonlinearity_gain != da.wall_nonlinearity_gain)
+        return true;
+    if (p.coronary.lv_territory_fraction != dco.lv_territory_fraction ||
+        p.coronary.resistance_scale != dco.resistance_scale ||
+        p.coronary.feeder_fraction != dco.feeder_fraction ||
+        p.coronary.minimum_tone != dco.minimum_tone ||
+        p.coronary.maximum_tone != dco.maximum_tone ||
+        p.coronary.compression_fraction != dco.compression_fraction ||
+        p.coronary.storage_compliance_mL_per_mmHg != dco.storage_compliance_mL_per_mmHg ||
+        p.coronary.reference_perfusion_mmHg != dco.reference_perfusion_mmHg ||
+        p.coronary.pva_o2_slope_mL_per_mmHg_mL != dco.pva_o2_slope_mL_per_mmHg_mL ||
+        p.coronary.excitation_o2_per_beat_mL != dco.excitation_o2_per_beat_mL ||
+        p.coronary.basal_o2_mL_per_s != dco.basal_o2_mL_per_s ||
+        p.coronary.demand_reference_mL_per_s != dco.demand_reference_mL_per_s ||
+        p.coronary.metabolic_demand_gain != dco.metabolic_demand_gain ||
+        p.coronary.metabolic_extraction_gain != dco.metabolic_extraction_gain ||
+        p.coronary.extraction_setpoint != dco.extraction_setpoint ||
+        p.coronary.max_metabolic_dilation != dco.max_metabolic_dilation ||
+        p.coronary.max_extraction != dco.max_extraction ||
+        p.coronary.deficit_threshold != dco.deficit_threshold ||
+        p.coronary.max_contractility_reduction != dco.max_contractility_reduction ||
+        p.coronary.deficit_rise_tau_s != dco.deficit_rise_tau_s ||
+        p.coronary.deficit_recovery_tau_s != dco.deficit_recovery_tau_s)
+        return true;
+    return false;
+}
 
 struct ChamberSpec {
     const char* label;
@@ -467,6 +536,7 @@ struct PulseBiventricular::Integration {
             throw std::logic_error("This Pulse circuit already has a HemoLab cardiac owner.");
         if (mode == CardiacMode::LVOnly && parameters.coupling != CouplingMode::Uncoupled)
             throw std::invalid_argument("Coupled ventricular interdependence requires Biventricular mode.");
+        validate_native_vascular(p.native_vascular);
 
         ground_node = &required(circuit.GetNode(ground_node_name), ground_node_name);
         peri_node = circuit.GetNode(pericardium_node_name);
@@ -487,14 +557,17 @@ struct PulseBiventricular::Integration {
                 bind_atrial_envelope(restored);
             if (mode == CardiacMode::Cardiopulmonary || advanced) {
                 auto& compartments = dynamic_cast<pulse::Engine&>(engine).GetController().GetData().GetCompartments();
-                respiratory = std::make_unique<CardiopulmonaryMechanics>(manager, compartments, circuit, restored, advanced);
+                respiratory = std::make_unique<CardiopulmonaryMechanics>(
+                    manager, compartments, circuit, restored, advanced, p.cardiopulmonary);
                 if (advanced) {
                     ArterialMechanics::validate(p.arterial);
-                    arteries = std::make_unique<ArterialMechanics>(manager, compartments, circuit, restored, p.arterial.dynamic_valves);
+                    arteries = std::make_unique<ArterialMechanics>(
+                        manager, compartments, circuit, restored, p.arterial.dynamic_valves, p.arterial);
                     if (mode == CardiacMode::Coronary) {
                         CoronaryMechanics::validate(p.coronary);
                         auto& substances = dynamic_cast<pulse::Engine&>(engine).GetController().GetData().GetSubstances();
-                        coronary = std::make_unique<CoronaryMechanics>(manager, compartments, substances, circuit, restored);
+                        coronary = std::make_unique<CoronaryMechanics>(
+                            manager, compartments, substances, circuit, restored, p.coronary);
                     }
                 }
             }
@@ -505,7 +578,7 @@ struct PulseBiventricular::Integration {
             if (respiratory)
                 ra.inlet = &respiratory->atrial_inflow();
             if (arteries)
-                arteries->bind_valves(restored);
+                arteries->bind_valves(restored, p.arterial);
         }
 
         if (!coupled()) {
@@ -658,8 +731,8 @@ struct PulseBiventricular::Integration {
 
     void bind_atrial_envelope(bool restored)
     {
-        mitral = &bind_av_valve(la_spec, lv_spec, restored, 0.012);
-        tricuspid = &bind_av_valve(ra_spec, rv_spec, restored, 0.010);
+        mitral = &bind_av_valve(la_spec, lv_spec, restored, parameters.arterial.mitral_valve_resistance);
+        tricuspid = &bind_av_valve(ra_spec, rv_spec, restored, parameters.arterial.tricuspid_valve_resistance);
         constexpr const char* envelope = "HemoLabFourChamberEnvelope";
         constexpr const char* stamp_name = "HemoLabFourChamberEnvelopeReference";
         constexpr const char* storage = "HemoLabFourChamberEnvelopeStorage";
@@ -746,14 +819,17 @@ struct PulseBiventricular::Integration {
                double lv_gain, double rv_gain, bool arrested)
     {
         if (respiratory) {
+            const double pa_scale = arteries
+                ? (1.0 - parameters.arterial.pulmonary_trunk_compliance_fraction) / parameters.arterial.pulmonary_stiffness
+                : 1.0;
             CardiopulmonaryMechanics::Step stamp(*respiratory, *lv.external_path, *rv.external_path,
-                arteries ? 0.88 / parameters.arterial.pulmonary_stiffness : 1.0);
+                pa_scale, parameters.cardiopulmonary);
             if (arteries) {
                 ArterialMechanics::Step vascular(*arteries, parameters.arterial, stamp.sample.mediastinal_mmHg, dt);
                 if (coronary) {
                     if (parameters.coronary.contractility_feedback) {
-                        lv_gain *= coronary->contractility_modifier(0);
-                        rv_gain *= coronary->contractility_modifier(1);
+                        lv_gain *= coronary->contractility_modifier(0, parameters.coronary.max_contractility_reduction);
+                        rv_gain *= coronary->contractility_modifier(1, parameters.coronary.max_contractility_reduction);
                     }
                     const double ground = node_pressure(ground_node);
                     CoronaryMechanics::Step perfusion(*coronary, parameters.coronary,
@@ -783,7 +859,7 @@ struct PulseBiventricular::Integration {
                                 step.activation * std::max(0.0, activated_elastic_energy - passive),
                                 step.activation, step.inotropy_gain};
                         };
-                        coronary->advance_energetics(last.coronary, {
+                        coronary->advance_energetics(parameters.coronary, last.coronary, {
                             mechanical_input(lv, last.lv, last.v_lvf_mL, last.p_tm_lv_mmHg, parameters.lv),
                             mechanical_input(rv, last.rv, last.v_rvf_mL, last.p_tm_rv_mmHg, parameters.rv)}, phase, dt);
                     }
@@ -1199,6 +1275,23 @@ void PulseBiventricular::set_rv_parameters(VentricleParameters parameters)
     integration_->parameters.rv = parameters;
 }
 
+void PulseBiventricular::set_cardiopulmonary_parameters(CardiopulmonaryParameters parameters)
+{
+    if (!integration_->respiratory)
+        throw std::logic_error("Cardiopulmonary parameters require Cardiopulmonary or later mode.");
+    CardiopulmonaryMechanics::validate(parameters);
+    if (parameters.caval_compliance_mL_per_mmHg != integration_->parameters.cardiopulmonary.caval_compliance_mL_per_mmHg ||
+        parameters.caval_allocation_mL != integration_->parameters.cardiopulmonary.caval_allocation_mL)
+        throw std::invalid_argument("Caval thoracic volume and compliance must be configured before attachment.");
+    integration_->parameters.cardiopulmonary = parameters;
+}
+
+void PulseBiventricular::set_native_vascular_parameters(NativeVascularParameters parameters)
+{
+    validate_native_vascular(parameters);
+    integration_->parameters.native_vascular = parameters;
+}
+
 void PulseBiventricular::set_arterial_parameters(ArterialParameters p)
 {
     if (!integration_->arteries)
@@ -1206,6 +1299,11 @@ void PulseBiventricular::set_arterial_parameters(ArterialParameters p)
     ArterialMechanics::validate(p);
     if (p.dynamic_valves != integration_->parameters.arterial.dynamic_valves)
         throw std::invalid_argument("Valve topology is selected at attachment or checkpoint load.");
+    if (p.systemic_compliance_fractions != integration_->parameters.arterial.systemic_compliance_fractions ||
+        p.pulmonary_trunk_compliance_fraction != integration_->parameters.arterial.pulmonary_trunk_compliance_fraction ||
+        p.wall_nonlinearity_gain != integration_->parameters.arterial.wall_nonlinearity_gain)
+        throw std::invalid_argument("Arterial wall distribution and nonlinearity must be configured at attachment.");
+    integration_->arteries->apply_mutable_parameters(p);
     integration_->parameters.arterial = p;
 }
 
@@ -1214,6 +1312,10 @@ void PulseBiventricular::set_coronary_parameters(CoronaryParameters p)
     if (!integration_->coronary)
         throw std::logic_error("Coronary parameters require Coronary mode.");
     CoronaryMechanics::validate(p);
+    if (p.lv_territory_fraction != integration_->parameters.coronary.lv_territory_fraction ||
+        p.feeder_fraction != integration_->parameters.coronary.feeder_fraction ||
+        p.storage_compliance_mL_per_mmHg != integration_->parameters.coronary.storage_compliance_mL_per_mmHg)
+        throw std::invalid_argument("Coronary bed volume split, feeder fraction, and compliance must be configured at attachment.");
     integration_->parameters.coronary = p;
 }
 
@@ -1264,6 +1366,24 @@ bool PulseBiventricular::owns_lv(const SEFluidCircuit& circuit)
 bool PulseBiventricular::owns_rv(const SEFluidCircuit& circuit)
 {
     return attached(circuit) && attachments.at(&circuit)->integration_->rv.active;
+}
+
+double PulseBiventricular::systemic_resistance_scale(const SEFluidCircuit& circuit)
+{
+    const auto it = attachments.find(&circuit);
+    return it == attachments.end() ? 1.0 : it->second->integration_->parameters.native_vascular.systemic_resistance_scale;
+}
+
+double PulseBiventricular::pulmonary_resistance_scale(const SEFluidCircuit& circuit)
+{
+    const auto it = attachments.find(&circuit);
+    return it == attachments.end() ? 1.0 : it->second->integration_->parameters.native_vascular.pulmonary_resistance_scale;
+}
+
+double PulseBiventricular::venous_compliance_scale(const SEFluidCircuit& circuit)
+{
+    const auto it = attachments.find(&circuit);
+    return it == attachments.end() ? 1.0 : it->second->integration_->parameters.native_vascular.venous_compliance_scale;
 }
 
 double PulseBiventricular::native_pulmonary_resistance(const SEFluidCircuit& circuit, const SEFluidCircuitPath& path)
@@ -1341,8 +1461,10 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     const auto& p = parameters();
     const auto temporary = file.string() + ".tmp";
     std::ofstream out(temporary, std::ios::binary);
-    const auto* tag = integration_->coronary ? checkpoint_tag_v6 : integration_->arteries ? checkpoint_tag_v5 :
-        (integration_->respiratory ? checkpoint_tag_v4 : (integration_->four() ? checkpoint_tag_v3 : checkpoint_tag_v2));
+    const bool use_v7 = has_phase4a_extensions(p);
+    const auto* tag = use_v7 ? checkpoint_tag_v7 :
+        (integration_->coronary ? checkpoint_tag_v6 : integration_->arteries ? checkpoint_tag_v5 :
+        (integration_->respiratory ? checkpoint_tag_v4 : (integration_->four() ? checkpoint_tag_v3 : checkpoint_tag_v2)));
     out << tag << '\n' << std::setprecision(17)
         << static_cast<int>(mode()) << ' ' << static_cast<int>(p.coupling) << ' ';
     write_params(out, p.lv);
@@ -1366,8 +1488,40 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     if (integration_->coronary) {
         out << ' ' << p.coronary.compression << ' ' << p.coronary.autoregulation << ' ' << p.coronary.energetics << ' ' << p.coronary.contractility_feedback
             << ' ' << p.coronary.inlet_resistance_multiplier[0] << ' ' << p.coronary.inlet_resistance_multiplier[1];
-        integration_->coronary->write(out);
     }
+    if (use_v7) {
+        out << ' ' << p.native_vascular.systemic_resistance_scale << ' ' << p.native_vascular.pulmonary_resistance_scale
+            << ' ' << p.native_vascular.venous_compliance_scale
+            << ' ' << p.cardiopulmonary.collapse_weight << ' ' << p.cardiopulmonary.waterfall_leak
+            << ' ' << p.cardiopulmonary.caval_compliance_mL_per_mmHg << ' ' << p.cardiopulmonary.caval_allocation_mL
+            << ' ' << p.cardiopulmonary.extra_alveolar_exponent << ' ' << p.cardiopulmonary.alveolar_exponent
+            << ' ' << p.arterial.aortic_valve_resistance << ' ' << p.arterial.pulmonary_valve_resistance
+            << ' ' << p.arterial.mitral_valve_resistance << ' ' << p.arterial.tricuspid_valve_resistance;
+        for (double x : p.arterial.dynamic_valve_open_resistance) out << ' ' << x;
+        for (double x : p.arterial.dynamic_valve_opening_s) out << ' ' << x;
+        for (double x : p.arterial.dynamic_valve_closing_s) out << ' ' << x;
+        out << ' ' << p.arterial.dynamic_valve_gradient_scale_mmHg
+            << ' ' << p.arterial.systemic_axial_resistance_scale << ' ' << p.arterial.abdominal_native_resistance_fraction
+            << ' ' << p.arterial.pulmonary_native_resistance_fraction << ' ' << p.arterial.systemic_inertance_scale
+            << ' ' << p.arterial.pulmonary_inertance_scale;
+        for (double x : p.arterial.systemic_compliance_fractions) out << ' ' << x;
+        out << ' ' << p.arterial.pulmonary_trunk_compliance_fraction << ' ' << p.arterial.wall_nonlinearity_gain
+            << ' ' << p.coronary.lv_territory_fraction << ' ' << p.coronary.resistance_scale
+            << ' ' << p.coronary.feeder_fraction << ' ' << p.coronary.minimum_tone << ' ' << p.coronary.maximum_tone
+            << ' ' << p.coronary.compression_fraction[0] << ' ' << p.coronary.compression_fraction[1]
+            << ' ' << p.coronary.storage_compliance_mL_per_mmHg << ' ' << p.coronary.reference_perfusion_mmHg
+            << ' ' << p.coronary.pva_o2_slope_mL_per_mmHg_mL
+            << ' ' << p.coronary.excitation_o2_per_beat_mL[0] << ' ' << p.coronary.excitation_o2_per_beat_mL[1]
+            << ' ' << p.coronary.basal_o2_mL_per_s[0] << ' ' << p.coronary.basal_o2_mL_per_s[1]
+            << ' ' << p.coronary.demand_reference_mL_per_s[0] << ' ' << p.coronary.demand_reference_mL_per_s[1]
+            << ' ' << p.coronary.metabolic_demand_gain << ' ' << p.coronary.metabolic_extraction_gain
+            << ' ' << p.coronary.extraction_setpoint << ' ' << p.coronary.max_metabolic_dilation
+            << ' ' << p.coronary.max_extraction << ' ' << p.coronary.deficit_threshold
+            << ' ' << p.coronary.max_contractility_reduction << ' ' << p.coronary.deficit_rise_tau_s
+            << ' ' << p.coronary.deficit_recovery_tau_s;
+    }
+    if (integration_->coronary)
+        integration_->coronary->write(out);
     out << '\n' << native_state;
     out.close();
     if (!out)
@@ -1381,7 +1535,9 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     std::ifstream in(file, std::ios::binary);
     std::string tag;
     if (!std::getline(in, tag) || (tag != checkpoint_tag_v1 && tag != checkpoint_tag_v2 &&
-                                    tag != checkpoint_tag_v3 && tag != checkpoint_tag_v4 && tag != checkpoint_tag_v5 && tag != checkpoint_tag_v6))
+                                    tag != checkpoint_tag_v3 && tag != checkpoint_tag_v4 &&
+                                    tag != checkpoint_tag_v5 && tag != checkpoint_tag_v6 &&
+                                    tag != checkpoint_tag_v7))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint header.");
 
     int mode_int = 0;
@@ -1393,16 +1549,22 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
          mode_int != static_cast<int>(CardiacMode::Cardiopulmonary) &&
          mode_int != static_cast<int>(CardiacMode::AdvancedVascular) &&
          mode_int != static_cast<int>(CardiacMode::Coronary)) ||
-        ((mode_int == static_cast<int>(CardiacMode::Coronary)) != (tag == checkpoint_tag_v6)) ||
-        ((mode_int == static_cast<int>(CardiacMode::AdvancedVascular)) != (tag == checkpoint_tag_v5)) ||
-        ((mode_int == static_cast<int>(CardiacMode::Cardiopulmonary)) != (tag == checkpoint_tag_v4)) ||
-        ((mode_int == static_cast<int>(CardiacMode::FourChamber)) != (tag == checkpoint_tag_v3)))
+        (tag != checkpoint_tag_v7 &&
+         (((mode_int == static_cast<int>(CardiacMode::Coronary)) != (tag == checkpoint_tag_v6)) ||
+          ((mode_int == static_cast<int>(CardiacMode::AdvancedVascular)) != (tag == checkpoint_tag_v5)) ||
+          ((mode_int == static_cast<int>(CardiacMode::Cardiopulmonary)) != (tag == checkpoint_tag_v4)) ||
+          ((mode_int == static_cast<int>(CardiacMode::FourChamber)) != (tag == checkpoint_tag_v3)))))
         throw std::runtime_error("Invalid HemoLab biventricular checkpoint cardiac mode.");
 
     if (tag != checkpoint_tag_v1) {
         if (!(in >> coupling_int) || coupling_int < 0 || coupling_int > 3)
             throw std::runtime_error("Invalid HemoLab biventricular checkpoint coupling mode.");
     }
+
+    const auto m = static_cast<CardiacMode>(mode_int);
+    const bool is_four = has_atria(m);
+    const bool is_adv = m == CardiacMode::AdvancedVascular || m == CardiacMode::Coronary;
+    const bool is_cor = m == CardiacMode::Coronary;
 
     BiventricularParameters p;
     p.coupling = static_cast<CouplingMode>(coupling_int);
@@ -1412,7 +1574,8 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
         p.septum = read_septum(in);
         p.pericardium = read_pericardium(in);
     }
-    if (tag == checkpoint_tag_v3 || tag == checkpoint_tag_v4 || tag == checkpoint_tag_v5 || tag == checkpoint_tag_v6) {
+    if (tag == checkpoint_tag_v3 || tag == checkpoint_tag_v4 || tag == checkpoint_tag_v5 ||
+        tag == checkpoint_tag_v6 || (tag == checkpoint_tag_v7 && is_four)) {
         for (auto* a : {&p.la, &p.ra}) {
             a->wall = read_params(in);
             if (!(in >> a->onset_before_ventricular_cycle >> a->contraction_fraction))
@@ -1421,20 +1584,59 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
         }
         p.four_chamber_pericardium = read_pericardium(in);
     }
-    if (tag == checkpoint_tag_v5 || tag == checkpoint_tag_v6) {
+    if (tag == checkpoint_tag_v5 || tag == checkpoint_tag_v6 || (tag == checkpoint_tag_v7 && is_adv)) {
         if (!(in >> p.arterial.systemic_stiffness >> p.arterial.pulmonary_stiffness >> p.arterial.dynamic_valves))
             throw std::runtime_error("Invalid advanced arterial checkpoint parameters.");
-        ArterialMechanics::validate(p.arterial);
     }
-    std::string coronary_state;
-    if (tag == checkpoint_tag_v6) {
+    if (tag == checkpoint_tag_v6 || (tag == checkpoint_tag_v7 && is_cor)) {
         if (!(in >> p.coronary.compression >> p.coronary.autoregulation >> p.coronary.energetics
                  >> p.coronary.contractility_feedback >> p.coronary.inlet_resistance_multiplier[0]
                  >> p.coronary.inlet_resistance_multiplier[1]))
             throw std::runtime_error("Invalid coronary checkpoint parameters.");
-        CoronaryMechanics::validate(p.coronary);
     }
-    if (tag == checkpoint_tag_v6)
+    if (tag == checkpoint_tag_v7) {
+        if (!(in >> p.native_vascular.systemic_resistance_scale >> p.native_vascular.pulmonary_resistance_scale
+                 >> p.native_vascular.venous_compliance_scale
+                 >> p.cardiopulmonary.collapse_weight >> p.cardiopulmonary.waterfall_leak
+                 >> p.cardiopulmonary.caval_compliance_mL_per_mmHg >> p.cardiopulmonary.caval_allocation_mL
+                 >> p.cardiopulmonary.extra_alveolar_exponent >> p.cardiopulmonary.alveolar_exponent
+                 >> p.arterial.aortic_valve_resistance >> p.arterial.pulmonary_valve_resistance
+                 >> p.arterial.mitral_valve_resistance >> p.arterial.tricuspid_valve_resistance))
+            throw std::runtime_error("Invalid v7 vascular checkpoint parameters.");
+        for (double& x : p.arterial.dynamic_valve_open_resistance) if (!(in >> x)) throw std::runtime_error("Invalid v7 valve open R.");
+        for (double& x : p.arterial.dynamic_valve_opening_s) if (!(in >> x)) throw std::runtime_error("Invalid v7 valve opening tau.");
+        for (double& x : p.arterial.dynamic_valve_closing_s) if (!(in >> x)) throw std::runtime_error("Invalid v7 valve closing tau.");
+        if (!(in >> p.arterial.dynamic_valve_gradient_scale_mmHg
+                 >> p.arterial.systemic_axial_resistance_scale >> p.arterial.abdominal_native_resistance_fraction
+                 >> p.arterial.pulmonary_native_resistance_fraction >> p.arterial.systemic_inertance_scale
+                 >> p.arterial.pulmonary_inertance_scale))
+            throw std::runtime_error("Invalid v7 arterial checkpoint parameters.");
+        for (double& x : p.arterial.systemic_compliance_fractions) if (!(in >> x)) throw std::runtime_error("Invalid v7 compliance fractions.");
+        if (!(in >> p.arterial.pulmonary_trunk_compliance_fraction >> p.arterial.wall_nonlinearity_gain
+                 >> p.coronary.lv_territory_fraction >> p.coronary.resistance_scale
+                 >> p.coronary.feeder_fraction >> p.coronary.minimum_tone >> p.coronary.maximum_tone
+                 >> p.coronary.compression_fraction[0] >> p.coronary.compression_fraction[1]
+                 >> p.coronary.storage_compliance_mL_per_mmHg >> p.coronary.reference_perfusion_mmHg
+                 >> p.coronary.pva_o2_slope_mL_per_mmHg_mL
+                 >> p.coronary.excitation_o2_per_beat_mL[0] >> p.coronary.excitation_o2_per_beat_mL[1]
+                 >> p.coronary.basal_o2_mL_per_s[0] >> p.coronary.basal_o2_mL_per_s[1]
+                 >> p.coronary.demand_reference_mL_per_s[0] >> p.coronary.demand_reference_mL_per_s[1]
+                 >> p.coronary.metabolic_demand_gain >> p.coronary.metabolic_extraction_gain
+                 >> p.coronary.extraction_setpoint >> p.coronary.max_metabolic_dilation
+                 >> p.coronary.max_extraction >> p.coronary.deficit_threshold
+                 >> p.coronary.max_contractility_reduction >> p.coronary.deficit_rise_tau_s
+                 >> p.coronary.deficit_recovery_tau_s))
+            throw std::runtime_error("Invalid v7 coronary checkpoint parameters.");
+    }
+    validate_native_vascular(p.native_vascular);
+    CardiopulmonaryMechanics::validate(p.cardiopulmonary);
+    if (is_adv)
+        ArterialMechanics::validate(p.arterial);
+    if (is_cor)
+        CoronaryMechanics::validate(p.coronary);
+
+    std::string coronary_state;
+    if (is_cor)
         std::getline(in, coronary_state);
     else if (in.get() != '\n')
         throw std::runtime_error("Malformed HemoLab biventricular checkpoint header terminator.");
@@ -1442,13 +1644,51 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     const std::string native_state((std::istreambuf_iterator<char>(in)), {});
     if (!engine.SerializeFromString(native_state, eSerializationFormat::JSON))
         throw std::runtime_error("Pulse could not load native state from HemoLab checkpoint.");
-    const auto m = static_cast<CardiacMode>(mode_int);
     auto restored = std::unique_ptr<PulseBiventricular>(new PulseBiventricular(engine, m, p, true));
     if (restored->integration_->coronary) {
         std::istringstream input(coronary_state);
         restored->integration_->coronary->read(input);
     }
     return restored;
+}
+
+std::unique_ptr<PulseBiventricular> PulseBiventricular::initialize_fresh(
+    PhysiologyEngine& engine,
+    const SEPatientConfiguration& patient_configuration,
+    CardiacMode mode,
+    BiventricularParameters parameters,
+    const SEDataRequestManager* drMgr)
+{
+    auto& pe = dynamic_cast<pulse::Engine&>(engine);
+    auto& controller = pe.GetController();
+    std::unique_ptr<PulseBiventricular> attached_owner;
+    struct HookGuard {
+        pulse::Controller& c;
+        ~HookGuard() { c.SetPreStabilizationHook(nullptr); }
+    } guard{controller};
+
+    controller.SetPreStabilizationHook([&]() {
+        // Ensure ventricular cavities hold sufficient blood volume for four-chamber/trunk transfers
+        // if TuneCircuit stopped near end-systole.
+        auto& circuit = controller.GetData().GetCircuits().GetActiveCardiovascularCircuit();
+        auto* lv_n = circuit.GetNode(lv_spec.cavity);
+        auto* rv_n = circuit.GetNode(rv_spec.cavity);
+        const double min_lv = has_atria(mode) ? 30.0 : 5.0;
+        const double min_rv = has_atria(mode) ? ((mode == CardiacMode::AdvancedVascular || mode == CardiacMode::Coronary) ? 46.0 : 30.0) : 5.0;
+        for (int k = 0; k < 400; ++k) {
+            if ((!lv_n || lv_n->GetVolume(volume) > min_lv) && (!rv_n || rv_n->GetVolume(volume) > min_rv))
+                break;
+            if (!controller.AdvanceModelTime())
+                throw std::runtime_error("Native pre-attachment stabilization step failed.");
+        }
+        attached_owner = std::make_unique<PulseBiventricular>(engine, mode, parameters);
+    });
+
+    if (!engine.InitializeEngine(patient_configuration, drMgr))
+        throw std::runtime_error("Pulse InitializeEngine failed during HemoLab fresh initialization.");
+    if (!attached_owner)
+        throw std::runtime_error("Pre-stabilization hook did not attach HemoLab physiology.");
+    return attached_owner;
 }
 
 } // namespace hemolab::cardiac

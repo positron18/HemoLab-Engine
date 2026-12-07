@@ -13,7 +13,9 @@
 #include <memory>
 
 class PhysiologyEngine;
+class SEDataRequestManager;
 class SEFluidCircuit;
+class SEPatientConfiguration;
 
 namespace hemolab::cardiac {
 
@@ -27,6 +29,12 @@ struct AtrialParameters {
 
 [[nodiscard]] AtrialParameters default_atrial_parameters(bool left);
 
+struct NativeVascularParameters {
+    double systemic_resistance_scale = 1.0;
+    double pulmonary_resistance_scale = 1.0;
+    double venous_compliance_scale = 1.0;
+};
+
 struct BiventricularParameters {
     VentricleParameters lv = default_lv_parameters();
     VentricleParameters rv = default_rv_parameters();
@@ -37,8 +45,10 @@ struct BiventricularParameters {
     AtrialParameters ra = default_atrial_parameters(false);
     // Four-chamber envelope reference includes both atria.
     PericardiumParameters four_chamber_pericardium{250.0, 0.5003, 0.030};
+    CardiopulmonaryParameters cardiopulmonary;
     ArterialParameters arterial;
     CoronaryParameters coronary;
+    NativeVascularParameters native_vascular;
 };
 
 struct ChamberStep {
@@ -107,6 +117,8 @@ public:
     [[nodiscard]] const BiventricularParameters& parameters() const;
     void set_lv_parameters(VentricleParameters parameters);
     void set_rv_parameters(VentricleParameters parameters);
+    void set_cardiopulmonary_parameters(CardiopulmonaryParameters parameters);
+    void set_native_vascular_parameters(NativeVascularParameters parameters);
     void set_arterial_parameters(ArterialParameters parameters);
     void set_coronary_parameters(CoronaryParameters parameters);
     void set_atrial_parameters(bool left, AtrialParameters parameters);
@@ -115,10 +127,19 @@ public:
     void save(const std::filesystem::path& file) const;
     [[nodiscard]] static std::unique_ptr<PulseBiventricular> restore(PhysiologyEngine& engine,
                                                                       const std::filesystem::path& file);
+    [[nodiscard]] static std::unique_ptr<PulseBiventricular> initialize_fresh(
+        PhysiologyEngine& engine,
+        const SEPatientConfiguration& patient_configuration,
+        CardiacMode mode = CardiacMode::Coronary,
+        BiventricularParameters parameters = {},
+        const SEDataRequestManager* drMgr = nullptr);
 
     static bool attached(const SEFluidCircuit& circuit);
     static bool owns_lv(const SEFluidCircuit& circuit);
     static bool owns_rv(const SEFluidCircuit& circuit);
+    static double systemic_resistance_scale(const SEFluidCircuit& circuit);
+    static double pulmonary_resistance_scale(const SEFluidCircuit& circuit);
+    static double venous_compliance_scale(const SEFluidCircuit& circuit);
     static double native_pulmonary_resistance(const SEFluidCircuit& circuit, const SEFluidCircuitPath& path);
     static void commit_cardiopulmonary_controls(const SEFluidCircuit& circuit);
     static bool owns_cardiopulmonary(const SEFluidCircuit& circuit);

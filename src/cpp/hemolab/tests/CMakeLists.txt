@@ -110,3 +110,19 @@ if(HemoLab_TEST_CHECKPOINT AND HemoLab_TEST_WORKDIR)
     "${CMAKE_CURRENT_BINARY_DIR}/phase3d-coronary.state")
   set_tests_properties(hemolab_phase3d_coronary PROPERTIES WORKING_DIRECTORY "${HemoLab_TEST_WORKDIR}")
 endif()
+
+add_executable(test_hemolab_phase4a phase4a_initialization_config.cpp)
+target_include_directories(test_hemolab_phase4a PRIVATE "${CMAKE_SOURCE_DIR}/src/cpp" "${DST_ROOT}/cpp")
+target_compile_features(test_hemolab_phase4a PRIVATE cxx_std_20)
+target_link_libraries(test_hemolab_phase4a PRIVATE Pulse)
+add_test(NAME hemolab_phase4a_config_roundtrip COMMAND test_hemolab_phase4a --config-roundtrip)
+
+if(HemoLab_TEST_CHECKPOINT AND HemoLab_TEST_WORKDIR)
+  add_test(NAME hemolab_phase4a_v7_checkpoint
+    COMMAND test_hemolab_phase4a --v7-checkpoint "${HemoLab_TEST_CHECKPOINT}"
+      "${CMAKE_CURRENT_BINARY_DIR}/phase4a-v7.state"
+    WORKING_DIRECTORY "${HemoLab_TEST_WORKDIR}")
+  add_test(NAME hemolab_phase4a_fresh_init
+    COMMAND test_hemolab_phase4a --fresh-init "${CMAKE_CURRENT_BINARY_DIR}/phase4a-fresh.state"
+    WORKING_DIRECTORY "${HemoLab_TEST_WORKDIR}")
+endif()

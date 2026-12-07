@@ -447,6 +447,8 @@ namespace pulse
 
     InitializeModels();
     AdvanceCallback(-1);
+    if (m_PreStabilizationHook)
+      m_PreStabilizationHook();
 
     if (drMgr != nullptr)
       m_EngineTracker->SetupDataRequests(*drMgr, GetTimeStep_s());

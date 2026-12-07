@@ -17,6 +17,28 @@ struct CoronaryParameters {
     bool energetics = false;
     bool contractility_feedback = false;
     std::array<double, 2> inlet_resistance_multiplier{1.0, 1.0};
+    // Exposed provisional coronary & energetic parameters (Phase 4A defaults preserve Phase 3D).
+    double lv_territory_fraction = 0.76;
+    double resistance_scale = 1.0;
+    double feeder_fraction = 0.22;
+    double minimum_tone = 0.22;
+    double maximum_tone = 2.7;
+    std::array<double, 2> compression_fraction{0.80, 0.52};
+    double storage_compliance_mL_per_mmHg = 0.13;
+    double reference_perfusion_mmHg = 90.0;
+    double pva_o2_slope_mL_per_mmHg_mL = 1.64e-5;
+    std::array<double, 2> excitation_o2_per_beat_mL{0.018, 0.006};
+    std::array<double, 2> basal_o2_mL_per_s{0.025, 0.010};
+    std::array<double, 2> demand_reference_mL_per_s{0.22, 0.06};
+    double metabolic_demand_gain = 0.35;
+    double metabolic_extraction_gain = 0.85;
+    double extraction_setpoint = 0.65;
+    double max_metabolic_dilation = 0.80;
+    double max_extraction = 0.90;
+    double deficit_threshold = 0.08;
+    double max_contractility_reduction = 0.65;
+    double deficit_rise_tau_s = 3.0;
+    double deficit_recovery_tau_s = 12.0;
 };
 
 struct CoronaryTerritorySample {
@@ -55,19 +77,30 @@ struct CoronaryMechanicalInput {
     double inotropy_gain;
 };
 
-[[nodiscard]] double coronary_pressure_tone_target(double perfusion_mmHg, double feeder_multiplier);
+[[nodiscard]] double coronary_pressure_tone_target(double perfusion_mmHg, double feeder_multiplier,
+                                                   double feeder_fraction = 0.22,
+                                                   double reference_perfusion_mmHg = 90.0,
+                                                   double minimum_tone = 0.22,
+                                                   double maximum_tone = 2.7);
 
 using CoronarySample = std::array<CoronaryTerritorySample, 2>;
 
 class CoronaryMechanics {
 public:
-    CoronaryMechanics(pulse::CircuitManager&, pulse::CompartmentManager&, pulse::SubstanceManager&, SEFluidCircuit&, bool restored);
+    CoronaryMechanics(pulse::CircuitManager&, pulse::CompartmentManager&, pulse::SubstanceManager&,
+                      SEFluidCircuit&, bool restored, const CoronaryParameters& parameters = {});
     static void validate(const CoronaryParameters&);
     void advance_tone(const CoronaryParameters&, CoronarySample&, double dt_s);
-    void advance_energetics(CoronarySample&, const std::array<CoronaryMechanicalInput, 2>&,
+    void advance_energetics(const CoronaryParameters&, CoronarySample&, const std::array<CoronaryMechanicalInput, 2>&,
                            double phase, double dt_s);
+    void advance_energetics(CoronarySample& sample, const std::array<CoronaryMechanicalInput, 2>& inputs,
+                           double phase, double dt_s)
+    {
+        advance_energetics(CoronaryParameters{}, sample, inputs, phase, dt_s);
+    }
     double consume_oxygen(const CoronaryParameters&, CoronarySample&, double tissue_oxygen_g, double dt_s);
-    [[nodiscard]] double contractility_modifier(std::size_t territory) const;
+    [[nodiscard]] double contractility_modifier(std::size_t territory,
+                                                double max_contractility_reduction = 0.65) const;
     void write(std::ostream&) const;
     void read(std::istream&);
 

@@ -20,6 +20,7 @@
 #include "cdm/engine/SEPatientConfiguration.h"
 #include "cdm/patient/SEPatient.h"
 #include "cdm/properties/SEScalarTime.h"
+#include <functional>
 
 namespace pulse
 {
@@ -257,6 +258,7 @@ namespace pulse
     virtual bool SerializeToString(std::string& state, eSerializationFormat m) const;
 
     virtual bool InitializeEngine(const SEPatientConfiguration& patient_configuration, const SEDataRequestManager* drMgr=nullptr);
+    virtual void SetPreStabilizationHook(std::function<void()> hook) { m_PreStabilizationHook = std::move(hook); }
     virtual bool IsReady() const;
     virtual eEngineInitializationState GetInitializationState() const;
 
@@ -338,6 +340,7 @@ namespace pulse
     PulseConfiguration const*m_ConfigOverride = nullptr;
     StabilizationController *m_Stabilizer = nullptr;
     eSwitch m_Tracking = eSwitch::On;
+    std::function<void()> m_PreStabilizationHook;
   };
 
   class PULSE_DECL StabilizationController : public SEEngineStabilization::Controller

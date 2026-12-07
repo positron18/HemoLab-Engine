@@ -2901,6 +2901,7 @@ namespace pulse
         if (UpdatedResistance_mmHg_s_Per_mL < m_MinIndividialSystemicResistance_mmHg_s_Per_mL)
           UpdatedResistance_mmHg_s_Per_mL = m_MinIndividialSystemicResistance_mmHg_s_Per_mL;
         UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetSystemicResistanceMultiplier().GetValue();
+        UpdatedResistance_mmHg_s_Per_mL *= hemolab::cardiac::PulseBiventricular::systemic_resistance_scale(*m_CirculatoryCircuit);
       }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
@@ -2976,6 +2977,7 @@ namespace pulse
         UpdatedCompliance_mL_Per_mmHg = Path->GetNextCompliance(VolumePerPressureUnit::mL_Per_mmHg);
         UpdatedCompliance_mL_Per_mmHg *= m_VenaCavaComplianceModifier->GetCurrent();
         UpdatedCompliance_mL_Per_mmHg *= m_MechanicsModifiers->GetVenousComplianceMultiplier().GetValue();
+        UpdatedCompliance_mL_Per_mmHg *= hemolab::cardiac::PulseBiventricular::venous_compliance_scale(*m_CirculatoryCircuit);
       }
       Path->GetNextCompliance().SetValue(UpdatedCompliance_mL_Per_mmHg, VolumePerPressureUnit::mL_Per_mmHg);
     }
@@ -2990,6 +2992,7 @@ namespace pulse
       {
         UpdatedResistance_mmHg_s_Per_mL = Path->GetNextResistance(PressureTimePerVolumeUnit::mmHg_s_Per_mL);
         UpdatedResistance_mmHg_s_Per_mL *= m_MechanicsModifiers->GetPulmonaryResistanceMultiplier().GetValue();
+        UpdatedResistance_mmHg_s_Per_mL *= hemolab::cardiac::PulseBiventricular::pulmonary_resistance_scale(*m_CirculatoryCircuit);
       }
       Path->GetNextResistance().SetValue(UpdatedResistance_mmHg_s_Per_mL, PressureTimePerVolumeUnit::mmHg_s_Per_mL);
     }
