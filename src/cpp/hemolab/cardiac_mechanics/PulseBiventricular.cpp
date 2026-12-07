@@ -493,7 +493,8 @@ struct PulseBiventricular::Integration {
                     arteries = std::make_unique<ArterialMechanics>(manager, compartments, circuit, restored, p.arterial.dynamic_valves);
                     if (mode == CardiacMode::Coronary) {
                         CoronaryMechanics::validate(p.coronary);
-                        coronary = std::make_unique<CoronaryMechanics>(manager, compartments, circuit, restored);
+                        auto& substances = dynamic_cast<pulse::Engine&>(engine).GetController().GetData().GetSubstances();
+                        coronary = std::make_unique<CoronaryMechanics>(manager, compartments, substances, circuit, restored);
                     }
                 }
             }
@@ -758,6 +759,30 @@ struct PulseBiventricular::Integration {
                     solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular, &perfusion);
                     perfusion.accept();
                     coronary->advance_tone(parameters.coronary, last.coronary, dt);
+                    if (parameters.coronary.energetics) {
+                        const auto mechanical_input = [&](const ChamberSlot& wall, const ChamberStep& step,
+                                                          double free_volume, double transmural, const VentricleParameters& p) {
+                            const double distension = std::max(0.0, free_volume - p.reference_volume_mL);
+                            double passive = 0;
+                            if (distension > 0) {
+                                if (p.passive_law == PassiveLaw::Exponential) {
+                                    const double b = p.passive_curvature_per_mL;
+                                    passive = p.passive_scale_mmHg * (std::expm1(b * distension) / b - distension);
+                                } else {
+                                    const auto law = wall.chamber.evaluate_phase(1, free_volume);
+                                    passive = 0.5 * distension * law.passive_mmHg;
+                                }
+                            }
+                            const double activated_elastic_energy = 0.5 * p.end_systolic_elastance_mmHg_per_mL *
+                                step.inotropy_gain * distension * distension;
+                            return CoronaryMechanicalInput{wall.cavity->GetNextVolume(volume), transmural,
+                                step.activation * std::max(0.0, activated_elastic_energy - passive),
+                                step.activation, step.inotropy_gain};
+                        };
+                        coronary->advance_energetics(last.coronary, {
+                            mechanical_input(lv, last.lv, last.v_lvf_mL, last.p_tm_lv_mmHg, parameters.lv),
+                            mechanical_input(rv, last.rv, last.v_rvf_mL, last.p_tm_rv_mmHg, parameters.rv)}, phase, dt);
+                    }
                 } else {
                     solve_coupled(solver, dt, phase, lv_gain, rv_gain, arrested, &stamp, &vascular);
                 }
@@ -1264,6 +1289,18 @@ bool PulseBiventricular::owns_advanced_arteries(const SEFluidCircuit& circuit)
     return attached(circuit) && attachments.at(&circuit)->integration_->arteries != nullptr;
 }
 
+bool PulseBiventricular::owns_myocardial_oxygen(const SEFluidCircuit& circuit)
+{
+    return attached(circuit) && attachments.at(&circuit)->integration_->coronary &&
+        attachments.at(&circuit)->integration_->parameters.coronary.energetics;
+}
+
+double PulseBiventricular::myocardial_oxygen_use_g(const SEFluidCircuit& circuit, double available_g, double dt)
+{
+    auto& integration = *attachments.at(&circuit)->integration_;
+    return integration.coronary->consume_oxygen(integration.last.coronary, available_g, dt);
+}
+
 bool PulseBiventricular::owns_pericardium(const SEFluidCircuit& circuit)
 {
     if (!attached(circuit))
@@ -1317,7 +1354,7 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     if (integration_->arteries)
         out << ' ' << p.arterial.systemic_stiffness << ' ' << p.arterial.pulmonary_stiffness << ' ' << p.arterial.dynamic_valves;
     if (integration_->coronary) {
-        out << ' ' << p.coronary.compression << ' ' << p.coronary.autoregulation
+        out << ' ' << p.coronary.compression << ' ' << p.coronary.autoregulation << ' ' << p.coronary.energetics
             << ' ' << p.coronary.inlet_resistance_multiplier[0] << ' ' << p.coronary.inlet_resistance_multiplier[1];
         integration_->coronary->write(out);
     }
@@ -1381,7 +1418,8 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     }
     std::string coronary_state;
     if (tag == checkpoint_tag_v6) {
-        if (!(in >> p.coronary.compression >> p.coronary.autoregulation >> p.coronary.inlet_resistance_multiplier[0]
+        if (!(in >> p.coronary.compression >> p.coronary.autoregulation >> p.coronary.energetics
+                 >> p.coronary.inlet_resistance_multiplier[0]
                  >> p.coronary.inlet_resistance_multiplier[1]))
             throw std::runtime_error("Invalid coronary checkpoint parameters.");
         CoronaryMechanics::validate(p.coronary);

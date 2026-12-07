@@ -73,10 +73,28 @@ try {
     require(regulated_sample[0].resistance_fraction >= 0.22, "Coronary tone reserve bound");
     std::cout << "Restricted and contralateral tone, " << regulated_sample[0].resistance_fraction
               << ", " << regulated_sample[1].resistance_fraction << '\n';
+    regulated.energetics = true;
+    regulated.inlet_resistance_multiplier[0] = 30;
+    model.set_coronary_parameters(regulated);
+    for (int step = 0; step < 1200; ++step) {
+        require(engine->AdvanceModelTime(), "Myocardial energetics step failed");
+        for (const auto& s : model.diagnostics().coronary) {
+            require(s.demand_mL_s > 0 && s.delivery_mL_s >= 0, "Oxygen content and demand bounds");
+            require(s.extraction >= 0 && s.extraction <= 0.90000000001, "Oxygen extraction bounds");
+            near(s.demand_mL_s, s.consumed_mL_s + s.unmet_mL_s, 1e-12, "Myocardial oxygen demand ledger");
+        }
+    }
+    const auto& oxygen = model.diagnostics().coronary;
+    require(oxygen[0].arterial_oxygen_mL_per_mL > 0.1, "Native oxygen content must include bound hemoglobin");
+    require(oxygen[0].energetic_area_mmHg_mL > 0, "Accepted beat work did not enter the demand");
+    require(oxygen[0].unmet_mL_s > oxygen[1].unmet_mL_s, "Left coronary restriction must reduce left oxygen availability");
+    std::cout << "Left coronary demand/supply/consumption, " << oxygen[0].demand_mL_s << ", "
+              << oxygen[0].delivery_mL_s << ", " << oxygen[0].consumed_mL_s << '\n';
     model.save(argv[2]);
     auto restarted = CreatePulseEngine();
     restarted->GetLogger()->LogToConsole(false);
     auto restored = PulseBiventricular::restore(*restarted, argv[2]);
+    double max_oxygen_difference = 0;
     for (int step = 0; step < 80; ++step) {
         require(engine->AdvanceModelTime() && restarted->AdvanceModelTime(), "Checkpoint continuation failed");
         for (std::size_t i = 0; i < 2; ++i) {
@@ -84,8 +102,15 @@ try {
             const auto& b = restored->diagnostics().coronary[i];
             near(a.inflow_mL_s, b.inflow_mL_s, 1e-7, "Coronary restart flow");
             near(a.volume_mL, b.volume_mL, 1e-7, "Coronary restart volume");
+            near(a.demand_mL_s, b.demand_mL_s, 1e-9, "Coronary restart demand");
+            const double oxygen_difference = std::abs(a.consumed_mL_s - b.consumed_mL_s);
+            if (step == 0)
+                near(oxygen_difference, 0, 1e-10, "First accepted restart oxygen command");
+            max_oxygen_difference = std::max(max_oxygen_difference, oxygen_difference);
         }
     }
+    std::cout << "Maximum restarted oxygen use difference mL/s, " << max_oxygen_difference << '\n';
+    require(max_oxygen_difference < 1e-4, "Recovered oxygen trajectory diverged beyond native gas replay envelope");
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

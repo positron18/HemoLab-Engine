@@ -121,6 +121,8 @@ public:
     static void commit_cardiopulmonary_controls(const SEFluidCircuit& circuit);
     static bool owns_cardiopulmonary(const SEFluidCircuit& circuit);
     static bool owns_advanced_arteries(const SEFluidCircuit& circuit);
+    static bool owns_myocardial_oxygen(const SEFluidCircuit& circuit);
+    static double myocardial_oxygen_use_g(const SEFluidCircuit& circuit, double available_g, double dt_s);
     static bool owns_pericardium(const SEFluidCircuit& circuit);
     static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
                       double dt_s, double phase,

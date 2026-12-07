@@ -7,6 +7,7 @@
 #include "engine/common/controller/SubstanceManager.h"
 #include "engine/common/system/physiology/Saturation.h"
 #include "engine/common/system/physiology/TissueModel.h"
+#include "hemolab/cardiac_mechanics/PulseBiventricular.h"
 
    // Conditions
 #include "cdm/engine/SEConditionManager.h"
@@ -942,7 +943,14 @@ namespace pulse
       double O2TuningParameter = 0.38 + 0.15 * (TMR_kcal_Per_s / BMR_kcal_Per_s - 1.0);
       ULIM(O2TuningParameter, 1.0);
       massConverted_g *= O2TuningParameter;
+      using hemolab::cardiac::PulseBiventricular;
+      const auto& cardiovascular = m_data.GetCircuits().GetActiveCardiovascularCircuit();
+      const bool coronaryOwnsDemand = tissue->GetName() == pulse::TissueCompartment::Myocardium &&
+        PulseBiventricular::owns_myocardial_oxygen(cardiovascular);
+      if (coronaryOwnsDemand)
+        massConverted_g = PulseBiventricular::myocardial_oxygen_use_g(cardiovascular, TissueO2->GetMass(MassUnit::g), time_s);
       BLIM(massConverted_g, 0.0, TissueO2->GetMass(MassUnit::g));
+      const double myocardialOxygen_g = massConverted_g;
       TissueO2->GetMass().Increment(-massConverted_g, MassUnit::g);
       if (std::abs(TissueO2->GetMass(MassUnit::ug)) < ZERO_APPROX)
       {
@@ -961,12 +969,16 @@ namespace pulse
 
       // Keep this equal to the resting O2 tuning parameter, so RER comes from the substrate mix
       double CO2TuningParameter = 0.38 + m_data.GetEnergy().GetTotalWorkRateLevel().GetValue() * exerciseTuningFactor;
-      TissueCO2->GetMass().Increment(CO2TuningParameter * massConverted_g, MassUnit::g);
+      const double carbonDioxide_g = coronaryOwnsDemand
+        ? 0.8 * myocardialOxygen_g / m_O2->GetMolarMass(MassPerAmountUnit::g_Per_mol) *
+            m_CO2->GetMolarMass(MassPerAmountUnit::g_Per_mol)
+        : CO2TuningParameter * massConverted_g;
+      TissueCO2->GetMass().Increment(carbonDioxide_g, MassUnit::g);
       if (std::abs(TissueCO2->GetMass(MassUnit::ug)) < ZERO_APPROX)
       {
         TissueCO2->GetMass().SetValue(0.0, MassUnit::ug);
       }
-      carbonDioxideProductionRate_g_Per_s += CO2TuningParameter * massConverted_g / time_s;
+      carbonDioxideProductionRate_g_Per_s += carbonDioxide_g / time_s;
 
       if (!gasOnly)
       {

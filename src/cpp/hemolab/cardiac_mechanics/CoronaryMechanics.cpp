@@ -6,6 +6,13 @@
 #include "cdm/compartment/fluid/SELiquidCompartmentGraph.h"
 #include "cdm/compartment/fluid/SELiquidCompartmentLink.h"
 #include "engine/common/controller/CompartmentManager.h"
+#include "engine/common/controller/SubstanceManager.h"
+#include "cdm/compartment/substances/SELiquidSubstanceQuantity.h"
+#include "cdm/properties/SEScalar0To1.h"
+#include "cdm/properties/SEScalarAmountPerVolume.h"
+#include "cdm/properties/SEScalarMassPerAmount.h"
+#include "cdm/properties/SEScalarMassPerVolume.h"
+#include "cdm/substance/SESubstance.h"
 
 #include <algorithm>
 #include <cmath>
@@ -28,6 +35,18 @@ constexpr double maximum_tone = 2.7;
 double approach(double state, double target, double dt, double tau)
 {
     return state + (target - state) * -std::expm1(-dt / tau);
+}
+
+double oxygen_content(SELiquidCompartment& blood, pulse::SubstanceManager& substances)
+{
+    const auto molarity = [&](const SESubstance& substance) {
+        return blood.GetSubstanceQuantity(substance)->GetMolarity(AmountPerVolumeUnit::mmol_Per_L);
+    };
+    const auto& oxygen = substances.GetO2();
+    const double dissolved_and_bound = molarity(oxygen) + 4 *
+        (molarity(substances.GetHbO2()) + molarity(substances.GetHbO2CO2()));
+    return dissolved_and_bound * oxygen.GetMolarMass(MassPerAmountUnit::g_Per_mmol) /
+        oxygen.GetDensity(MassPerVolumeUnit::g_Per_mL) / 1000;
 }
 
 template<class T>
@@ -54,7 +73,8 @@ void seed_pressure(SEFluidCircuitNode& node, double value)
 }
 
 CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::CompartmentManager& compartments,
-                                     SEFluidCircuit& circuit, bool restored)
+                                     pulse::SubstanceManager& substances, SEFluidCircuit& circuit, bool restored)
+    : substances_(&substances)
 {
     auto node = [&](const std::string& name) -> SEFluidCircuitNode& {
         return required(circuit.GetNode(name), name);
@@ -86,6 +106,8 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
 
     auto& blood = required(compartments.GetLiquidCompartment(pulse::VascularCompartment::Myocardium), pulse::VascularCompartment::Myocardium);
     auto& aorta = required(compartments.GetLiquidCompartment("Aorta"), "Aorta");
+    arterial_blood_ = &aorta;
+    mixed_blood_ = &blood;
     auto& cava = required(compartments.GetLiquidCompartment("VenaCava"), "VenaCava");
     auto& existing_in = required(compartments.GetLiquidLink("AortaToMyocardium"), "AortaToMyocardium");
     auto& existing_out = required(compartments.GetLiquidLink("MyocardiumToVenaCava"), "MyocardiumToVenaCava");
@@ -177,7 +199,9 @@ CoronaryMechanics::Step::Step(CoronaryMechanics& model, const CoronaryParameters
         t.external->GetNextPressureSource().SetValue(external, pressure);
         t.inlet->GetNextResistance().SetValue(
             parameters.inlet_resistance_multiplier[i] * t.inlet->GetResistanceBaseline(resistance), resistance);
-        const double tone = parameters.autoregulation ? model_.pressure_tone_[i] : 1.0;
+        const double pressure_tone = parameters.autoregulation ? model_.pressure_tone_[i] : 1.0;
+        const double dilation = parameters.energetics ? model_.energetics_[i].dilation : 0.0;
+        const double tone = std::clamp(pressure_tone * (1 - dilation), minimum_tone, maximum_tone);
         t.outlet->GetNextResistance().SetValue(tone * t.outlet->GetResistanceBaseline(resistance), resistance);
     }
 }
@@ -234,19 +258,138 @@ void CoronaryMechanics::advance_tone(const CoronaryParameters& p, CoronarySample
     }
 }
 
+void CoronaryMechanics::advance_energetics(CoronarySample& sample,
+    const std::array<CoronaryMechanicalInput, 2>& mechanics, double phase, double dt)
+{
+    if (pending_oxygen_)
+        throw std::logic_error("The previous myocardial oxygen sink was not finalized.");
+    const bool boundary = phase + 0.5 < previous_phase_;
+    const double arterial = oxygen_content(*arterial_blood_, *substances_);
+    const double venous = oxygen_content(*mixed_blood_, *substances_);
+    const double saturation = mixed_blood_->GetSubstanceQuantity(substances_->GetO2())->GetSaturation().GetValue();
+    if (!(std::isfinite(arterial) && arterial >= 0 && std::isfinite(venous) && venous >= 0))
+        throw std::runtime_error("Invalid native coronary oxygen content.");
+
+    for (std::size_t i = 0; i < mechanics.size(); ++i) {
+        auto& m = energetics_[i];
+        const auto& input = mechanics[i];
+        auto& s = sample[i];
+        if (previous_phase_ >= 0)
+            m.work_mmHg_mL -= 0.5 * (m.previous_pressure_mmHg + input.transmural_mmHg) *
+                (input.cavity_mL - m.previous_volume_mL);
+        if (boundary) {
+            if (complete_beat_ && beat_elapsed_s_ > 0) {
+                m.last_work_mmHg_mL = m.work_mmHg_mL;
+                m.last_potential_mmHg_mL = m.potential_mmHg_mL;
+                const double excitation = (i == 0 ? 0.018 : 0.006) * m.inotropy_peak * m.activation_peak;
+                const double oxygen_per_beat = 1.64e-5 * (std::max(0.0, m.work_mmHg_mL) + m.potential_mmHg_mL) +
+                    excitation;
+                m.demand_mL_s = (i == 0 ? 0.025 : 0.010) + oxygen_per_beat / beat_elapsed_s_;
+            }
+            m.work_mmHg_mL = 0;
+            m.end_systolic_volume_mL = 0;
+            m.potential_mmHg_mL = 0;
+            m.activation_peak = 0;
+            m.inotropy_peak = 0;
+        }
+        if (input.activation > 0.05 &&
+            (m.end_systolic_volume_mL == 0 || input.cavity_mL < m.end_systolic_volume_mL)) {
+            m.end_systolic_volume_mL = input.cavity_mL;
+            m.potential_mmHg_mL = input.active_potential_mmHg_mL;
+        }
+        m.activation_peak = std::max(m.activation_peak, input.activation);
+        m.inotropy_peak = std::max(m.inotropy_peak, input.inotropy_gain);
+        m.previous_volume_mL = input.cavity_mL;
+        m.previous_pressure_mmHg = input.transmural_mmHg;
+
+        // Use signed arterial flux. During flow reversal the source is the native mixed bed.
+        const double flux = s.inflow_mL_s * (s.inflow_mL_s >= 0 ? arterial : venous);
+        m.delivery_mL_s = approach(m.delivery_mL_s, flux, dt, 0.8);
+        const double delivery = std::max(0.0, m.delivery_mL_s);
+        const double extraction_needed = m.demand_mL_s / std::max(0.001, delivery);
+        const double relative_demand = m.demand_mL_s / (i == 0 ? 0.22 : 0.06);
+        const double dilation = std::clamp(0.35 * std::max(0.0, relative_demand - 1) +
+            0.85 * std::max(0.0, extraction_needed - 0.65), 0.0, 0.80);
+        m.dilation = approach(m.dilation, dilation, dt, 4.0);
+        s.metabolic_dilation = m.dilation;
+        s.arterial_oxygen_mL_per_mL = arterial;
+        s.mixed_venous_oxygen_mL_per_mL = venous;
+        s.mixed_venous_saturation = saturation;
+        s.demand_mL_s = m.demand_mL_s;
+        s.delivery_mL_s = delivery;
+        s.stroke_work_mmHg_mL = m.last_work_mmHg_mL;
+        s.potential_mmHg_mL = m.last_potential_mmHg_mL;
+        s.energetic_area_mmHg_mL = std::max(0.0, m.last_work_mmHg_mL) + m.last_potential_mmHg_mL;
+    }
+    if (boundary) {
+        complete_beat_ = true;
+        beat_elapsed_s_ = 0;
+    }
+    previous_phase_ = phase;
+    beat_elapsed_s_ += dt;
+    pending_oxygen_ = true;
+}
+
+double CoronaryMechanics::consume_oxygen(CoronarySample& sample, double tissue_oxygen_g, double dt)
+{
+    if (!pending_oxygen_)
+        throw std::logic_error("Myocardial oxygen sink has no accepted cardiovascular step.");
+    const double oxygen_density = substances_->GetO2().GetDensity(MassPerVolumeUnit::g_Per_mL);
+    std::array<double, 2> potential{};
+    double total = 0;
+    for (std::size_t i = 0; i < sample.size(); ++i) {
+        potential[i] = std::min(sample[i].demand_mL_s, 0.90 * sample[i].delivery_mL_s);
+        total += potential[i];
+    }
+    const double requested_g = total * dt * oxygen_density;
+    const double consumed_g = std::min(requested_g, std::max(0.0, tissue_oxygen_g));
+    const double fraction = requested_g > 0 ? consumed_g / requested_g : 0;
+    for (std::size_t i = 0; i < sample.size(); ++i) {
+        auto& s = sample[i];
+        s.consumed_mL_s = fraction * potential[i];
+        s.extraction = s.delivery_mL_s > 0 ? s.consumed_mL_s / s.delivery_mL_s : 0;
+        s.unmet_mL_s = s.demand_mL_s - s.consumed_mL_s;
+    }
+    pending_oxygen_ = false;
+    return consumed_g;
+}
+
 void CoronaryMechanics::write(std::ostream& out) const
 {
-    for (std::size_t i = 0; i < territories_.size(); ++i)
+    if (pending_oxygen_)
+        throw std::logic_error("Save the coronary state after native tissue consumption.");
+    out << ' ' << previous_phase_ << ' ' << beat_elapsed_s_ << ' ' << complete_beat_;
+    for (std::size_t i = 0; i < territories_.size(); ++i) {
+        const auto& m = energetics_[i];
         out << ' ' << filtered_pressure_mmHg_[i] << ' ' << pressure_tone_[i];
+        for (double value : {m.demand_mL_s, m.delivery_mL_s, m.dilation, m.previous_volume_mL,
+                             m.previous_pressure_mmHg, m.work_mmHg_mL, m.end_systolic_volume_mL,
+                             m.potential_mmHg_mL, m.activation_peak, m.inotropy_peak,
+                             m.last_work_mmHg_mL, m.last_potential_mmHg_mL})
+            out << ' ' << value;
+    }
 }
 
 void CoronaryMechanics::read(std::istream& in)
 {
+    if (!(in >> previous_phase_ >> beat_elapsed_s_ >> complete_beat_) ||
+        !(previous_phase_ >= -1 && previous_phase_ <= 1 && beat_elapsed_s_ >= 0 && std::isfinite(beat_elapsed_s_)))
+        throw std::runtime_error("Invalid coronary cycle state.");
     for (std::size_t i = 0; i < territories_.size(); ++i) {
         if (!(in >> filtered_pressure_mmHg_[i] >> pressure_tone_[i]) ||
             !std::isfinite(filtered_pressure_mmHg_[i]) ||
             !(pressure_tone_[i] >= minimum_tone && pressure_tone_[i] <= maximum_tone))
             throw std::runtime_error("Invalid coronary pressure controller state.");
+        auto& m = energetics_[i];
+        for (auto* value : {&m.demand_mL_s, &m.delivery_mL_s, &m.dilation, &m.previous_volume_mL,
+                            &m.previous_pressure_mmHg, &m.work_mmHg_mL, &m.end_systolic_volume_mL,
+                            &m.potential_mmHg_mL, &m.activation_peak, &m.inotropy_peak,
+                            &m.last_work_mmHg_mL, &m.last_potential_mmHg_mL}) {
+            if (!(in >> *value) || !std::isfinite(*value))
+                throw std::runtime_error("Invalid coronary energetics state.");
+        }
+        if (!(m.dilation >= 0 && m.dilation <= 0.8 && m.demand_mL_s >= 0))
+            throw std::runtime_error("Out-of-range coronary energetics state.");
     }
 }
 
