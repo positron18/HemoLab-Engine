@@ -15,6 +15,7 @@ struct CoronaryParameters {
     bool compression = true;
     bool autoregulation = false;
     bool energetics = false;
+    bool contractility_feedback = false;
     std::array<double, 2> inlet_resistance_multiplier{1.0, 1.0};
 };
 
@@ -42,6 +43,8 @@ struct CoronaryTerritorySample {
     double potential_mmHg_mL = 0;
     double energetic_area_mmHg_mL = 0;
     double metabolic_dilation = 0;
+    double oxygen_deficit = 0;
+    double contractility_modifier = 1;
 };
 
 struct CoronaryMechanicalInput {
@@ -52,6 +55,8 @@ struct CoronaryMechanicalInput {
     double inotropy_gain;
 };
 
+[[nodiscard]] double coronary_pressure_tone_target(double perfusion_mmHg, double feeder_multiplier);
+
 using CoronarySample = std::array<CoronaryTerritorySample, 2>;
 
 class CoronaryMechanics {
@@ -61,7 +66,8 @@ public:
     void advance_tone(const CoronaryParameters&, CoronarySample&, double dt_s);
     void advance_energetics(CoronarySample&, const std::array<CoronaryMechanicalInput, 2>&,
                            double phase, double dt_s);
-    double consume_oxygen(CoronarySample&, double tissue_oxygen_g, double dt_s);
+    double consume_oxygen(const CoronaryParameters&, CoronarySample&, double tissue_oxygen_g, double dt_s);
+    [[nodiscard]] double contractility_modifier(std::size_t territory) const;
     void write(std::ostream&) const;
     void read(std::istream&);
 
@@ -104,6 +110,7 @@ private:
         double inotropy_peak = 0;
         double last_work_mmHg_mL = 0;
         double last_potential_mmHg_mL = 0;
+        double oxygen_deficit = 0;
     };
     std::array<EnergeticState, 2> energetics_{{{0.22, 0.50}, {0.06, 0.16}}};
     double previous_phase_ = -1;

@@ -947,8 +947,9 @@ namespace pulse
       const auto& cardiovascular = m_data.GetCircuits().GetActiveCardiovascularCircuit();
       const bool coronaryOwnsDemand = tissue->GetName() == pulse::TissueCompartment::Myocardium &&
         PulseBiventricular::owns_myocardial_oxygen(cardiovascular);
+      const double priorMyocardialOxygen_g = coronaryOwnsDemand ? TissueO2->GetMass(MassUnit::g) : 0.0;
       if (coronaryOwnsDemand)
-        massConverted_g = PulseBiventricular::myocardial_oxygen_use_g(cardiovascular, TissueO2->GetMass(MassUnit::g), time_s);
+        massConverted_g = PulseBiventricular::myocardial_oxygen_use_g(cardiovascular, priorMyocardialOxygen_g, time_s);
       BLIM(massConverted_g, 0.0, TissueO2->GetMass(MassUnit::g));
       const double myocardialOxygen_g = massConverted_g;
       TissueO2->GetMass().Increment(-massConverted_g, MassUnit::g);
@@ -956,6 +957,9 @@ namespace pulse
       {
         TissueO2->GetMass().SetValue(0.0, MassUnit::ug);
       }
+      if (coronaryOwnsDemand)
+        PulseBiventricular::record_myocardial_oxygen_sink(cardiovascular,
+          priorMyocardialOxygen_g - TissueO2->GetMass(MassUnit::g) - myocardialOxygen_g);
       oxygenConsumptionRate_g_Per_s += massConverted_g / time_s;
 
 #ifdef PROBE_BLOOD_GASES

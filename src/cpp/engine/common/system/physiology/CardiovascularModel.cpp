@@ -1196,9 +1196,10 @@ namespace pulse
         const double lvGain = m_LeftHeartElastanceMax_mmHg_Per_mL / nominalLVPeak;
         const double rvGain = m_RightHeartElastanceMax_mmHg_Per_mL / nominalRVPeak;
         PulseBiventricular::solve(*m_CirculatoryCircuit, *m_CircuitCalculator, dt, phase, lvGain, rvGain, m_data.GetEvents().IsEventActive(eEvent::CardiacArrest));
-        const auto before = hemolab::cardiac::inventory(*m_CirculatoryGraph);
+        const bool ledgerOxygen = PulseBiventricular::owns_myocardial_oxygen(*m_CirculatoryCircuit);
+        const auto before = hemolab::cardiac::inventory(*m_CirculatoryGraph, ledgerOxygen);
         m_Transporter->Transport(*m_CirculatoryGraph, dt);
-        PulseBiventricular::record_transport(*m_CirculatoryCircuit, before, hemolab::cardiac::inventory(*m_CirculatoryGraph));
+        PulseBiventricular::record_transport(*m_CirculatoryCircuit, before, hemolab::cardiac::inventory(*m_CirculatoryGraph, ledgerOxygen));
       }
       else
       {

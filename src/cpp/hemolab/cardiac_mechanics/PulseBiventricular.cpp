@@ -751,6 +751,10 @@ struct PulseBiventricular::Integration {
             if (arteries) {
                 ArterialMechanics::Step vascular(*arteries, parameters.arterial, stamp.sample.mediastinal_mmHg, dt);
                 if (coronary) {
+                    if (parameters.coronary.contractility_feedback) {
+                        lv_gain *= coronary->contractility_modifier(0);
+                        rv_gain *= coronary->contractility_modifier(1);
+                    }
                     const double ground = node_pressure(ground_node);
                     CoronaryMechanics::Step perfusion(*coronary, parameters.coronary,
                         {node_pressure(lv.external) - ground + node_pressure(envelope_node) - ground,
@@ -1298,7 +1302,7 @@ bool PulseBiventricular::owns_myocardial_oxygen(const SEFluidCircuit& circuit)
 double PulseBiventricular::myocardial_oxygen_use_g(const SEFluidCircuit& circuit, double available_g, double dt)
 {
     auto& integration = *attachments.at(&circuit)->integration_;
-    return integration.coronary->consume_oxygen(integration.last.coronary, available_g, dt);
+    return integration.coronary->consume_oxygen(integration.parameters.coronary, integration.last.coronary, available_g, dt);
 }
 
 bool PulseBiventricular::owns_pericardium(const SEFluidCircuit& circuit)
@@ -1321,6 +1325,12 @@ void PulseBiventricular::record_transport(SEFluidCircuit& circuit, TracerInvento
     auto& last = attachments.at(&circuit)->integration_->last;
     last.sodium_transport_delta_mg = after.sodium_mg - before.sodium_mg;
     last.hemoglobin_transport_delta_mg = after.hemoglobin_mg - before.hemoglobin_mg;
+    last.oxygen_transport_delta_mmol = after.oxygen_mmol - before.oxygen_mmol;
+}
+
+void PulseBiventricular::record_myocardial_oxygen_sink(const SEFluidCircuit& circuit, double residual_g)
+{
+    attachments.at(&circuit)->integration_->last.myocardial_oxygen_sink_residual_g = residual_g;
 }
 
 void PulseBiventricular::save(const std::filesystem::path& file) const
@@ -1354,7 +1364,7 @@ void PulseBiventricular::save(const std::filesystem::path& file) const
     if (integration_->arteries)
         out << ' ' << p.arterial.systemic_stiffness << ' ' << p.arterial.pulmonary_stiffness << ' ' << p.arterial.dynamic_valves;
     if (integration_->coronary) {
-        out << ' ' << p.coronary.compression << ' ' << p.coronary.autoregulation << ' ' << p.coronary.energetics
+        out << ' ' << p.coronary.compression << ' ' << p.coronary.autoregulation << ' ' << p.coronary.energetics << ' ' << p.coronary.contractility_feedback
             << ' ' << p.coronary.inlet_resistance_multiplier[0] << ' ' << p.coronary.inlet_resistance_multiplier[1];
         integration_->coronary->write(out);
     }
@@ -1419,7 +1429,7 @@ std::unique_ptr<PulseBiventricular> PulseBiventricular::restore(PhysiologyEngine
     std::string coronary_state;
     if (tag == checkpoint_tag_v6) {
         if (!(in >> p.coronary.compression >> p.coronary.autoregulation >> p.coronary.energetics
-                 >> p.coronary.inlet_resistance_multiplier[0]
+                 >> p.coronary.contractility_feedback >> p.coronary.inlet_resistance_multiplier[0]
                  >> p.coronary.inlet_resistance_multiplier[1]))
             throw std::runtime_error("Invalid coronary checkpoint parameters.");
         CoronaryMechanics::validate(p.coronary);

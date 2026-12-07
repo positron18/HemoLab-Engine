@@ -29,6 +29,7 @@ const auto& volume = VolumeUnit::mL;
 const auto& flow = VolumePerTimeUnit::mL_Per_s;
 const auto& resistance = PressureTimePerVolumeUnit::mmHg_s_Per_mL;
 const auto& compliance = VolumePerPressureUnit::mL_Per_mmHg;
+constexpr double feeder_fraction = 0.22;
 constexpr double minimum_tone = 0.22;
 constexpr double maximum_tone = 2.7;
 
@@ -142,8 +143,8 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
         territories_[i] = {&bed, &inlet, &outlet, &source, &storage};
         if (!restored) {
             const double whole_bed = old_in.GetResistance(resistance) + old_micro.GetResistance(resistance);
-            seed_resistance(inlet, 0.22 * whole_bed / fractions[i]);
-            seed_resistance(outlet, 0.78 * whole_bed / fractions[i]);
+            seed_resistance(inlet, feeder_fraction * whole_bed / fractions[i]);
+            seed_resistance(outlet, (1 - feeder_fraction) * whole_bed / fractions[i]);
             const double c = std::min(0.13 * fractions[i], bed.GetVolume(volume) / 180.0);
             if (!(c > 0))
                 throw std::runtime_error("Nonpositive myocardial volume during coronary attachment.");
@@ -177,6 +178,8 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
 
 void CoronaryMechanics::validate(const CoronaryParameters& p)
 {
+    if (p.contractility_feedback && !p.energetics)
+        throw std::invalid_argument("Coronary contractility feedback requires myocardial energetics.");
     for (const double x : p.inlet_resistance_multiplier)
         if (!(std::isfinite(x) && x >= 1 && x <= 1000))
             throw std::invalid_argument("Coronary inlet resistance multipliers must be in [1, 1000].");
@@ -242,6 +245,12 @@ CoronarySample CoronaryMechanics::Step::inspect(double dt_s) const
     return result;
 }
 
+double coronary_pressure_tone_target(double perfusion_mmHg, double feeder_multiplier)
+{
+    const double target = (perfusion_mmHg / 90.0 - feeder_fraction * feeder_multiplier) / (1 - feeder_fraction);
+    return std::clamp(target, minimum_tone, maximum_tone);
+}
+
 void CoronaryMechanics::advance_tone(const CoronaryParameters& p, CoronarySample& sample, double dt)
 {
     for (std::size_t i = 0; i < sample.size(); ++i) {
@@ -249,10 +258,8 @@ void CoronaryMechanics::advance_tone(const CoronaryParameters& p, CoronarySample
         auto& s = sample[i];
         const double driving = s.arterial_mmHg - s.venous_mmHg;
         filtered_pressure_mmHg_[i] = approach(filtered_pressure_mmHg_[i], driving, dt, 1.0);
-        const double normalized = filtered_pressure_mmHg_[i] / 90.0;
-        const double target = (normalized - 0.22 * p.inlet_resistance_multiplier[i]) / 0.78;
-        pressure_tone_[i] = approach(pressure_tone_[i],
-            std::clamp(target, minimum_tone, maximum_tone), dt, 3.0);
+        const double target = coronary_pressure_tone_target(filtered_pressure_mmHg_[i], p.inlet_resistance_multiplier[i]);
+        pressure_tone_[i] = approach(pressure_tone_[i], target, dt, 3.0);
         s.filtered_perf_pressure_mmHg = filtered_pressure_mmHg_[i];
         s.resistance_fraction = s.micro_resistance / t.outlet->GetResistanceBaseline(resistance);
     }
@@ -330,7 +337,7 @@ void CoronaryMechanics::advance_energetics(CoronarySample& sample,
     pending_oxygen_ = true;
 }
 
-double CoronaryMechanics::consume_oxygen(CoronarySample& sample, double tissue_oxygen_g, double dt)
+double CoronaryMechanics::consume_oxygen(const CoronaryParameters& p, CoronarySample& sample, double tissue_oxygen_g, double dt)
 {
     if (!pending_oxygen_)
         throw std::logic_error("Myocardial oxygen sink has no accepted cardiovascular step.");
@@ -348,10 +355,22 @@ double CoronaryMechanics::consume_oxygen(CoronarySample& sample, double tissue_o
         auto& s = sample[i];
         s.consumed_mL_s = fraction * potential[i];
         s.extraction = s.delivery_mL_s > 0 ? s.consumed_mL_s / s.delivery_mL_s : 0;
-        s.unmet_mL_s = s.demand_mL_s - s.consumed_mL_s;
+        s.unmet_mL_s = std::max(0.0, s.demand_mL_s - s.consumed_mL_s);
+        auto& m = energetics_[i];
+        const double unmet_fraction = s.demand_mL_s > 0 ? s.unmet_mL_s / s.demand_mL_s : 0;
+        const double target = std::clamp((unmet_fraction - 0.08) / 0.92, 0.0, 1.0);
+        const double tau = target > m.oxygen_deficit ? 3.0 : 12.0;
+        m.oxygen_deficit = approach(m.oxygen_deficit, target, dt, tau);
+        s.oxygen_deficit = m.oxygen_deficit;
+        s.contractility_modifier = p.contractility_feedback ? contractility_modifier(i) : 1.0;
     }
     pending_oxygen_ = false;
     return consumed_g;
+}
+
+double CoronaryMechanics::contractility_modifier(std::size_t i) const
+{
+    return 1.0 - 0.65 * energetics_.at(i).oxygen_deficit;
 }
 
 void CoronaryMechanics::write(std::ostream& out) const
@@ -365,7 +384,7 @@ void CoronaryMechanics::write(std::ostream& out) const
         for (double value : {m.demand_mL_s, m.delivery_mL_s, m.dilation, m.previous_volume_mL,
                              m.previous_pressure_mmHg, m.work_mmHg_mL, m.end_systolic_volume_mL,
                              m.potential_mmHg_mL, m.activation_peak, m.inotropy_peak,
-                             m.last_work_mmHg_mL, m.last_potential_mmHg_mL})
+                             m.last_work_mmHg_mL, m.last_potential_mmHg_mL, m.oxygen_deficit})
             out << ' ' << value;
     }
 }
@@ -384,11 +403,12 @@ void CoronaryMechanics::read(std::istream& in)
         for (auto* value : {&m.demand_mL_s, &m.delivery_mL_s, &m.dilation, &m.previous_volume_mL,
                             &m.previous_pressure_mmHg, &m.work_mmHg_mL, &m.end_systolic_volume_mL,
                             &m.potential_mmHg_mL, &m.activation_peak, &m.inotropy_peak,
-                            &m.last_work_mmHg_mL, &m.last_potential_mmHg_mL}) {
+                            &m.last_work_mmHg_mL, &m.last_potential_mmHg_mL, &m.oxygen_deficit}) {
             if (!(in >> *value) || !std::isfinite(*value))
                 throw std::runtime_error("Invalid coronary energetics state.");
         }
-        if (!(m.dilation >= 0 && m.dilation <= 0.8 && m.demand_mL_s >= 0))
+        if (!(m.dilation >= 0 && m.dilation <= 0.8 && m.demand_mL_s >= 0 &&
+              m.oxygen_deficit >= 0 && m.oxygen_deficit <= 1))
             throw std::runtime_error("Out-of-range coronary energetics state.");
     }
 }
