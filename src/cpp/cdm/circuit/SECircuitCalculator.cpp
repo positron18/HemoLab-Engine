@@ -22,6 +22,7 @@ POP_EIGEN_WARNINGS
 #include <algorithm>
 #include <numeric>
 #include <bitset>
+#include <vector>
 
 #include <iostream>
 #include <fstream>

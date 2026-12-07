@@ -19,9 +19,11 @@ struct Fixture {
   SEFluidCircuit& circuit = manager.CreateFluidCircuit("cache test");
   SEFluidCircuitNode& ground = circuit.CreateNode("ground");
   SEFluidCircuitNode& supply = circuit.CreateNode("supply");
+  SEFluidCircuitNode& secondary = circuit.CreateNode("secondary");
   SEFluidCircuitNode& outlet = circuit.CreateNode("outlet");
   SEFluidCircuitPath& feed = circuit.CreatePath(ground, supply, "driver");
-  SEFluidCircuitPath& bypass = circuit.CreatePath(supply, outlet, "bypass");
+  SEFluidCircuitPath& secondaryFeed = circuit.CreatePath(ground, secondary, "secondary driver");
+  SEFluidCircuitPath& bypass = circuit.CreatePath(secondary, outlet, "bypass");
 
   Fixture()
   {
@@ -29,9 +31,11 @@ struct Fixture {
     ground.SetAsReferenceNode();
     ground.GetPressure().SetValue(0, pressure);
     supply.GetPressure().SetValue(0, pressure);
+    secondary.GetPressure().SetValue(0, pressure);
     outlet.GetPressure().SetValue(0, pressure);
     outlet.GetVolumeBaseline().SetValue(20, volume);
     feed.GetPressureSourceBaseline().SetValue(0, pressure);
+    secondaryFeed.GetPressureSourceBaseline().SetValue(0, pressure);
     bypass.GetResistanceBaseline().SetValue(.3, resistance);
     circuit.CreatePath(supply, outlet, "load").GetResistanceBaseline().SetValue(.4, resistance);
     circuit.CreatePath(outlet, ground, "storage").GetComplianceBaseline().SetValue(1, capacitance);
@@ -49,6 +53,7 @@ struct Fixture {
       circuit.StateChange();
     }
     feed.GetNextPressureSource().SetValue(3 + .8 * index, pressure);
+    secondaryFeed.GetNextPressureSource().SetValue(8 - .1 * index, pressure);
     if (index < 3 || (index >= 6 && index < 9))
       bypass.GetNextResistance().SetValue(.3 + .1*index, resistance);
     solver.Process(circuit, index % 2 == 0 ? .005 : .002);
@@ -67,7 +72,8 @@ int main()
     cold.step(fresh, i);
     if (cached.outlet.GetVolume(volume) != cold.outlet.GetVolume(volume) ||
         cached.outlet.GetPressure(pressure) != cold.outlet.GetPressure(pressure) ||
-        cached.feed.GetFlow(flow) != cold.feed.GetFlow(flow)) {
+        cached.feed.GetFlow(flow) != cold.feed.GetFlow(flow) ||
+        cached.secondaryFeed.GetFlow(flow) != cold.secondaryFeed.GetFlow(flow)) {
       std::cerr << "Cached SparseLU differs from cold solve at step " << i << '\n';
       return 1;
     }
