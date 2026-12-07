@@ -650,8 +650,8 @@ namespace pulse
       // For Metabolic Tone Response
       m_AortaToBrain = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToBrain1);
       m_BrainToVenaCava = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Brain1ToBrain2);
-      m_AortaToMyocardium = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToMyocardium1);
-      m_MyocardiumToVenaCava = m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Myocardium1ToMyocardium2);
+      m_AortaToMyocardium = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Aorta1ToMyocardium1);
+      m_MyocardiumToVenaCava = m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Myocardium1ToMyocardium2);
       m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToMuscle1));
       m_MuscleResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Muscle1ToMuscle2));
 
@@ -663,7 +663,7 @@ namespace pulse
 
       // Arterial Side
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToBrain1));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToMyocardium1));
+      m_SystemicResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Aorta1ToMyocardium1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToRightArm1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToLeftArm1));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToRightLeg1));
@@ -679,7 +679,7 @@ namespace pulse
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Aorta1ToSmallIntestine1));
       // Venous Side
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Brain1ToBrain2));
-      m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Myocardium1ToMyocardium2));
+      m_SystemicResistancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Myocardium1ToMyocardium2));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightArm1ToRightArm2));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftArm1ToLeftArm2));
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightLeg1ToRightLeg2));
@@ -696,7 +696,7 @@ namespace pulse
       m_SystemicResistancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::PortalVein1ToLiver1));
 
       m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Brain1ToGround));
-      m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::Myocardium1ToGround));
+      m_SystemicCompliancePaths.push_back(m_data.GetCircuits().GetFluidPath(pulse::CardiovascularPath::Myocardium1ToGround));
       m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightArm1ToGround));
       m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::LeftArm1ToGround));
       m_SystemicCompliancePaths.push_back(m_CirculatoryCircuit->GetPath(pulse::CardiovascularPath::RightLeg1ToGround));
@@ -1196,9 +1196,10 @@ namespace pulse
         const double lvGain = m_LeftHeartElastanceMax_mmHg_Per_mL / nominalLVPeak;
         const double rvGain = m_RightHeartElastanceMax_mmHg_Per_mL / nominalRVPeak;
         PulseBiventricular::solve(*m_CirculatoryCircuit, *m_CircuitCalculator, dt, phase, lvGain, rvGain, m_data.GetEvents().IsEventActive(eEvent::CardiacArrest));
-        const auto before = hemolab::cardiac::inventory(*m_CirculatoryGraph);
+        const bool ledgerOxygen = PulseBiventricular::owns_myocardial_oxygen(*m_CirculatoryCircuit);
+        const auto before = hemolab::cardiac::inventory(*m_CirculatoryGraph, ledgerOxygen);
         m_Transporter->Transport(*m_CirculatoryGraph, dt);
-        PulseBiventricular::record_transport(*m_CirculatoryCircuit, before, hemolab::cardiac::inventory(*m_CirculatoryGraph));
+        PulseBiventricular::record_transport(*m_CirculatoryCircuit, before, hemolab::cardiac::inventory(*m_CirculatoryGraph, ledgerOxygen));
       }
       else
       {

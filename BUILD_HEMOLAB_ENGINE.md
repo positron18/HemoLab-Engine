@@ -80,3 +80,16 @@ checkpoints. Run the tests with the stabilized state and runtime paths above
 to include both configurations and the rejected-trial check. The constitutive
 law and analytical RLC checks register with `HemoLab_BUILD_TESTS=ON`.
 [Advanced arterial mechanics](docs/HEMOLAB_ARTERIAL_MECHANICS.md)
+
+
+### Optional coronary circulation and energetics
+
+Use `CardiacMode::Coronary` with `CouplingMode::SeptumAndPericardium` on a
+stabilized standard whole-body patient. Compression is enabled by default.
+Set `coronary.autoregulation` and `coronary.energetics` to enable pressure
+and metabolic regulation with the native myocardial tissue sink. Set
+`coronary.contractility_feedback` for the reversible closed loop.
+Use the attachment's `save` and `restore` for the integrated version 6
+format. Configure the stabilized test state and runtime paths to include
+the coronary pressure-sweep and whole-body integration tests.
+[Coronary formulation](docs/HEMOLAB_CORONARY.md)

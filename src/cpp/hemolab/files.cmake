@@ -1,4 +1,5 @@
 set(HEMOLAB_H_FILES
+  hemolab/cardiac_mechanics/CoronaryMechanics.h
   hemolab/cardiac_mechanics/ArterialMechanics.h
   hemolab/cardiac_mechanics/CardiopulmonaryMechanics.h
   hemolab/cardiac_mechanics/BiventricularInterdependence.h
@@ -9,6 +10,7 @@ set(HEMOLAB_H_FILES
 )
 
 set(HEMOLAB_CPP_FILES
+  hemolab/cardiac_mechanics/CoronaryMechanics.cpp
   hemolab/cardiac_mechanics/ArterialMechanics.cpp
   hemolab/cardiac_mechanics/CardiopulmonaryMechanics.cpp
   hemolab/cardiac_mechanics/BiventricularInterdependence.cpp

@@ -3,6 +3,7 @@
 #include "ArterialMechanics.h"
 #include "BiventricularInterdependence.h"
 #include "CardiopulmonaryMechanics.h"
+#include "CoronaryMechanics.h"
 #include "Ventricle.h"
 #include "PulseInventory.h"
 #include "engine/PulseEngine.h"
@@ -16,7 +17,7 @@ class SEFluidCircuit;
 
 namespace hemolab::cardiac {
 
-enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4, AdvancedVascular = 5 };
+enum class CardiacMode { LVOnly = 1, Biventricular = 2, FourChamber = 3, Cardiopulmonary = 4, AdvancedVascular = 5, Coronary = 6 };
 
 struct AtrialParameters {
     VentricleParameters wall;
@@ -37,6 +38,7 @@ struct BiventricularParameters {
     // Four-chamber envelope reference includes both atria.
     PericardiumParameters four_chamber_pericardium{250.0, 0.5003, 0.030};
     ArterialParameters arterial;
+    CoronaryParameters coronary;
 };
 
 struct ChamberStep {
@@ -51,6 +53,7 @@ struct ChamberStep {
 struct BiventricularStep {
     RespiratoryMechanicalSample respiratory;
     ArterialSample arteries;
+    CoronarySample coronary;
     int trials = 0;
     double phase = 0;
     ChamberStep lv;
@@ -64,6 +67,8 @@ struct BiventricularStep {
     double pre_solve_storage_delta_mL = 0;
     double sodium_transport_delta_mg = 0;
     double hemoglobin_transport_delta_mg = 0;
+    double oxygen_transport_delta_mmol = 0;
+    double myocardial_oxygen_sink_residual_g = 0;
     double solve_wall_s = 0;
     CouplingMode coupling = CouplingMode::Uncoupled;
     double v_spt_mL = 0;
@@ -103,6 +108,7 @@ public:
     void set_lv_parameters(VentricleParameters parameters);
     void set_rv_parameters(VentricleParameters parameters);
     void set_arterial_parameters(ArterialParameters parameters);
+    void set_coronary_parameters(CoronaryParameters parameters);
     void set_atrial_parameters(bool left, AtrialParameters parameters);
     void set_septum_parameters(SeptumParameters parameters);
     void set_pericardium_parameters(PericardiumParameters parameters);
@@ -117,6 +123,9 @@ public:
     static void commit_cardiopulmonary_controls(const SEFluidCircuit& circuit);
     static bool owns_cardiopulmonary(const SEFluidCircuit& circuit);
     static bool owns_advanced_arteries(const SEFluidCircuit& circuit);
+    static bool owns_myocardial_oxygen(const SEFluidCircuit& circuit);
+    static void record_myocardial_oxygen_sink(const SEFluidCircuit& circuit, double residual_g);
+    static double myocardial_oxygen_use_g(const SEFluidCircuit& circuit, double available_g, double dt_s);
     static bool owns_pericardium(const SEFluidCircuit& circuit);
     static void solve(SEFluidCircuit& circuit, SEFluidCircuitCalculator& calculator,
                       double dt_s, double phase,

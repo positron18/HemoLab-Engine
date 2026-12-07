@@ -58,6 +58,16 @@ The arterial mode participates in native circulation and transport, with
 four-chamber, septal, pericardial and cardiopulmonary coupling active.
 [Equations, topology and ownership](docs/HEMOLAB_ARTERIAL_MECHANICS.md)
 
+### Phase 3D coronary perfusion and myocardial energetics
+
+**Confirmed.** `Coronary` adds compressed LV and RV coronary beds supplied
+from the proximal aortic root. Pressure autoregulation and metabolic reserve
+can be enabled with a native myocardial oxygen sink driven by accepted
+pressure–volume mechanics. Optional reversible deficit feedback scales
+ventricular inotropy. Both coronary beds retain one native mixed myocardial
+vascular and tissue exchange system.
+[Equations, topology and ownership](docs/HEMOLAB_CORONARY.md)
+
 ### Verification
 
 At tested engine revision 11e1f9603049549e0c5af8b30a932aeebfcb84e3, all eight engine CTests passed. Stock and all five preceding cardiac modes reproduced archived 5 ms signals exactly over 24 seconds. Thirty research runs covered baseline circulation, loss of atrial contraction, AV timing, stiffness and native perturbations. Maximum chamber continuity residual was $3.27\times10^{-13}$ mL. Rejected-trial rollback and checkpoint continuation were verified. The 5 ms run exceeded real time on the test Mac. The 2 and 1 ms runs completed below real time. [Engine build and tests](BUILD_HEMOLAB_ENGINE.md)
@@ -80,6 +90,15 @@ modes ran at 5, 2 and 1 ms in the standard bilateral fixture. The new
 arterial root showed a dip and rebound after closure in both valve modes.
 The magnitude of this feature depends on the network and timestep.
 
+
+**Phase 3D verification.** The tested engine revision
+`6ac037b887bc7aff57d844a04ee585a14b6b9a53` passed 17 HemoLab CTests,
+including two-territory native continuity, analytical pressure sweep,
+gauge invariance, biochemical accounting, reversible deficit, checkpoint
+continuation and rejected-trial protection. Ten preceding configurations
+reproduced their archived regression traces byte for byte. Active metabolic
+feedback continued from a checkpoint to floating-point precision.
+
 ---
 
 ## 3. Current Limitations & Development Roadmap
@@ -97,6 +116,9 @@ The magnitude of this feature depends on the network and timestep.
   The lumped topology supports local pressure and flow differences. It has
   no verified anatomical regional or pulse-wave-velocity accuracy. Fine
   valve transients are sensitive to timestep and initialization.
+- Coronary hydraulic territories share myocardial solute and tissue oxygen
+  storage. Resting venous saturation and phasic coronary flow require
+  empirical comparison. The reversible deficit law is exploratory.
 - Pulse's C++ library target is the current supported integration interface.
 
 ### Planned work
