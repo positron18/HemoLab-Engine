@@ -178,9 +178,9 @@ try {
         for (std::size_t i = 0; i < 2; ++i) {
             const auto& a = model.diagnostics().coronary[i];
             const auto& b = restored->diagnostics().coronary[i];
-            near(a.inflow_mL_s, b.inflow_mL_s, step == 0 ? 1e-7 : 1e-3, "Coronary restart flow");
-            near(a.volume_mL, b.volume_mL, step == 0 ? 1e-7 : 1e-3, "Coronary restart volume");
-            near(a.demand_mL_s, b.demand_mL_s, step == 0 ? 1e-9 : 1e-4, "Coronary restart demand");
+            near(a.inflow_mL_s, b.inflow_mL_s, 1e-7, "Coronary restart flow");
+            near(a.volume_mL, b.volume_mL, 1e-7, "Coronary restart volume");
+            near(a.demand_mL_s, b.demand_mL_s, 1e-9, "Coronary restart demand");
             const double oxygen_difference = std::abs(a.consumed_mL_s - b.consumed_mL_s);
             if (step == 0)
                 near(oxygen_difference, 0, 1e-10, "First accepted restart oxygen command");
@@ -188,7 +188,7 @@ try {
         }
     }
     std::cout << "Maximum restarted oxygen use difference mL/s, " << max_oxygen_difference << '\n';
-    require(max_oxygen_difference < 1e-4, "Recovered oxygen trajectory diverged beyond native gas replay envelope");
+    require(max_oxygen_difference < 1e-8, "Coronary oxygen checkpoint trajectory diverged");
     regulated.inlet_resistance_multiplier[0] = 1;
     model.set_coronary_parameters(regulated);
     for (int step = 0; step < 1800; ++step)

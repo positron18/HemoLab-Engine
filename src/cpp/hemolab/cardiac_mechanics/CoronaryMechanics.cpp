@@ -141,7 +141,16 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
         auto& inlet = path(name + "Inlet", root, bed);
         auto& outlet = path(name + "Outlet", bed, drain);
         territories_[i] = {&bed, &inlet, &outlet, &source, &storage};
-        if (!restored) {
+        const auto inlet_link = i == 0 ? existing_in.GetName() : name + "InletLink";
+        const auto outlet_link = i == 0 ? existing_out.GetName() : name + "OutletLink";
+        if (restored) {
+            auto& in_link = required(active_graph.GetLink(inlet_link), inlet_link);
+            auto& out_link = required(active_graph.GetLink(outlet_link), outlet_link);
+            if (in_link.GetPath() != &inlet || out_link.GetPath() != &outlet ||
+                &in_link.GetSourceCompartment() != &aorta || &in_link.GetTargetCompartment() != &blood ||
+                &out_link.GetSourceCompartment() != &blood || &out_link.GetTargetCompartment() != &cava)
+                throw std::runtime_error("Invalid restored coronary transport topology: " + name);
+        } else {
             const double whole_bed = old_in.GetResistance(resistance) + old_micro.GetResistance(resistance);
             seed_resistance(inlet, feeder_fraction * whole_bed / fractions[i]);
             seed_resistance(outlet, (1 - feeder_fraction) * whole_bed / fractions[i]);
@@ -155,8 +164,8 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
             source.GetPressureSource().SetValue(0, pressure);
             source.GetNextPressureSource().SetValue(0, pressure);
 
-            auto& in_link = i == 0 ? existing_in : compartments.CreateLiquidLink(aorta, blood, name + "InletLink");
-            auto& out_link = i == 0 ? existing_out : compartments.CreateLiquidLink(blood, cava, name + "OutletLink");
+            auto& in_link = i == 0 ? existing_in : compartments.CreateLiquidLink(aorta, blood, inlet_link);
+            auto& out_link = i == 0 ? existing_out : compartments.CreateLiquidLink(blood, cava, outlet_link);
             in_link.MapPath(inlet);
             out_link.MapPath(outlet);
             if (i != 0) {
@@ -170,10 +179,11 @@ CoronaryMechanics::CoronaryMechanics(pulse::CircuitManager& manager, pulse::Comp
 
     if (!restored) {
         circuit.StateChange();
-        compartments.GetCardiovascularGraph().StateChange();
-        active_graph.StateChange();
-        compartments.UpdateLinks(active_graph);
+        // The native serializer enumerates the manager's cached link list.
+        // Refresh it after creating the new transport links, including their graph memberships.
+        compartments.StateChange();
     }
+    compartments.UpdateLinks(active_graph);
 }
 
 void CoronaryMechanics::validate(const CoronaryParameters& p)
